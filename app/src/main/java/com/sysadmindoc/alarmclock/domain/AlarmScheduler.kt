@@ -110,6 +110,17 @@ class AlarmScheduler @Inject constructor(
             cancel(sanitizedAlarm.id)
             return
         }
+        // Saving it in the editor comes through here, and moving the snoozed
+        // ring to the new time would end it without the challenge. The new
+        // time takes over once the challenge is solved.
+        val snoozedUntil = AlarmRuntimeState.snoozedUntil(context, sanitizedAlarm.id)
+        if (snoozedUntil > System.currentTimeMillis() &&
+            SnoozedAlarmLock.isLocked(context, sanitizedAlarm) &&
+            !isRinging(sanitizedAlarm.id)
+        ) {
+            scheduleAt(sanitizedAlarm, snoozedUntil, requestWidgetUpdate)
+            return
+        }
         endSnoozeUnlessRinging(sanitizedAlarm.id)
 
         if (!canScheduleExactAlarms()) {
@@ -356,11 +367,15 @@ class AlarmScheduler @Inject constructor(
      * tally belongs to the ring, so a reschedule then leaves it alone.
      */
     private fun endSnoozeUnlessRinging(alarmId: Long) {
-        val ringing = AlarmService.activeAlarm.get()
-        if (ringing != null && ringing.alarmId == alarmId && !ringing.isTestRun) return
+        if (isRinging(alarmId)) return
         val snoozed = AlarmRuntimeState.snoozeCount(context, alarmId) > 0
         SnoozeCountdownReceiver.cancelFor(context, alarmId, snoozedHere = snoozed)
         AlarmRuntimeState.clear(context, alarmId)
+    }
+
+    private fun isRinging(alarmId: Long): Boolean {
+        val ringing = AlarmService.activeAlarm.get() ?: return false
+        return ringing.alarmId == alarmId && !ringing.isTestRun
     }
 
     /**
@@ -427,6 +442,7 @@ class AlarmScheduler @Inject constructor(
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                     reasonCode = "SNOOZE_INEXACT_NO_EXACT_PERMISSION"
                 )
+                AlarmRuntimeState.setSnoozedUntil(context, sanitizedAlarm.id, snoozeTime)
                 true
             } catch (e: Exception) {
                 recordScheduleIncident(
@@ -439,7 +455,9 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime)
+        return scheduleAt(alarm, snoozeTime).also { armed ->
+            if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
+        }
     }
 
     /**
@@ -467,6 +485,7 @@ class AlarmScheduler @Inject constructor(
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                     reasonCode = "SNOOZE_AT_INEXACT_NO_EXACT_PERMISSION"
                 )
+                AlarmRuntimeState.setSnoozedUntil(context, sanitizedAlarm.id, snoozeTime)
                 true
             } catch (e: Exception) {
                 recordScheduleIncident(
@@ -479,7 +498,9 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime)
+        return scheduleAt(alarm, snoozeTime).also { armed ->
+            if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
+        }
     }
 
     /**

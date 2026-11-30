@@ -11,6 +11,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.timer.TimerStore
@@ -272,6 +273,38 @@ class AlarmClockIntentHandlerTest {
         assertEquals(AlarmService.ACTION_DISMISS, started.action)
         assertEquals(77L, started.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L))
         verify(exactly = 0) { scheduler.cancel(88L) }
+    }
+
+    /** Issue #67: a voice or app dismiss was one more way out of a snoozed alarm's challenge. */
+    @Test
+    fun `a dismiss request leaves a snoozed alarm that needs a challenge alone`() = runTest {
+        val snoozed = Alarm(
+            id = 67L,
+            hour = 6,
+            minute = 0,
+            isEnabled = true,
+            repeatDays = setOf(java.time.DayOfWeek.MONDAY),
+            challengeType = "MATH_HARD",
+            nextTriggerTime = System.currentTimeMillis() + 9 * 60_000L
+        )
+        AlarmRuntimeState.setSnoozeCount(context, 67L, 1)
+        coEvery { repository.getEnabled() } returns listOf(snoozed)
+        coEvery { repository.getById(67L) } returns snoozed
+
+        try {
+            handler.handle(
+                Intent(AlarmClock.ACTION_DISMISS_ALARM)
+                    .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME)
+                    .putExtra(AlarmClock.EXTRA_HOUR, 6)
+                    .putExtra(AlarmClock.EXTRA_MINUTES, 0)
+            )
+        } finally {
+            AlarmRuntimeState.clear(context, 67L)
+        }
+
+        verify(exactly = 0) { scheduler.cancel(67L, any()) }
+        coVerify(exactly = 0) { scheduler.scheduleAt(any(), any(), any()) }
+        coVerify(exactly = 0) { repository.setEnabled(67L, any(), any()) }
     }
 
     @Test

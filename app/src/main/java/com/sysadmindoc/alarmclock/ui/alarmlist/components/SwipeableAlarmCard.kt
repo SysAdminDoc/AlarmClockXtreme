@@ -29,7 +29,8 @@ import com.sysadmindoc.alarmclock.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeableAlarmCard(
-    onDelete: () -> Unit,
+    /** Returns false when the delete was refused, which settles the card back. */
+    onDelete: () -> Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -37,7 +38,6 @@ fun SwipeableAlarmCard(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
                 onDelete()
-                true
             } else false
         },
         positionalThreshold = { it * 0.55f }

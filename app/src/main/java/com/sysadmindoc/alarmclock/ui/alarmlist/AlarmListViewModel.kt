@@ -13,6 +13,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.domain.VacationAlarmPolicy
 import com.sysadmindoc.alarmclock.ui.templates.AlarmTemplate
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
@@ -296,11 +297,18 @@ class AlarmListViewModel @Inject constructor(
         if (ids.isEmpty()) return
         clearSelection()
         viewModelScope.launch {
+            var refused = false
             val deleted = ids.mapNotNull { id ->
+                val alarm = repository.getById(id)
+                if (alarm != null && SnoozedAlarmLock.isLocked(context, alarm)) {
+                    refused = true
+                    return@mapNotNull null
+                }
                 scheduler.cancel(id)
-                repository.getById(id)?.also { repository.delete(it) }
+                alarm?.also { repository.delete(it) }
             }
             scheduler.syncBedtimeDndRule()
+            if (refused) refuseSnoozedChallenge()
             if (deleted.isNotEmpty()) {
                 _undoAlarms.update { pending -> pending + deleted.filter { a -> pending.none { it.id == a.id } } }
             }
@@ -334,13 +342,18 @@ class AlarmListViewModel @Inject constructor(
 
     fun disableSelected() {
         viewModelScope.launch {
-            val ids = _selectedIds.value.toList()
-            _selectedIds.value.forEach { id ->
+            val ids = _selectedIds.value.filter { id ->
+                val alarm = repository.getById(id)
+                alarm == null || !SnoozedAlarmLock.isLocked(context, alarm)
+            }
+            val refused = ids.size < _selectedIds.value.size
+            ids.forEach { id ->
                 repository.setEnabled(id, enabled = false, nextTrigger = 0)
                 scheduler.cancel(id)
             }
             scheduler.syncBedtimeDndRule()
             clearSelection()
+            if (refused) refuseSnoozedChallenge()
             if (ids.isNotEmpty()) {
                 emitFeedback(
                     if (ids.size == 1) {
@@ -370,6 +383,10 @@ class AlarmListViewModel @Inject constructor(
                 scheduler.schedule(alarm.copy(isEnabled = true, nextTriggerTime = nextTrigger))
                 emitFeedback("Alarm enabled for ${formatFeedbackTime(nextTrigger)}")
             } else {
+                if (SnoozedAlarmLock.isLocked(context, alarm)) {
+                    refuseSnoozedChallenge()
+                    return@launch
+                }
                 val lockMinutes = preferencesManager.getCachedSettings().cancellationLockMinutes
                 if (lockMinutes > 0 && alarm.nextTriggerTime > 0) {
                     val minutesUntilFire = (alarm.nextTriggerTime - System.currentTimeMillis()) / 60_000
@@ -385,6 +402,11 @@ class AlarmListViewModel @Inject constructor(
 
     fun forceDisableAlarm(alarm: Alarm) {
         viewModelScope.launch {
+            // Overrides the cancellation lock, never the challenge.
+            if (SnoozedAlarmLock.isLocked(context, alarm)) {
+                refuseSnoozedChallenge()
+                return@launch
+            }
             disableAlarm(alarm)
             emitFeedback("Lock overridden, alarm paused")
         }
@@ -397,7 +419,12 @@ class AlarmListViewModel @Inject constructor(
         emitFeedback("Alarm paused")
     }
 
-    fun deleteAlarm(alarm: Alarm) {
+    /** False when the delete was refused, so a swiped card can settle back. */
+    fun deleteAlarm(alarm: Alarm): Boolean {
+        if (SnoozedAlarmLock.isLocked(context, alarm)) {
+            refuseSnoozedChallenge()
+            return false
+        }
         viewModelScope.launch {
             scheduler.cancel(alarm.id)
             repository.delete(alarm)
@@ -407,6 +434,7 @@ class AlarmListViewModel @Inject constructor(
             // repeated delete of the same alarm (a double swipe) adds it once.
             _undoAlarms.update { pending -> if (pending.any { it.id == alarm.id }) pending else pending + alarm }
         }
+        return true
     }
 
     /** Restores everything the last delete removed. A second call finds nothing to restore. */
@@ -572,6 +600,10 @@ class AlarmListViewModel @Inject constructor(
     fun skipNextOccurrence(alarm: Alarm) {
         if (!alarm.isRecurringSchedule) return
         if (alarm.nextTriggerTime <= 0L) return // No scheduled occurrence to skip
+        if (SnoozedAlarmLock.isLocked(context, alarm)) {
+            refuseSnoozedChallenge()
+            return
+        }
         viewModelScope.launch {
             // Record skip event
             eventRepository.record(
@@ -607,6 +639,11 @@ class AlarmListViewModel @Inject constructor(
                 )
             emitFeedback("Skipped the next one. Back on $skippedDate")
         }
+    }
+
+    /** A snoozed alarm that needs a challenge only stops through it (#67). */
+    private fun refuseSnoozedChallenge() {
+        emitFeedback(context.getString(R.string.snoozed_challenge_refused))
     }
 
     private fun emitFeedback(message: String) {

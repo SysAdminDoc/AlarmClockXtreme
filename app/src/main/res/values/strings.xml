@@ -2583,4 +2583,5 @@
         <item>An alarm can skip any day with a calendar event whose title has a word you pick, like #holiday.</item>
         <item>Japanese translation, plus sunrise lighting for IKEA lights on a DIRIGERA hub.</item>
     </string-array>
+    <string name="snoozed_challenge_refused">It’s snoozed and needs its challenge to stop. Solve it when it rings.</string>
 </resources>

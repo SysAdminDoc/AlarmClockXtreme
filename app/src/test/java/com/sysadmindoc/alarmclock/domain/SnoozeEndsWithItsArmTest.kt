@@ -182,6 +182,23 @@ class SnoozeEndsWithItsArmTest {
         assertEquals(2, AlarmRuntimeState.snoozeCount(context, ALARM_ID))
     }
 
+    /** Issue #67: the editor saves through schedule(), so it was a way out of the challenge. */
+    @Test
+    fun `saving a snoozed alarm that needs a challenge keeps its snooze`() = runTest {
+        val gated = alarm.copy(challengeType = "MATH_HARD")
+        val end = snooze(target = gated)
+        val newTime = System.currentTimeMillis() + 20 * 60 * 60_000L
+        every { calculator.calculate(any<Alarm>(), any()) } returns newTime
+        every { calculator.calculate(any<Alarm>()) } returns newTime
+
+        scheduler.schedule(gated.copy(hour = 9))
+
+        assertTrue("the snoozed ring was moved off its time", ringArmedAt(end))
+        assertFalse(ringArmedAt(newTime))
+        assertTrue(countdownShown())
+        assertEquals(1, AlarmRuntimeState.snoozeCount(context, ALARM_ID))
+    }
+
     @Test
     fun `snoozing again keeps the count and the countdown`() = runTest {
         snooze(count = 1)

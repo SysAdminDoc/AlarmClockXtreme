@@ -6,6 +6,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.ui.timer.TimerAlarmScheduler
@@ -199,6 +200,8 @@ class AlarmClockIntentHandler @Inject constructor(
     }
 
     private suspend fun dismissScheduledAlarm(alarm: Alarm) {
+        // Another app's dismiss would end a snoozed alarm without its challenge.
+        if (SnoozedAlarmLock.isLocked(context, alarm)) return
         scheduler.cancel(alarm.id)
         if (!alarm.isRecurringSchedule) {
             repository.setEnabled(alarm.id, enabled = false, nextTrigger = 0L)

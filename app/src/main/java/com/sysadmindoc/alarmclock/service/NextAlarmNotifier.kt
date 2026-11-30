@@ -18,6 +18,7 @@ import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.util.AlarmPublicText
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -224,11 +225,12 @@ class NextAlarmNotifier @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // A snoozed alarm that needs a challenge only stops through it (#67).
         val showsSkip = NextAlarmNotificationTiming.showsSkipAction(
             earlyDismissMinutes = alarm.earlyDismissMinutes,
             nowMillis = System.currentTimeMillis(),
             triggerTimeMillis = alarm.nextTriggerTime
-        )
+        ) && !SnoozedAlarmLock.isLocked(context, alarm)
 
         // Format time
         val triggerInstant = Instant.ofEpochMilli(alarm.nextTriggerTime)

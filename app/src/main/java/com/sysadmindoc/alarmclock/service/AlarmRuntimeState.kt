@@ -24,6 +24,8 @@ object AlarmRuntimeState {
 
     private fun endedOccurrenceKey(alarmId: Long) = "ended_occurrence_$alarmId"
 
+    private fun snoozedUntilKey(alarmId: Long) = "snoozed_until_$alarmId"
+
     /** The time [alarmId]'s last ended ring was set for, or 0. */
     fun lastEndedOccurrence(context: Context, alarmId: Long): Long {
         if (alarmId <= 0L) return 0L
@@ -57,11 +59,28 @@ object AlarmRuntimeState {
             .commit()
     }
 
+    /** When [alarmId]'s snoozed ring is due, or 0 when it isn't snoozed. */
+    fun snoozedUntil(context: Context, alarmId: Long): Long {
+        if (alarmId <= 0L) return 0L
+        return prefs(context).getLong(snoozedUntilKey(alarmId), 0L)
+    }
+
+    // commit() for the same reason as the count: a snooze that needs its
+    // challenge is held by this value, and a lost write would let it be skipped.
+    @SuppressLint("ApplySharedPref")
+    fun setSnoozedUntil(context: Context, alarmId: Long, atMillis: Long) {
+        if (alarmId <= 0L) return
+        prefs(context).edit()
+            .putLong(snoozedUntilKey(alarmId), atMillis.coerceAtLeast(0L))
+            .commit()
+    }
+
     @SuppressLint("ApplySharedPref")
     fun clear(context: Context, alarmId: Long) {
         if (alarmId <= 0L) return
         prefs(context).edit()
             .remove(snoozeCountKey(alarmId))
+            .remove(snoozedUntilKey(alarmId))
             .commit()
     }
 }

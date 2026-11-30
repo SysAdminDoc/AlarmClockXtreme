@@ -3,10 +3,15 @@ package com.sysadmindoc.alarmclock.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import com.sysadmindoc.alarmclock.AlarmClockApp
+import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmEvent
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.WebhookEvent
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +35,10 @@ import java.util.Locale
  * For repeating alarms the next occurrence is recomputed from one minute past the
  * trigger we just skipped (via NextAlarmCalculator). For one-shot alarms it
  * disables the alarm entirely.
+ *
+ * The Quick Settings tile and the watch send their skips here too. A snoozed
+ * alarm that needs a challenge to stop is refused with a toast, since a skip
+ * would end it without the challenge.
  */
 class SkipNextReceiver : BroadcastReceiver() {
 
@@ -39,7 +48,8 @@ class SkipNextReceiver : BroadcastReceiver() {
         val alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L)
         if (alarmId == -1L) return
 
-        val pending = goAsync()
+        // Null when onReceive is called outside a real broadcast.
+        val pending: PendingResult? = goAsync()
         scope.launch {
             try {
                 // Match BootReceiver / MissedAlarmUnlockReceiver: goAsync()'s
@@ -57,6 +67,17 @@ class SkipNextReceiver : BroadcastReceiver() {
                     val webhookService = ep.webhookService()
 
                     val alarm = repo.getById(alarmId) ?: return@withTimeout
+                    if (SnoozedAlarmLock.isLocked(context, alarm)) {
+                        val appContext = context.applicationContext
+                        Handler(Looper.getMainLooper()).post {
+                            Toast.makeText(
+                                appContext,
+                                R.string.snoozed_challenge_refused,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        return@withTimeout
+                    }
 
                     runCatching {
                         eventRepo.record(
@@ -103,7 +124,7 @@ class SkipNextReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.e("SkipNextReceiver", "Failed to skip alarm $alarmId", e)
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }

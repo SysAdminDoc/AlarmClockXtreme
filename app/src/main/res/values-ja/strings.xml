@@ -2480,4 +2480,5 @@
         <item>カレンダーの予定のタイトルに指定した言葉（#holiday など）が入っている日は、アラームをスキップできます。</item>
         <item>日本語に対応しました。DIRIGERA ハブにつないだ IKEA のライトでもサンライズが使えます。</item>
     </string-array>
+    <string name="snoozed_challenge_refused">スヌーズ中のため、止めるにはチャレンジが必要です。鳴ったときに解いてください。</string>
 </resources>
