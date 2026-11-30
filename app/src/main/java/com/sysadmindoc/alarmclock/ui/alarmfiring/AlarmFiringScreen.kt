@@ -808,7 +808,8 @@ fun AlarmFiringScreen(
                         challenge is Challenge.NfcChallenge -> {
                             NfcScanChallengeView(
                                 challenge = challenge,
-                                scanStatus = state.nfcScanStatus
+                                scanStatus = state.nfcScanStatus,
+                                tagsScanned = state.nfcTagsScanned
                             )
                         }
 

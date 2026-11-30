@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.data.model
 
 import androidx.annotation.StringRes
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -52,7 +53,8 @@ data class Alarm(
     val smartAlarmWindowMinutes: Int = 30,
     // F13: Public holiday auto-skip
     val skipOnHolidays: Boolean = false,
-    // F2: NFC tag dismiss challenge
+    // F2: NFC tag dismiss challenge. An ordered list of tags (NfcTagList);
+    // a single id saved before lists existed is a list of one.
     val nfcTagId: String = "",
     // F1: Barcode/QR scan dismiss challenge
     val barcodeValue: String = "",
@@ -167,7 +169,6 @@ data class Alarm(
         private const val MAX_LABEL_CHARS = 120
         private const val MAX_GROUP_CHARS = 40
         private const val MAX_PHONE_CHARS = 40
-        private const val MAX_SHORT_REFERENCE_CHARS = 128
         private const val MAX_BARCODE_CHARS = 512
         private const val MAX_URI_CHARS = 2_048
         private const val MAX_WIFI_SSID_CHARS = 64
@@ -347,7 +348,8 @@ data class Alarm(
             walkStepsRequired = walkStepsRequired.coerceIn(1, 10_000),
             wakeConfirmDelayMinutes = wakeConfirmDelayMinutes.coerceIn(1, 180),
             smartAlarmWindowMinutes = smartAlarmWindowMinutes.coerceIn(0, MAX_SMART_ALARM_WINDOW_MINUTES),
-            nfcTagId = nfcTagId.trim().take(MAX_SHORT_REFERENCE_CHARS),
+            // An ordered tag list; a single id from before lists is a list of one.
+            nfcTagId = NfcTagList.canonical(nfcTagId),
             barcodeValue = barcodeValue.trim().take(MAX_BARCODE_CHARS),
             spotifyUri = normalizedSpotifyUri,
             huePreWakeMinutes = huePreWakeMinutes.coerceIn(0, 180),

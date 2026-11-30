@@ -208,6 +208,19 @@ class ChallengeReadinessTest {
     }
 
     @Test
+    fun aTagListCountsOnlyWhenItHoldsAnId() {
+        val namesOnly = refs.copy(nfcTagId = "\tKitchen\n\tHall")
+        assertEquals(
+            ChallengeReadinessStatus.NEEDS_REFERENCE,
+            evaluateChallengeReadiness("NFC_SCAN", allReady, namesOnly)!!.status
+        )
+        assertEquals(listOf("NFC_SCAN"), missingChallengeReferences("NFC_SCAN", "", namesOnly))
+
+        val twoTags = refs.copy(nfcTagId = "04a1\tKitchen\n04b2")
+        assertTrue(missingChallengeReferences("MATH_EASY", "NFC_SCAN", twoTags).isEmpty())
+    }
+
+    @Test
     fun missingChallengeReferencesEmptyWhenAllSet() {
         assertTrue(
             missingChallengeReferences("BARCODE_SCAN", "", refs).isEmpty()

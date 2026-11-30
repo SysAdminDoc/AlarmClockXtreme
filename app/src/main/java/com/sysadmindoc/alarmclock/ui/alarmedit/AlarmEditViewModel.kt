@@ -12,6 +12,9 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.NfcTag
+import com.sysadmindoc.alarmclock.domain.NfcTagIds
+import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
@@ -436,8 +439,35 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(snoozeEnabled = enabled)
     }
 
-    fun updateNfcTagId(tagId: String) {
-        _uiState.value = _uiState.value.copy(nfcTagId = tagId)
+    /** Adds a tag at the end of the scan order. False when the id is blank or the list is full. */
+    fun addNfcTag(id: String, name: String = ""): Boolean {
+        val before = _uiState.value.nfcTagId
+        if (NfcTagIds.normalize(id).isEmpty() || NfcTagList.parse(before).size >= NfcTagList.MAX_TAGS) {
+            return false
+        }
+        _uiState.value = _uiState.value.copy(nfcTagId = NfcTagList.add(before, NfcTag(id, name)))
+        return true
+    }
+
+    /** Removes the tag at [index] and hands it back, so the editor can offer Undo. */
+    fun removeNfcTag(index: Int): NfcTag? {
+        val tags = NfcTagList.parse(_uiState.value.nfcTagId)
+        val removed = tags.getOrNull(index) ?: return null
+        _uiState.value = _uiState.value.copy(nfcTagId = NfcTagList.remove(_uiState.value.nfcTagId, index))
+        return removed
+    }
+
+    /** Puts a removed tag back where it was. */
+    fun restoreNfcTag(index: Int, tag: NfcTag) {
+        val withTag = NfcTagList.add(_uiState.value.nfcTagId, tag)
+        val last = NfcTagList.parse(withTag).lastIndex
+        _uiState.value = _uiState.value.copy(
+            nfcTagId = NfcTagList.move(withTag, last, index.coerceIn(0, last))
+        )
+    }
+
+    fun moveNfcTag(from: Int, to: Int) {
+        _uiState.value = _uiState.value.copy(nfcTagId = NfcTagList.move(_uiState.value.nfcTagId, from, to))
     }
 
     fun updateBarcodeValue(value: String) {

@@ -9,7 +9,8 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
-import com.sysadmindoc.alarmclock.domain.NfcTagIds
+import com.sysadmindoc.alarmclock.domain.NfcScanStep
+import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
@@ -62,6 +63,8 @@ data class FiringUiState(
     val walkFallbackAllowed: Boolean = false,
     // F2: NFC scan status
     val nfcScanStatus: String = "",
+    /** Tags of the current NFC step already read in order. */
+    val nfcTagsScanned: Int = 0,
     // F1: Barcode scan status
     val barcodeScanStatus: String = "",
     // F16: Photo match status
@@ -184,9 +187,11 @@ internal fun buildChallenge(
     // was a no-op with a small grey hint. The editor blocks saving one, but a
     // backup or share import can still land it. Fall back to something the
     // user can actually solve instead of unlocking the alarm for free.
-    ChallengeType.NFC_SCAN ->
-        if (alarm.nfcTagId.isBlank()) substituteChallenge(customPhrases)
-        else Challenge.NfcChallenge(registeredTagId = alarm.nfcTagId)
+    ChallengeType.NFC_SCAN -> {
+        val tags = NfcTagList.parse(alarm.nfcTagId)
+        if (tags.isEmpty()) substituteChallenge(customPhrases)
+        else Challenge.NfcChallenge(tags = tags)
+    }
     ChallengeType.BARCODE_SCAN ->
         if (alarm.barcodeValue.isBlank()) substituteChallenge(customPhrases)
         else Challenge.BarcodeChallenge(registeredValue = alarm.barcodeValue)
@@ -214,7 +219,7 @@ internal fun substituteChallenge(customPhrases: String): Challenge? =
  * [buildChallenge] will substitute something solvable.
  */
 internal fun challengeReferenceMissing(type: ChallengeType, alarm: Alarm): Boolean = when (type) {
-    ChallengeType.NFC_SCAN -> alarm.nfcTagId.isBlank()
+    ChallengeType.NFC_SCAN -> !NfcTagList.hasTags(alarm.nfcTagId)
     ChallengeType.BARCODE_SCAN -> alarm.barcodeValue.isBlank()
     ChallengeType.PHOTO_MATCH -> alarm.photoMatchUri.isBlank()
     ChallengeType.WIFI_CONNECT -> alarm.wifiDismissSsid.isBlank()
@@ -539,6 +544,7 @@ class AlarmFiringViewModel @Inject constructor(
             handwritingBusy = false,
             wrongAttempts = 0,
             nfcScanStatus = "",
+            nfcTagsScanned = 0,
             barcodeScanStatus = "",
             photoMatchStatus = "",
             mazeCurrentPos = (nextChallenge as? Challenge.MazeChallenge)?.startPos ?: 0,
@@ -778,15 +784,24 @@ class AlarmFiringViewModel @Inject constructor(
     }
 
     // F2: NFC scan challenge
+    // Several tags are read in their saved order. A wrong tag keeps the ones
+    // already read, and the tag just accepted read again while the phone is
+    // still on it is ignored rather than counted as a mistake.
     fun onNfcTagDetected(tagId: String) {
-        val challenge = _uiState.value.challenge as? Challenge.NfcChallenge ?: return
-        if (NfcTagIds.matches(tagId, challenge.registeredTagId)) {
-            proceedToNextChallenge()
-        } else {
-            _uiState.value = _uiState.value.copy(
+        val state = _uiState.value
+        val challenge = state.challenge as? Challenge.NfcChallenge ?: return
+        if (state.challengeSolved) return
+        when (val step = NfcTagList.scan(challenge.tags, state.nfcTagsScanned, tagId)) {
+            is NfcScanStep.Next -> _uiState.value = state.copy(
+                nfcTagsScanned = step.scanned,
+                nfcScanStatus = ""
+            )
+            NfcScanStep.Done -> proceedToNextChallenge()
+            NfcScanStep.Repeat -> Unit
+            NfcScanStep.Wrong -> _uiState.value = state.copy(
                 nfcScanStatus = appContext.getString(R.string.alarmfiring_nfc_wrong_tag),
-                wrongAttempts = _uiState.value.wrongAttempts + 1,
-                totalWrongAttempts = _uiState.value.totalWrongAttempts + 1
+                wrongAttempts = state.wrongAttempts + 1,
+                totalWrongAttempts = state.totalWrongAttempts + 1
             )
         }
     }
@@ -929,7 +944,8 @@ class AlarmFiringViewModel @Inject constructor(
             challengeNotice = appContext.getString(R.string.firing_challenge_technical_failure),
             // Reset state related to sensor-backed progress
             shakeCount = 0,
-            nfcScanStatus = ""
+            nfcScanStatus = "",
+            nfcTagsScanned = 0
         )
         Log.w("AlarmFiringViewModel", "Technical failure ($errorCode); swapped to Math fallback")
     }

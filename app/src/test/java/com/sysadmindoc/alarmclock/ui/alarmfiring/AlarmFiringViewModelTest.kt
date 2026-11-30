@@ -319,6 +319,113 @@ class AlarmFiringViewModelTest {
     }
 
     @Test
+    fun `several tags have to be scanned in their saved order`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "04a1\tKitchen\n04b2\tHall")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.challenge is Challenge.NfcChallenge)
+
+        viewModel.onNfcTagDetected("04a1")
+
+        var state = viewModel.uiState.value
+        assertFalse("one of two tags must not dismiss", state.challengeSolved)
+        assertEquals(0, state.totalWrongAttempts)
+        assertEquals("", state.nfcScanStatus)
+
+        viewModel.onNfcTagDetected("04b2")
+
+        state = viewModel.uiState.value
+        assertTrue(state.challengeSolved)
+        assertEquals(0, state.totalWrongAttempts)
+    }
+
+    @Test
+    fun `a wrong tag in the middle keeps the tags already scanned`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "04a1\n04b2\n04c3")
+        advanceUntilIdle()
+
+        viewModel.onNfcTagDetected("04a1")
+        viewModel.onNfcTagDetected("04ff")
+
+        var state = viewModel.uiState.value
+        assertFalse(state.challengeSolved)
+        assertEquals(1, state.wrongAttempts)
+        assertFalse(state.nfcScanStatus.isBlank())
+
+        // Skipping ahead is wrong too, and still loses nothing.
+        viewModel.onNfcTagDetected("04c3")
+        assertEquals(2, viewModel.uiState.value.wrongAttempts)
+
+        viewModel.onNfcTagDetected("04b2")
+        state = viewModel.uiState.value
+        assertFalse(state.challengeSolved)
+        assertEquals("", state.nfcScanStatus)
+
+        viewModel.onNfcTagDetected("04c3")
+        assertTrue(viewModel.uiState.value.challengeSolved)
+    }
+
+    @Test
+    fun `reading the tag that was just scanned again is not a mistake`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "04a1\n04b2")
+        advanceUntilIdle()
+
+        viewModel.onNfcTagDetected("04a1")
+        viewModel.onNfcTagDetected("04a1")
+
+        assertEquals(0, viewModel.uiState.value.totalWrongAttempts)
+        assertFalse(viewModel.uiState.value.challengeSolved)
+
+        viewModel.onNfcTagDetected("04b2")
+        assertTrue(viewModel.uiState.value.challengeSolved)
+    }
+
+    @Test
+    fun `a tag list inside a repeated chain starts over every round`() = runTest(dispatcher) {
+        coEvery { repository.getById(any()) } returns Alarm(
+            id = 5L,
+            hour = 7,
+            minute = 0,
+            isEnabled = true,
+            challengeChain = "NFC_SCAN,MATH_EASY",
+            challengeRepeatCount = 2,
+            nfcTagId = "04:A1\tKitchen\n04:B2\tHall"
+        )
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        assertEquals(4, viewModel.uiState.value.totalChallenges)
+
+        viewModel.onNfcTagDetected("04a1")
+        assertEquals(0, viewModel.uiState.value.currentChallengeIndex)
+        viewModel.onNfcTagDetected("04b2")
+        assertEquals(1, viewModel.uiState.value.currentChallengeIndex)
+        assertEquals("MATH_EASY", viewModel.uiState.value.challenge?.type?.name)
+
+        viewModel.submitMathAnswer(correct = true)
+        assertEquals(2, viewModel.uiState.value.currentChallengeIndex)
+        assertTrue(viewModel.uiState.value.challenge is Challenge.NfcChallenge)
+
+        // Round two needs the first tag again, so the last one is out of order.
+        viewModel.onNfcTagDetected("04b2")
+        assertEquals(1, viewModel.uiState.value.wrongAttempts)
+        assertEquals(2, viewModel.uiState.value.currentChallengeIndex)
+
+        viewModel.onNfcTagDetected("04a1")
+        viewModel.onNfcTagDetected("04b2")
+        assertEquals(3, viewModel.uiState.value.currentChallengeIndex)
+
+        viewModel.submitMathAnswer(correct = true)
+        assertTrue(viewModel.uiState.value.challengeSolved)
+    }
+
+    @Test
+    fun `a tag list with names but no ids falls back to math`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "\tKitchen")
+        advanceUntilIdle()
+
+        assertEquals("MATH_MEDIUM", viewModel.uiState.value.challenge?.type?.name)
+    }
+
+    @Test
     fun `a code still queued from a finished barcode step doesn't count against the next one`() = runTest(dispatcher) {
         val viewModel = barcodeViewModel(rounds = 2)
         advanceUntilIdle()

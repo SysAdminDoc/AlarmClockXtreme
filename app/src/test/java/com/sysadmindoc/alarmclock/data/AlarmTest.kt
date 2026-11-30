@@ -192,6 +192,17 @@ class AlarmTest {
     }
 
     @Test
+    fun `sanitized keeps the tag order and names and normalizes each id`() {
+        val sanitized = Alarm(
+            nfcTagId = " 04:A2:3B\t Kitchen \n00 11 22\n\tno id here\n4:b:c "
+        ).sanitized()
+
+        assertEquals("04a23b\tKitchen\n001122\n040b0c", sanitized.nfcTagId)
+        // A single legacy id still comes out as just that id.
+        assertEquals("04a23b1c5d8000", Alarm(nfcTagId = "04:A2:3B:1C:5D:80:00").sanitized().nfcTagId)
+    }
+
+    @Test
     fun `invalid shift pattern anchor disables shift schedule`() {
         val sanitized = Alarm(
             shiftPattern = "DDNNO",

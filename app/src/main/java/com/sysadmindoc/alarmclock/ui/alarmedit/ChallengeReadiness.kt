@@ -12,6 +12,7 @@ import android.os.Build
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.BuildConfig
+import com.sysadmindoc.alarmclock.domain.NfcTagList
 
 /**
  * Physical-challenge readiness preflight.
@@ -118,7 +119,7 @@ fun evaluateChallengeReadiness(
     }
     "NFC_SCAN" -> when {
         !capabilities.hasNfc -> hardware(R.string.readiness_no_nfc)
-        references.nfcTagId.isBlank() -> reference(R.string.readiness_needs_nfc_tag)
+        !NfcTagList.hasTags(references.nfcTagId) -> reference(R.string.readiness_needs_nfc_tag)
         !capabilities.nfcEnabled -> permission(R.string.readiness_nfc_off)
         else -> ready()
     }
@@ -244,7 +245,7 @@ fun missingChallengeReferences(
 
     return types.filter { type ->
         when (type) {
-            "NFC_SCAN" -> references.nfcTagId.isBlank()
+            "NFC_SCAN" -> !NfcTagList.hasTags(references.nfcTagId)
             "BARCODE_SCAN" -> references.barcodeValue.isBlank()
             "PHOTO_MATCH" -> references.photoMatchUri.isBlank()
             "WIFI_CONNECT" -> references.wifiDismissSsid.isBlank()

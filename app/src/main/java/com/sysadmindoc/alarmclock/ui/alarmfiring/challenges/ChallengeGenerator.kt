@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.NfcTag
 import androidx.annotation.StringRes
 import kotlin.random.Random
 
@@ -91,10 +92,10 @@ sealed class Challenge {
         val requiredSteps: Int = 30
     ) : Challenge()
 
-    // F2: NFC tag challenge — must tap the pre-registered NFC tag
+    // F2: NFC tag challenge. Every tag in [tags] has to be tapped, in order.
     data class NfcChallenge(
         override val type: ChallengeType = ChallengeType.NFC_SCAN,
-        val registeredTagId: String  // hex ID of the registered tag
+        val tags: List<NfcTag>
     ) : Challenge()
 
     // F1: Barcode/QR challenge — must scan the pre-registered barcode
@@ -379,7 +380,7 @@ object ChallengeGenerator {
         // WALK_STEPS, NFC_SCAN, BARCODE_SCAN, PHOTO_MATCH require alarm-level data;
         // constructed directly in AlarmFiringViewModel using alarm fields
         ChallengeType.WALK_STEPS -> Challenge.WalkChallenge(requiredSteps = 30)
-        ChallengeType.NFC_SCAN -> Challenge.NfcChallenge(registeredTagId = "")
+        ChallengeType.NFC_SCAN -> Challenge.NfcChallenge(tags = emptyList())
         ChallengeType.BARCODE_SCAN -> Challenge.BarcodeChallenge(registeredValue = "")
         ChallengeType.PHOTO_MATCH -> Challenge.PhotoMatchChallenge(referencePhotoUri = "")
         ChallengeType.SQUAT -> Challenge.SquatChallenge(requiredSquats = 10)

@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.data.backup
 
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -101,6 +102,21 @@ class AlarmBackupMappersTest {
         assertEquals("2026-07-06", restored.shiftPatternStartDate)
         assertEquals(Alarm.TIMEZONE_POLICY_FIXED, restored.timezonePolicy)
         assertEquals("America/New_York", restored.fixedTimezoneId)
+    }
+
+    @Test
+    fun aLongTagListSurvivesBackupAndShareRoundTrips() {
+        // Longer than the old 128 character cap on the field, which cut lists short.
+        val tags = (1..6).joinToString("\n") { "04:A2:3B:1C:5D:80:0$it\tRoom number $it" }
+        val alarm = Alarm(id = 6L, hour = 7, minute = 0, challengeType = "NFC_SCAN", nfcTagId = tags)
+        val expected = (1..6).joinToString("\n") { "04a23b1c5d800$it\tRoom number $it" }
+
+        val restored = requireNotNull(alarm.toAlarmBackup().toAlarmOrNull())
+        assertEquals(expected, restored.nfcTagId)
+
+        val token = AlarmShareCodec.createDeepLink(alarm).substringAfter("${AlarmShareCodec.DATA_PARAM}=")
+        val shared = AlarmShareCodec.decodeToken(token).getOrThrow()
+        assertEquals(expected, shared.nfcTagId)
     }
 
     @Test

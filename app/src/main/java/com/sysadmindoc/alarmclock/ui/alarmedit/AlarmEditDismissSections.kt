@@ -63,13 +63,16 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
+import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.BarcodeCameraView
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
+import com.sysadmindoc.alarmclock.ui.components.NfcTagScanButton
 import com.sysadmindoc.alarmclock.ui.permissions.openAppSettings
 import com.sysadmindoc.alarmclock.ui.permissions.permissionDialogBlocked
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
@@ -85,6 +88,7 @@ import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
 import java.time.DayOfWeek
 import java.util.Locale
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun LazyListScope.alarmEditDismissSections(
@@ -354,28 +358,9 @@ internal fun LazyListScope.alarmEditDismissSections(
             }
         }
 
-        // NFC_SCAN: tag registration field
-        if (state.challengeType == "NFC_SCAN") {
-            OutlinedTextField(
-                value = state.nfcTagId,
-                onValueChange = viewModel::updateNfcTagId,
-                label = { Text(stringResource(R.string.alarm_edit_nfc_id), color = TextMuted) },
-                colors = appOutlinedTextFieldColors(),
-                shape = AppInputShape,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                singleLine = true
-            )
-            if (state.nfcTagId.isBlank()) {
-                SettingsHint(
-                    stringResource(R.string.alarm_edit_nfc_missing),
-                    tone = HintTone.Warning
-                )
-            } else if (!NfcTagIds.looksLikeTagId(state.nfcTagId)) {
-                SettingsHint(
-                    stringResource(R.string.alarm_edit_nfc_id_format_hint),
-                    tone = HintTone.Warning
-                )
-            }
+        // NFC_SCAN: the tags to scan, in order. A chain step reads the same list.
+        if (state.challengeType == "NFC_SCAN" || "NFC_SCAN" in state.challengeChain.toChallengeChainList()) {
+            NfcTagListEditor(state = state, viewModel = viewModel)
         }
 
         // BARCODE_SCAN: barcode value field
@@ -521,7 +506,7 @@ internal fun LazyListScope.alarmEditDismissSections(
         )
         if (chainItems.isNotEmpty()) {
             val missingRefs = buildList {
-                if ("NFC_SCAN" in chainItems && state.nfcTagId.isBlank()) add(stringResource(R.string.alarm_edit_nfc_id))
+                if ("NFC_SCAN" in chainItems && !NfcTagList.hasTags(state.nfcTagId)) add(stringResource(R.string.alarm_edit_nfc_id))
                 if ("BARCODE_SCAN" in chainItems && state.barcodeValue.isBlank()) add(stringResource(R.string.alarm_edit_barcode_value_short))
                 if ("PHOTO_MATCH" in chainItems && state.photoMatchUri.isBlank()) add(stringResource(R.string.alarm_edit_reference_photo_lower))
                 if ("WIFI_CONNECT" in chainItems && state.wifiDismissSsid.isBlank()) add(stringResource(R.string.alarm_edit_wifi_ssid))
@@ -697,6 +682,154 @@ private fun challengeRepeatLabel(count: Int): String =
     } else {
         pluralStringResource(R.plurals.alarm_edit_challenge_repeat_times, count, count)
     }
+
+/**
+ * The alarm's NFC tags in the order they have to be scanned. Tags come in by
+ * scanning or by typing the id another app shows; the optional name is what
+ * the ringing screen shows for that tag. Removing one acts at once and offers
+ * Undo for a few seconds.
+ */
+@Composable
+private fun NfcTagListEditor(
+    state: AlarmEditUiState,
+    viewModel: AlarmEditViewModel
+) {
+    val tags = remember(state.nfcTagId) { NfcTagList.parse(state.nfcTagId) }
+    var typedId by rememberSaveable { mutableStateOf("") }
+    var typedName by rememberSaveable { mutableStateOf("") }
+    var removed by remember { mutableStateOf<Pair<Int, NfcTag>?>(null) }
+    val full = tags.size >= NfcTagList.MAX_TAGS
+
+    LaunchedEffect(removed) {
+        if (removed != null) {
+            delay(NFC_TAG_UNDO_MILLIS)
+            removed = null
+        }
+    }
+
+    SettingsRow(label = stringResource(R.string.alarm_edit_nfc_tags))
+    tags.forEachIndexed { index, tag ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (tag.name.isBlank()) {
+                        stringResource(R.string.alarm_edit_nfc_tag_number, index + 1)
+                    } else {
+                        stringResource(R.string.alarm_edit_nfc_tag_numbered_name, index + 1, tag.name)
+                    },
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = NfcTagIds.display(tag.id),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (tags.size > 1) {
+                IconButton(onClick = { viewModel.moveNfcTag(index, index - 1) }, enabled = index > 0) {
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.alarm_list_move_up))
+                }
+                IconButton(onClick = { viewModel.moveNfcTag(index, index + 1) }, enabled = index < tags.lastIndex) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.alarm_list_move_down))
+                }
+            }
+            IconButton(
+                onClick = { viewModel.removeNfcTag(index)?.let { removed = index to it } }
+            ) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.alarm_edit_nfc_remove_tag))
+            }
+        }
+    }
+    removed?.let { (index, tag) ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.alarm_edit_nfc_tag_removed,
+                    tag.name.ifBlank { NfcTagIds.display(tag.id) }
+                ),
+                color = TextMuted,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            AppTextButton(
+                onClick = {
+                    viewModel.restoreNfcTag(index, tag)
+                    removed = null
+                },
+                enabled = !full
+            ) {
+                Text(stringResource(R.string.alarmlist_undo))
+            }
+        }
+    }
+    when {
+        tags.isEmpty() -> SettingsHint(stringResource(R.string.alarm_edit_nfc_missing), tone = HintTone.Warning)
+        tags.size > 1 -> SettingsHint(stringResource(R.string.alarm_edit_nfc_order_hint), tone = HintTone.Neutral)
+    }
+
+    if (full) {
+        SettingsHint(stringResource(R.string.alarm_edit_nfc_list_full, NfcTagList.MAX_TAGS), tone = HintTone.Neutral)
+        return
+    }
+    OutlinedTextField(
+        value = typedName,
+        onValueChange = { typedName = it.take(NfcTagList.MAX_NAME_CHARS) },
+        label = { Text(stringResource(R.string.alarm_edit_nfc_tag_name), color = TextMuted) },
+        colors = appOutlinedTextFieldColors(),
+        shape = AppInputShape,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        singleLine = true
+    )
+    NfcTagScanButton(
+        onTagRead = { id ->
+            if (viewModel.addNfcTag(id, typedName)) typedName = ""
+        }
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = typedId,
+            onValueChange = { typedId = it.take(NfcTagIds.MAX_ID_CHARS * 2) },
+            label = { Text(stringResource(R.string.alarm_edit_nfc_id), color = TextMuted) },
+            colors = appOutlinedTextFieldColors(),
+            shape = AppInputShape,
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            singleLine = true
+        )
+        Spacer(Modifier.width(8.dp))
+        AppTextButton(
+            onClick = {
+                if (viewModel.addNfcTag(typedId, typedName)) {
+                    typedId = ""
+                    typedName = ""
+                }
+            },
+            enabled = NfcTagIds.looksLikeTagId(typedId)
+        ) {
+            Text(stringResource(R.string.alarm_edit_add))
+        }
+    }
+    if (typedId.isNotBlank() && !NfcTagIds.looksLikeTagId(typedId)) {
+        SettingsHint(stringResource(R.string.alarm_edit_nfc_id_format_hint), tone = HintTone.Warning)
+    }
+}
+
+private const val NFC_TAG_UNDO_MILLIS = 6_000L
 
 /**
  * Registers the barcode challenge's code by scanning it. The typed field above

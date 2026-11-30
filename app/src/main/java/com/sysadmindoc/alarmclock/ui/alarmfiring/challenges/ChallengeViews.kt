@@ -1064,7 +1064,8 @@ internal const val PIN_LOCK_RECHECK_MS = 1_000L
 @Composable
 fun NfcScanChallengeView(
     challenge: Challenge.NfcChallenge,
-    scanStatus: String
+    scanStatus: String,
+    tagsScanned: Int = 0
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -1097,6 +1098,33 @@ fun NfcScanChallengeView(
             .padding(horizontal = 8.dp, vertical = 12.dp)
     ) {
         ChallengeSupportText(stringResource(R.string.challenge_tap_saved_tag_against_back))
+
+        val nextTag = challenge.tags.getOrNull(tagsScanned)
+        val progress = when {
+            nextTag == null -> ""
+            challenge.tags.size > 1 && nextTag.name.isNotBlank() -> stringResource(
+                R.string.challenge_nfc_progress_named,
+                tagsScanned + 1,
+                challenge.tags.size,
+                nextTag.name
+            )
+            challenge.tags.size > 1 ->
+                stringResource(R.string.challenge_nfc_progress, tagsScanned + 1, challenge.tags.size)
+            nextTag.name.isNotBlank() -> stringResource(R.string.challenge_nfc_single_named, nextTag.name)
+            else -> ""
+        }
+        if (progress.isNotEmpty()) {
+            Text(
+                text = progress,
+                color = TextPrimary,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
 
         ChallengeIconPanel(accent = AccentBlue.copy(alpha = 0.12f)) {
             Icon(
@@ -1137,7 +1165,7 @@ fun NfcScanChallengeView(
             }
         }
 
-        if (challenge.registeredTagId.isBlank()) {
+        if (challenge.tags.isEmpty()) {
             ChallengeNotice(
                 text = stringResource(R.string.challenge_no_tag_registered_yet_any),
                 accent = SnoozeYellow,
