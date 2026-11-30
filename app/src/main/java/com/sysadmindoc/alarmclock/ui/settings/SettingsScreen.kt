@@ -158,6 +158,7 @@ import com.sysadmindoc.alarmclock.data.health.HealthConnectAvailability
 import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
+import com.sysadmindoc.alarmclock.data.references.SavedReferences
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
@@ -253,6 +254,7 @@ fun SettingsScreen(
     onNavigateToStopwatch: () -> Unit = {},
     onNavigateToBedtime: () -> Unit = {},
     onOpenOnboardingChecklist: () -> Unit = {},
+    onNavigateToSavedReferences: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -613,6 +615,24 @@ fun SettingsScreen(
                             }
                         }
                     }
+                )
+
+                val savedReferenceCount = remember(state.settings.savedChallengeReferences) {
+                    SavedReferences.decode(state.settings.savedChallengeReferences).size
+                }
+                SettingsActionRow(
+                    label = stringResource(R.string.saved_references_title),
+                    value = if (savedReferenceCount == 0) {
+                        stringResource(R.string.saved_references_none)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.saved_references_count,
+                            savedReferenceCount,
+                            savedReferenceCount
+                        )
+                    },
+                    supportingText = stringResource(R.string.saved_references_settings_description),
+                    onClick = onNavigateToSavedReferences
                 )
 
                 SettingsActionRow(

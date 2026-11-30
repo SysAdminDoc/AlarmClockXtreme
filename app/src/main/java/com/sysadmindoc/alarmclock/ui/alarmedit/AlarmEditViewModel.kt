@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
+import com.sysadmindoc.alarmclock.data.references.SavedReference
+import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
+import com.sysadmindoc.alarmclock.data.references.SavedReferences
+import com.sysadmindoc.alarmclock.data.references.referenceType
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
@@ -36,6 +40,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.UUID
 import javax.inject.Inject
 
 data class AlarmEditUiState(
@@ -210,6 +215,12 @@ class AlarmEditViewModel @Inject constructor(
         .map { SunriseLightHub.configured(it) }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Tags, codes, networks and photos saved in Settings, for the dismiss fields' Pick saved. */
+    val savedReferences: StateFlow<List<SavedReference>> = preferencesManager.settings
+        .map { SavedReferences.decode(it.savedChallengeReferences) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
         viewModelScope.launch {
@@ -486,6 +497,47 @@ class AlarmEditViewModel @Inject constructor(
 
     fun moveNfcTag(from: Int, to: Int) {
         _uiState.value = _uiState.value.copy(nfcTagId = NfcTagList.move(_uiState.value.nfcTagId, from, to))
+    }
+
+    /**
+     * Fills this alarm's own copy from a saved entry. A tag joins the end of
+     * the scan order; a photo is copied to the alarm's own file on save.
+     */
+    fun applySavedReference(reference: SavedReference) {
+        when (reference.referenceType) {
+            SavedReferenceType.NFC -> addNfcTag(reference.value, reference.name)
+            SavedReferenceType.BARCODE -> updateBarcodeValue(reference.value)
+            SavedReferenceType.WIFI -> updateWifiDismissSsid(reference.value)
+            SavedReferenceType.PHOTO -> updatePhotoMatchUri(reference.value)
+            null -> Unit
+        }
+    }
+
+    /**
+     * Saves what's in a dismiss field to Settings for other alarms. A photo
+     * gets a file of its own there, so retaking this alarm's photo leaves
+     * the saved one alone.
+     */
+    fun saveReferenceForReuse(type: SavedReferenceType, value: String, name: String = "") {
+        viewModelScope.launch {
+            val id = UUID.randomUUID().toString()
+            val stored = if (type == SavedReferenceType.PHOTO) {
+                withContext(ioDispatcher) {
+                    runCatching { PhotoMatcher.copyReference(context, value, PhotoMatcher.savedPhotoName(id)) }
+                        .getOrNull()
+                } ?: value
+            } else {
+                value
+            }
+            preferencesManager.update { settings ->
+                val saved = SavedReferences.decode(settings.savedChallengeReferences)
+                settings.copy(
+                    savedChallengeReferences = SavedReferences.encode(
+                        SavedReferences.add(saved, type, name = name, value = stored, id = id)
+                    )
+                )
+            }
+        }
     }
 
     fun updateBarcodeValue(value: String) {

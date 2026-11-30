@@ -7,6 +7,9 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.DEFAULT_NEWS_FEED_URL
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.data.references.SavedReference
+import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
+import com.sysadmindoc.alarmclock.data.references.SavedReferences
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
@@ -241,7 +244,9 @@ data class SettingsBackup(
     val bedtimeFromNextAlarm: Boolean = false,
     // Backup v21+: the setup new alarms start from, carried like any alarm
     // so the same media and contact rules apply to it on import.
-    val newAlarmTemplate: AlarmBackup? = null
+    val newAlarmTemplate: AlarmBackup? = null,
+    // Backup v21+: tags, codes, networks and photos saved for any alarm.
+    val savedChallengeReferences: List<SavedReference> = emptyList()
 )
 
 data class BackupExportWarning(
@@ -483,6 +488,8 @@ class BackupManager @Inject constructor(
         ): BackupExportWarning {
             // The template for new alarms holds the same kind of details an alarm does.
             val alarmsAndTemplate = alarms + listOfNotNull(NewAlarmTemplate.decode(settings.newAlarmTemplate))
+            // So do the tags, codes, networks and photos saved in Settings.
+            val saved = SavedReferences.decode(settings.savedChallengeReferences)
             val categories = buildList {
                 if (settings.webhookUrl.isNotBlank()) {
                     add("Webhook endpoint URL")
@@ -517,13 +524,19 @@ class BackupManager @Inject constructor(
                 if (alarmsAndTemplate.any { it.internetRadioUrl.isNotBlank() }) {
                     add("Internet radio stream URLs")
                 }
-                if (alarmsAndTemplate.any { it.hasDeviceLocalUris() }) {
+                if (alarmsAndTemplate.any { it.hasDeviceLocalUris() } ||
+                    saved.any { it.type == SavedReferenceType.PHOTO.name && it.value.hasDeviceLocalUriScheme() }
+                ) {
                     add("Device-local ringtone or image URIs")
                 }
-                if (alarmsAndTemplate.any { it.hasPrivateAlarmDetails() }) {
+                if (alarmsAndTemplate.any { it.hasPrivateAlarmDetails() } ||
+                    saved.any { it.type == SavedReferenceType.WIFI.name }
+                ) {
                     add("Wi-Fi, location, or guardian contact details")
                 }
-                if (alarmsAndTemplate.any { it.nfcTagId.isNotBlank() || it.barcodeValue.isNotBlank() }) {
+                if (alarmsAndTemplate.any { it.nfcTagId.isNotBlank() || it.barcodeValue.isNotBlank() } ||
+                    saved.any { it.type == SavedReferenceType.NFC.name || it.type == SavedReferenceType.BARCODE.name }
+                ) {
                     add("NFC or barcode challenge values")
                 }
             }
@@ -578,6 +591,7 @@ class BackupManager @Inject constructor(
                 defaultSnoozeDuration = settings.defaultSnoozeDuration,
                 defaultGradualVolume = settings.defaultGradualVolume,
                 newAlarmTemplate = NewAlarmTemplate.decode(settings.newAlarmTemplate)?.toAlarmBackup(),
+                savedChallengeReferences = SavedReferences.decode(settings.savedChallengeReferences),
                 usePhoneSpeakers = settings.usePhoneSpeakers,
                 showAlarmClockIcon = settings.showAlarmClockIcon,
                 hideAlarmLabelsOnPublicSurfaces = settings.hideAlarmLabelsOnPublicSurfaces,
@@ -832,6 +846,13 @@ class BackupManager @Inject constructor(
         newAlarmTemplate = s.newAlarmTemplate?.toAlarmOrNull()
             ?.let { NewAlarmTemplate.encode(withoutUnportableMedia(it)) }
             .orEmpty(),
+        // A saved photo follows that rule too. Rather than keep a name with
+        // no picture behind it, the entry goes.
+        savedChallengeReferences = SavedReferences.encode(
+            s.savedChallengeReferences.filter {
+                it.type != SavedReferenceType.PHOTO.name || isPortableMediaUri(it.value)
+            }
+        ),
         usePhoneSpeakers = s.usePhoneSpeakers,
         showAlarmClockIcon = s.showAlarmClockIcon,
         hideAlarmLabelsOnPublicSurfaces = s.hideAlarmLabelsOnPublicSurfaces,

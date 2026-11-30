@@ -52,6 +52,7 @@ import com.sysadmindoc.alarmclock.ui.bedtime.BedtimeScreen
 import com.sysadmindoc.alarmclock.ui.components.BottomNavContainer
 import com.sysadmindoc.alarmclock.ui.dashboard.DashboardScreen
 import com.sysadmindoc.alarmclock.ui.onboarding.OnboardingScreen
+import com.sysadmindoc.alarmclock.ui.references.SavedReferencesScreen
 import com.sysadmindoc.alarmclock.ui.stats.StatsScreen
 import com.sysadmindoc.alarmclock.ui.settings.SettingsScreen
 import com.sysadmindoc.alarmclock.ui.share.SharedAlarmImportScreen
@@ -80,6 +81,8 @@ sealed class Screen(val route: String) {
     data object SharedAlarmImport : Screen("shared_alarm_import")
     // v1.8.0
     data object News : Screen("news")
+    // Tags, codes, networks and photos saved for any alarm, opened from Settings.
+    data object SavedReferences : Screen("saved_references")
 }
 
 data class BottomNavItem(
@@ -560,7 +563,18 @@ private fun AppNavHost(
                     navController.navigate(Screen.ReadinessChecklist.route) {
                         launchSingleTop = true
                     }
+                },
+                onNavigateToSavedReferences = {
+                    navController.navigate(Screen.SavedReferences.route) {
+                        launchSingleTop = true
+                    }
                 }
+            )
+        }
+
+        composable(Screen.SavedReferences.route) {
+            SavedReferencesScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

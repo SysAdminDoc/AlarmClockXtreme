@@ -63,9 +63,28 @@ object PhotoMatcher {
      * intact and two saves at once can't write into the same file.
      * @return absolute file path (URI) of the saved file
      */
-    fun saveReference(context: Context, alarmId: Long, bitmap: Bitmap): String {
-        val file = File(context.filesDir, "photo_match_$alarmId.jpg")
-        val temp = File.createTempFile("photo_match_$alarmId", ".tmp", context.filesDir)
+    fun saveReference(context: Context, alarmId: Long, bitmap: Bitmap): String =
+        saveNamedReference(context, "photo_match_$alarmId.jpg", bitmap)
+
+    /** A photo saved in Settings for any alarm to pick lives here. */
+    fun savedPhotoName(id: String): String = "$SAVED_PHOTO_PREFIX$id.jpg"
+
+    /**
+     * Deletes saved-photo files nothing names any more: the Settings list,
+     * the template and every alarm are passed in [inUse]. Deleting an entry
+     * keeps its file so Undo can bring it back, and this clears it later.
+     */
+    fun pruneSavedPhotos(context: Context, inUse: Set<String>) {
+        val keep = inUse.filter { it.isNotBlank() }.map { File(it).name }.toSet()
+        context.filesDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith(SAVED_PHOTO_PREFIX) && it.name !in keep }
+            ?.forEach { it.delete() }
+    }
+
+    /** [saveReference] for any file name in filesDir. */
+    fun saveNamedReference(context: Context, name: String, bitmap: Bitmap): String {
+        val file = File(context.filesDir, name)
+        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", context.filesDir)
         try {
             val written = FileOutputStream(temp).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out).also { if (it) out.fd.sync() }
@@ -83,6 +102,8 @@ object PhotoMatcher {
 
     /** The template for new alarms keeps its reference photo here, apart from any alarm's. */
     const val TEMPLATE_PHOTO_FILE = "photo_template.jpg"
+
+    private const val SAVED_PHOTO_PREFIX = "photo_ref_"
 
     /**
      * Copies a reference photo in app storage to [name] in filesDir, written
@@ -122,7 +143,7 @@ object PhotoMatcher {
         if (uri.isBlank()) return false
         val file = File(uri)
         if (file.parentFile?.canonicalPath != context.filesDir.canonicalPath) return false
-        return file.name == TEMPLATE_PHOTO_FILE
+        return file.name == TEMPLATE_PHOTO_FILE || file.name.startsWith(SAVED_PHOTO_PREFIX)
     }
 
     /** The alarm's own copy of a shared reference photo, or [uri] unchanged. */

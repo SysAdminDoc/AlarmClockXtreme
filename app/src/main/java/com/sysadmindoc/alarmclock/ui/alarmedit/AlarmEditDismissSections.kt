@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -61,6 +62,8 @@ import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
+import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
+import com.sysadmindoc.alarmclock.data.references.SavedReferences
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
@@ -78,6 +81,8 @@ import com.sysadmindoc.alarmclock.ui.permissions.permissionDialogBlocked
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.references.savedReferenceTitle
+import com.sysadmindoc.alarmclock.ui.references.savedReferenceValueLabel
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.*
 import com.sysadmindoc.alarmclock.util.LocationHelper
@@ -375,6 +380,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                 singleLine = true
             )
             BarcodeRegisterButton(onCodeRead = viewModel::updateBarcodeValue)
+            SavedReferenceControls(SavedReferenceType.BARCODE, listOf(state.barcodeValue to ""), viewModel)
             if (state.barcodeValue.isBlank()) {
                 SettingsHint(
                     stringResource(R.string.alarm_edit_barcode_missing),
@@ -394,6 +400,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 singleLine = true
             )
+            SavedReferenceControls(SavedReferenceType.WIFI, listOf(state.wifiDismissSsid to ""), viewModel)
             if (state.wifiDismissSsid.isBlank()) {
                 SettingsHint(
                     stringResource(R.string.alarm_edit_wifi_missing),
@@ -443,6 +450,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                     Text(stringResource(R.string.alarm_edit_photo_from_gallery))
                 }
             }
+            SavedReferenceControls(SavedReferenceType.PHOTO, listOf(state.photoMatchUri to ""), viewModel)
             // The last capture or pick result stands in for the standing hint, so a fresh
             // save doesn't show "saved" twice. Anything but a save (a failed replace, the
             // camera permission) is a warning even when the alarm keeps its photo.
@@ -779,6 +787,12 @@ private fun NfcTagListEditor(
         tags.isEmpty() -> SettingsHint(stringResource(R.string.alarm_edit_nfc_missing), tone = HintTone.Warning)
         tags.size > 1 -> SettingsHint(stringResource(R.string.alarm_edit_nfc_order_hint), tone = HintTone.Neutral)
     }
+    SavedReferenceControls(
+        type = SavedReferenceType.NFC,
+        current = tags.map { it.id to it.name },
+        viewModel = viewModel,
+        canPick = !full
+    )
 
     if (full) {
         SettingsHint(stringResource(R.string.alarm_edit_nfc_list_full, NfcTagList.MAX_TAGS), tone = HintTone.Neutral)
@@ -832,11 +846,109 @@ private fun NfcTagListEditor(
 private const val NFC_TAG_UNDO_MILLIS = 6_000L
 
 /**
+ * Pick saved fills this alarm's field from the list kept in Settings (a tag
+ * joins the end of the scan order). Save keeps what [current] holds, as
+ * value and name pairs, for other alarms, and goes away once it's saved.
+ */
+@Composable
+private fun SavedReferenceControls(
+    type: SavedReferenceType,
+    current: List<Pair<String, String>>,
+    viewModel: AlarmEditViewModel,
+    canPick: Boolean = true
+) {
+    val context = LocalContext.current
+    val saved by viewModel.savedReferences.collectAsStateWithLifecycle()
+    val ofType = SavedReferences.ofType(saved, type)
+    // A tag already on this alarm isn't offered again; for the other kinds
+    // picking replaces the field, so every entry stays on offer.
+    val pickable = if (type == SavedReferenceType.NFC) {
+        ofType.filterNot { entry -> current.any { SavedReferences.cleanValue(type, it.first) == entry.value } }
+    } else {
+        ofType
+    }
+    // A saved photo is a copy with a path of its own, so the list never
+    // shows this alarm's photo as saved. Tapping Save hides it until the
+    // field changes instead.
+    var justSaved by remember(current) { mutableStateOf(false) }
+    val unsaved = if (justSaved) {
+        emptyList()
+    } else {
+        current.filter { (value, _) ->
+            SavedReferences.cleanValue(type, value).isNotEmpty() && !SavedReferences.contains(saved, type, value)
+        }
+    }
+    if ((pickable.isEmpty() || !canPick) && unsaved.isEmpty()) return
+    var showMenu by remember { mutableStateOf(false) }
+    val savedMessage = stringResource(R.string.saved_references_saved_from_alarm)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        if (pickable.isNotEmpty() && canPick) {
+            Box {
+                OutlinedButton(
+                    onClick = { showMenu = true },
+                    shape = AppButtonShape,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Icon(Icons.Default.Bookmarks, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.saved_references_pick))
+                }
+                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    pickable.forEachIndexed { index, entry ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(savedReferenceTitle(entry, index), color = TextPrimary)
+                                    if (entry.name.isNotBlank() && type != SavedReferenceType.PHOTO) {
+                                        Text(
+                                            savedReferenceValueLabel(entry),
+                                            color = TextMuted,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            },
+                            onClick = {
+                                showMenu = false
+                                viewModel.applySavedReference(entry)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        if (unsaved.isNotEmpty()) {
+            AppTextButton(
+                onClick = {
+                    unsaved.forEach { (value, name) -> viewModel.saveReferenceForReuse(type, value, name) }
+                    justSaved = true
+                    Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+                }
+            ) {
+                Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringResource(
+                        if (unsaved.size > 1) R.string.saved_references_save_all else R.string.saved_references_save
+                    )
+                )
+            }
+        }
+    }
+}
+
+/**
  * Registers the barcode challenge's code by scanning it. The typed field above
  * stays for codes the camera won't read.
  */
 @Composable
-private fun BarcodeRegisterButton(onCodeRead: (String) -> Unit) {
+internal fun BarcodeRegisterButton(onCodeRead: (String) -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
