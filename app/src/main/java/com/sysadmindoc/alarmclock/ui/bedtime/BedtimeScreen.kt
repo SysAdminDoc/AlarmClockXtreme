@@ -546,8 +546,13 @@ fun BedtimeScreen(
                                 icon = Icons.Default.NightsStay,
                                 accent = BlueLight,
                                 modifier = tileModifier,
-                                helper = stringResource(R.string.bedtime_jetlag_helper_tap_to_edit),
-                                onClick = { showTimePicker = true }
+                                // While it follows the next alarm, bedtime isn't set by hand.
+                                helper = if (state.bedtimeFromNextAlarm) {
+                                    stringResource(R.string.bedtime_jetlag_helper_next_alarm)
+                                } else {
+                                    stringResource(R.string.bedtime_jetlag_helper_tap_to_edit)
+                                },
+                                onClick = if (state.bedtimeFromNextAlarm) null else ({ showTimePicker = true })
                             )
                         },
                         { tileModifier ->
@@ -581,6 +586,11 @@ fun BedtimeScreen(
                             )
                         }
                     )
+                )
+
+                BedtimeFromNextAlarmRow(
+                    checked = state.bedtimeFromNextAlarm,
+                    onCheckedChange = viewModel::toggleBedtimeFromNextAlarm
                 )
 
                 if (state.wakeTimeFormatted.isBlank()) {

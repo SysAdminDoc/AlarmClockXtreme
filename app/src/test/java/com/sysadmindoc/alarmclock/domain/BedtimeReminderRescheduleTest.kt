@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
@@ -24,6 +25,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import java.util.TimeZone
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -142,4 +144,52 @@ class BedtimeReminderRescheduleTest {
         assertTrue(mirror.getBoolean("bedtime_reschedule", false))
     }
 
+    @Test
+    fun `bedtime follows the next alarm when that is turned on`() = runTest {
+        // A fixed zone, so no clock change sits between bedtime and the alarm.
+        val savedZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            stored = bedtimeOn.copy(bedtimeFromNextAlarm = true, sleepGoalHours = 8, sleepGoalMinutes = 0)
+            coEvery { preferencesManager.update(any()) } coAnswers {
+                stored = firstArg<(AppSettings) -> AppSettings>()(stored)
+            }
+            coEvery { repository.getNextAlarm() } returns Alarm(
+                id = 1L,
+                hour = 6,
+                minute = 15,
+                isEnabled = true,
+                nextTriggerTime = nextAt(LocalTime.of(6, 15))
+            )
+
+            // Runs after every arm, disarm and reschedule of an alarm.
+            scheduler.syncBedtimeDndRule()
+
+            assertEquals(22, stored.bedtimeHour)
+            assertEquals(15, stored.bedtimeMinute)
+            assertEquals(listOf(nextAt(LocalTime.of(21, 45))), reminderTriggers())
+        } finally {
+            TimeZone.setDefault(savedZone)
+        }
+    }
+
+    @Test
+    fun `bedtime stays put while following the next alarm is off`() = runTest {
+        stored = bedtimeOn
+        coEvery { preferencesManager.update(any()) } coAnswers {
+            stored = firstArg<(AppSettings) -> AppSettings>()(stored)
+        }
+        coEvery { repository.getNextAlarm() } returns Alarm(
+            id = 1L,
+            hour = 6,
+            minute = 15,
+            isEnabled = true,
+            nextTriggerTime = nextAt(LocalTime.of(6, 15))
+        )
+
+        scheduler.syncBedtimeDndRule()
+
+        assertEquals(22, stored.bedtimeHour)
+        assertEquals(30, stored.bedtimeMinute)
+    }
 }

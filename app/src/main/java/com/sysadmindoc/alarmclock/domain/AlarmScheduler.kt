@@ -727,10 +727,20 @@ class AlarmScheduler @Inject constructor(
     /**
      * Keeps the app-owned bedtime DND condition aligned with whichever enabled
      * alarm currently wakes the user next. No-ops unless the user enabled the
-     * Bedtime DND preference and granted notification policy access.
+     * Bedtime DND preference and granted notification policy access. Also
+     * moves bedtime to the next alarm when the user asked for that.
      */
     suspend fun syncBedtimeDndRule() {
-        val settings = preferencesManager.getCurrentSettings()
+        // Runs after every arm and disarm, so a bedtime that follows the next
+        // alarm is moved here too. A failure there must never stop an alarm.
+        val settings = try {
+            BedtimeReminderScheduler.followNextAlarm(context, preferencesManager, repository)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("AlarmScheduler", "Bedtime from the next alarm failed", e)
+            preferencesManager.getCurrentSettings()
+        }
         if (!settings.bedtimeDndEnabled &&
             !BedtimeZenRuleManager.isPolicyAccessGranted(context)) {
             return

@@ -196,7 +196,9 @@ data class AppSettings(
      */
     val alarmVolumeLockEnabled: Boolean = false,
     /** Off hides the persistent next-alarm notification and drops its lead wakeup. */
-    val nextAlarmNotificationEnabled: Boolean = true
+    val nextAlarmNotificationEnabled: Boolean = true,
+    /** Keeps bedtime at the next alarm minus the sleep goal, re-derived whenever alarms change. */
+    val bedtimeFromNextAlarm: Boolean = false
 )
 
 private const val LEGACY_VIOLET_ACCENT = "#7C5CFF"
@@ -416,6 +418,7 @@ class PreferencesManager @Inject constructor(
         val UPDATE_CHECK_LAST_NOTIFIED_TAG = stringPreferencesKey("update_check_last_notified_tag")
         val ALARM_VOLUME_LOCK_ENABLED = booleanPreferencesKey("alarm_volume_lock_enabled")
         val NEXT_ALARM_NOTIFICATION_ENABLED = booleanPreferencesKey("next_alarm_notification_enabled")
+        val BEDTIME_FROM_NEXT_ALARM = booleanPreferencesKey("bedtime_from_next_alarm")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -568,6 +571,7 @@ class PreferencesManager @Inject constructor(
         updateCheckLastNotifiedTag = this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] ?: "",
         alarmVolumeLockEnabled = this[Keys.ALARM_VOLUME_LOCK_ENABLED] ?: false,
         nextAlarmNotificationEnabled = this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] ?: true,
+        bedtimeFromNextAlarm = this[Keys.BEDTIME_FROM_NEXT_ALARM] ?: false,
     )
 
     private fun MutablePreferences.applySettings(s: AppSettings) {
@@ -666,5 +670,6 @@ class PreferencesManager @Inject constructor(
         this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] = s.updateCheckLastNotifiedTag
         this[Keys.ALARM_VOLUME_LOCK_ENABLED] = s.alarmVolumeLockEnabled
         this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] = s.nextAlarmNotificationEnabled
+        this[Keys.BEDTIME_FROM_NEXT_ALARM] = s.bedtimeFromNextAlarm
     }
 }

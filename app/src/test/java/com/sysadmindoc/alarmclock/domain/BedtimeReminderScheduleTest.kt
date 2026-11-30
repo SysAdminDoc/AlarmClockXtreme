@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.domain
 
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -72,4 +73,24 @@ class BedtimeReminderScheduleTest {
         assertNull(next(bedtime.copy(bedtimeEnabled = false), "2026-06-10T18:00"))
     }
 
+    @Test
+    fun `bedtime from the next alarm is the alarm minus the sleep goal`() {
+        assertEquals(
+            LocalTime.of(22, 30),
+            BedtimeReminderScheduler.derivedBedtime(at("2026-06-11T06:30"), 8 * 60, zone)
+        )
+        assertEquals(
+            LocalTime.of(23, 15),
+            BedtimeReminderScheduler.derivedBedtime(at("2026-06-11T07:00"), 7 * 60 + 45, zone)
+        )
+    }
+
+    @Test
+    fun `the derived bedtime gives real hours of sleep across a clock change`() {
+        // The night the clocks go forward, 8 hours before 07:00 is 22:00.
+        assertEquals(
+            LocalTime.of(22, 0),
+            BedtimeReminderScheduler.derivedBedtime(at("2026-03-08T07:00"), 8 * 60, zone)
+        )
+    }
 }

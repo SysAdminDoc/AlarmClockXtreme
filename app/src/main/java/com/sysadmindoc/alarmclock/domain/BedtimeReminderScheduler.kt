@@ -6,6 +6,8 @@ import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
 import java.time.Instant
 import java.time.LocalDate
@@ -63,6 +65,45 @@ object BedtimeReminderScheduler {
             .atZone(zone)
             .toInstant()
             .toEpochMilli()
+
+    /**
+     * Bedtime for a full [sleepGoalMinutes] of sleep before the alarm at
+     * [nextAlarmMillis]. Counted in real time, so the night the clocks change
+     * still gets the whole goal.
+     */
+    fun derivedBedtime(
+        nextAlarmMillis: Long,
+        sleepGoalMinutes: Int,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): LocalTime = Instant.ofEpochMilli(nextAlarmMillis)
+        .atZone(zone)
+        .minusMinutes(sleepGoalMinutes.coerceAtLeast(0).toLong())
+        .toLocalTime()
+        .withSecond(0)
+        .withNano(0)
+
+    /**
+     * With "Set bedtime from my next alarm" on, moves bedtime to the next
+     * alarm minus the sleep goal and re-arms the reminder when that changes
+     * it. Returns the settings as they stand afterwards.
+     */
+    suspend fun followNextAlarm(
+        context: Context,
+        preferencesManager: PreferencesManager,
+        repository: AlarmRepository,
+        nowMillis: Long = System.currentTimeMillis()
+    ): AppSettings {
+        val settings = preferencesManager.getCurrentSettings()
+        if (!settings.bedtimeFromNextAlarm) return settings
+        val nextAlarm = repository.getNextAlarm()?.nextTriggerTime?.takeIf { it > nowMillis }
+            ?: return settings
+        val bedtime = derivedBedtime(nextAlarm, settings.sleepGoalHours * 60 + settings.sleepGoalMinutes)
+        if (bedtime.hour == settings.bedtimeHour && bedtime.minute == settings.bedtimeMinute) return settings
+        preferencesManager.update { it.copy(bedtimeHour = bedtime.hour, bedtimeMinute = bedtime.minute) }
+        val updated = settings.copy(bedtimeHour = bedtime.hour, bedtimeMinute = bedtime.minute)
+        rearm(context, updated, nowMillis)
+        return updated
+    }
 
     /**
      * Arms the next reminder from [settings], or takes it down when bedtime is

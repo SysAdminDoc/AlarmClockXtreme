@@ -10,13 +10,20 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.R
@@ -24,9 +31,12 @@ import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler.BlockReason
 import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
 import com.sysadmindoc.alarmclock.ui.components.AppInlineNotice
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
+import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestButton
 import com.sysadmindoc.alarmclock.ui.permissions.openAppSettings
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
+import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
+import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 
 /**
  * Says why the bedtime reminder may not show, or may come late, with a button
@@ -71,6 +81,36 @@ internal fun BedtimeReminderBlockNotice(
                 Text(fixLabel)
             }
         }
+    }
+}
+
+/** The "Set bedtime from my next alarm" switch for the sleep window card. */
+@Composable
+internal fun BedtimeFromNextAlarmRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val label = stringResource(R.string.bedtime_from_next_alarm)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = label, color = TextPrimary, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = stringResource(R.string.bedtime_from_next_alarm_description),
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = appSwitchColors(),
+            modifier = Modifier.semantics { contentDescription = label }
+        )
     }
 }
 

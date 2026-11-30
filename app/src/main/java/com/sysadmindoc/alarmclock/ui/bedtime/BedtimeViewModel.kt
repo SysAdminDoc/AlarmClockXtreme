@@ -85,6 +85,8 @@ data class BedtimeUiState(
     val stayUpLateLabel: String = "",
     /** Why the reminder may not show, or show late. Null when nothing stands in its way. */
     val reminderBlock: BedtimeReminderScheduler.BlockReason? = null,
+    /** Bedtime is kept at the next alarm minus the sleep goal. */
+    val bedtimeFromNextAlarm: Boolean = false,
     val batteryPercent: Int = -1,
     val batteryLow: Boolean = false,
     val noiseBaselineLabel: String = "No baseline",
@@ -208,6 +210,7 @@ class BedtimeViewModel @Inject constructor(
                 stayUpLateUntilMillis = settings.bedtimeStayUpLateUntilMillis,
                 stayUpLateActive = settings.bedtimeStayUpLateUntilMillis > System.currentTimeMillis(),
                 stayUpLateLabel = formatStayUpLateLabel(settings.bedtimeStayUpLateUntilMillis, settings.is24HourFormat),
+                bedtimeFromNextAlarm = settings.bedtimeFromNextAlarm,
                 batteryPercent = getBatteryPercent(),
                 batteryLow = getBatteryPercent() in 1..15,
                 noiseBaselineLabel = noiseBaselineLabel(noiseSnapshot),
@@ -317,7 +320,38 @@ class BedtimeViewModel @Inject constructor(
         refreshChronotypeRecommendation()
         viewModelScope.launch {
             persistSettings()
+            followNextAlarm()
             refreshAlarmInfo()
+        }
+    }
+
+    /** Keeps bedtime at the next alarm minus the sleep goal while on. */
+    fun toggleBedtimeFromNextAlarm(enabled: Boolean) {
+        _uiState.update { it.copy(bedtimeFromNextAlarm = enabled) }
+        viewModelScope.launch {
+            preferencesManager.update { it.copy(bedtimeFromNextAlarm = enabled) }
+            if (enabled) {
+                followNextAlarm()
+                syncBedtimeDndRule()
+            }
+        }
+    }
+
+    /**
+     * Moves bedtime to the next alarm minus the goal when that is on, and
+     * re-arms the reminder for it. The screen shows what was saved.
+     */
+    private suspend fun followNextAlarm() {
+        val settings = BedtimeReminderScheduler.followNextAlarm(context, preferencesManager, repository)
+        if (!settings.bedtimeFromNextAlarm) return
+        val linkedWake = _uiState.value.jetLagPlan.currentWakeMinutes
+            .takeIf { _uiState.value.wakeTimeFormatted.isNotBlank() }
+        _uiState.update {
+            it.copy(
+                bedtimeHour = settings.bedtimeHour,
+                bedtimeMinute = settings.bedtimeMinute,
+                bedtimeFormatted = formatTime(settings.bedtimeHour, settings.bedtimeMinute, it.is24HourFormat)
+            ).withJetLagPlan(linkedWake)
         }
     }
 
@@ -361,6 +395,8 @@ class BedtimeViewModel @Inject constructor(
     private fun persistAndSchedule() {
         viewModelScope.launch {
             persistSettings()
+            // The screen's bedtime may be older than one the next alarm set.
+            followNextAlarm()
             rearmReminder()
             syncBedtimeDndRule()
         }

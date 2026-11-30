@@ -2589,4 +2589,6 @@
     <string name="bedtime_reminder_blocked_channel">The bedtime reminder notification is turned off in system settings.</string>
     <string name="bedtime_reminder_fix_exact">Allow exact alarms</string>
     <string name="bedtime_reminder_fix_notifications">Turn on notifications</string>
+    <string name="bedtime_from_next_alarm">Set bedtime from my next alarm</string>
+    <string name="bedtime_from_next_alarm_description">Bedtime follows your next alarm, minus your sleep goal.</string>
 </resources>

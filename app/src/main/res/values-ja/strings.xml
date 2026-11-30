@@ -2486,4 +2486,6 @@
     <string name="bedtime_reminder_blocked_channel">就寝リマインダーの通知がシステム設定でオフになっています。</string>
     <string name="bedtime_reminder_fix_exact">正確なアラームを許可</string>
     <string name="bedtime_reminder_fix_notifications">通知をオンにする</string>
+    <string name="bedtime_from_next_alarm">次のアラームから就寝時刻を決める</string>
+    <string name="bedtime_from_next_alarm_description">就寝時刻を、次のアラームから睡眠目標を引いた時刻に合わせます。</string>
 </resources>

@@ -236,7 +236,8 @@ data class SettingsBackup(
     val challengeBypassDelaySeconds: Int = 30,
     val updateCheckEnabled: Boolean = false,
     val alarmVolumeLockEnabled: Boolean = false,
-    val nextAlarmNotificationEnabled: Boolean = true
+    val nextAlarmNotificationEnabled: Boolean = true,
+    val bedtimeFromNextAlarm: Boolean = false
 )
 
 data class BackupExportWarning(
@@ -635,7 +636,8 @@ class BackupManager @Inject constructor(
                 challengeBypassDelaySeconds = settings.challengeBypassDelaySeconds,
                 updateCheckEnabled = settings.updateCheckEnabled,
                 alarmVolumeLockEnabled = settings.alarmVolumeLockEnabled,
-                nextAlarmNotificationEnabled = settings.nextAlarmNotificationEnabled
+                nextAlarmNotificationEnabled = settings.nextAlarmNotificationEnabled,
+                bedtimeFromNextAlarm = settings.bedtimeFromNextAlarm
             )
         )
 
@@ -883,7 +885,8 @@ class BackupManager @Inject constructor(
         challengeBypassDelaySeconds = s.challengeBypassDelaySeconds,
         updateCheckEnabled = s.updateCheckEnabled,
         alarmVolumeLockEnabled = s.alarmVolumeLockEnabled,
-        nextAlarmNotificationEnabled = s.nextAlarmNotificationEnabled
+        nextAlarmNotificationEnabled = s.nextAlarmNotificationEnabled,
+        bedtimeFromNextAlarm = s.bedtimeFromNextAlarm
     )
 
     private suspend fun importFromJson(
