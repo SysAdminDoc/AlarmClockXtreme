@@ -31,12 +31,13 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
         private const val PREFS_NAME = "snooze_countdown"
         private const val PREF_START_AT = "start_at_millis"
         private const val PREF_END_AT = "end_at_millis"
+        private const val PREF_ALARM_ID = "alarm_id"
         private const val EXTRA_START_AT =
             "com.sysadmindoc.alarmclock.extra.SNOOZE_START_AT_MILLIS"
         private const val EXTRA_END_AT =
             "com.sysadmindoc.alarmclock.extra.SNOOZE_END_AT_MILLIS"
 
-        fun schedule(context: Context, startAtMillis: Long, endAtMillis: Long) {
+        fun schedule(context: Context, startAtMillis: Long, endAtMillis: Long, alarmId: Long = 0L) {
             val now = System.currentTimeMillis()
             val end = endAtMillis.coerceAtLeast(now + 1_000L)
             val start = startAtMillis.coerceAtMost(now)
@@ -47,6 +48,7 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 .edit()
                 .putLong(PREF_START_AT, start)
                 .putLong(PREF_END_AT, end)
+                .putLong(PREF_ALARM_ID, alarmId)
                 .apply()
 
             val notificationManager =
@@ -56,6 +58,20 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 buildNotification(appContext, start, end, now)
             )
             scheduleNextUpdate(appContext, start, end, now)
+        }
+
+        /**
+         * Takes the countdown down when it belongs to [alarmId]. A countdown
+         * posted before the alarm id was stored counts as this alarm's when
+         * [snoozedHere] says the alarm had a snooze going.
+         */
+        fun cancelFor(context: Context, alarmId: Long, snoozedHere: Boolean = false) {
+            if (alarmId <= 0L) return
+            val prefs = context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (prefs.getLong(PREF_END_AT, 0L) <= 0L) return
+            val owner = prefs.getLong(PREF_ALARM_ID, 0L)
+            if (owner == alarmId || (owner == 0L && snoozedHere)) cancel(context)
         }
 
         fun cancel(context: Context) {

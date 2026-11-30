@@ -21,9 +21,11 @@ import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
+import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
 import com.sysadmindoc.alarmclock.service.SmartAlarmService
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import com.sysadmindoc.alarmclock.worker.FireWatchdogPolicy
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
@@ -108,6 +110,7 @@ class AlarmScheduler @Inject constructor(
             cancel(sanitizedAlarm.id)
             return
         }
+        endSnoozeUnlessRinging(sanitizedAlarm.id)
 
         if (!canScheduleExactAlarms()) {
             disarm(sanitizedAlarm.id)
@@ -327,6 +330,12 @@ class AlarmScheduler @Inject constructor(
     fun cancel(alarmId: Long, keepFollowUps: Boolean = false) {
         val wasArmed = isArmed(alarmId)
         cancelScheduledEntries(alarmId, includeFollowUpWorkers = !keepFollowUps)
+        // A snoozed ring went with the arm, so its countdown goes too.
+        SnoozeCountdownReceiver.cancelFor(
+            context,
+            alarmId,
+            snoozedHere = AlarmRuntimeState.snoozeCount(context, alarmId) > 0
+        )
         // The occurrence is over, so its snooze tally must not carry into the
         // next one. A leftover count at or past the cap would otherwise make a
         // fresh ring open with snooze already withdrawn.
@@ -338,6 +347,20 @@ class AlarmScheduler @Inject constructor(
         // arm gets one, or every pass that cancels an alarm already off would
         // push real rings out of the 100-row log.
         if (wasArmed) recordCancelled(alarmId)
+    }
+
+    /**
+     * A schedule() works the next time out from the alarm's settings, which
+     * replaces a snoozed ring on the same PendingIntent. The countdown and
+     * the snooze tally of that ring end with it. While the alarm rings, the
+     * tally belongs to the ring, so a reschedule then leaves it alone.
+     */
+    private fun endSnoozeUnlessRinging(alarmId: Long) {
+        val ringing = AlarmService.activeAlarm.get()
+        if (ringing != null && ringing.alarmId == alarmId && !ringing.isTestRun) return
+        val snoozed = AlarmRuntimeState.snoozeCount(context, alarmId) > 0
+        SnoozeCountdownReceiver.cancelFor(context, alarmId, snoozedHere = snoozed)
+        AlarmRuntimeState.clear(context, alarmId)
     }
 
     /**

@@ -2110,7 +2110,8 @@ class AlarmService : Service() {
                     SnoozeCountdownReceiver.schedule(
                         context = this@AlarmService,
                         startAtMillis = snoozeStartedAt,
-                        endAtMillis = snoozeEndAt
+                        endAtMillis = snoozeEndAt,
+                        alarmId = alarm.id
                     )
                 }
                 recordEvent(alarm, AlarmEvent.ACTION_SNOOZED, testRun = testRun)
