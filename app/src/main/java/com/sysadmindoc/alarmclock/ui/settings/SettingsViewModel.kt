@@ -367,8 +367,14 @@ class SettingsViewModel @Inject constructor(
         updateSettingsAndReschedule { it.copy(showAlarmClockIcon = enabled) }
     fun toggleHideAlarmLabelsOnPublicSurfaces(enabled: Boolean) =
         updateSettings { it.copy(hideAlarmLabelsOnPublicSurfaces = enabled) }
-    fun updateNextAlarmNotificationLead(minutes: Int) =
-        updateSettings { it.copy(nextAlarmNotificationLeadMinutes = minutes) }
+    /** Choosing a lead time also turns the notification back on. */
+    fun updateNextAlarmNotificationLead(minutes: Int) = updateSettings {
+        it.copy(nextAlarmNotificationLeadMinutes = minutes, nextAlarmNotificationEnabled = true)
+    }
+
+    /** Hides the next-alarm notification. The lead time is kept for when it comes back. */
+    fun turnOffNextAlarmNotification() =
+        updateSettings { it.copy(nextAlarmNotificationEnabled = false) }
     fun updateDefaultSnooze(minutes: Int) = updateSettings { it.copy(defaultSnoozeDuration = minutes) }
     fun updateDefaultGradualVolume(seconds: Int) = updateSettings { it.copy(defaultGradualVolume = seconds) }
     fun toggleShowWeather(enabled: Boolean) = updateSettings { it.copy(showWeatherOnDashboard = enabled) }

@@ -479,7 +479,11 @@ fun SettingsScreen(
                 )
                 SettingsActionRow(
                     label = stringResource(R.string.settings_next_alarm_notification_lead),
-                    value = nextAlarmNotificationLeadLabel(state.settings.nextAlarmNotificationLeadMinutes),
+                    value = if (state.settings.nextAlarmNotificationEnabled) {
+                        nextAlarmNotificationLeadLabel(state.settings.nextAlarmNotificationLeadMinutes)
+                    } else {
+                        stringResource(R.string.settings_off)
+                    },
                     supportingText = stringResource(R.string.settings_next_alarm_notification_lead_description),
                     onClick = { showNextAlarmLeadMenu = true },
                     dropdownMenu = {
@@ -496,6 +500,13 @@ fun SettingsScreen(
                                     }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.settings_off)) },
+                                onClick = {
+                                    viewModel.turnOffNextAlarmNotification()
+                                    showNextAlarmLeadMenu = false
+                                }
+                            )
                         }
                     }
                 )

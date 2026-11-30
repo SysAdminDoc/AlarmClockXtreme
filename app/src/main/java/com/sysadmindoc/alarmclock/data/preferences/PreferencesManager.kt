@@ -194,7 +194,9 @@ data class AppSettings(
      * Opt-in: while an alarm rings, a turned-down alarm stream goes back to
      * the level the alarm should be at right now (#67). Off by default.
      */
-    val alarmVolumeLockEnabled: Boolean = false
+    val alarmVolumeLockEnabled: Boolean = false,
+    /** Off hides the persistent next-alarm notification and drops its lead wakeup. */
+    val nextAlarmNotificationEnabled: Boolean = true
 )
 
 private const val LEGACY_VIOLET_ACCENT = "#7C5CFF"
@@ -413,6 +415,7 @@ class PreferencesManager @Inject constructor(
         val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
         val UPDATE_CHECK_LAST_NOTIFIED_TAG = stringPreferencesKey("update_check_last_notified_tag")
         val ALARM_VOLUME_LOCK_ENABLED = booleanPreferencesKey("alarm_volume_lock_enabled")
+        val NEXT_ALARM_NOTIFICATION_ENABLED = booleanPreferencesKey("next_alarm_notification_enabled")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -564,6 +567,7 @@ class PreferencesManager @Inject constructor(
         updateCheckEnabled = this[Keys.UPDATE_CHECK_ENABLED] ?: false,
         updateCheckLastNotifiedTag = this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] ?: "",
         alarmVolumeLockEnabled = this[Keys.ALARM_VOLUME_LOCK_ENABLED] ?: false,
+        nextAlarmNotificationEnabled = this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] ?: true,
     )
 
     private fun MutablePreferences.applySettings(s: AppSettings) {
@@ -661,5 +665,6 @@ class PreferencesManager @Inject constructor(
         this[Keys.UPDATE_CHECK_ENABLED] = s.updateCheckEnabled
         this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] = s.updateCheckLastNotifiedTag
         this[Keys.ALARM_VOLUME_LOCK_ENABLED] = s.alarmVolumeLockEnabled
+        this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] = s.nextAlarmNotificationEnabled
     }
 }

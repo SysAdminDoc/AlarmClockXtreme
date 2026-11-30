@@ -97,7 +97,12 @@ class NextAlarmNotifier @Inject constructor(
                     alarm to settings
                 }
                 .collectLatest { (alarm, settings) ->
-                    if (alarm != null && alarm.nextTriggerTime > System.currentTimeMillis()) {
+                    if (!settings.enabled) {
+                        // Turned off: nothing shows and no lead wakeup stays
+                        // armed, one a previous process armed included.
+                        dropShowWakeup()
+                        dismiss()
+                    } else if (alarm != null && alarm.nextTriggerTime > System.currentTimeMillis()) {
                         refreshNotificationUntilInvalid(alarm, settings)
                     } else {
                         cancelShowWakeup()
@@ -117,7 +122,7 @@ class NextAlarmNotifier @Inject constructor(
         val settings = preferencesManager.getCurrentSettings().toNotificationSettings()
         val alarm = repository.getNextAlarm()
         val now = System.currentTimeMillis()
-        if (alarm != null && alarm.isEnabled && alarm.nextTriggerTime > now &&
+        if (settings.enabled && alarm != null && alarm.isEnabled && alarm.nextTriggerTime > now &&
             NextAlarmNotificationTiming.millisUntilShown(
                 settings.leadMinutes, now, alarm.nextTriggerTime
             ) == 0L
@@ -195,6 +200,12 @@ class NextAlarmNotifier @Inject constructor(
 
     private fun cancelShowWakeup() {
         if (scheduledShowAt == 0L) return
+        context.getSystemService(AlarmManager::class.java).cancel(showWakeupIntent())
+        scheduledShowAt = 0L
+    }
+
+    /** Cancels the lead wakeup even when this process never armed it. */
+    private fun dropShowWakeup() {
         context.getSystemService(AlarmManager::class.java).cancel(showWakeupIntent())
         scheduledShowAt = 0L
     }
@@ -363,12 +374,14 @@ class NextAlarmNotifier @Inject constructor(
 }
 
 private data class NextAlarmNotificationSettings(
+    val enabled: Boolean,
     val is24HourFormat: Boolean,
     val hideAlarmLabelsOnPublicSurfaces: Boolean,
     val leadMinutes: Int
 )
 
 private fun AppSettings.toNotificationSettings() = NextAlarmNotificationSettings(
+    enabled = nextAlarmNotificationEnabled,
     is24HourFormat = is24HourFormat,
     hideAlarmLabelsOnPublicSurfaces = hideAlarmLabelsOnPublicSurfaces,
     leadMinutes = nextAlarmNotificationLeadMinutes
