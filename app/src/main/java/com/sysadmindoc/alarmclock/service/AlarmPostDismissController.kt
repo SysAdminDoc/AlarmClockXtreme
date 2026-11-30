@@ -114,6 +114,37 @@ internal object AlarmPostDismissController {
     }
 
     /**
+     * The weather part of the spoken announcement: the conditions and
+     * temperature right now, then today's high and low. Empty when there is
+     * no forecast, so the announcement falls back to the time and date.
+     *
+     * @param nowTemplate takes the condition (%1$s) and the temperature (%2$d)
+     * @param highLowTemplate takes today's high (%1$d) and low (%2$d)
+     */
+    fun spokenWeatherText(
+        weather: WeatherResponse?,
+        nowTemplate: String,
+        highLowTemplate: String,
+        describeCode: (Int) -> String
+    ): String {
+        val response = weather ?: return ""
+        val locale = Locale.getDefault()
+        val parts = buildList {
+            val code = response.current?.weatherCode
+            val temperature = response.current?.temperature
+            if (code != null && temperature != null) {
+                add(String.format(locale, nowTemplate, describeCode(code), temperature.roundToInt()))
+            }
+            val high = response.daily?.maxTemp?.firstOrNull()?.roundToInt()
+            val low = response.daily?.minTemp?.firstOrNull()?.roundToInt()
+            if (high != null && low != null) {
+                add(String.format(locale, highLowTemplate, high, low))
+            }
+        }
+        return parts.joinToString(" ")
+    }
+
+    /**
      * @param untitledLabel what an event with no title is called
      * @param allDayTemplate "%1$s · All day"
      * @param atTemplate "%1$s · %2$s"

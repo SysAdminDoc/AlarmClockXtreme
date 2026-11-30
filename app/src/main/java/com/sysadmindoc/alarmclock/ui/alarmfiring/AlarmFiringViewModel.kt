@@ -448,6 +448,12 @@ class AlarmFiringViewModel @Inject constructor(
                     cached?.current?.weatherCode ?: 0
                 )
         )
+        // #75: the saved forecast only counts for an hour, so after a night
+        // there was none and the weather chip stayed empty. Fetch one now.
+        if (cached == null) {
+            com.sysadmindoc.alarmclock.data.repository.WeatherRepository.queryFor(weatherSettings)
+                ?.let { refreshFiringWeather(alarm, it) }
+        }
         // Start Simon sequence playback when Simon is the very first challenge.
         if (firstChallenge is Challenge.SimonSaysChallenge) {
             playSimonSequence(firstChallenge)
@@ -1399,9 +1405,46 @@ class AlarmFiringViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Fills the weather chip once a forecast comes in. The ring itself never
+     * waits on this. A phone that wakes without a network (Wi-Fi still
+     * reconnecting) gets a few more tries a few seconds apart.
+     */
+    private fun refreshFiringWeather(
+        alarm: Alarm,
+        query: com.sysadmindoc.alarmclock.data.repository.WeatherRepository.WeatherQuery
+    ) {
+        viewModelScope.launch {
+            repeat(FIRING_WEATHER_ATTEMPTS) { attempt ->
+                if (attempt > 0) kotlinx.coroutines.delay(FIRING_WEATHER_RETRY_MILLIS)
+                val response = weatherRepository.freshForAlarm(query, FIRING_WEATHER_WAIT_MILLIS)
+                    ?: return@repeat
+                val current = response.current ?: return@repeat
+                val temp = current.temperature ?: return@repeat
+                val code = current.weatherCode
+                val description = code?.let {
+                    appContext.getString(com.sysadmindoc.alarmclock.data.remote.WeatherCodes.describeRes(it))
+                }
+                _uiState.update {
+                    it.copy(
+                        weatherTemp = "${temp.toInt()}${response.currentUnits?.temperature ?: ""}",
+                        weatherDescription = description,
+                        firedEarlyForWeather = alarm.weatherEarlyMinutes > 0 && code != null &&
+                            AlarmScheduler.isSnowOrIceCode(code)
+                    )
+                }
+                return@launch
+            }
+        }
+    }
+
     companion object {
         /** Stand-in when the Wi-Fi check cannot run at all. */
         private val WIFI_SUBSTITUTE_CHALLENGE = ChallengeType.MATH_MEDIUM
+
+        private const val FIRING_WEATHER_ATTEMPTS = 3
+        private const val FIRING_WEATHER_WAIT_MILLIS = 10_000L
+        private const val FIRING_WEATHER_RETRY_MILLIS = 5_000L
 
     }
 }

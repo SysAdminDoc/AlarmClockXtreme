@@ -2530,6 +2530,8 @@
     <string name="briefing_calendar_all_day">%1$s · All day</string>
     <string name="briefing_calendar_at">%1$s · %2$s</string>
     <string name="briefing_spoken_time_and_date">It is %1$s. Today is %2$s, %3$s %4$d.</string>
+    <string name="briefing_spoken_weather_now">The weather is %1$s, %2$d degrees.</string>
+    <string name="briefing_spoken_high_low">The high today is %1$d and the low is %2$d.</string>
     <string name="oem_samsung_title">Prevent Samsung from killing alarms</string>
     <string name="oem_xiaomi_title">Enable Autostart on Xiaomi</string>
     <string name="oem_oneplus_title">Disable battery optimization on OnePlus</string>

@@ -2389,6 +2389,8 @@
     <string name="briefing_calendar_all_day">%1$s · 終日</string>
     <string name="briefing_calendar_at">%1$s · %2$s</string>
     <string name="briefing_spoken_time_and_date">%1$s です。今日は %2$s、%3$s %4$d日 です。</string>
+    <string name="briefing_spoken_weather_now">天気は%1$s、気温は%2$d度です。</string>
+    <string name="briefing_spoken_high_low">今日の最高気温は%1$d度、最低気温は%2$d度です。</string>
     <string name="oem_samsung_title">Samsungによるアラーム停止を防止する</string>
     <string name="oem_xiaomi_title">Xiaomiで自動起動を有効にする</string>
     <string name="oem_oneplus_title">OnePlusでバッテリー最適化を無効にする</string>

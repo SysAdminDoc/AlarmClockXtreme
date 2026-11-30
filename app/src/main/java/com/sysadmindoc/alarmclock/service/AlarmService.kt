@@ -17,7 +17,6 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.*
-import android.speech.tts.TextToSpeech
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -2265,18 +2264,9 @@ class AlarmService : Service() {
         stopSelf()
     }
 
-    // F11: TTS morning announcement
-    //
-    // Shutdown is driven by [UtteranceProgressListener] (onDone/onError/onStop)
-    // rather than a serviceScope.delay-based timer. The previous approach
-    // relied on a coroutine launched in serviceScope; when the service was
-    // destroyed within 8 s of dismiss (which is the common case — dismiss
-    // immediately stops the service) the cleanup coroutine was cancelled
-    // before it could call `tts.shutdown()`, leaking the TTS engine.
-    //
-    // Hard 30 s safety net is scheduled via the AppContext-bound
-    // ScheduledExecutorService below (independent of serviceScope) so a
-    // pathological TTS backend never holds the engine forever.
+    // F11: TTS morning announcement. The speaking and the engine cleanup live
+    // in [MorningAnnouncement], which outlives this service: dismiss stops the
+    // service right away, and the forecast may still be on its way.
     private fun speakMorningAnnouncement() {
         // The spoken clock stays 12-hour whatever the display setting says:
         // a text-to-speech engine reads "seven oh five" naturally and
@@ -2288,50 +2278,24 @@ class AlarmService : Service() {
             now = now
         )
 
-        val ttsRef = java.util.concurrent.atomic.AtomicReference<TextToSpeech?>()
-        val safetyCancel = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.ScheduledFuture<*>?>()
-        val safetyExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "AlarmTtsSafety").apply { isDaemon = true }
-        }
-
-        fun shutdownAll() {
-            try { safetyCancel.getAndSet(null)?.cancel(false) } catch (_: Exception) {}
-            try { ttsRef.getAndSet(null)?.shutdown() } catch (_: Exception) {}
-            try { safetyExecutor.shutdownNow() } catch (_: Exception) {}
-        }
-
-        val listener = TextToSpeech.OnInitListener { status ->
-            if (status != TextToSpeech.SUCCESS) {
-                shutdownAll()
-                return@OnInitListener
-            }
-            val tts = ttsRef.get() ?: return@OnInitListener
-            tts.setOnUtteranceProgressListener(
-                object : android.speech.tts.UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) { shutdownAll() }
-                    @Deprecated("legacy", ReplaceWith(""))
-                    override fun onError(utteranceId: String?) { shutdownAll() }
-                    override fun onError(utteranceId: String?, errorCode: Int) { shutdownAll() }
-                    override fun onStop(utteranceId: String?, interrupted: Boolean) { shutdownAll() }
+        // #73: the announcement speaks the weather too. A forecast an hour old
+        // or newer is used as is. Otherwise one is fetched, with the wait
+        // capped so the announcement never hangs on the network. No weather
+        // setting or no location (manual or detected) means no weather.
+        val app = applicationContext
+        val query = WeatherRepository.queryFor(preferencesManager.getCachedSettings())
+        val weather: (suspend () -> String?)? = query?.let { q ->
+            {
+                weatherRepository.freshForAlarm(q, MorningAnnouncement.WEATHER_WAIT_MILLIS)?.let { response ->
+                    AlarmPostDismissController.spokenWeatherText(
+                        weather = response,
+                        nowTemplate = app.getString(R.string.briefing_spoken_weather_now),
+                        highLowTemplate = app.getString(R.string.briefing_spoken_high_low)
+                    ) { code -> app.getString(WeatherCodes.describeRes(code)) }
                 }
-            )
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "morning_announcement")
-            // Hard cap: even if the TTS engine never reports completion (some
-            // OEM impls swallow callbacks) we won't leak past 30 s.
-            safetyCancel.set(
-                safetyExecutor.schedule({ shutdownAll() }, 30, java.util.concurrent.TimeUnit.SECONDS)
-            )
+            }
         }
-        // v1.5.1: TextToSpeech constructor can throw on stripped-down AOSP or
-        // managed-profile devices with no TTS engine installed. Don't crash
-        // the service — the alarm is already dismissed, announcement is
-        // best-effort.
-        try {
-            ttsRef.set(TextToSpeech(applicationContext, listener))
-        } catch (_: Exception) {
-            shutdownAll()
-        }
+        MorningAnnouncement.announce(app, text, weather)
     }
 
     // F12: Launch morning briefing Activity

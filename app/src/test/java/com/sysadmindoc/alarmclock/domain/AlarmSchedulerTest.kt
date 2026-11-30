@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.Operation
 import androidx.work.WorkManager
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
@@ -23,6 +26,7 @@ import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
+import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,6 +40,7 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
+import kotlin.math.abs
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -161,6 +166,39 @@ class AlarmSchedulerTest {
             1,
             shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size
         )
+    }
+
+    // #73/#75: without this nothing refreshed the forecast overnight, so the
+    // ringing screen and the announcement had no weather in the morning.
+    @Test
+    fun armingAnAlarmRefreshesTheWeatherHalfAnHourBeforeItRings() = runTest {
+        val triggerTime = System.currentTimeMillis() + 8 * 60 * 60_000L
+        val withCity = AppSettings(lastKnownLatitude = 45.51, lastKnownLongitude = -122.68)
+        coEvery { preferencesManager.getCurrentSettings() } returns withCity
+        every { preferencesManager.getCachedSettings() } returns withCity
+        every { calculator.calculate(any<Alarm>(), any()) } returns triggerTime
+        val request = slot<OneTimeWorkRequest>()
+
+        scheduler.schedule(enabledAlarm(id = 42L), requestWidgetUpdate = false)
+
+        verify {
+            workManager.enqueueUniqueWork("weather_prefetch_42", ExistingWorkPolicy.REPLACE, capture(request))
+        }
+        val spec = request.captured.workSpec
+        assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
+        assertEquals(triggerTime, spec.input.getLong(WeatherPrefetchWorker.KEY_TRIGGER_AT, 0L))
+        val expectedDelay = triggerTime - WeatherPrefetchWorker.LEAD_MILLIS - System.currentTimeMillis()
+        assertTrue(
+            "the refresh runs about half an hour ahead, was ${spec.initialDelay}",
+            abs(spec.initialDelay - expectedDelay) < 60_000L
+        )
+    }
+
+    @Test
+    fun cancellingAnAlarmDropsItsWeatherRefresh() {
+        scheduler.cancel(42L)
+
+        verify { workManager.cancelUniqueWork("weather_prefetch_42") }
     }
 
     @Test

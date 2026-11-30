@@ -6,10 +6,16 @@ import com.squareup.moshi.Moshi
 import com.sysadmindoc.alarmclock.data.remote.AirQualityApi
 import com.sysadmindoc.alarmclock.data.remote.AirQualityResponse
 import com.sysadmindoc.alarmclock.data.remote.WeatherApi
+import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,6 +58,78 @@ class WeatherRepository @Inject constructor(
         val isStale: Boolean,
         val refreshError: Throwable? = null
     )
+
+    /** Where and in which units an alarm wants its forecast. See [queryFor]. */
+    data class WeatherQuery(
+        val latitude: Double,
+        val longitude: Double,
+        val tempUnit: String,
+        val windUnit: String
+    )
+
+    // Refreshes run here rather than in the caller's scope: a ringing screen
+    // that stops waiting, or a service that stops right after dismiss, must
+    // not cancel a fetch that the next reader of the cache is counting on.
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlight = HashMap<WeatherQuery, Deferred<Result<WeatherSnapshot>>>()
+
+    /**
+     * The forecast fetch for [query], shared with anyone already waiting on
+     * the same one, so the prefetch, the ringing screen and the spoken
+     * announcement never send the same request twice.
+     */
+    fun refreshShared(query: WeatherQuery): Deferred<Result<WeatherSnapshot>> {
+        synchronized(inFlight) {
+            inFlight[query]?.takeIf { it.isActive }?.let { return it }
+            val refresh = refreshScope.async {
+                getWeather(query.latitude, query.longitude, query.tempUnit, query.windUnit)
+            }
+            inFlight[query] = refresh
+            refresh.invokeOnCompletion {
+                synchronized(inFlight) {
+                    if (inFlight[query] === refresh) inFlight.remove(query)
+                }
+            }
+            return refresh
+        }
+    }
+
+    /** Runs (or joins) the shared fetch for [query] and waits for its outcome. */
+    suspend fun refreshForAlarm(query: WeatherQuery): Result<WeatherSnapshot> =
+        refreshShared(query).await()
+
+    /** True when the saved forecast for [query] is younger than [maxAgeMs]. */
+    fun hasFreshCache(query: WeatherQuery, maxAgeMs: Long = FRESH_CACHE_MS): Boolean =
+        freshCache(query, maxAgeMs) != null
+
+    /**
+     * A current forecast for a ringing alarm: the saved one when it is under
+     * an hour old, otherwise a network refresh waited on for at most
+     * [waitMillis]. Null when neither arrives in time. An old forecast is
+     * never passed off as the weather right now.
+     */
+    suspend fun freshForAlarm(query: WeatherQuery, waitMillis: Long): WeatherResponse? =
+        withContext(Dispatchers.IO) {
+            freshCache(query, FRESH_CACHE_MS)
+                ?: withTimeoutOrNull(waitMillis) { refreshShared(query).await() }
+                    ?.getOrNull()
+                    // A failed refresh hands back the last forecast as stale.
+                    // Fine for a dashboard, wrong for "the weather is ... now".
+                    ?.takeIf { !it.isStale }
+                    ?.response
+        }
+
+    private fun freshCache(query: WeatherQuery, maxAgeMs: Long): WeatherResponse? {
+        val cached = readCache(
+            latitude = query.latitude,
+            longitude = query.longitude,
+            tempUnit = query.tempUnit,
+            windUnit = query.windUnit,
+            maxAgeMs = maxAgeMs
+        ) ?: return null
+        lastWeather = cached
+        return cached.response
+    }
 
     /**
      * Returns a fresh cached forecast, or null. When [latitude]/[longitude] are
@@ -172,6 +250,25 @@ class WeatherRepository @Inject constructor(
     }
 
     companion object {
+        /**
+         * The forecast an alarm should use, or null when weather is switched
+         * off or no location was ever saved. It reads the saved coordinates
+         * (a manual city or the last fix the dashboard stored), so it needs no
+         * location permission at alarm time. Units match the dashboard's, so
+         * both share one cache.
+         */
+        fun queryFor(settings: AppSettings): WeatherQuery? {
+            if (!settings.showWeatherOnDashboard) return null
+            if (settings.lastKnownLatitude == 0.0 && settings.lastKnownLongitude == 0.0) return null
+            val celsius = settings.temperatureUnit == "celsius"
+            return WeatherQuery(
+                latitude = settings.lastKnownLatitude,
+                longitude = settings.lastKnownLongitude,
+                tempUnit = if (celsius) "celsius" else "fahrenheit",
+                windUnit = if (celsius) "kmh" else "mph"
+            )
+        }
+
         private const val CACHE_FILE_NAME = "weather_last_good_v1.json"
         private const val FRESH_CACHE_MS = 60L * 60 * 1000
         private const val MAX_STALE_CACHE_MS = 72L * 60 * 60 * 1000

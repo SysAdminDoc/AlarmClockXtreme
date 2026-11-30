@@ -5,8 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -16,6 +18,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
+import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
@@ -28,6 +31,7 @@ import com.sysadmindoc.alarmclock.worker.CalendarSkipWatchWorker
 import com.sysadmindoc.alarmclock.worker.FireWatchdogWorker
 import com.sysadmindoc.alarmclock.worker.HueSunriseNotifications
 import com.sysadmindoc.alarmclock.worker.HueSunriseWorker
+import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -943,10 +947,46 @@ class AlarmScheduler @Inject constructor(
         )
     }
 
-    private fun scheduleSupportingWork(alarm: Alarm, triggerTime: Long) {
+    private suspend fun scheduleSupportingWork(alarm: Alarm, triggerTime: Long) {
         scheduleSmartAlarmStart(alarm, triggerTime)
         scheduleHueSunrise(alarm, triggerTime)
         scheduleFireWatchdog(alarm, triggerTime)
+        scheduleWeatherPrefetch(alarm, triggerTime)
+    }
+
+    /**
+     * Refreshes the forecast half an hour before the ring (#73, #75), once a
+     * network is up. Without it the ringing screen and the spoken announcement
+     * only had whatever the dashboard saved the night before, which is too old
+     * to show by morning. Nothing is queued when weather is off or no location
+     * was ever saved.
+     */
+    private suspend fun scheduleWeatherPrefetch(alarm: Alarm, triggerTime: Long) {
+        val workManager = WorkManager.getInstance(context)
+        if (WeatherRepository.queryFor(preferencesManager.getCurrentSettings()) == null) {
+            workManager.cancelUniqueWork(WeatherPrefetchWorker.uniqueName(alarm.id))
+            return
+        }
+        val delayMs = (triggerTime - WeatherPrefetchWorker.LEAD_MILLIS - System.currentTimeMillis())
+            .coerceAtLeast(0)
+        val inputData = Data.Builder()
+            .putLong(WeatherPrefetchWorker.KEY_ALARM_ID, alarm.id)
+            .putLong(WeatherPrefetchWorker.KEY_TRIGGER_AT, triggerTime)
+            .build()
+        val workRequest = OneTimeWorkRequestBuilder<WeatherPrefetchWorker>()
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .setInputData(inputData)
+            .build()
+        workManager.enqueueUniqueWork(
+            WeatherPrefetchWorker.uniqueName(alarm.id),
+            ExistingWorkPolicy.REPLACE,
+            workRequest
+        )
     }
 
     /**
@@ -1081,6 +1121,7 @@ class AlarmScheduler @Inject constructor(
         // ongoing "Sunrise in progress" notification.
         HueSunriseNotifications.cancel(context, alarmId)
         workManager.cancelUniqueWork(FireWatchdogWorker.uniqueName(alarmId))
+        workManager.cancelUniqueWork(WeatherPrefetchWorker.uniqueName(alarmId))
         if (includeFollowUpWorkers) {
             workManager.cancelUniqueWork("guardian_$alarmId")
             workManager.cancelUniqueWork("wake_confirm_$alarmId")

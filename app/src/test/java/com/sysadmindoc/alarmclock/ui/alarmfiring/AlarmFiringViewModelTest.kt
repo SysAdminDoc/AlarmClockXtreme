@@ -3,8 +3,12 @@ package com.sysadmindoc.alarmclock.ui.alarmfiring
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.remote.CurrentUnits
+import com.sysadmindoc.alarmclock.data.remote.CurrentWeather
+import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
@@ -491,6 +495,43 @@ class AlarmFiringViewModelTest {
         points = listOf(InkPoint(1f, 1f, 0L), InkPoint(20f, 30f, 12L), InkPoint(40f, 10f, 24L))
     )
 
+    // #75: the chip read only a cache under an hour old, and the forecast was
+    // last fetched the evening before, so after a night it showed nothing.
+    @Test
+    fun `after a night the ringing screen fetches the morning's weather`() = runTest(dispatcher) {
+        coEvery { repository.getById(any()) } returns Alarm(
+            id = 5L,
+            hour = 7,
+            minute = 0,
+            label = "Wake",
+            isEnabled = true
+        )
+        val weather = mockk<WeatherRepository>(relaxed = true)
+        every { weather.getCachedWeather(any(), any()) } returns null
+        coEvery { weather.freshForAlarm(any(), any()) } returns WeatherResponse(
+            current = CurrentWeather(
+                temperature = 52.6,
+                humidity = 80,
+                weatherCode = 0,
+                windSpeed = 3.0,
+                feelsLike = 51.0,
+                uvIndex = 0.0
+            ),
+            hourly = null,
+            daily = null,
+            currentUnits = CurrentUnits(temperature = "°F")
+        )
+
+        val viewModel = viewModel(
+            settings = AppSettings(lastKnownLatitude = 45.51, lastKnownLongitude = -122.68),
+            weatherRepository = weather
+        )
+        advanceUntilIdle()
+
+        assertEquals("52°F", viewModel.uiState.value.weatherTemp)
+        assertEquals(context.getString(R.string.weather_clear_sky), viewModel.uiState.value.weatherDescription)
+    }
+
     private fun viewModelFor(
         challengeType: String,
         nfcTagId: String = "",
@@ -522,7 +563,11 @@ class AlarmFiringViewModelTest {
         return viewModel()
     }
 
-    private fun viewModel(settings: AppSettings = AppSettings(), testRun: Boolean = false): AlarmFiringViewModel {
+    private fun viewModel(
+        settings: AppSettings = AppSettings(),
+        testRun: Boolean = false,
+        weatherRepository: WeatherRepository = mockk(relaxed = true)
+    ): AlarmFiringViewModel {
         val preferencesManager: PreferencesManager = mockk(relaxed = true)
         every { preferencesManager.settings } returns flowOf(settings)
         coEvery { preferencesManager.getCurrentSettings() } returns settings
@@ -539,7 +584,7 @@ class AlarmFiringViewModelTest {
             repository = repository,
             eventRepository = mockk<AlarmEventRepository>(relaxed = true),
             preferencesManager = preferencesManager,
-            weatherRepository = mockk<WeatherRepository>(relaxed = true),
+            weatherRepository = weatherRepository,
             digitalInkChallengeRecognizer = recognizer
         )
     }
