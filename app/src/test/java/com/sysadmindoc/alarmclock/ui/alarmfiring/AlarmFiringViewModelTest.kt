@@ -280,6 +280,45 @@ class AlarmFiringViewModelTest {
     }
 
     @Test
+    fun `a tag id pasted from NFC Tools matches the same tag when it is scanned`() = runTest(dispatcher) {
+        // Issue #67: NFC Tools shows the serial as uppercase hex pairs with
+        // colons, while the phone reports the same bytes as bare lowercase hex.
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "04:A2:3B:1C:5D:80:00")
+        advanceUntilIdle()
+
+        viewModel.onNfcTagDetected("04a23b1c5d8000")
+
+        val state = viewModel.uiState.value
+        assertTrue(state.challengeSolved)
+        assertEquals(0, state.totalWrongAttempts)
+        assertEquals("", state.nfcScanStatus)
+    }
+
+    @Test
+    fun `a tag id written in reversed byte order still matches`() = runTest(dispatcher) {
+        // Some readers print the UID least significant byte first.
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "00 80 5d 1c 3b a2 04")
+        advanceUntilIdle()
+
+        viewModel.onNfcTagDetected("04a23b1c5d8000")
+
+        assertTrue(viewModel.uiState.value.challengeSolved)
+    }
+
+    @Test
+    fun `a different tag is still refused`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NFC_SCAN", nfcTagId = "04:A2:3B:1C:5D:80:00")
+        advanceUntilIdle()
+
+        viewModel.onNfcTagDetected("04a23b1c5d8001")
+
+        val state = viewModel.uiState.value
+        assertFalse(state.challengeSolved)
+        assertEquals(1, state.wrongAttempts)
+        assertFalse(state.nfcScanStatus.isBlank())
+    }
+
+    @Test
     fun `a code still queued from a finished barcode step doesn't count against the next one`() = runTest(dispatcher) {
         val viewModel = barcodeViewModel(rounds = 2)
         advanceUntilIdle()

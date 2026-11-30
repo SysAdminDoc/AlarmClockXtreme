@@ -9,6 +9,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
+import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
@@ -779,7 +780,7 @@ class AlarmFiringViewModel @Inject constructor(
     // F2: NFC scan challenge
     fun onNfcTagDetected(tagId: String) {
         val challenge = _uiState.value.challenge as? Challenge.NfcChallenge ?: return
-        if (tagId.equals(challenge.registeredTagId, ignoreCase = true)) {
+        if (NfcTagIds.matches(tagId, challenge.registeredTagId)) {
             proceedToNextChallenge()
         } else {
             _uiState.value = _uiState.value.copy(

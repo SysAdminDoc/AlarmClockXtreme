@@ -489,6 +489,7 @@
     <string name="alarm_edit_squats_required">Squats required</string>
     <string name="alarm_edit_nfc_id">NFC tag ID</string>
     <string name="alarm_edit_nfc_missing">No NFC tag registered. Until one is set, this challenge is skipped when the alarm rings.</string>
+    <string name="alarm_edit_nfc_id_format_hint">A tag ID is pairs of hex digits, like 04:A2:3B:1C. Colons, spaces and dashes are fine.</string>
     <string name="alarm_edit_barcode_value">Barcode or QR value</string>
     <string name="alarm_edit_barcode_value_short">barcode value</string>
     <string name="alarm_edit_barcode_missing">No barcode or QR code registered. Until one is set, this challenge is skipped when the alarm rings.</string>

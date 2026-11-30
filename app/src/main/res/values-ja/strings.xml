@@ -453,6 +453,7 @@
     <string name="alarm_edit_squats_required">必要なスクワット回数</string>
     <string name="alarm_edit_nfc_id">NFCタグID</string>
     <string name="alarm_edit_nfc_missing">NFCタグ未登録。登録されるまでこのチャレンジをスキップします。</string>
+    <string name="alarm_edit_nfc_id_format_hint">タグIDは 04:A2:3B:1C のような16進数の組です。コロン、スペース、ハイフンは入れても構いません。</string>
     <string name="alarm_edit_barcode_value">バーコードまたはQRの値</string>
     <string name="alarm_edit_barcode_value_short">バーコードの値</string>
     <string name="alarm_edit_barcode_missing">バーコード/QRコード未登録。登録されるまでこのチャレンジをスキップします。</string>

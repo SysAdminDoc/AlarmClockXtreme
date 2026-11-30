@@ -63,6 +63,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.BarcodeCameraView
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -367,6 +368,11 @@ internal fun LazyListScope.alarmEditDismissSections(
             if (state.nfcTagId.isBlank()) {
                 SettingsHint(
                     stringResource(R.string.alarm_edit_nfc_missing),
+                    tone = HintTone.Warning
+                )
+            } else if (!NfcTagIds.looksLikeTagId(state.nfcTagId)) {
+                SettingsHint(
+                    stringResource(R.string.alarm_edit_nfc_id_format_hint),
                     tone = HintTone.Warning
                 )
             }

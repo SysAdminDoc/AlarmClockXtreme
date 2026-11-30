@@ -32,6 +32,7 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
@@ -424,7 +425,7 @@ class AlarmFiringActivity : ComponentActivity() {
                 intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
             }
             tag?.let {
-                val tagId = it.id.joinToString("") { byte -> "%02x".format(byte) }
+                val tagId = NfcTagIds.fromBytes(it.id)
                 viewModel.onNfcTagDetected(tagId)
             }
             return
