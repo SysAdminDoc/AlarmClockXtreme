@@ -95,6 +95,20 @@ internal class AlarmStreamVolume(private val audioManager: AudioManager) {
         }
     }
 
+    /**
+     * For the volume lock (#67): puts a turned-down stream back to
+     * [targetLevel]. Never raises it past the target, and does nothing
+     * between rings. True when it had to step in.
+     */
+    fun enforceTarget(): Boolean {
+        synchronized(lock) {
+            val level = target ?: return false
+            if (current() >= level) return false
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, level, 0)
+            return true
+        }
+    }
+
     private fun current(): Int = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
 
     private fun max(): Int = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)

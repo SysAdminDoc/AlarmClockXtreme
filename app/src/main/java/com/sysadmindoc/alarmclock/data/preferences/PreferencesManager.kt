@@ -189,7 +189,12 @@ data class AppSettings(
     /** Opt-in daily check of GitHub Releases. Off by default: the app makes no call until asked. */
     val updateCheckEnabled: Boolean = false,
     /** The last release tag a notice was posted for, so each release notifies once. */
-    val updateCheckLastNotifiedTag: String = ""
+    val updateCheckLastNotifiedTag: String = "",
+    /**
+     * Opt-in: while an alarm rings, a turned-down alarm stream goes back to
+     * the level the alarm should be at right now (#67). Off by default.
+     */
+    val alarmVolumeLockEnabled: Boolean = false
 )
 
 private const val LEGACY_VIOLET_ACCENT = "#7C5CFF"
@@ -407,6 +412,7 @@ class PreferencesManager @Inject constructor(
         val YT_ENGINE_LAST_FAILURE_REASON = stringPreferencesKey("yt_engine_last_failure_reason")
         val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
         val UPDATE_CHECK_LAST_NOTIFIED_TAG = stringPreferencesKey("update_check_last_notified_tag")
+        val ALARM_VOLUME_LOCK_ENABLED = booleanPreferencesKey("alarm_volume_lock_enabled")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -557,6 +563,7 @@ class PreferencesManager @Inject constructor(
         ytEngineLastFailureReason = this[Keys.YT_ENGINE_LAST_FAILURE_REASON] ?: "",
         updateCheckEnabled = this[Keys.UPDATE_CHECK_ENABLED] ?: false,
         updateCheckLastNotifiedTag = this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] ?: "",
+        alarmVolumeLockEnabled = this[Keys.ALARM_VOLUME_LOCK_ENABLED] ?: false,
     )
 
     private fun MutablePreferences.applySettings(s: AppSettings) {
@@ -653,5 +660,6 @@ class PreferencesManager @Inject constructor(
         this[Keys.YT_ENGINE_LAST_FAILURE_REASON] = s.ytEngineLastFailureReason
         this[Keys.UPDATE_CHECK_ENABLED] = s.updateCheckEnabled
         this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] = s.updateCheckLastNotifiedTag
+        this[Keys.ALARM_VOLUME_LOCK_ENABLED] = s.alarmVolumeLockEnabled
     }
 }

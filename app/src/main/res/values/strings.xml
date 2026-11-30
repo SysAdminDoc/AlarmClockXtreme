@@ -801,6 +801,8 @@
     <string name="settings_hide_public_labels_description">Use neutral text on lock screen, timer notifications, widget, quick settings, and Wear surfaces.</string>
     <string name="settings_phone_speakers">Use phone speakers</string>
     <string name="settings_phone_speakers_description">Route alarm playback through the loudspeaker even with accessories connected.</string>
+    <string name="settings_alarm_volume_lock">Keep alarm volume up</string>
+    <string name="settings_alarm_volume_lock_description">If the alarm volume gets turned down while an alarm rings, it goes right back to the alarm’s level.</string>
     <string name="settings_flip_snooze">Flip phone to snooze</string>
     <string name="settings_flip_snooze_description">A quick face-down gesture can snooze instead of tapping the screen.</string>
     <string name="settings_default_snooze">Default snooze</string>

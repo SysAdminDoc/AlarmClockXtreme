@@ -759,6 +759,8 @@
     <string name="settings_hide_public_labels_description">ロック画面、タイマー通知、ウィジェット、クイック設定、Wearの各画面で中立的なテキストを使用します。</string>
     <string name="settings_phone_speakers">スマホのスピーカーを使用</string>
     <string name="settings_phone_speakers_description">アクセサリが接続されていても、アラーム音をラウドスピーカーから再生します。</string>
+    <string name="settings_alarm_volume_lock">アラーム音量を維持</string>
+    <string name="settings_alarm_volume_lock_description">アラームが鳴っている間に音量が下げられても、すぐにアラームの音量に戻します。</string>
     <string name="settings_flip_snooze">スマホを裏返してスヌーズ</string>
     <string name="settings_flip_snooze_description">画面をタップする代わりに、スマホを裏返すジェスチャーでスヌーズできます。</string>
     <string name="settings_default_snooze">デフォルトスヌーズ時間</string>

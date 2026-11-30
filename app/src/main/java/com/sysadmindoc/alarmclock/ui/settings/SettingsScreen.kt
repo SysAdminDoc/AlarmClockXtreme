@@ -506,6 +506,12 @@ fun SettingsScreen(
                     onToggle = viewModel::togglePhoneSpeakers
                 )
                 SettingsToggle(
+                    label = stringResource(R.string.settings_alarm_volume_lock),
+                    checked = state.settings.alarmVolumeLockEnabled,
+                    supportingText = stringResource(R.string.settings_alarm_volume_lock_description),
+                    onToggle = viewModel::toggleAlarmVolumeLock
+                )
+                SettingsToggle(
                     label = stringResource(R.string.settings_flip_snooze),
                     checked = state.settings.flipToSnoozeEnabled,
                     supportingText = stringResource(R.string.settings_flip_snooze_description),

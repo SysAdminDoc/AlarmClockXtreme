@@ -362,6 +362,7 @@ class SettingsViewModel @Inject constructor(
 
     fun toggle24Hour(enabled: Boolean) = updateSettings { it.copy(is24HourFormat = enabled) }
     fun togglePhoneSpeakers(enabled: Boolean) = updateSettings { it.copy(usePhoneSpeakers = enabled) }
+    fun toggleAlarmVolumeLock(enabled: Boolean) = updateSettings { it.copy(alarmVolumeLockEnabled = enabled) }
     fun toggleAlarmClockIcon(enabled: Boolean) =
         updateSettingsAndReschedule { it.copy(showAlarmClockIcon = enabled) }
     fun toggleHideAlarmLabelsOnPublicSurfaces(enabled: Boolean) =

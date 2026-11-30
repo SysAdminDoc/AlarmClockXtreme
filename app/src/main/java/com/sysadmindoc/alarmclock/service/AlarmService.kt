@@ -294,6 +294,7 @@ class AlarmService : Service() {
     private var alarmFiredAt: Long = 0
     private var autoSilenceJob: Job? = null
     private var backupSoundJob: Job? = null
+    private var volumeLockJob: Job? = null
     // Every STREAM_ALARM write of a ring goes through here (#74).
     private val streamVolume: AlarmStreamVolume? by lazy {
         (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmStreamVolume)
@@ -1065,6 +1066,24 @@ class AlarmService : Service() {
         }
     }
 
+    /**
+     * The opt-in volume lock (#67): while the alarm rings, a turned-down
+     * alarm stream goes back to the ring's level. It holds off while a
+     * challenge has the sound ducked or a call has it muted, and stops with
+     * the ring in [stopAlarmPlayback].
+     */
+    private fun startVolumeLock() {
+        if (!preferencesManager.getCachedSettings().alarmVolumeLockEnabled) return
+        if (volumeLockJob?.isActive == true) return
+        val volume = streamVolume ?: return
+        volumeLockJob = serviceScope.launch {
+            AlarmVolumeLock.hold(
+                volume,
+                paused = { challengeAudioDuckingActive || callMutedAudio }
+            )
+        }
+    }
+
     private fun startAudio(alarm: Alarm, fireId: String = currentFireId) {
         // Silent mode - skip audio entirely
         if (alarm.ringtoneUri == "silent" || AlarmHapticController.usesMutedAlarmAudio(alarm)) {
@@ -1083,6 +1102,7 @@ class AlarmService : Service() {
         // of the alarm. No-op on silent / haptic-only paths (we returned
         // above) and on tablets without telephony.
         registerCallObserver()
+        startVolumeLock()
 
         // v1.5.1: Re-entry guard — the internet-radio error path re-calls
         // startAudio on serviceScope; without this, a transient failure
@@ -2615,6 +2635,8 @@ class AlarmService : Service() {
         // stop here or it would raise the next ring's volume.
         backupSoundJob?.cancel()
         backupSoundJob = null
+        volumeLockJob?.cancel()
+        volumeLockJob = null
         restoreBackupSoundVolume()
         flashlightJob?.cancel()
         flashlightJob = null

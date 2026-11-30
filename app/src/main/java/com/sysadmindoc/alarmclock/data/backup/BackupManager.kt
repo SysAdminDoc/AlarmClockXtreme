@@ -123,7 +123,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 20,
+    val version: Int = 21,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -233,7 +233,8 @@ data class SettingsBackup(
     val firingControlMode: String = "hybrid",
     val challengeBypassEnabled: Boolean = false,
     val challengeBypassDelaySeconds: Int = 30,
-    val updateCheckEnabled: Boolean = false
+    val updateCheckEnabled: Boolean = false,
+    val alarmVolumeLockEnabled: Boolean = false
 )
 
 data class BackupExportWarning(
@@ -302,7 +303,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 20
+        const val MAX_SUPPORTED_BACKUP_VERSION = 21
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -630,7 +631,8 @@ class BackupManager @Inject constructor(
                 firingControlMode = settings.firingControlMode,
                 challengeBypassEnabled = settings.challengeBypassEnabled,
                 challengeBypassDelaySeconds = settings.challengeBypassDelaySeconds,
-                updateCheckEnabled = settings.updateCheckEnabled
+                updateCheckEnabled = settings.updateCheckEnabled,
+                alarmVolumeLockEnabled = settings.alarmVolumeLockEnabled
             )
         )
 
@@ -876,7 +878,8 @@ class BackupManager @Inject constructor(
         firingControlMode = s.firingControlMode,
         challengeBypassEnabled = s.challengeBypassEnabled,
         challengeBypassDelaySeconds = s.challengeBypassDelaySeconds,
-        updateCheckEnabled = s.updateCheckEnabled
+        updateCheckEnabled = s.updateCheckEnabled,
+        alarmVolumeLockEnabled = s.alarmVolumeLockEnabled
     )
 
     private suspend fun importFromJson(
