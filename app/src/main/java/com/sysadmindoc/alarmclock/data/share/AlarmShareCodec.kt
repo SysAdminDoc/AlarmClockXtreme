@@ -48,11 +48,28 @@ object AlarmShareCodec {
     }
 
     fun encodeToken(alarm: Alarm): String {
-        val payload = AlarmSharePayload(alarm = alarm.sanitized().toAlarmBackup())
-        val json = payloadAdapter.toJson(payload)
         return Base64.getUrlEncoder()
             .withoutPadding()
-            .encodeToString(json.toByteArray(Charsets.UTF_8))
+            .encodeToString(encodeJson(alarm).toByteArray(Charsets.UTF_8))
+    }
+
+    /**
+     * The share payload as plain JSON, before a link turns it into base64.
+     * The template for new alarms is stored in this form too, so a saved
+     * setup reads back exactly the way a shared alarm does.
+     */
+    fun encodeJson(alarm: Alarm): String =
+        payloadAdapter.toJson(AlarmSharePayload(alarm = alarm.sanitized().toAlarmBackup()))
+
+    /** Reads what [encodeJson] wrote. Throws on anything else. */
+    fun decodeJson(json: String): Alarm {
+        val payload = payloadAdapter.fromJson(json)
+            ?: throw IllegalArgumentException("Invalid shared alarm payload")
+        require(payload.version in 1..MAX_SUPPORTED_VERSION) {
+            "Unsupported shared alarm version ${payload.version}"
+        }
+        return payload.alarm.toAlarmOrNull()
+            ?: throw IllegalArgumentException("Shared alarm payload is not usable")
     }
 
     fun decodeToken(token: String): Result<Alarm> {
@@ -61,14 +78,7 @@ object AlarmShareCodec {
             require(token.length <= MAX_TOKEN_LENGTH) {
                 "Shared alarm token exceeds maximum size"
             }
-            val json = String(Base64.getUrlDecoder().decode(token), Charsets.UTF_8)
-            val payload = payloadAdapter.fromJson(json)
-                ?: throw IllegalArgumentException("Invalid shared alarm payload")
-            require(payload.version in 1..MAX_SUPPORTED_VERSION) {
-                "Unsupported shared alarm version ${payload.version}"
-            }
-            payload.alarm.toAlarmOrNull()
-                ?: throw IllegalArgumentException("Shared alarm payload is not usable")
+            decodeJson(String(Base64.getUrlDecoder().decode(token), Charsets.UTF_8))
         }
     }
 

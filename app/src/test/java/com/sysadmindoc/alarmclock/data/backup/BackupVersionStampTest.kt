@@ -20,9 +20,10 @@ class BackupVersionStampTest {
         // 74 alarm fields since v20 added skipCalendarTag, challengeRepeatCount and
         // snoozeEnabled; 82 settings since v20 added the next-alarm lead time,
         // only-my-phrases, the DIRIGERA hub address and lights, and the update check;
-        // 85 since v21 added the alarm volume lock, the next-alarm notification switch and bedtime from the next alarm.
+        // 86 since v21 added the alarm volume lock, the next-alarm notification switch,
+        // bedtime from the next alarm and the template for new alarms.
         const val ALARM_BACKUP_FIELDS = 74
-        const val SETTINGS_BACKUP_FIELDS = 85
+        const val SETTINGS_BACKUP_FIELDS = 86
     }
 
     @Test

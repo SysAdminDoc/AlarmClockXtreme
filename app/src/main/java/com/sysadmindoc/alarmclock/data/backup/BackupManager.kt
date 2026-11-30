@@ -8,6 +8,7 @@ import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.DEFAULT_NEWS_FEED_URL
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
+import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
@@ -237,7 +238,10 @@ data class SettingsBackup(
     val updateCheckEnabled: Boolean = false,
     val alarmVolumeLockEnabled: Boolean = false,
     val nextAlarmNotificationEnabled: Boolean = true,
-    val bedtimeFromNextAlarm: Boolean = false
+    val bedtimeFromNextAlarm: Boolean = false,
+    // Backup v21+: the setup new alarms start from, carried like any alarm
+    // so the same media and contact rules apply to it on import.
+    val newAlarmTemplate: AlarmBackup? = null
 )
 
 data class BackupExportWarning(
@@ -402,6 +406,9 @@ class BackupManager @Inject constructor(
                     .distinct()
                     .forEach { add("Guardian contact on an alarm: $it") }
                 if (settings == null) return@buildList
+                settings.newAlarmTemplate?.guardianPhone?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { add("Guardian contact on the template for new alarms: $it") }
                 if (settings.webhookUrl.isNotBlank()) {
                     add("Webhook endpoint ${hostOf(settings.webhookUrl)}")
                 }
@@ -461,13 +468,21 @@ class BackupManager @Inject constructor(
                 googleRoutesApiKey = "",
                 // The app fetches and renders this feed unattended, so a
                 // crafted backup must not be able to point it somewhere else.
-                newsFeedUrl = AppSettings().newsFeedUrl
+                newsFeedUrl = AppSettings().newsFeedUrl,
+                // Alarms made from the template would inherit its guardian
+                // contact, so it goes the same way as on imported alarms.
+                newAlarmTemplate = settings.newAlarmTemplate?.copy(
+                    guardianEnabled = false,
+                    guardianPhone = ""
+                )
             )
 
         fun assessExportWarning(
             settings: AppSettings,
             alarms: List<Alarm>
         ): BackupExportWarning {
+            // The template for new alarms holds the same kind of details an alarm does.
+            val alarmsAndTemplate = alarms + listOfNotNull(NewAlarmTemplate.decode(settings.newAlarmTemplate))
             val categories = buildList {
                 if (settings.webhookUrl.isNotBlank()) {
                     add("Webhook endpoint URL")
@@ -499,16 +514,16 @@ class BackupManager @Inject constructor(
                 ) {
                     add("Saved weather location")
                 }
-                if (alarms.any { it.internetRadioUrl.isNotBlank() }) {
+                if (alarmsAndTemplate.any { it.internetRadioUrl.isNotBlank() }) {
                     add("Internet radio stream URLs")
                 }
-                if (alarms.any { it.hasDeviceLocalUris() }) {
+                if (alarmsAndTemplate.any { it.hasDeviceLocalUris() }) {
                     add("Device-local ringtone or image URIs")
                 }
-                if (alarms.any { it.hasPrivateAlarmDetails() }) {
+                if (alarmsAndTemplate.any { it.hasPrivateAlarmDetails() }) {
                     add("Wi-Fi, location, or guardian contact details")
                 }
-                if (alarms.any { it.nfcTagId.isNotBlank() || it.barcodeValue.isNotBlank() }) {
+                if (alarmsAndTemplate.any { it.nfcTagId.isNotBlank() || it.barcodeValue.isNotBlank() }) {
                     add("NFC or barcode challenge values")
                 }
             }
@@ -562,6 +577,7 @@ class BackupManager @Inject constructor(
                 is24HourFormat = settings.is24HourFormat,
                 defaultSnoozeDuration = settings.defaultSnoozeDuration,
                 defaultGradualVolume = settings.defaultGradualVolume,
+                newAlarmTemplate = NewAlarmTemplate.decode(settings.newAlarmTemplate)?.toAlarmBackup(),
                 usePhoneSpeakers = settings.usePhoneSpeakers,
                 showAlarmClockIcon = settings.showAlarmClockIcon,
                 hideAlarmLabelsOnPublicSurfaces = settings.hideAlarmLabelsOnPublicSurfaces,
@@ -811,6 +827,11 @@ class BackupManager @Inject constructor(
         is24HourFormat = s.is24HourFormat,
         defaultSnoozeDuration = s.defaultSnoozeDuration,
         defaultGradualVolume = s.defaultGradualVolume,
+        // Same media rule as an imported alarm: a file path from another
+        // install can't be opened here.
+        newAlarmTemplate = s.newAlarmTemplate?.toAlarmOrNull()
+            ?.let { NewAlarmTemplate.encode(withoutUnportableMedia(it)) }
+            .orEmpty(),
         usePhoneSpeakers = s.usePhoneSpeakers,
         showAlarmClockIcon = s.showAlarmClockIcon,
         hideAlarmLabelsOnPublicSurfaces = s.hideAlarmLabelsOnPublicSurfaces,

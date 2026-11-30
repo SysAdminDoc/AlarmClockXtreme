@@ -36,6 +36,9 @@ data class AppSettings(
     val is24HourFormat: Boolean = false,
     val defaultSnoozeDuration: Int = 10,
     val defaultGradualVolume: Int = 60,
+    // The setup new alarms start from (NewAlarmTemplate JSON), or blank for
+    // the plain defaults above.
+    val newAlarmTemplate: String = "",
     val usePhoneSpeakers: Boolean = false,
     // Alarm-clock scheduling normally shows the next alarm in the status bar.
     // Users who prefer a quieter status bar can opt into the exact-idle path.
@@ -326,6 +329,7 @@ class PreferencesManager @Inject constructor(
         val IS_24_HOUR = booleanPreferencesKey("is_24_hour")
         val DEFAULT_SNOOZE = intPreferencesKey("default_snooze")
         val DEFAULT_GRADUAL_VOLUME = intPreferencesKey("default_gradual_volume")
+        val NEW_ALARM_TEMPLATE = stringPreferencesKey("new_alarm_template")
         val USE_PHONE_SPEAKERS = booleanPreferencesKey("use_phone_speakers")
         val SHOW_ALARM_CLOCK_ICON = booleanPreferencesKey("show_alarm_clock_icon")
         val HIDE_ALARM_LABELS_PUBLIC = booleanPreferencesKey("hide_alarm_labels_public")
@@ -479,6 +483,7 @@ class PreferencesManager @Inject constructor(
         is24HourFormat = this[Keys.IS_24_HOUR] ?: false,
         defaultSnoozeDuration = this[Keys.DEFAULT_SNOOZE] ?: 10,
         defaultGradualVolume = this[Keys.DEFAULT_GRADUAL_VOLUME] ?: 60,
+        newAlarmTemplate = this[Keys.NEW_ALARM_TEMPLATE] ?: "",
         usePhoneSpeakers = this[Keys.USE_PHONE_SPEAKERS] ?: false,
         showAlarmClockIcon = this[Keys.SHOW_ALARM_CLOCK_ICON] ?: true,
         hideAlarmLabelsOnPublicSurfaces = this[Keys.HIDE_ALARM_LABELS_PUBLIC] ?: false,
@@ -578,6 +583,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.IS_24_HOUR] = s.is24HourFormat
         this[Keys.DEFAULT_SNOOZE] = s.defaultSnoozeDuration
         this[Keys.DEFAULT_GRADUAL_VOLUME] = s.defaultGradualVolume
+        this[Keys.NEW_ALARM_TEMPLATE] = s.newAlarmTemplate
         this[Keys.USE_PHONE_SPEAKERS] = s.usePhoneSpeakers
         this[Keys.SHOW_ALARM_CLOCK_ICON] = s.showAlarmClockIcon
         this[Keys.HIDE_ALARM_LABELS_PUBLIC] = s.hideAlarmLabelsOnPublicSurfaces

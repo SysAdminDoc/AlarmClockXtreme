@@ -781,6 +781,11 @@
     <string name="settings_default_snooze_description">新しいアラームで個別のスヌーズ時間が指定されていない場合に使用されます。</string>
     <string name="settings_default_volume_ramp">デフォルト音量立ち上がり</string>
     <string name="settings_default_volume_ramp_description">新しいアラームが最大音量に達するまで、どの程度穏やかにフェードインするかを制御します。</string>
+    <string name="settings_new_alarm_template">新しいアラームの既定</string>
+    <string name="settings_new_alarm_template_none">未設定</string>
+    <string name="settings_new_alarm_template_set_description">新しいアラームは、時刻以外を保存した設定で始めます。タップすると消去します。</string>
+    <string name="settings_new_alarm_template_none_description">アラームを開き、メニューの「新しいアラームの既定として保存」を選んでください。</string>
+    <string name="settings_new_alarm_template_cleared">新しいアラームの既定を消去しました。</string>
     <string name="settings_auto_silence_description">アラームが鳴り続けた場合のフェイルセーフタイムアウトです。</string>
     <string name="settings_never">なし</string>
     <string name="settings_minutes_short">%1$d 分</string>
@@ -1306,6 +1311,10 @@
     <string name="alarm_edit_save_error_missing_refs">最初にチャレンジのセットアップを完了してください: %1$s が不足しています。</string>
     <string name="alarm_edit_save_error_location">現在の場所を保存してから位置情報による停止を有効にしてください。</string>
     <string name="alarm_edit_save_error_generic">このアラームを保存できませんでした。詳細を確認して再試行してください。</string>
+    <string name="alarm_edit_more_options">その他のオプション</string>
+    <string name="alarm_edit_save_as_default">新しいアラームの既定として保存</string>
+    <string name="alarm_edit_saved_as_default">新しいアラームはこの設定で始まります。</string>
+    <string name="alarm_edit_template_save_failed">新しいアラームの既定を保存できませんでした。</string>
     <string name="alarm_edit_challenge_ref_nfc">NFCタグ</string>
     <string name="alarm_edit_challenge_ref_barcode">バーコード値</string>
     <string name="alarm_edit_challenge_ref_photo">参照写真</string>

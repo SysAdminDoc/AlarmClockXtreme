@@ -81,6 +81,56 @@ object PhotoMatcher {
         return file.absolutePath
     }
 
+    /** The template for new alarms keeps its reference photo here, apart from any alarm's. */
+    const val TEMPLATE_PHOTO_FILE = "photo_template.jpg"
+
+    /**
+     * Copies a reference photo in app storage to [name] in filesDir, written
+     * the same safe way [saveReference] writes. Null when [source] isn't a
+     * file there.
+     */
+    fun copyReference(context: Context, source: String, name: String): String? {
+        val from = File(source)
+        if (!from.isFile) return null
+        val file = File(context.filesDir, name)
+        if (from.canonicalPath == file.canonicalPath) return file.absolutePath
+        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", context.filesDir)
+        try {
+            from.inputStream().use { input ->
+                FileOutputStream(temp).use { out ->
+                    input.copyTo(out)
+                    out.fd.sync()
+                }
+            }
+            Files.move(
+                temp.toPath(), file.toPath(),
+                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE
+            )
+        } finally {
+            temp.delete()
+        }
+        return file.absolutePath
+    }
+
+    /**
+     * True when [uri] is a photo the alarm shares with something else, so
+     * saving the alarm has to give it a copy of its own. Retaking that photo
+     * or clearing the template would otherwise change or break this alarm,
+     * and [compare] passes any photo when its reference is gone.
+     */
+    fun isSharedReference(context: Context, uri: String): Boolean {
+        if (uri.isBlank()) return false
+        val file = File(uri)
+        if (file.parentFile?.canonicalPath != context.filesDir.canonicalPath) return false
+        return file.name == TEMPLATE_PHOTO_FILE
+    }
+
+    /** The alarm's own copy of a shared reference photo, or [uri] unchanged. */
+    fun adoptForAlarm(context: Context, uri: String, alarmKey: Long): String {
+        if (!isSharedReference(context, uri)) return uri
+        return copyReference(context, uri, "photo_match_$alarmKey.jpg") ?: uri
+    }
+
     /**
      * Reads a picked image for use as a reference: decoded at a fraction of
      * its size, so a huge photo can't run the app out of memory, and turned

@@ -9,6 +9,7 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
+import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
@@ -20,6 +21,7 @@ import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -159,6 +162,13 @@ internal fun AlarmEditUiState.hasDraftChangesFrom(original: AlarmEditUiState): B
  */
 internal fun forecastRingCount(alarm: Alarm): Int = if (alarm.isRecurringSchedule) 7 else 1
 
+/** The time a new alarm opens with: [now] rounded up to the next five minutes. */
+internal fun defaultNewAlarmTime(now: LocalTime): Pair<Int, Int> {
+    val roundedMinute = ((now.minute / 5) + 1) * 5
+    val hour = if (roundedMinute >= 60) (now.hour + 1) % 24 else now.hour
+    return hour to roundedMinute % 60
+}
+
 data class ForecastEntry(
     val timeMillis: Long,
     val skippedByVacation: Boolean = false
@@ -175,6 +185,9 @@ class AlarmEditViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val alarmId: Long = savedStateHandle.get<Long>("alarmId") ?: -1
+
+    /** Where photo files are copied on save. Tests swap in one they drive. */
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 
     /** Rings the saved alarm now as a test; a new alarm has nothing saved to test yet. */
     fun testNow(): AlarmTestRun.StartResult {
@@ -202,9 +215,17 @@ class AlarmEditViewModel @Inject constructor(
         viewModelScope.launch {
             val settings = preferencesManager.getCurrentSettings()
             val is24h = settings.is24HourFormat
+            // A new alarm starts from the saved template when there is one,
+            // at the usual time for a new alarm.
+            val template = if (alarmId > 0) null else NewAlarmTemplate.decode(settings.newAlarmTemplate)
 
-            if (alarmId > 0) {
-                val alarm = repository.getById(alarmId)
+            if (alarmId > 0 || template != null) {
+                val alarm = if (template != null) {
+                    val (hour, minute) = defaultNewAlarmTime(LocalTime.now())
+                    NewAlarmTemplate.newAlarm(template, hour, minute)
+                } else {
+                    repository.getById(alarmId)
+                }
                 if (alarm != null) {
                     _uiState.value = AlarmEditUiState(
                         hour = alarm.hour,
@@ -224,7 +245,7 @@ class AlarmEditViewModel @Inject constructor(
                         group = alarm.group,
                         flashWake = alarm.flashWake,
                         vibrationPattern = alarm.vibrationPattern,
-                        isEditing = true,
+                        isEditing = template == null,
                         isEnabled = alarm.isEnabled,
                         createdAt = alarm.createdAt,
                         is24HourFormat = is24h,
@@ -288,15 +309,12 @@ class AlarmEditViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(notFound = true, is24HourFormat = is24h)
                 }
             } else {
-                // New alarm: default to current time rounded up to next 5 minutes
-                val now = LocalTime.now()
-                val roundedMinute = ((now.minute / 5) + 1) * 5
-                val adjustedHour = if (roundedMinute >= 60) (now.hour + 1) % 24 else now.hour
+                val (hour, minute) = defaultNewAlarmTime(LocalTime.now())
                 // Settings > Defaults promises these apply to new alarms; the
                 // editor used to ignore them and hardcode 10 min / 60 s.
                 _uiState.value = AlarmEditUiState(
-                    hour = adjustedHour,
-                    minute = roundedMinute % 60,
+                    hour = hour,
+                    minute = minute,
                     is24HourFormat = is24h,
                     snoozeDurationMinutes = settings.defaultSnoozeDuration,
                     gradualVolumeSeconds = settings.defaultGradualVolume
@@ -694,7 +712,32 @@ class AlarmEditViewModel @Inject constructor(
         }
     )
 
-    fun save(onComplete: () -> Unit) {
+    fun save(onComplete: () -> Unit) = saveDraft(onComplete, asTemplate = false)
+
+    /**
+     * Stores this editor's setup as the one new alarms start from, under the
+     * same checks as saving. The alarm itself isn't saved, and nothing that
+     * makes it this alarm (id, on or off, next ring, one-off date) goes along.
+     */
+    fun saveAsNewAlarmTemplate(onSaved: () -> Unit) = saveDraft(onSaved, asTemplate = true)
+
+    private suspend fun storeNewAlarmTemplate(alarm: Alarm) {
+        // The template keeps a photo of its own, so retaking this alarm's
+        // photo later doesn't change what new alarms start with.
+        val photo = withContext(ioDispatcher) {
+            if (alarm.photoMatchUri.isBlank()) {
+                File(context.filesDir, PhotoMatcher.TEMPLATE_PHOTO_FILE).delete()
+                ""
+            } else {
+                PhotoMatcher.copyReference(context, alarm.photoMatchUri, PhotoMatcher.TEMPLATE_PHOTO_FILE)
+                    ?: alarm.photoMatchUri
+            }
+        }
+        val json = NewAlarmTemplate.encode(alarm.copy(photoMatchUri = photo))
+        preferencesManager.update { it.copy(newAlarmTemplate = json) }
+    }
+
+    private fun saveDraft(onComplete: () -> Unit, asTemplate: Boolean) {
         // Re-entrancy guard: a fast double-tap on the Save button would otherwise
         // create two alarm rows. The state flag still updates, but races against
         // recomposition; this synchronous check is reliable.
@@ -814,8 +857,20 @@ class AlarmEditViewModel @Inject constructor(
             ).sanitized()
 
             try {
-                val savedId = repository.save(alarm)
-                val savedAlarm = alarm.copy(
+                if (asTemplate) {
+                    storeNewAlarmTemplate(alarm)
+                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    onComplete()
+                    return@launch
+                }
+                // A photo picked from the template is shared; this alarm gets its own copy.
+                val toSave = withContext(ioDispatcher) {
+                    alarm.copy(
+                        photoMatchUri = PhotoMatcher.adoptForAlarm(context, alarm.photoMatchUri, alarm.createdAt)
+                    )
+                }
+                val savedId = repository.save(toSave)
+                val savedAlarm = toSave.copy(
                     id = if (s.isEditing) alarmId else savedId
                 )
                 if (savedAlarm.isEnabled) {
@@ -830,7 +885,9 @@ class AlarmEditViewModel @Inject constructor(
             } catch (_: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
-                    saveError = context.getString(R.string.alarm_edit_save_error_generic)
+                    saveError = context.getString(
+                        if (asTemplate) R.string.alarm_edit_template_save_failed else R.string.alarm_edit_save_error_generic
+                    )
                 )
             }
         }

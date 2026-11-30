@@ -377,6 +377,27 @@ class SettingsViewModel @Inject constructor(
         updateSettings { it.copy(nextAlarmNotificationEnabled = false) }
     fun updateDefaultSnooze(minutes: Int) = updateSettings { it.copy(defaultSnoozeDuration = minutes) }
     fun updateDefaultGradualVolume(seconds: Int) = updateSettings { it.copy(defaultGradualVolume = seconds) }
+
+    /**
+     * Clears the saved setup new alarms start from and hands back what it
+     * was, so the screen can offer Undo. The template's photo stays on disk
+     * until the next save replaces or drops it, so Undo gets it back too.
+     */
+    fun clearNewAlarmTemplate(onCleared: (String) -> Unit) {
+        viewModelScope.launch {
+            var previous = ""
+            preferencesManager.update {
+                previous = it.newAlarmTemplate
+                it.copy(newAlarmTemplate = "")
+            }
+            if (previous.isNotEmpty()) onCleared(previous)
+        }
+    }
+
+    fun restoreNewAlarmTemplate(json: String) {
+        if (json.isNotEmpty()) updateSettings { it.copy(newAlarmTemplate = json) }
+    }
+
     fun toggleShowWeather(enabled: Boolean) = updateSettings { it.copy(showWeatherOnDashboard = enabled) }
     fun toggleShowCalendar(enabled: Boolean) = updateSettings { it.copy(showCalendarOnDashboard = enabled) }
     fun togglePostDismissSummary(enabled: Boolean) =

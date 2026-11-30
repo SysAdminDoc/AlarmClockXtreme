@@ -250,6 +250,7 @@ fun AlarmEditScreen(
     val testSaveFirstMessage = stringResource(R.string.alarm_test_save_first)
     val testRefusedMessage = stringResource(R.string.alarm_test_refused_ringing)
     val testFailedMessage = stringResource(R.string.alarm_test_failed)
+    val savedAsDefaultMessage = stringResource(R.string.alarm_edit_saved_as_default)
     val testScope = rememberCoroutineScope()
     // A test rings what is saved, so unsaved edits would make it lie.
     val testNow = {
@@ -516,6 +517,31 @@ fun AlarmEditScreen(
                                 imageVector = Icons.Default.PlayArrow,
                                 contentDescription = stringResource(R.string.alarm_test_now),
                                 tint = TextPrimary
+                            )
+                        }
+                    }
+                    var showMoreMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { showMoreMenu = true }, enabled = !state.isSaving) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.alarm_edit_more_options),
+                                tint = TextPrimary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMoreMenu,
+                            onDismissRequest = { showMoreMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.alarm_edit_save_as_default)) },
+                                leadingIcon = { Icon(Icons.Default.Bookmark, contentDescription = null) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    viewModel.saveAsNewAlarmTemplate {
+                                        testScope.launch { snackbarHostState.showSnackbar(savedAsDefaultMessage) }
+                                    }
+                                }
                             )
                         }
                     }

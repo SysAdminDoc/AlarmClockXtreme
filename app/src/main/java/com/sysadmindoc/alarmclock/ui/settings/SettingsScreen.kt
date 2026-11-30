@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -86,6 +87,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -286,6 +291,9 @@ fun SettingsScreen(
     }
     val languagePickerSupported = AppLanguageManager.isSupported()
     val screenScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val templateClearedMessage = stringResource(R.string.settings_new_alarm_template_cleared)
+    val undoLabel = stringResource(R.string.alarmlist_undo)
     val supportBundleSubject = stringResource(R.string.settings_support_bundle_subject)
     val shareSupportBundleTitle = stringResource(R.string.settings_share_support_bundle)
     val crashLogSubject = stringResource(R.string.settings_crash_log_subject)
@@ -572,6 +580,36 @@ fun SettingsScreen(
                                         showGradualVolumeMenu = false
                                     }
                                 )
+                            }
+                        }
+                    }
+                )
+
+                val hasNewAlarmTemplate = state.settings.newAlarmTemplate.isNotEmpty()
+                SettingsActionRow(
+                    label = stringResource(R.string.settings_new_alarm_template),
+                    value = stringResource(
+                        if (hasNewAlarmTemplate) R.string.settings_clear else R.string.settings_new_alarm_template_none
+                    ),
+                    supportingText = stringResource(
+                        if (hasNewAlarmTemplate) {
+                            R.string.settings_new_alarm_template_set_description
+                        } else {
+                            R.string.settings_new_alarm_template_none_description
+                        }
+                    ),
+                    enabled = hasNewAlarmTemplate,
+                    onClick = {
+                        viewModel.clearNewAlarmTemplate { previous ->
+                            screenScope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = templateClearedMessage,
+                                    actionLabel = undoLabel,
+                                    duration = SnackbarDuration.Short
+                                )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    viewModel.restoreNewAlarmTemplate(previous)
+                                }
                             }
                         }
                     }
@@ -1086,6 +1124,13 @@ fun SettingsScreen(
                     .fillMaxSize()
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+        )
     }
 
     if (showLanguageDialog) {

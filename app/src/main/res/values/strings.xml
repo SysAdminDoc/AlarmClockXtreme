@@ -823,6 +823,11 @@
     <string name="settings_default_snooze_description">Used whenever a new alarm doesn’t specify its own snooze length.</string>
     <string name="settings_default_volume_ramp">Default volume ramp</string>
     <string name="settings_default_volume_ramp_description">Controls how gently new alarms fade in before reaching full volume.</string>
+    <string name="settings_new_alarm_template">Default for new alarms</string>
+    <string name="settings_new_alarm_template_none">Not set</string>
+    <string name="settings_new_alarm_template_set_description">New alarms start from a setup you saved, all but the time. Tap to clear it.</string>
+    <string name="settings_new_alarm_template_none_description">Open an alarm, then pick Save as default for new alarms from its menu.</string>
+    <string name="settings_new_alarm_template_cleared">Cleared the default for new alarms.</string>
     <string name="settings_auto_silence_description">Fail-safe timeout for alarms that keep ringing unattended.</string>
     <string name="settings_never">Never</string>
     <string name="settings_minutes_short">%1$d min</string>
@@ -1359,6 +1364,10 @@
     <string name="alarm_edit_save_error_missing_refs">Finish the challenge setup first: missing %1$s.</string>
     <string name="alarm_edit_save_error_location">Save your current place before enabling location dismissal.</string>
     <string name="alarm_edit_save_error_generic">Could not save this alarm. Check the details and try again.</string>
+    <string name="alarm_edit_more_options">More options</string>
+    <string name="alarm_edit_save_as_default">Save as default for new alarms</string>
+    <string name="alarm_edit_saved_as_default">New alarms will start with this setup.</string>
+    <string name="alarm_edit_template_save_failed">Couldn’t save the default for new alarms.</string>
     <string name="alarm_edit_challenge_ref_nfc">an NFC tag</string>
     <string name="alarm_edit_challenge_ref_barcode">a barcode value</string>
     <string name="alarm_edit_challenge_ref_photo">a reference photo</string>
