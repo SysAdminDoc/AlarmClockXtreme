@@ -4,7 +4,6 @@ internal object BedtimeNotificationTiming {
     private const val ONE_MINUTE_MS = 60_000L
     private const val MIN_REFRESH_MS = 1_000L
     private const val COUNTDOWN_WINDOW_MS = 60 * ONE_MINUTE_MS
-    private const val DAY_MS = 24 * 60 * ONE_MINUTE_MS
     const val LIVE_UPDATE_PROGRESS_MAX = 1_000
 
     fun shouldUseLiveUpdate(nowMillis: Long, reminderTimeMillis: Long): Boolean {
@@ -44,17 +43,5 @@ internal object BedtimeNotificationTiming {
             remaining > COUNTDOWN_WINDOW_MS -> reminderTimeMillis - COUNTDOWN_WINDOW_MS
             else -> nowMillis + MIN_REFRESH_MS
         }
-    }
-
-    fun nextDailyReminderTime(previousReminderTimeMillis: Long, nowMillis: Long): Long {
-        var next = if (previousReminderTimeMillis > 0L) {
-            previousReminderTimeMillis + DAY_MS
-        } else {
-            nowMillis + DAY_MS
-        }
-        while (next <= nowMillis) {
-            next += DAY_MS
-        }
-        return next
     }
 }

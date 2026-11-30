@@ -13,6 +13,7 @@ import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepRepository
 import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.local.entity.SnoreEvent
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.ChronotypeEstimator
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.PreSleepTagRepository
@@ -25,7 +26,6 @@ import com.sysadmindoc.alarmclock.domain.PreSleepTagAnalytics
 import com.sysadmindoc.alarmclock.domain.PreSleepTagCorrelation
 import com.sysadmindoc.alarmclock.domain.PreSleepTags
 import com.sysadmindoc.alarmclock.domain.SleepNoisePreset
-import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
 import com.sysadmindoc.alarmclock.service.BedtimeNoiseBaselineSampler
 import com.sysadmindoc.alarmclock.service.BedtimeNoiseBaselineSnapshot
@@ -44,7 +44,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -84,6 +83,8 @@ data class BedtimeUiState(
     val stayUpLateUntilMillis: Long = 0,
     val stayUpLateActive: Boolean = false,
     val stayUpLateLabel: String = "",
+    /** Why the reminder may not show, or show late. Null when nothing stands in its way. */
+    val reminderBlock: BedtimeReminderScheduler.BlockReason? = null,
     val batteryPercent: Int = -1,
     val batteryLow: Boolean = false,
     val noiseBaselineLabel: String = "No baseline",
@@ -224,6 +225,7 @@ class BedtimeViewModel @Inject constructor(
             refreshSonarTrackingStatus()
             refreshAlarmInfo()
             refreshHealthConnectSleep()
+            refreshReminderBlock()
         }
     }
 
@@ -359,11 +361,7 @@ class BedtimeViewModel @Inject constructor(
     private fun persistAndSchedule() {
         viewModelScope.launch {
             persistSettings()
-            if (_uiState.value.isEnabled) {
-                scheduleBedtimeReminder()
-            } else {
-                cancelBedtimeReminder()
-            }
+            rearmReminder()
             syncBedtimeDndRule()
         }
     }
@@ -395,35 +393,17 @@ class BedtimeViewModel @Inject constructor(
             .apply()
     }
 
-    private fun scheduleBedtimeReminder() {
-        val state = _uiState.value
-
-        val now = ZonedDateTime.now()
-        var bedtime = now.with(LocalTime.of(state.bedtimeHour, state.bedtimeMinute))
-            .minusMinutes(state.reminderMinutesBefore.toLong())
-
-        if (bedtime.isBefore(now)) {
-            bedtime = bedtime.plusDays(1)
-        }
-
-        // v1.15.0: If a "stay up late" override is active and the computed
-        // reminder time falls before the override deadline, push the reminder
-        // to the override deadline. This effectively delays tonight's bedtime
-        // reminder without changing the configured bedtime permanently.
-        val stayUpUntil = state.stayUpLateUntilMillis
-        if (stayUpUntil > 0) {
-            val bedtimeMillis = bedtime.toInstant().toEpochMilli()
-            if (bedtimeMillis < stayUpUntil) {
-                bedtime = java.time.Instant.ofEpochMilli(stayUpUntil)
-                    .atZone(ZoneId.systemDefault())
-            }
-        }
-
-        BedtimeReceiver.schedule(context, bedtime.toInstant().toEpochMilli())
+    /**
+     * Arms the reminder from the saved settings, or takes it down when bedtime
+     * is off. A stay-up-late override moves only tonight's reminder.
+     */
+    private suspend fun rearmReminder() {
+        BedtimeReminderScheduler.rearm(context, preferencesManager.getCurrentSettings())
+        refreshReminderBlock()
     }
 
-    private fun cancelBedtimeReminder() {
-        BedtimeReceiver.cancelScheduled(context)
+    private fun refreshReminderBlock() {
+        _uiState.update { it.copy(reminderBlock = BedtimeReminderScheduler.blockReason(context)) }
     }
 
     // F10: Sleep sound controls. v1.4.0 — honours the fade-duration setting
@@ -472,6 +452,9 @@ class BedtimeViewModel @Inject constructor(
 
     fun refreshBedtimeDndStatus() {
         viewModelScope.launch {
+            // Back from system settings, where exact alarms or notifications
+            // may just have been turned on.
+            refreshReminderBlock()
             syncBedtimeDndRule()
             refreshHealthConnectSleep()
             refreshNoiseBaselineStatus()
@@ -762,9 +745,7 @@ class BedtimeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             preferencesManager.update { it.copy(bedtimeStayUpLateUntilMillis = until) }
-            if (_uiState.value.isEnabled) {
-                scheduleBedtimeReminder()
-            }
+            rearmReminder()
         }
     }
 
@@ -779,9 +760,7 @@ class BedtimeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             preferencesManager.update { it.copy(bedtimeStayUpLateUntilMillis = 0) }
-            if (_uiState.value.isEnabled) {
-                scheduleBedtimeReminder()
-            }
+            rearmReminder()
         }
     }
 

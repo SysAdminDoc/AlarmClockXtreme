@@ -51,12 +51,4 @@ class BedtimeNotificationTimingTest {
 
         assertEquals(31_000L, BedtimeNotificationTiming.millisUntilNextRefresh(now, reminder))
     }
-
-    @Test
-    fun nextDailyReminderSkipsPastNow() {
-        val now = 100_000L
-        val staleReminder = now - 2 * 24 * 60 * 60_000L
-
-        assertEquals(now + 24 * 60 * 60_000L, BedtimeNotificationTiming.nextDailyReminderTime(staleReminder, now))
-    }
 }

@@ -13,12 +13,22 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.EnvironmentalNoiseBaselinePolicy
 import com.sysadmindoc.alarmclock.service.BedtimeNotificationTiming
 import com.sysadmindoc.alarmclock.service.BedtimeNoiseBaselineSampler
 import com.sysadmindoc.alarmclock.service.PromotedOngoingNotification
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Fires when bedtime reminder triggers.
@@ -39,15 +49,14 @@ class BedtimeReceiver : BroadcastReceiver() {
         private const val EXTRA_REMINDER_TIME_MILLIS =
             "com.sysadmindoc.alarmclock.extra.REMINDER_TIME_MILLIS"
         private const val ANDROID_16_API = 36
+        private const val SETTINGS_READ_TIMEOUT_MS = 5_000L
 
+        /**
+         * Arms the reminder. Without exact alarm access it is armed inexact,
+         * which can come a little late, and the Bedtime screen says why.
+         */
         fun schedule(context: Context, reminderTimeMillis: Long) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                !alarmManager.canScheduleExactAlarms()
-            ) {
-                return
-            }
-
             scheduleExact(
                 context = context,
                 alarmManager = alarmManager,
@@ -138,14 +147,23 @@ class BedtimeReceiver : BroadcastReceiver() {
             triggerAtMillis: Long,
             reminderTimeMillis: Long
         ) {
+            val operation = pendingIntent(context, action, requestCode, reminderTimeMillis)
+            val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                alarmManager.canScheduleExactAlarms()
             try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent(context, action, requestCode, reminderTimeMillis)
-                )
+                if (exact) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, operation)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, operation)
+                }
             } catch (e: Exception) {
-                Log.w("BedtimeReceiver", "Bedtime countdown registration failed", e)
+                // Exact access can be revoked between the check and the call.
+                Log.w("BedtimeReceiver", "Exact bedtime registration failed, trying inexact", e)
+                try {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, operation)
+                } catch (inexact: Exception) {
+                    Log.w("BedtimeReceiver", "Bedtime registration failed", inexact)
+                }
             }
         }
 
@@ -231,17 +249,47 @@ class BedtimeReceiver : BroadcastReceiver() {
 
         notificationManager.notify(NOTIFICATION_ID, notification)
 
-        // Reschedule for tomorrow only if bedtime is still enabled
-        val prefs = context.getSharedPreferences("app_prefs", 0)
-        val bedtimeEnabled = prefs.getBoolean("bedtime_reschedule", true)
-        if (bedtimeEnabled) {
-            val previousReminder = intent.getLongExtra(EXTRA_REMINDER_TIME_MILLIS, 0L)
-            val nextReminder = BedtimeNotificationTiming.nextDailyReminderTime(
-                previousReminderTimeMillis = previousReminder,
-                nowMillis = System.currentTimeMillis()
-            )
-            schedule(context, nextReminder)
+        // The next one comes from the settings on the wall clock, not this
+        // one plus 24 hours: that drifted an hour at each clock change and
+        // kept a stay-up-late time for every night after.
+        val firedFor = intent.getLongExtra(EXTRA_REMINDER_TIME_MILLIS, 0L)
+        val appContext = context.applicationContext
+        // Null when onReceive is called outside a real broadcast.
+        val pending: PendingResult? = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                rearmAfterReminder(appContext, firedFor)
+            } catch (e: Exception) {
+                Log.w("BedtimeReceiver", "Could not arm the next bedtime reminder", e)
+            } finally {
+                pending?.finish()
+            }
         }
+    }
+
+    private suspend fun rearmAfterReminder(context: Context, firedFor: Long) {
+        // Past the one that just fired, even if the clock reads a hair early.
+        val now = maxOf(System.currentTimeMillis(), firedFor)
+        val settings = try {
+            withTimeout(SETTINGS_READ_TIMEOUT_MS) {
+                EntryPointAccessors.fromApplication(context, AlarmClockApp.AppEntryPoint::class.java)
+                    .preferencesManager()
+                    .getCurrentSettings()
+            }
+        } catch (e: Exception) {
+            Log.w("BedtimeReceiver", "Settings unreadable, keeping the reminder's time", e)
+            null
+        }
+        if (settings != null) {
+            BedtimeReminderScheduler.rearm(context, settings, now)
+            return
+        }
+        // Fallback: the same wall-clock time on the next day still to come.
+        val prefs = context.getSharedPreferences(BedtimeReminderScheduler.MIRROR_PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(BedtimeReminderScheduler.MIRROR_KEY, true) || firedFor <= 0L) return
+        var next = Instant.ofEpochMilli(firedFor).atZone(ZoneId.systemDefault()).plusDays(1)
+        while (next.toInstant().toEpochMilli() <= now) next = next.plusDays(1)
+        schedule(context, next.toInstant().toEpochMilli())
     }
 
     private fun handleCountdownUpdate(

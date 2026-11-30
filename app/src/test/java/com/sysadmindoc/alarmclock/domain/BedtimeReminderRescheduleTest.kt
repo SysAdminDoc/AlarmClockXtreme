@@ -1,0 +1,145 @@
+package com.sysadmindoc.alarmclock.domain
+
+import android.app.AlarmManager
+import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Operation
+import androidx.work.WorkManager
+import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
+import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
+import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
+import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
+import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
+import com.sysadmindoc.alarmclock.widget.WidgetUpdater
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * Issue #71: boot, app updates, time and zone changes and exact-alarm access
+ * all re-arm alarms through [AlarmScheduler.rescheduleAllInBatches], and the
+ * bedtime reminder was never part of it, so it was gone until bedtime was
+ * switched off and on again.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30], application = Application::class)
+class BedtimeReminderRescheduleTest {
+
+    private lateinit var context: Context
+    private val repository = mockk<AlarmRepository>(relaxed = true)
+    private val preferencesManager = mockk<PreferencesManager>(relaxed = true)
+    private lateinit var scheduler: AlarmScheduler
+    private var stored = AppSettings()
+
+    private val bedtimeOn = AppSettings(
+        bedtimeEnabled = true,
+        bedtimeHour = 22,
+        bedtimeMinute = 30,
+        bedtimeReminderMinutes = 30
+    )
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        val calendarRepository = mockk<CalendarRepository>()
+        every { calendarRepository.hasReadPermission() } returns false
+        val workManager = mockk<WorkManager>(relaxed = true)
+        mockkStatic(WorkManager::class)
+        every { WorkManager.getInstance(any<Context>()) } returns workManager
+        every { workManager.cancelUniqueWork(any()) } returns mockk<Operation>(relaxed = true)
+        mockkObject(WidgetUpdater)
+        every { WidgetUpdater.requestUpdate(any()) } just Runs
+        coEvery { preferencesManager.getCurrentSettings() } answers { stored }
+        every { preferencesManager.getCachedSettings() } answers { stored }
+        coEvery { repository.getEnabled() } returns emptyList()
+        coEvery { repository.getNextAlarm() } returns null
+        scheduler = AlarmScheduler(
+            context = context,
+            repository = repository,
+            calculator = mockk(relaxed = true),
+            preferencesManager = preferencesManager,
+            holidayRepository = mockk<HolidayRepository>(relaxed = true),
+            alarmIncidentRepository = mockk<AlarmIncidentRepository>(relaxed = true),
+            weatherRepository = mockk(relaxed = true),
+            calendarRepository = calendarRepository
+        )
+    }
+
+    @After
+    fun tearDown() {
+        BedtimeReceiver.cancelScheduled(context)
+        unmockkAll()
+    }
+
+    private fun reminderTriggers(): List<Long> =
+        shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .filter { it.operation?.let { op -> shadowOf(op).savedIntent.action } == BedtimeReceiver.ACTION_BEDTIME_REMINDER }
+            .map { it.triggerAtMs }
+
+    private fun nextAt(time: LocalTime): Long {
+        val now = ZonedDateTime.now()
+        var next = now.with(time)
+        if (!next.isAfter(now)) next = next.plusDays(1)
+        return next.toInstant().toEpochMilli()
+    }
+
+    @Test
+    fun `a boot or clock change reschedule arms the bedtime reminder`() = runTest {
+        stored = bedtimeOn
+
+        scheduler.rescheduleAllInBatches(forceRecalculate = true)
+
+        assertEquals(listOf(nextAt(LocalTime.of(22, 0))), reminderTriggers())
+    }
+
+    @Test
+    fun `the exact alarm access reschedule arms it too`() = runTest {
+        stored = bedtimeOn
+
+        scheduler.rescheduleAll(forceRecalculate = true)
+
+        assertEquals(listOf(nextAt(LocalTime.of(22, 0))), reminderTriggers())
+    }
+
+    @Test
+    fun `with bedtime off a reschedule takes a leftover reminder down`() = runTest {
+        BedtimeReceiver.schedule(context, nextAt(LocalTime.of(22, 0)))
+        stored = AppSettings(bedtimeEnabled = false)
+
+        scheduler.rescheduleAllInBatches()
+
+        assertTrue(reminderTriggers().isEmpty())
+    }
+
+    @Test
+    fun `a reschedule writes the flag the reminder falls back on`() = runTest {
+        val mirror = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        mirror.edit().putBoolean("bedtime_reschedule", false).commit()
+        stored = bedtimeOn
+
+        scheduler.rescheduleAllInBatches()
+
+        assertTrue(mirror.getBoolean("bedtime_reschedule", false))
+    }
+
+}

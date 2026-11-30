@@ -2481,4 +2481,9 @@
         <item>日本語に対応しました。DIRIGERA ハブにつないだ IKEA のライトでもサンライズが使えます。</item>
     </string-array>
     <string name="snoozed_challenge_refused">スヌーズ中のため、止めるにはチャレンジが必要です。鳴ったときに解いてください。</string>
+    <string name="bedtime_reminder_blocked_exact">正確なアラームがオフのため、就寝リマインダーが遅れることがあります。</string>
+    <string name="bedtime_reminder_blocked_notifications">通知がオフのため、就寝リマインダーを表示できません。</string>
+    <string name="bedtime_reminder_blocked_channel">就寝リマインダーの通知がシステム設定でオフになっています。</string>
+    <string name="bedtime_reminder_fix_exact">正確なアラームを許可</string>
+    <string name="bedtime_reminder_fix_notifications">通知をオンにする</string>
 </resources>

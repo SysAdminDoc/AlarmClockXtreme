@@ -601,7 +601,23 @@ class AlarmScheduler @Inject constructor(
         }
         WidgetUpdater.requestUpdate(context)
         syncBedtimeDndRule()
+        rearmBedtimeReminder()
         return enabledAlarms.size
+    }
+
+    /**
+     * Boot, app updates, time and zone changes and exact alarm access all
+     * end up in [rescheduleAllInBatches], and the bedtime reminder lives in
+     * AlarmManager the same way the alarms do.
+     */
+    private suspend fun rearmBedtimeReminder() {
+        try {
+            BedtimeReminderScheduler.rearm(context, preferencesManager.getCurrentSettings())
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("AlarmScheduler", "Bedtime reminder re-arm failed", e)
+        }
     }
 
     /**

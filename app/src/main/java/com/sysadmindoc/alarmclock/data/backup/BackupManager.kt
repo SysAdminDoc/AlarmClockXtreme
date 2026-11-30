@@ -9,6 +9,7 @@ import com.sysadmindoc.alarmclock.data.preferences.DEFAULT_NEWS_FEED_URL
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
@@ -1026,6 +1027,15 @@ class BackupManager @Inject constructor(
                         e
                     )
                 }
+            }
+            // The restored settings can turn bedtime on or move it, and its
+            // reminder is armed outside the alarm rows.
+            try {
+                BedtimeReminderScheduler.rearm(context, preferencesManager.getCurrentSettings())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("BackupManager", "Restored but failed to arm the bedtime reminder", e)
             }
 
             val skipped = importedAlarms.size - count
