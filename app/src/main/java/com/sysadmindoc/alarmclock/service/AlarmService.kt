@@ -262,6 +262,8 @@ class AlarmService : Service() {
     private var alarmPlayback: AlarmPlaybackPlayer? = null
     private var mediaSession: MediaSession? = null
     private var vibrator: Vibrator? = null
+    // The gradual fade-in. Read from the escalation's coroutine on IO.
+    @Volatile
     private var volumeJob: Job? = null
     private var hapticOnlyJob: Job? = null
     // Fires the guaranteed default tone if the Media3 player never actually
@@ -293,8 +295,10 @@ class AlarmService : Service() {
     private var alarmFiredAt: Long = 0
     private var autoSilenceJob: Job? = null
     private var backupSoundJob: Job? = null
-    @Volatile
-    private var backupSoundOriginalAlarmVolume: Int? = null
+    // Every STREAM_ALARM write of a ring goes through here (#74).
+    private val streamVolume: AlarmStreamVolume? by lazy {
+        (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmStreamVolume)
+    }
     private var flashlightJob: Job? = null
     private var currentSnoozeCount: Int = 0
     private var currentWakeConfirmRefireCount: Int = 0
@@ -640,6 +644,8 @@ class AlarmService : Service() {
             confirmFiringScreenShown(alarm, fireId, afterSpotify = false)
         }
 
+        // Remember where STREAM_ALARM sat before this ring touches it (#74).
+        streamVolume?.beginRing()
         startAudio(alarm, fireId)
 
         AlarmHapticController.vibrationDelayMillis(alarm)?.let { delayMillis ->
@@ -743,18 +749,20 @@ class AlarmService : Service() {
 
         // v1.2.0: Backup sound escalation
         if (alarm.backupSoundEnabled && !AlarmHapticController.usesMutedAlarmAudio(alarm)) {
+            backupSoundJob?.cancel()
             backupSoundJob = serviceScope.launch {
-                delay(alarm.backupSoundDelaySec * 1000L)
-                // Escalate: set volume to max and switch to system alarm tone.
+                // #74: the delay counts from the end of the gradual fade-in,
+                // not from the start of the ring. Counted from the start, the
+                // default 60 s fade with the default 40 s delay was cut short
+                // by a jump to maximum, so the user's volume and fade never
+                // stood.
+                AlarmVolumeEscalation.awaitDelayAfterFade(alarm.backupSoundDelaySec * 1000L) { volumeJob }
+                // Escalate: climb the system stream to max and make sure a
+                // tone is playing.
                 // v1.11.2: the call observer still has priority — if we're
                 // muted because of a call, escalate the *system* stream so the
                 // post-call audio is loud, but don't unmute the player
                 // mid-call.
-                val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return@launch
-                val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                backupSoundOriginalAlarmVolume = backupSoundOriginalAlarmVolume
-                    ?: audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
                 recordIncident(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
@@ -776,8 +784,12 @@ class AlarmService : Service() {
                 // top of the music the user chose.
                 val ringIsSilent = alarm.ringtoneUri == "silent"
                 if (alarmPlayback == null && !ringIsSilent && otherAppPlaybackStreams() == 0) {
-                    startMedia3DefaultFallback(alarm)
+                    // The ring is already past its fade, so the rescue tone
+                    // starts at full player gain instead of fading in again.
+                    startMedia3DefaultFallback(alarm.copy(gradualVolumeSeconds = 0))
                 }
+                // #74: one step at a time instead of a jump to maximum.
+                streamVolume?.riseToMax(AlarmStreamVolume.ESCALATION_RISE_MILLIS)
             }
         }
 
@@ -1034,23 +1046,17 @@ class AlarmService : Service() {
     }
 
     private fun restoreBackupSoundVolume() {
-        val originalVolume = backupSoundOriginalAlarmVolume ?: return
-        backupSoundOriginalAlarmVolume = null
-        val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return
-        try {
-            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            audioManager.setStreamVolume(
-                AudioManager.STREAM_ALARM,
-                originalVolume.coerceIn(0, maxVol),
-                0
-            )
+        // Ends the ring's hold on STREAM_ALARM. Null means the escalation
+        // never raised it, so there is nothing to put back.
+        val restored = streamVolume?.endRing() ?: return
+        restored.onSuccess {
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_AUDIO,
                 status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                 reasonCode = "BACKUP_SOUND_VOLUME_RESTORED",
                 source = "AlarmService"
             )
-        } catch (e: Exception) {
+        }.onFailure { e ->
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_AUDIO,
                 status = AlarmIncidentEvent.STATUS_FAILED,
@@ -1354,6 +1360,9 @@ class AlarmService : Service() {
             armMedia3PlaybackWatchdog(alarm, playback, playbackStarted)
 
             if (fadeInMs > 0) {
+                // One fade at a time: a fallback tone's fade replaces the one
+                // before it instead of racing it for the gain (#74).
+                volumeJob?.cancel()
                 volumeJob = serviceScope.launch {
                     val steps = 50
                     val stepDelay = fadeInMs / steps
@@ -1532,26 +1541,11 @@ class AlarmService : Service() {
 
     private fun escalateMedia3PlaybackFailure(alarm: Alarm) {
         cancelPlaybackWatchdog()
+        // The fallback goes to the built-in speaker but keeps the alarm's own
+        // volume (#74). It used to put STREAM_ALARM at maximum here, which was
+        // the same jump the backup escalation made, only earlier. Raising the
+        // volume is left to the backup escalation, which climbs gradually.
         forceBuiltInSpeakerForFallback = true
-        val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
-        if (audioManager != null) {
-            runCatching {
-                backupSoundOriginalAlarmVolume = backupSoundOriginalAlarmVolume
-                    ?: audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-                audioManager.setStreamVolume(
-                    AudioManager.STREAM_ALARM,
-                    audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM),
-                    0
-                )
-            }.onFailure { error ->
-                recordIncidentAsync(
-                    type = AlarmIncidentEvent.TYPE_AUDIO,
-                    status = AlarmIncidentEvent.STATUS_FAILED,
-                    reasonCode = "MEDIA3_FALLBACK_VOLUME_FAILED_${error.javaClass.simpleName}",
-                    source = "AlarmService"
-                )
-            }
-        }
         recordIncidentAsync(
             type = AlarmIncidentEvent.TYPE_AUDIO,
             status = AlarmIncidentEvent.STATUS_FAILED,
@@ -1653,10 +1647,7 @@ class AlarmService : Service() {
     }
 
     private fun setConfiguredAlarmStreamVolume(alarm: Alarm) {
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        val targetVol = (maxVol * alarm.volume / 100f).toInt().coerceIn(1, maxVol)
-        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
+        streamVolume?.applyConfigured(alarm.volume)
     }
 
     private fun startMediaPlayerAudioInternal(alarm: Alarm) {
@@ -1687,10 +1678,7 @@ class AlarmService : Service() {
                             source = "AlarmService"
                         )
                         if (alarm.overrideSystemVolume) {
-                            val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-                            val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                            val targetVol = (maxVol * alarm.volume / 100f).toInt().coerceIn(1, maxVol)
-                            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
+                            setConfiguredAlarmStreamVolume(alarm)
                         }
                         // v1.11.2: if a call landed during prepareAsync, honour it.
                         playbackRampGain = 1f
@@ -1785,10 +1773,7 @@ class AlarmService : Service() {
                 seekToRandomPoolOffset(alarm, playback)
 
                 if (alarm.overrideSystemVolume) {
-                    val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-                    val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                    val targetVol = (maxVol * alarm.volume / 100f).toInt().coerceIn(1, maxVol)
-                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
+                    setConfiguredAlarmStreamVolume(alarm)
                 }
 
                 // For a fade-in we start at 0 so the first sample isn't the loud
@@ -1815,6 +1800,9 @@ class AlarmService : Service() {
             )
 
             if (fadeInMs > 0) {
+                // A Media3 tone that failed mid-fade leaves its fade running;
+                // this one replaces it instead of racing it for the gain (#74).
+                volumeJob?.cancel()
                 volumeJob = serviceScope.launch {
                     val steps = 50
                     val stepDelay = fadeInMs / steps
@@ -1854,6 +1842,11 @@ class AlarmService : Service() {
                         setDataSource(applicationContext, fallbackUri)
                         isLooping = true
                         prepare()
+                        // The configured sound failed before its own volume
+                        // was set, so the fallback tone sets it (#74).
+                        if (alarm.overrideSystemVolume) {
+                            setConfiguredAlarmStreamVolume(alarm)
+                        }
                         // v1.11.2: honour an active call right out of the gate.
                         playbackRampGain = 1f
                         val gain = alarmPlaybackGain(
@@ -2653,6 +2646,11 @@ class AlarmService : Service() {
         hapticOnlyJob?.cancel()
         hapticOnlyJob = null
         releaseAlarmMediaSession()
+        // A ring preempted by another alarm comes through here without the
+        // service scope being cancelled, so its pending escalation has to
+        // stop here or it would raise the next ring's volume.
+        backupSoundJob?.cancel()
+        backupSoundJob = null
         restoreBackupSoundVolume()
         flashlightJob?.cancel()
         flashlightJob = null

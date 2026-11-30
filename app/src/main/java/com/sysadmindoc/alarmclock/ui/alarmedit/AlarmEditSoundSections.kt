@@ -203,6 +203,43 @@ internal fun LazyListScope.alarmEditSoundSections(
                 }
             }
         }
+
+        // The backup escalation raises this alarm's volume, so it sits with
+        // the volume and the fade it changes (#74). It used to be on the
+        // Dismiss page, where nobody looking at the volume found it.
+        SettingsRow(
+            label = stringResource(R.string.alarm_edit_backup_sound),
+            trailing = {
+                Switch(
+                    checked = state.backupSoundEnabled,
+                    onCheckedChange = { viewModel.updateBackupSound(it) },
+                    colors = appSwitchColors()
+                )
+            }
+        )
+        if (state.backupSoundEnabled) {
+            var showDelayMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_escalate_after)) {
+                Box {
+                    SettingsValueButton(
+                        label = editorDuration(state.backupSoundDelaySec),
+                        onClick = { showDelayMenu = true }
+                    )
+                    DropdownMenu(expanded = showDelayMenu, onDismissRequest = { showDelayMenu = false }) {
+                        listOf(20, 30, 40, 60, 90, 120).forEach { sec ->
+                            DropdownMenuItem(
+                                text = { Text(pluralStringResource(R.plurals.alarm_edit_seconds, sec, sec)) },
+                                onClick = { viewModel.updateBackupSound(true, sec); showDelayMenu = false }
+                            )
+                        }
+                    }
+                }
+            }
+            SettingsHint(
+                stringResource(R.string.alarm_edit_backup_sound_hint),
+                tone = HintTone.Warning
+            )
+        }
     }
 
     // Internet radio replaces the ringtone, so it sits next to it (#65). It

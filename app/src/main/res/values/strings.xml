@@ -653,7 +653,7 @@
     <string name="alarm_edit_progressive_snooze_hint">Each snooze shortens by 1 minute, such as 10 → 9 → 8.</string>
     <string name="alarm_edit_backup_sound">Backup sound escalation</string>
     <string name="alarm_edit_escalate_after">Escalate after</string>
-    <string name="alarm_edit_backup_sound_hint">Cranks volume to maximum if there is no interaction within the delay.</string>
+    <string name="alarm_edit_backup_sound_hint">If the alarm is still ringing this long after the fade-in ends, the volume climbs step by step to maximum. Turn this off to keep the volume you set.</string>
     <string name="alarm_edit_flashlight_strobe">Flashlight strobe</string>
     <string name="alarm_edit_flashlight_warning">Warning: rapid flashing can trigger seizures or discomfort. Reduce motion and flashing in Settings disables this effect.</string>
     <string name="alarm_edit_screen_sunrise">Screen sunrise (color transition)</string>

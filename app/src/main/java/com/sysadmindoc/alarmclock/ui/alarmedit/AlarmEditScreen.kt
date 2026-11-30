@@ -107,8 +107,8 @@ internal enum class AlarmEditorSection(
     RADIO(AlarmEditorPage.SOUND, R.string.alarm_edit_internet_radio, R.string.alarm_edit_section_radio_description),
     VIBRATION(AlarmEditorPage.SOUND, R.string.vibration, R.string.alarm_edit_section_vibration_description),
     SNOOZE(AlarmEditorPage.DISMISS, R.string.alarm_edit_snooze, R.string.alarm_edit_section_snooze_description),
-    // Backup sound sits with the rest of the anti-snooze behaviour, directly
-    // under the snooze settings it modifies.
+    // The backup sound escalation moved to SOUND, next to the volume and the
+    // fade it raises (#74). The flashlight strobe stays here.
     ANTI_SNOOZE(AlarmEditorPage.DISMISS, R.string.alarm_edit_anti_snooze, R.string.alarm_edit_section_anti_snooze_description),
     UPCOMING(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_upcoming_dates, R.string.alarm_edit_section_upcoming_description),
     // Holds the chain too: a chain replaces the single challenge, so both

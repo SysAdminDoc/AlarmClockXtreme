@@ -618,7 +618,7 @@
     <string name="alarm_edit_progressive_snooze_hint">10 → 9 → 8 のように、回ごとに1分短くなります。</string>
     <string name="alarm_edit_backup_sound">バックアップサウンドの強化</string>
     <string name="alarm_edit_escalate_after">エスカレートまでの時間</string>
-    <string name="alarm_edit_backup_sound_hint">遅延時間内に操作がなければ音量を最大にします。</string>
+    <string name="alarm_edit_backup_sound_hint">フェードイン終了後もこの時間アラームが鳴り続けると、音量が段階的に最大まで上がります。設定した音量のままにするにはオフにしてください。</string>
     <string name="alarm_edit_flashlight_strobe">懐中電灯ストロボ</string>
     <string name="alarm_edit_flashlight_warning">警告: 素早い点滅は、てんかん発作や不快感を引き起こす可能性があります。[設定] で動きと点滅を抑えると無効になります。</string>
     <string name="alarm_edit_screen_sunrise">画面サンライズ (色の遷移)</string>
