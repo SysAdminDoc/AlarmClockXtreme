@@ -2,6 +2,18 @@
 
 All notable changes to AlarmClockXtreme will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- "Keep alarm volume up" in Settings puts the alarm volume back when it gets turned down while an alarm is ringing. It leaves the volume alone while a challenge has the sound lowered, and it's off until you switch it on (#67).
+
+### Fixed
+
+- An alarm no longer jumps to full volume partway through its fade-in. Backup sound escalation counted its 40 seconds from the moment the alarm started and then went straight to maximum, which also overrode a quiet volume you had picked. It now waits for the fade-in to finish before its delay starts, and it climbs one step at a time. Its switch moved to the Sound page, under the volume and fade settings, so it's easy to turn off when you want an alarm to stay at the volume you set (#74).
+- The morning announcement speaks the weather along with the time and date. It uses a forecast from the last hour, or waits up to four seconds for a new one and carries on without it (#73).
+- The ringing screen shows the weather on a morning alarm. Each alarm refreshes the forecast half an hour before it rings, and the screen fetches one itself if it's still missing. The alarm sound never waits for it (#75).
+
 ## [1.16.0] - 2026-11-15
 
 ### Added
