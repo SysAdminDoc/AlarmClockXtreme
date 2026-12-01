@@ -7,12 +7,21 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 ### Added
 
 - "Keep alarm volume up" in Settings puts the alarm volume back when it gets turned down while an alarm is ringing. It leaves the volume alone while a challenge has the sound lowered, and it's off until you switch it on (#67).
+- The next-alarm notification can be turned off. Pick Off in its lead time menu in Settings and both the notification and its early wakeup go away. Picking a time turns it back on (#70, #67).
+- "Set bedtime from my next alarm" on the Bedtime screen works your bedtime out from the next alarm and your sleep goal, and keeps it in step as your alarms change (#71).
+- The Bedtime screen warns you when its reminder can't show up, for example when notifications or exact alarms are off, and gives you a button that fixes it (#71).
+
+### Changed
+
+- A snoozed alarm with a dismiss challenge can't be skipped, switched off or deleted until you solve the challenge. Its notification no longer offers Skip, and a new time you save in the editor takes over after the challenge (#67).
 
 ### Fixed
 
 - An alarm no longer jumps to full volume partway through its fade-in. Backup sound escalation counted its 40 seconds from the moment the alarm started and then went straight to maximum, which also overrode a quiet volume you had picked. It now waits for the fade-in to finish before its delay starts, and it climbs one step at a time. Its switch moved to the Sound page, under the volume and fade settings, so it's easy to turn off when you want an alarm to stay at the volume you set (#74).
 - The morning announcement speaks the weather along with the time and date. It uses a forecast from the last hour, or waits up to four seconds for a new one and carries on without it (#73).
 - The ringing screen shows the weather on a morning alarm. Each alarm refreshes the forecast half an hour before it rings, and the screen fetches one itself if it's still missing. The alarm sound never waits for it (#75).
+- The snooze countdown notification goes away when you skip a snoozed alarm, switch it off, delete it or save it at a new time. Before, it stayed up and kept counting (#68).
+- The bedtime reminder comes back after a reboot, an app update, a backup restore, a time zone change or granting exact alarms. It also stays on time across daylight saving changes, and "Stay up late" only moves that one night (#71).
 
 ## [1.16.0] - 2026-11-15
 
