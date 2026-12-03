@@ -78,6 +78,13 @@ class BootReceiver : BroadcastReceiver() {
                     }
                     val canceledTimers = TimerStore(appContext).removeRunningTimersForReboot()
                     TimerNotifications.postTimersCanceledAfterRestart(appContext, canceledTimers.size)
+                    // A wake-up check waiting on AlarmManager was lost with the
+                    // reboot; put it back. Only on a real boot: an app update
+                    // keeps AlarmManager alarms, so restoring then would prompt twice.
+                    if (action == Intent.ACTION_BOOT_COMPLETED) {
+                        runCatching { WakeConfirmReceiver.restorePending(appContext) }
+                            .onFailure { Log.e("BootReceiver", "Failed to restore wake checks", it) }
+                    }
                 }
 
                 val forceRecalculate = action == Intent.ACTION_TIME_CHANGED ||

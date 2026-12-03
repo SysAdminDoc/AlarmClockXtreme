@@ -25,7 +25,13 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.delay
 
 /**
- * F5: Post-alarm wake confirmation worker.
+ * F5: Legacy post-alarm wake confirmation worker.
+ *
+ * New checks are scheduled by
+ * [com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver] with exact
+ * alarms, because WorkManager's initial delay can be deferred by Doze. This
+ * class stays so a check queued by an older version before an update still
+ * runs, and its constants are shared with the receiver and the screen.
  *
  * Fires `wakeConfirmDelayMinutes` after alarm dismiss. Posts a high-priority
  * notification with a full-screen intent that opens [WakeConfirmActivity].

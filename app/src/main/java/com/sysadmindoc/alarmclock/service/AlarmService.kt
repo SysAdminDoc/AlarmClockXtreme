@@ -33,6 +33,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmEvent
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.data.remote.WeatherCodes
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
@@ -51,7 +52,6 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.MorningBriefingActivity
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.AlarmPublicText
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import java.util.Locale
@@ -2365,11 +2365,10 @@ class AlarmService : Service() {
             .onFailure { Log.w(TAG, "Post-dismiss summary could not be shown", it) }
     }
 
-    // F5: Schedule wake confirmation via WorkManager. Clamp the configured
-    // delay to a sane minimum so a value of 0 (or a negative one resulting
-    // from a corrupt setting) doesn't fire the worker the same instant we
-    // dismissed — which would race the worker's prompt against the morning
-    // briefing animation.
+    // F5: Schedule wake confirmation via exact AlarmManager. Clamp the
+    // configured delay to a sane minimum so a value of 0 (or a negative one
+    // resulting from a corrupt setting) doesn't fire the prompt the same
+    // instant we dismissed.
     private fun scheduleWakeConfirmation(
         alarm: Alarm,
         fireId: String,
@@ -2377,24 +2376,14 @@ class AlarmService : Service() {
         refireCount: Int = currentWakeConfirmRefireCount,
         testRun: Boolean = currentIsTest
     ) {
-        val plan = AlarmPostDismissController.wakeConfirmationPlan(
+        WakeConfirmReceiver.schedule(
+            context = applicationContext,
             alarm = alarm,
             fireId = fireId,
             scheduledAt = scheduledAt,
             refireCount = refireCount,
             testRun = testRun
         )
-        val request = OneTimeWorkRequestBuilder<WakeConfirmWorker>()
-            .setInitialDelay(plan.delayMinutes, TimeUnit.MINUTES)
-            .setInputData(plan.inputData)
-            .addTag(plan.tag)
-            .build()
-        WorkManager.getInstance(applicationContext)
-            .enqueueUniqueWork(
-                plan.uniqueWorkName,
-                ExistingWorkPolicy.REPLACE,
-                request
-            )
         recordIncidentAsync(
             type = AlarmIncidentEvent.TYPE_WAKE_CONFIRM,
             status = AlarmIncidentEvent.STATUS_REQUESTED,

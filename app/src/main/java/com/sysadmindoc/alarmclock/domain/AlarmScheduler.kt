@@ -21,6 +21,7 @@ import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
+import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
 import com.sysadmindoc.alarmclock.service.SmartAlarmService
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
@@ -1125,6 +1126,7 @@ class AlarmScheduler @Inject constructor(
         if (includeFollowUpWorkers) {
             workManager.cancelUniqueWork("guardian_$alarmId")
             workManager.cancelUniqueWork("wake_confirm_$alarmId")
+            runCatching { WakeConfirmReceiver.cancel(context, alarmId) }
         }
     }
 

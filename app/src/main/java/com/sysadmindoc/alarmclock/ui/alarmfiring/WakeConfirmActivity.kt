@@ -66,6 +66,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
+import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import dagger.hilt.android.EntryPointAccessors
@@ -143,6 +144,11 @@ class WakeConfirmActivity : ComponentActivity() {
                             prefs.edit()
                                 .putBoolean(AlarmTestRun.wakeConfirmKey(alarmId, isTestRun), true)
                                 .apply()
+                            WakeConfirmReceiver.confirm(
+                                this@WakeConfirmActivity,
+                                alarmId,
+                                isTestRun
+                            )
                         }
                         recordIncidentAsync(
                             alarmId = alarmId,

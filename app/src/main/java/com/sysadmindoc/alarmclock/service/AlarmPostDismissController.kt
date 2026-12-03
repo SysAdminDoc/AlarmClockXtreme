@@ -1,14 +1,11 @@
 package com.sysadmindoc.alarmclock.service
 
-import androidx.work.Data
-import androidx.work.workDataOf
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.remote.WeatherCodes
 import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
 import com.sysadmindoc.alarmclock.data.repository.CalendarEvent
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -22,13 +19,6 @@ internal data class MorningBriefingPayload(
     val weather: String = "",
     val nextEvent: String = "",
     val routine: String
-)
-
-internal data class WakeConfirmationPlan(
-    val uniqueWorkName: String,
-    val tag: String,
-    val delayMinutes: Long,
-    val inputData: Data
 )
 
 internal object AlarmPostDismissController {
@@ -174,30 +164,4 @@ internal object AlarmPostDismissController {
     }
 
     fun shouldScheduleWakeConfirmation(alarm: Alarm): Boolean = alarm.wakeConfirmEnabled
-
-    fun wakeConfirmationPlan(
-        alarm: Alarm,
-        fireId: String,
-        scheduledAt: Long,
-        refireCount: Int,
-        testRun: Boolean = false
-    ): WakeConfirmationPlan {
-        val delayMinutes = alarm.wakeConfirmDelayMinutes.coerceAtLeast(1).toLong()
-        val data = workDataOf(
-            WakeConfirmWorker.KEY_ALARM_ID to alarm.id,
-            WakeConfirmWorker.KEY_ALARM_FIRE_ID to fireId,
-            WakeConfirmWorker.KEY_SCHEDULED_AT to scheduledAt,
-            WakeConfirmWorker.KEY_REFIRE_COUNT to refireCount,
-            WakeConfirmWorker.KEY_TEST_RUN to testRun
-        )
-        // A test's check runs under its own name, so it never replaces the
-        // real alarm's pending check, and one tag lets ending the test drop it.
-        val name = if (testRun) AlarmTestRun.wakeConfirmWorkName(alarm.id) else "wake_confirm_${alarm.id}"
-        return WakeConfirmationPlan(
-            uniqueWorkName = name,
-            tag = if (testRun) AlarmTestRun.WAKE_CONFIRM_TAG else name,
-            delayMinutes = delayMinutes,
-            inputData = data
-        )
-    }
 }
