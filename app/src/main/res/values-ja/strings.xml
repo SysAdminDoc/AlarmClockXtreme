@@ -578,7 +578,7 @@
     <string name="alarm_edit_speak_context_hint">停止後に時刻・日付・天気を読み上げます。</string>
     <string name="alarm_edit_confirm_awake">起床を確認する</string>
     <string name="alarm_edit_realarm_delay">未確認時の再アラーム遅延</string>
-    <string name="alarm_edit_realarm_hint">停止後に通知。確認しないと再作動します。</string>
+    <string name="alarm_edit_realarm_hint">遅延時間が過ぎると起床確認が表示されます。確認しないとアラームが再び鳴ります。</string>
     <string name="alarm_edit_light_sleep">浅い眠りの時に起こす</string>
     <string name="alarm_edit_detection_window">検出ウィンドウ</string>
     <string name="alarm_edit_smart_alarm_hint">動きのスコアを使い、十分な証拠が得られるまで待って早めに作動します。</string>

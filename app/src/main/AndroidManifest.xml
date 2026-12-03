@@ -258,6 +258,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- F5: Exact-alarm wake confirmation receiver -->
+        <receiver
+            android:name=".receiver.WakeConfirmReceiver"
+            android:exported="false" />
+
         <!-- Dismiss Receiver (from notification actions) -->
         <receiver
             android:name=".receiver.DismissReceiver"
