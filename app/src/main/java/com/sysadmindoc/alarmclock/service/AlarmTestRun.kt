@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.receiver.AlarmTestRunReceiver
+import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import java.util.Date
 
 /**
@@ -58,8 +59,6 @@ object AlarmTestRun {
 
     fun isTestRun(intent: Intent?): Boolean =
         intent?.getBooleanExtra(EXTRA_TEST_RUN, false) == true
-
-    fun wakeConfirmWorkName(alarmId: Long): String = "wake_confirm_test_$alarmId"
 
     /** The wake-confirm screen's answer key; a test never answers the real prompt. */
     fun wakeConfirmKey(alarmId: Long, testRun: Boolean): String =
@@ -182,6 +181,7 @@ object AlarmTestRun {
         appContext.getSystemService(AlarmManager::class.java)?.cancel(pendingIntent)
         pendingIntent.cancel()
         runCatching { WorkManager.getInstance(appContext).cancelAllWorkByTag(WAKE_CONFIRM_TAG) }
+        runCatching { WakeConfirmReceiver.cancel(appContext, 0L, testRun = true) }
         appContext.getSystemService(NotificationManager::class.java)?.let { nm ->
             nm.cancel(SNOOZED_NOTIFICATION_ID)
             nm.cancel(WAKE_CONFIRM_NOTIFICATION_ID)

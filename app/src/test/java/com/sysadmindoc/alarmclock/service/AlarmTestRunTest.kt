@@ -7,7 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.receiver.AlarmTestRunReceiver
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -153,20 +152,7 @@ class AlarmTestRunTest {
     }
 
     @Test
-    fun `a test wake check never shares the real one's name or answer`() {
-        val alarm = Alarm(id = ALARM_ID, hour = 6, minute = 0, wakeConfirmEnabled = true, wakeConfirmDelayMinutes = 3)
-
-        val real = AlarmPostDismissController.wakeConfirmationPlan(alarm, "fire", SCHEDULED_AT, refireCount = 0)
-        val test = AlarmPostDismissController.wakeConfirmationPlan(
-            alarm, "fire", SCHEDULED_AT, refireCount = 0, testRun = true
-        )
-
-        assertEquals("wake_confirm_$ALARM_ID", real.uniqueWorkName)
-        assertFalse(real.inputData.getBoolean(WakeConfirmWorker.KEY_TEST_RUN, true))
-        assertNotEquals(real.uniqueWorkName, test.uniqueWorkName)
-        assertEquals(AlarmTestRun.WAKE_CONFIRM_TAG, test.tag)
-        assertTrue(test.inputData.getBoolean(WakeConfirmWorker.KEY_TEST_RUN, false))
-        assertEquals(real.delayMinutes, test.delayMinutes)
+    fun `a test wake check never shares the real one's answer`() {
         assertNotEquals(
             AlarmTestRun.wakeConfirmKey(ALARM_ID, testRun = false),
             AlarmTestRun.wakeConfirmKey(ALARM_ID, testRun = true)

@@ -7,7 +7,6 @@ import com.sysadmindoc.alarmclock.data.remote.CurrentWeather
 import com.sysadmindoc.alarmclock.data.remote.DailyWeather
 import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
 import com.sysadmindoc.alarmclock.data.repository.CalendarEvent
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertArrayEquals
@@ -184,23 +183,16 @@ class AlarmServiceControllerTest {
     }
 
     @Test
-    fun postDismissControllerBuildsWakeConfirmationPlan() {
-        val alarm = Alarm(id = 42, wakeConfirmEnabled = true, wakeConfirmDelayMinutes = 0)
-        val plan = AlarmPostDismissController.wakeConfirmationPlan(
-            alarm = alarm,
-            fireId = "fire-42",
-            scheduledAt = 123_456L,
-            refireCount = 2
+    fun postDismissControllerSchedulesWakeConfirmationOnlyWhenEnabled() {
+        assertTrue(
+            AlarmPostDismissController.shouldScheduleWakeConfirmation(
+                Alarm(id = 42, wakeConfirmEnabled = true)
+            )
         )
-
-        assertTrue(AlarmPostDismissController.shouldScheduleWakeConfirmation(alarm))
-        assertFalse(AlarmPostDismissController.shouldSpeakMorningAnnouncement(alarm))
-        assertEquals("wake_confirm_42", plan.uniqueWorkName)
-        assertEquals("wake_confirm_42", plan.tag)
-        assertEquals(1L, plan.delayMinutes)
-        assertEquals(42L, plan.inputData.getLong(WakeConfirmWorker.KEY_ALARM_ID, -1L))
-        assertEquals("fire-42", plan.inputData.getString(WakeConfirmWorker.KEY_ALARM_FIRE_ID))
-        assertEquals(123_456L, plan.inputData.getLong(WakeConfirmWorker.KEY_SCHEDULED_AT, -1L))
-        assertEquals(2, plan.inputData.getInt(WakeConfirmWorker.KEY_REFIRE_COUNT, -1))
+        assertFalse(
+            AlarmPostDismissController.shouldScheduleWakeConfirmation(
+                Alarm(id = 42, wakeConfirmEnabled = false)
+            )
+        )
     }
 }

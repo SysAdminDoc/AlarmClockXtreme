@@ -615,7 +615,7 @@
     <string name="alarm_edit_speak_context_hint">Uses on-device text-to-speech to announce the time, date, and weather after dismissal.</string>
     <string name="alarm_edit_confirm_awake">Confirm you’re awake</string>
     <string name="alarm_edit_realarm_delay">Re-alarm delay if not confirmed</string>
-    <string name="alarm_edit_realarm_hint">A notification will appear after dismissal. If you don’t confirm within the delay, the alarm rings again.</string>
+    <string name="alarm_edit_realarm_hint">After the delay, you’ll be asked to confirm you’re up. If you don’t, the alarm rings again.</string>
     <string name="alarm_edit_light_sleep">Wake during light sleep</string>
     <string name="alarm_edit_detection_window">Detection window</string>
     <string name="alarm_edit_smart_alarm_hint">Uses conservative phone-motion scoring and waits for enough evidence before ringing early.</string>
