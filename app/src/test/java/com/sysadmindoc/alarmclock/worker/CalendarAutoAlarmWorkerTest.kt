@@ -479,6 +479,22 @@ class CalendarAutoAlarmWorkerTest {
             AppSettings(calendarAutoAlarmEnabled = enabled)
     }
 
+    /** Issue #67: switching calendar alarms off ended a snoozed one without its challenge. */
+    @Test
+    fun `turning calendar alarms off leaves a snoozed challenge alarm to ring`() = runBlocking {
+        settings(enabled = false)
+        val snoozedUntil = System.currentTimeMillis() + 9 * 60_000L
+        val row = auto(id = 1L).copy(challengeType = "MATH_HARD", nextTriggerTime = snoozedUntil)
+        coEvery { repository.getAll() } returns listOf(row)
+        AlarmRuntimeState.setSnoozeCount(context, 1L, 1)
+        AlarmRuntimeState.setSnoozedUntil(context, 1L, snoozedUntil)
+
+        assertEquals(Result.success(), worker().doWork())
+
+        coVerify(exactly = 0) { repository.setEnabled(any(), any(), any()) }
+        verify(exactly = 0) { scheduler.cancel(any(), any()) }
+    }
+
     @Test
     fun `a pass that finds the same event leaves the armed alarm alone`() {
         val now = 1_000_000L

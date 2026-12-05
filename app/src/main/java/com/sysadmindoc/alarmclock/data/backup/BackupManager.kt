@@ -18,6 +18,7 @@ import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.sysadmindoc.alarmclock.R
@@ -991,7 +992,15 @@ class BackupManager @Inject constructor(
             // roll back to. Snapshot what is there, write the new rows over the
             // old ones, and remove only what the file no longer contains.
             val replacedIds = if (options.mode == BackupImportMode.Replace) {
-                repository.getAll().map { it.id }
+                val current = repository.getAll()
+                // Replacing would drop a snoozed ring that needs its challenge
+                // to stop. Adding alarms leaves it alone, so only this waits.
+                if (current.any { SnoozedAlarmLock.isLocked(context, it) }) {
+                    return Result.failure(
+                        Exception(context.getString(R.string.backup_restore_snoozed_challenge))
+                    )
+                }
+                current.map { it.id }
             } else {
                 emptyList()
             }

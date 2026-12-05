@@ -2,6 +2,9 @@ package com.sysadmindoc.alarmclock.widget
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,6 +25,7 @@ import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.ui.theme.BluePrimary
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
@@ -126,6 +130,14 @@ class AdjustAlarmAction : ActionCallback {
             )
             val alarm = ep.alarmRepository().getNextAlarm() ?: return
             if (alarm.nextTriggerTime <= System.currentTimeMillis()) return
+            if (SnoozedAlarmLock.isLocked(context, alarm)) {
+                // Moving it would end the snooze without the challenge.
+                val appContext = context.applicationContext
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(appContext, R.string.snoozed_challenge_refused, Toast.LENGTH_LONG).show()
+                }
+                return
+            }
             val newTrigger = alarm.nextTriggerTime + deltaMs
             if (newTrigger <= System.currentTimeMillis()) return
             ep.alarmScheduler().scheduleAt(alarm, newTrigger)

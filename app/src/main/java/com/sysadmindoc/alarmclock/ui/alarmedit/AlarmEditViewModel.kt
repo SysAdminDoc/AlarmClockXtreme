@@ -21,6 +21,8 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
@@ -965,6 +967,20 @@ class AlarmEditViewModel @Inject constructor(
                 monthlyHeadsUpDays = s.monthlyHeadsUpDays,
                 barcodeOpenLink = s.barcodeOpenLink
             ).sanitized()
+
+            // A snoozed alarm that needs its challenge to stop can't lose that
+            // challenge before it rings again, or the next ring would end
+            // without one. Stopping when the sound ends would do the same.
+            val stored = if (s.isEditing) repository.getById(alarmId) else null
+            if (stored != null && SnoozedAlarmLock.isLocked(context, stored) &&
+                (!SnoozeCapPolicy.hasDismissGate(alarm) || alarm.dismissAtRingtoneEnd)
+            ) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    saveError = context.getString(R.string.snoozed_challenge_refused)
+                )
+                return@launch
+            }
 
             try {
                 if (asTemplate) {

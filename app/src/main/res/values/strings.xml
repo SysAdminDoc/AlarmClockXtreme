@@ -2706,6 +2706,7 @@
         <item>Japanese translation, plus sunrise lighting for IKEA lights on a DIRIGERA hub.</item>
     </string-array>
     <string name="snoozed_challenge_refused">It’s snoozed and needs its challenge to stop. Solve it when it rings.</string>
+    <string name="backup_restore_snoozed_challenge">An alarm is snoozed and needs its challenge to stop. Solve it, then replace your alarms. Adding them works now.</string>
     <string name="bedtime_reminder_blocked_exact">Exact alarms are off, so the bedtime reminder may come late.</string>
     <string name="bedtime_reminder_blocked_notifications">Notifications are off, so the bedtime reminder can’t show.</string>
     <string name="bedtime_reminder_blocked_channel">The bedtime reminder notification is turned off in system settings.</string>

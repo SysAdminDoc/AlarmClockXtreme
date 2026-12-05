@@ -27,6 +27,7 @@ import com.sysadmindoc.alarmclock.data.repository.CommuteRouteRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.CommuteAlarmPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmService
 import dagger.assisted.Assisted
@@ -190,8 +191,10 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         if (!settings.calendarAutoAlarmEnabled) {
             // Feature disabled — also disable any existing auto-alarm so it
             // doesn't keep firing after the user toggled it off.
+            // A snoozed one that needs its challenge rings once more first;
+            // the next pass after the challenge switches it off.
             findExistingAutoAlarm()?.let { existing ->
-                if (existing.isEnabled) {
+                if (existing.isEnabled && !SnoozedAlarmLock.isLocked(context, existing)) {
                     repository.setEnabled(existing.id, enabled = false, nextTrigger = 0)
                     scheduler.cancel(existing.id)
                 }
@@ -221,6 +224,8 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
             ?.let { it.alarmId == existing.id && !it.isTestRun } == true
         val snoozeTaken = existing != null && AlarmRuntimeState.snoozeCount(context, existing.id) > 0
         if (occurrenceUnderway(existing, now, zone, inService, snoozeTaken)) return Result.success()
+        // However long the snooze, moving or parking it would end it without its challenge.
+        if (existing != null && SnoozedAlarmLock.isLocked(context, existing)) return Result.success()
 
         // A day is done once its alarm rang, was missed or was skipped. After
         // that a calendar edit must not ring it again, and a skip must hold.

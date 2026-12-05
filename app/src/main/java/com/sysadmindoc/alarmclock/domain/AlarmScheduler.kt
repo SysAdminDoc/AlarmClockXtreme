@@ -462,7 +462,7 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime).also { armed ->
+        return scheduleAt(alarm, snoozeTime, snoozeArm = true).also { armed ->
             if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
         }
     }
@@ -505,7 +505,7 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime).also { armed ->
+        return scheduleAt(alarm, snoozeTime, snoozeArm = true).also { armed ->
             if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
         }
     }
@@ -513,13 +513,25 @@ class AlarmScheduler @Inject constructor(
     /**
      * Register a precomputed trigger time without recalculating it.
      * Useful for snooze, skip-next, quick alarms, and restored exact alarms.
+     *
+     * [snoozeArm] marks the snooze itself. Any other call replaces a live
+     * snoozed ring on the same PendingIntent (the widget's +/-10, a pause, a
+     * restore), so a plain alarm's snooze and countdown end with it, and an
+     * alarm that needs its challenge to stop keeps its snoozed ring where it
+     * is, through a pause too, until the challenge is solved.
      */
     suspend fun scheduleAt(
         alarm: Alarm,
         triggerTime: Long,
-        requestWidgetUpdate: Boolean = true
+        requestWidgetUpdate: Boolean = true,
+        snoozeArm: Boolean = false
     ): Boolean {
         val sanitizedAlarm = alarm.sanitized()
+        val now = System.currentTimeMillis()
+        val snoozedUntil = AlarmRuntimeState.snoozedUntil(context, sanitizedAlarm.id)
+        val liveSnooze = !snoozeArm && snoozedUntil > now && !isRinging(sanitizedAlarm.id)
+        val keepsSnoozedRing = liveSnooze && SnoozedAlarmLock.isLocked(context, sanitizedAlarm, now)
+        val armAt = if (keepsSnoozedRing) snoozedUntil else triggerTime
         if (!canScheduleExactAlarms()) {
             disarm(sanitizedAlarm.id)
             repository.updateNextTrigger(sanitizedAlarm.id, 0)
@@ -528,20 +540,27 @@ class AlarmScheduler @Inject constructor(
         }
         // v1.11.6 (roadmap N6): respect "Pause alarms" for snooze + quick-add
         // paths too — snoozing inside a pause window shouldn't sneak past it.
-        if (preferencesManager.getCurrentSettings().isPaused()) {
+        // An alarm that needs its challenge to stop is the exception: dropping
+        // its snoozed ring would end it without the challenge.
+        val passesPause = keepsSnoozedRing || (snoozeArm && SnoozeCapPolicy.hasDismissGate(sanitizedAlarm))
+        if (!passesPause && preferencesManager.getCurrentSettings().isPaused()) {
             disarm(sanitizedAlarm.id)
+            if (liveSnooze) endSnoozeUnlessRinging(sanitizedAlarm.id)
             repository.updateNextTrigger(sanitizedAlarm.id, 0)
             requestWidgetUpdateIfNeeded(requestWidgetUpdate)
             return false
         }
+        if (liveSnooze && !keepsSnoozedRing && triggerTime != snoozedUntil) {
+            endSnoozeUnlessRinging(sanitizedAlarm.id)
+        }
 
         val liveTrigger = liveArmTrigger(sanitizedAlarm.id)
-        repository.updateNextTrigger(sanitizedAlarm.id, triggerTime)
-        scheduleAlarmClock(sanitizedAlarm.id, triggerTime, liveTrigger)?.let { kept ->
+        repository.updateNextTrigger(sanitizedAlarm.id, armAt)
+        scheduleAlarmClock(sanitizedAlarm.id, armAt, liveTrigger)?.let { kept ->
             repository.updateNextTrigger(sanitizedAlarm.id, kept)
         }
-        cacheForDirectBoot(sanitizedAlarm, triggerTime)
-        scheduleSupportingWork(sanitizedAlarm, triggerTime)
+        cacheForDirectBoot(sanitizedAlarm, armAt)
+        scheduleSupportingWork(sanitizedAlarm, armAt)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         syncBedtimeDndRule()
         return true
