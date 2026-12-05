@@ -154,20 +154,25 @@ class BedtimeReminderRescheduleTest {
             coEvery { preferencesManager.update(any()) } coAnswers {
                 stored = firstArg<(AppSettings) -> AppSettings>()(stored)
             }
-            coEvery { repository.getNextAlarm() } returns Alarm(
+            // Ten hours out, so its bedtime is still ahead whenever this runs.
+            val wake = ZonedDateTime.now().plusHours(10).withSecond(0).withNano(0)
+            val alarm = Alarm(
                 id = 1L,
-                hour = 6,
-                minute = 15,
+                hour = wake.hour,
+                minute = wake.minute,
                 isEnabled = true,
-                nextTriggerTime = nextAt(LocalTime.of(6, 15))
+                nextTriggerTime = wake.toInstant().toEpochMilli()
             )
+            coEvery { repository.getNextAlarm() } returns alarm
+            coEvery { repository.getEnabled() } returns listOf(alarm)
 
             // Runs after every arm, disarm and reschedule of an alarm.
             scheduler.syncBedtimeDndRule()
 
-            assertEquals(22, stored.bedtimeHour)
-            assertEquals(15, stored.bedtimeMinute)
-            assertEquals(listOf(nextAt(LocalTime.of(21, 45))), reminderTriggers())
+            val bedtime = wake.minusHours(8).toLocalTime()
+            assertEquals(bedtime.hour, stored.bedtimeHour)
+            assertEquals(bedtime.minute, stored.bedtimeMinute)
+            assertEquals(listOf(nextAt(bedtime.minusMinutes(30))), reminderTriggers())
         } finally {
             TimeZone.setDefault(savedZone)
         }

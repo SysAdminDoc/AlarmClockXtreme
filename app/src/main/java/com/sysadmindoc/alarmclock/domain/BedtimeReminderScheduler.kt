@@ -5,10 +5,12 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -83,9 +85,13 @@ object BedtimeReminderScheduler {
         .withNano(0)
 
     /**
-     * With "Set bedtime from my next alarm" on, moves bedtime to the next
-     * alarm minus the sleep goal and re-arms the reminder when that changes
-     * it. Returns the settings as they stand afterwards.
+     * With "Set bedtime from my next alarm" on, moves bedtime to the alarm
+     * that ends the coming night minus the sleep goal, and re-arms the
+     * reminder when that changes it. A snoozed ring isn't a new morning: a
+     * snoozed one-off ends with it, and a snoozed repeating alarm counts from
+     * its next regular day. Bedtime stays put when that bedtime has already
+     * gone by (an alarm later today) or is more than a day off (nothing rings
+     * until after the weekend). Returns the settings as they stand afterwards.
      */
     suspend fun followNextAlarm(
         context: Context,
@@ -95,15 +101,40 @@ object BedtimeReminderScheduler {
     ): AppSettings {
         val settings = preferencesManager.getCurrentSettings()
         if (!settings.bedtimeFromNextAlarm) return settings
-        val nextAlarm = repository.getNextAlarm()?.nextTriggerTime?.takeIf { it > nowMillis }
-            ?: return settings
-        val bedtime = derivedBedtime(nextAlarm, settings.sleepGoalHours * 60 + settings.sleepGoalMinutes)
+        val wake = nextWake(context, repository.getEnabled(), settings, nowMillis) ?: return settings
+        val goalMinutes = (settings.sleepGoalHours * 60 + settings.sleepGoalMinutes).coerceAtLeast(0)
+        val bedtimeAt = wake - goalMinutes * 60_000L
+        if (bedtimeAt <= nowMillis || bedtimeAt > nowMillis + DAY_MS) return settings
+        val bedtime = derivedBedtime(wake, goalMinutes)
         if (bedtime.hour == settings.bedtimeHour && bedtime.minute == settings.bedtimeMinute) return settings
         preferencesManager.update { it.copy(bedtimeHour = bedtime.hour, bedtimeMinute = bedtime.minute) }
         val updated = settings.copy(bedtimeHour = bedtime.hour, bedtimeMinute = bedtime.minute)
         rearm(context, updated, nowMillis)
         return updated
     }
+
+    /** The earliest ring among [alarms] that starts a day rather than ending a snooze. */
+    private fun nextWake(
+        context: Context,
+        alarms: List<Alarm>,
+        settings: AppSettings,
+        nowMillis: Long
+    ): Long? {
+        val calculator = NextAlarmCalculator(settings)
+        return alarms.mapNotNull { alarm ->
+            val snoozedUntil = AlarmRuntimeState.snoozedUntil(context, alarm.id)
+            when {
+                snoozedUntil <= nowMillis -> alarm.nextTriggerTime
+                !alarm.isRecurringSchedule -> null
+                else -> calculator.calculate(
+                    alarm,
+                    Instant.ofEpochMilli(snoozedUntil).atZone(ZoneId.systemDefault())
+                )
+            }?.takeIf { it > nowMillis }
+        }.minOrNull()
+    }
+
+    private const val DAY_MS = 24 * 60 * 60_000L
 
     /**
      * Arms the next reminder from [settings], or takes it down when bedtime is
