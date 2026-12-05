@@ -104,6 +104,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.BarcodeScanChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MathChallengeView
@@ -1196,7 +1197,7 @@ fun AlarmFiringScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                listOf(1, 3, 5, 15, 30).forEach { minutes ->
+                                SnoozeLength.FIRING_QUICK_CHOICES.forEach { minutes ->
                                     QuickSnoozeButton(
                                         minutes = minutes,
                                         isDefault = minutes == defaultSnoozeMinutes,
@@ -1577,7 +1578,9 @@ private fun LongPressSnoozeButton(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val snoozeLabel = stringResource(R.string.firing_snooze_for_minutes, minutes)
+    val snoozeLabel = SnoozeLength.wholeHours(minutes)
+        ?.let { hours -> stringResource(R.string.firing_snooze_for_hours, hours) }
+        ?: stringResource(R.string.firing_snooze_for_minutes, minutes)
     val exactSnoozeLabel = stringResource(R.string.firing_choose_snooze)
     val tint = if (enabled) SnoozeYellow else TextMuted
     Surface(
@@ -1737,7 +1740,9 @@ private fun QuickSnoozeButton(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.firing_minutes_short, minutes),
+                text = SnoozeLength.wholeHours(minutes)
+                    ?.let { hours -> stringResource(R.string.firing_hours_short, hours) }
+                    ?: stringResource(R.string.firing_minutes_short, minutes),
                 fontWeight = FontWeight.SemiBold
             )
             if (isDefault) {

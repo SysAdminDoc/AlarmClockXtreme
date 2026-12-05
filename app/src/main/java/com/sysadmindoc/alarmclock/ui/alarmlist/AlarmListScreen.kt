@@ -1757,10 +1757,14 @@ internal fun Alarm.challengeChainLabel(): String? {
  * How this alarm repeats, in the reader's language.
  *
  * [Alarm.repeatLabelRes] is null for an arbitrary set of days, which is the
- * case that has no name and falls back to the day list.
+ * case that has no name and falls back to the day list. It's also null for a
+ * monthly alarm (#66), whose label needs the day filled in.
  */
-internal fun Alarm.repeatLabel(context: Context): String =
-    repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
+internal fun Alarm.repeatLabel(context: Context): String = when {
+    monthlyDay >= Alarm.MONTHLY_LAST_DAY -> context.getString(R.string.alarm_repeat_monthly_last)
+    monthlyDay > 0 -> context.getString(R.string.alarm_repeat_monthly_day, monthlyDay)
+    else -> repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
+}
 
 @Composable
 private fun Alarm.shiftPatternChipLabel(): String? {

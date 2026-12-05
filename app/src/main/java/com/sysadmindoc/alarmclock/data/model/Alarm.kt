@@ -3,6 +3,8 @@ package com.sysadmindoc.alarmclock.data.model
 import androidx.annotation.StringRes
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -158,11 +160,25 @@ data class Alarm(
     val challengeRepeatCount: Int = 1,
     // Off removes snoozing entirely. Kept apart from maxSnoozeCount, whose
     // 0 already means unlimited.
-    val snoozeEnabled: Boolean = true
+    val snoozeEnabled: Boolean = true,
+    // Repeats on this day of the month: 1..31, or MONTHLY_LAST_DAY for the
+    // month's last day. 0 = off. A day past a short month's end rings on that
+    // month's last day. Takes the place of repeatDays and the shift pattern.
+    val monthlyDay: Int = 0,
+    // Days ahead of each monthly ring to post a silent notice and a floating
+    // heads-up, at the alarm's own time of day. 0 = off.
+    val monthlyNoticeDays: Int = 0,
+    val monthlyHeadsUpDays: Int = 0,
+    // After a dismiss the barcode step cleared, open the saved barcode value.
+    // Only kept while that value is an http or https address.
+    val barcodeOpenLink: Boolean = false
 ) {
     companion object {
         const val TIMEZONE_POLICY_LOCAL = "LOCAL"
         const val TIMEZONE_POLICY_FIXED = "FIXED"
+        /** [monthlyDay] value for "the last day of every month". */
+        const val MONTHLY_LAST_DAY = 32
+        const val MAX_MONTHLY_REMINDER_DAYS = 14
         const val MAX_SMART_ALARM_WINDOW_MINUTES = 60
         const val MAX_CALENDAR_TAG_CHARS = 64
         const val MAX_CHALLENGE_REPEAT_COUNT = 10
@@ -236,7 +252,7 @@ data class Alarm(
     }
 
     val isRecurringSchedule: Boolean
-        get() = repeatDays.isNotEmpty() ||
+        get() = monthlyDay > 0 || repeatDays.isNotEmpty() ||
             (ShiftPattern.fromKey(shiftPattern) != null &&
                 runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess)
 
@@ -251,6 +267,8 @@ data class Alarm(
      */
     @get:StringRes
     val repeatLabelRes: Int? get() = when {
+        // Monthly needs its day filled in, so the caller formats it.
+        monthlyDay > 0 -> null
         repeatDays.isEmpty() -> R.string.alarm_repeat_once
         repeatDays.size == 7 -> R.string.alarm_repeat_every_day
         repeatDays == setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
@@ -270,6 +288,8 @@ data class Alarm(
      * same token whatever language the phone was set to.
      */
     val repeatWireLabel: String get() = when {
+        monthlyDay >= MONTHLY_LAST_DAY -> "MONTHLY_LAST"
+        monthlyDay > 0 -> "MONTHLY_$monthlyDay"
         repeatDays.isEmpty() -> "ONCE"
         repeatDays.size == 7 -> "DAILY"
         else -> repeatDays.sortedBy { it.value }.joinToString(",") { it.name.take(3) }
@@ -315,7 +335,15 @@ data class Alarm(
         val normalizedSpotifyUri = (SpotifyUriNormalizer.normalize(spotifyUri) ?: "")
             .take(MAX_URI_CHARS)
         val normalizedFiringBackgroundImageUri = firingBackgroundImageUri.trim().take(MAX_URI_CHARS)
-        val normalizedShiftPatternKey = ShiftPattern.normalizedKey(shiftPattern)
+        val normalizedMonthlyDay = when {
+            monthlyDay <= 0 -> 0
+            monthlyDay > 31 -> MONTHLY_LAST_DAY
+            else -> monthlyDay
+        }
+        val isMonthly = normalizedMonthlyDay > 0
+        // Monthly replaces the weekday chips and the shift pattern rather than
+        // stacking with them, so only one schedule ever decides the next ring.
+        val normalizedShiftPatternKey = if (isMonthly) "" else ShiftPattern.normalizedKey(shiftPattern)
         val normalizedShiftPatternStartDate = shiftPatternStartDate.trim().takeIf {
             normalizedShiftPatternKey.isNotBlank() &&
                 it.isNotBlank() &&
@@ -340,7 +368,8 @@ data class Alarm(
             vibrationIntensity = vibrationIntensity.coerceIn(0, 2),
             volume = volume.coerceIn(0, 100),
             gradualVolumeSeconds = gradualVolumeSeconds.coerceIn(0, 300),
-            snoozeDurationMinutes = snoozeDurationMinutes.coerceIn(1, 180),
+            repeatDays = if (isMonthly) emptySet() else repeatDays,
+            snoozeDurationMinutes = snoozeDurationMinutes.coerceIn(1, SnoozeLength.MAX_MINUTES),
             maxSnoozeCount = maxSnoozeCount.coerceIn(0, 20),
             challengeType = normalizedChallengeType,
             group = group.trim().take(MAX_GROUP_CHARS),
@@ -401,7 +430,11 @@ data class Alarm(
                 ""
             },
             skipCalendarTag = skipCalendarTag.trim().take(MAX_CALENDAR_TAG_CHARS),
-            challengeRepeatCount = challengeRepeatCount.coerceIn(1, MAX_CHALLENGE_REPEAT_COUNT)
+            challengeRepeatCount = challengeRepeatCount.coerceIn(1, MAX_CHALLENGE_REPEAT_COUNT),
+            monthlyDay = normalizedMonthlyDay,
+            monthlyNoticeDays = if (isMonthly) monthlyNoticeDays.coerceIn(0, MAX_MONTHLY_REMINDER_DAYS) else 0,
+            monthlyHeadsUpDays = if (isMonthly) monthlyHeadsUpDays.coerceIn(0, MAX_MONTHLY_REMINDER_DAYS) else 0,
+            barcodeOpenLink = barcodeOpenLink && BarcodeLinkPolicy.openableUrl(barcodeValue) != null
         )
     }
 }

@@ -123,7 +123,13 @@ data class AlarmBackup(
     // switch. Older backups get no tag, one round and snooze on.
     val skipCalendarTag: String = "",
     val challengeRepeatCount: Int = 1,
-    val snoozeEnabled: Boolean = true
+    val snoozeEnabled: Boolean = true,
+    // v21: monthly repeat with its reminders, and the barcode step's open
+    // link switch. Older backups get no monthly day and the link off.
+    val monthlyDay: Int = 0,
+    val monthlyNoticeDays: Int = 0,
+    val monthlyHeadsUpDays: Int = 0,
+    val barcodeOpenLink: Boolean = false
 )
 
 @JsonClass(generateAdapter = true)

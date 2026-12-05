@@ -84,6 +84,51 @@ internal fun LazyListScope.alarmEditScheduleSections(
     state: AlarmEditUiState,
     viewModel: AlarmEditViewModel
 ) {
+    // Monthly repeat (#66)
+    SettingsSection(editorPage, AlarmEditorSection.MONTHLY) {
+        var showDayMenu by remember { mutableStateOf(false) }
+        SettingsRow(label = stringResource(R.string.alarm_edit_monthly_day)) {
+            Box {
+                SettingsValueButton(
+                    label = monthlyDayLabel(state.monthlyDay),
+                    onClick = { showDayMenu = true }
+                )
+                DropdownMenu(
+                    expanded = showDayMenu,
+                    onDismissRequest = { showDayMenu = false }
+                ) {
+                    MONTHLY_DAY_CHOICES.forEach { day ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    monthlyDayLabel(day),
+                                    color = if (day == state.monthlyDay) MaterialTheme.colorScheme.primary else TextPrimary
+                                )
+                            },
+                            onClick = { viewModel.updateMonthlyDay(day); showDayMenu = false }
+                        )
+                    }
+                }
+            }
+        }
+        if (state.monthlyDay > 0) {
+            MonthlyReminderRow(
+                label = stringResource(R.string.alarm_edit_monthly_notice),
+                days = state.monthlyNoticeDays,
+                onPick = viewModel::updateMonthlyNoticeDays
+            )
+            MonthlyReminderRow(
+                label = stringResource(R.string.alarm_edit_monthly_heads_up),
+                days = state.monthlyHeadsUpDays,
+                onPick = viewModel::updateMonthlyHeadsUpDays
+            )
+            SettingsHint(
+                stringResource(R.string.alarm_edit_monthly_hint),
+                tone = HintTone.Neutral
+            )
+        }
+    }
+
     // Schedule forecast
     SettingsSection(editorPage, AlarmEditorSection.UPCOMING) {
         if (state.forecastDates.isNotEmpty()) {
@@ -231,3 +276,50 @@ private fun CalendarTagSkipField(state: AlarmEditUiState, viewModel: AlarmEditVi
         }
     }
 }
+
+/** Off, day 1 through 31, then the last day of every month. */
+private val MONTHLY_DAY_CHOICES: List<Int> = listOf(0) + (1..31) + Alarm.MONTHLY_LAST_DAY
+
+@Composable
+private fun monthlyDayLabel(day: Int): String = when {
+    day <= 0 -> stringResource(R.string.alarm_edit_off)
+    day >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_edit_monthly_last_day)
+    else -> stringResource(R.string.alarm_edit_monthly_day_value, day)
+}
+
+@Composable
+private fun MonthlyReminderRow(label: String, days: Int, onPick: (Int) -> Unit) {
+    var showMenu by remember { mutableStateOf(false) }
+    SettingsRow(label = label) {
+        Box {
+            SettingsValueButton(
+                label = monthlyReminderLabel(days),
+                onClick = { showMenu = true }
+            )
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false }
+            ) {
+                (0..Alarm.MAX_MONTHLY_REMINDER_DAYS).forEach { choice ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                monthlyReminderLabel(choice),
+                                color = if (choice == days) MaterialTheme.colorScheme.primary else TextPrimary
+                            )
+                        },
+                        onClick = { onPick(choice); showMenu = false }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun monthlyReminderLabel(days: Int): String =
+    if (days <= 0) {
+        stringResource(R.string.alarm_edit_off)
+    } else {
+        pluralStringResource(R.plurals.alarm_edit_monthly_days_before, days, days)
+    }

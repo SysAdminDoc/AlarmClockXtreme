@@ -58,6 +58,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -257,7 +258,7 @@ internal fun AlarmEditorCategoryOverview(
     state: AlarmEditUiState,
     onSelect: (AlarmEditorPage) -> Unit
 ) {
-    val repeatSummary = state.repeatDays.toAlarmRepeatSummary()
+    val repeatSummary = state.repeatSummary()
     val baseScheduleSummary = when {
         state.specificDate.isNotBlank() -> stringResource(R.string.alarm_edit_schedule_specific, repeatSummary)
         state.smartAlarmEnabled -> stringResource(
@@ -310,11 +311,20 @@ internal fun AlarmEditorCategoryOverview(
             page = AlarmEditorPage.DISMISS,
             title = stringResource(R.string.alarm_edit_page_dismiss),
             summary = if (state.snoozeEnabled) {
-                stringResource(
-                    R.string.alarm_edit_dismiss_category_summary,
-                    state.challengeSummary(),
-                    state.snoozeDurationMinutes
-                )
+                val snoozeHours = SnoozeLength.wholeHours(state.snoozeDurationMinutes)
+                if (snoozeHours != null) {
+                    stringResource(
+                        R.string.alarm_edit_dismiss_category_summary_hours,
+                        state.challengeSummary(),
+                        snoozeHours
+                    )
+                } else {
+                    stringResource(
+                        R.string.alarm_edit_dismiss_category_summary,
+                        state.challengeSummary(),
+                        state.snoozeDurationMinutes
+                    )
+                }
             } else {
                 stringResource(
                     R.string.alarm_edit_dismiss_category_summary_no_snooze,
@@ -765,6 +775,14 @@ internal fun ChallengeChainPickerSheet(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+}
+
+/** The schedule in words: monthly (#66) wins, otherwise the weekday chips. */
+@Composable
+internal fun AlarmEditUiState.repeatSummary(): String = when {
+    monthlyDay >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_repeat_monthly_last)
+    monthlyDay > 0 -> stringResource(R.string.alarm_repeat_monthly_day, monthlyDay)
+    else -> repeatDays.toAlarmRepeatSummary()
 }
 
 @Composable

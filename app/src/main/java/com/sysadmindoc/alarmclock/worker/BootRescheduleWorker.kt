@@ -39,6 +39,14 @@ class BootRescheduleWorker @AssistedInject constructor(
                 batchSize = RESCHEDULE_BATCH_SIZE
             )
             Log.i(TAG, "Rescheduled $count enabled alarms after $sourceAction")
+            // The snooze came back with its alarm above; its countdown didn't.
+            try {
+                alarmScheduler.restoreSnoozeCountdown()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Snooze countdown restore failed after $sourceAction", e)
+            }
             // A stored trigger is re-armed as is above, so calendar events
             // added or deleted while the phone was off are read here. This
             // also re-arms the calendar watch.

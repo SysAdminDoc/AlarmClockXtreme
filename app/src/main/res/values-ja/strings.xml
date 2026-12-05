@@ -55,8 +55,10 @@
     <string name="notif_alarm_ringing">アラーム鳴動中</string>
     <string name="notif_alarm_screen_blocked_text">Spotifyが再生されなかったため、予備の音を鳴らしています。タップしてアラームを開いてください。</string>
     <string name="notif_snooze_action">%1$d分スヌーズ</string>
+    <string name="notif_snooze_action_hours">%1$d時間スヌーズ</string>
     <string name="notif_snooze_countdown_title">スヌーズ中のアラーム</string>
     <string name="notif_snooze_countdown_text">%1$s後に再び鳴ります</string>
+    <string name="notif_snooze_countdown_at">%1$sに再び鳴ります</string>
     <string name="notif_snooze_countdown_subtext">スヌーズカウントダウン</string>
     <plurals name="notif_snooze_countdown_minutes">
         <item quantity="other">%1$d分</item>
@@ -166,7 +168,9 @@
     <string name="firing_keep_holding">そのまま長押し</string>
     <string name="firing_hold_to_dismiss_short">%1$.1f秒長押しして停止</string>
     <string name="firing_snooze_for_minutes">%1$d分間スヌーズ</string>
+    <string name="firing_snooze_for_hours">%1$d時間スヌーズ</string>
     <string name="firing_minutes_short">%1$d分</string>
+    <string name="firing_hours_short">%1$d時間</string>
     <string name="firing_decrease_snooze">スヌーズ時間を減らす</string>
     <string name="firing_increase_snooze">スヌーズ時間を増やす</string>
     <string name="firing_snooze_minutes">%1$d分スヌーズ</string>
@@ -239,6 +243,7 @@
     <string name="firing_challenge_walk_status">十分に歩いて、起きていることを証明してください。</string>
     <string name="firing_challenge_nfc_status">保存済みのNFCタグをタップして続けてください。</string>
     <string name="firing_challenge_barcode_status">保存済みのバーコードまたはQRコードをスキャンしてください。</string>
+    <string name="alarmfiring_barcode_link_failed">リンクを開けませんでした</string>
     <string name="firing_challenge_photo_status">一致する写真を撮影して、この起床ステップを完了してください。</string>
     <string name="firing_challenge_squat_status">指定された回数のスクワットを完了してください。</string>
     <string name="firing_challenge_pushup_status">スマホを床に置き、指定された回数の腕立て伏せを完了してください。</string>
@@ -303,6 +308,7 @@
     <string name="alarm_edit_section_wake_confirmation_description">停止後の起床確認。</string>
     <string name="alarm_edit_section_smart_alarm_description">自然なタイミングで早めに鳴動。</string>
     <string name="alarm_edit_section_holidays_description">祝日やカレンダーで印を付けた日の鳴動をスキップ。</string>
+    <string name="alarm_edit_section_monthly_description">毎月同じ日に鳴らし、数日前にお知らせします。</string>
     <string name="alarm_edit_section_spotify_description">ミュージックサービスをアラーム音に。</string>
     <string name="alarm_edit_section_hue_description">照明を連動して穏やかに起こす。</string>
     <string name="alarm_edit_section_anti_snooze_description">繰り返しスヌーズを防止。</string>
@@ -348,12 +354,16 @@
     <string name="alarm_edit_muted">消音</string>
     <string name="alarm_edit_percent">%1$d%%</string>
     <string name="alarm_edit_minutes_short">%1$d分</string>
+    <string name="alarm_edit_hours_short">%1$d時間</string>
     <string name="alarm_edit_seconds_short">%1$d秒</string>
     <string name="alarm_edit_minutes_seconds_short">%1$d分 %2$d秒</string>
     <string name="alarm_edit_minutes_before_short">%1$d分前</string>
     <string name="alarm_edit_meters_short">%1$d m</string>
     <plurals name="alarm_edit_minutes">
         <item quantity="other">%1$d分</item>
+    </plurals>
+    <plurals name="alarm_edit_hours">
+        <item quantity="other">%1$d時間</item>
     </plurals>
     <plurals name="alarm_edit_seconds">
         <item quantity="other">%1$d秒</item>
@@ -432,6 +442,7 @@
     <string name="alarm_edit_vibration_on">バイブレーション オン</string>
     <string name="alarm_edit_vibration_off">バイブレーション オフ</string>
     <string name="alarm_edit_dismiss_category_summary">%1$s · %2$d分スヌーズ</string>
+    <string name="alarm_edit_dismiss_category_summary_hours">%1$s · %2$d時間スヌーズ</string>
     <string name="alarm_edit_dismiss_category_summary_no_snooze">%1$s · スヌーズなし</string>
     <string name="alarm_edit_standard_wake">標準起床</string>
     <string name="alarm_edit_no_integrations">オプションの連携なし</string>
@@ -475,6 +486,8 @@
     <string name="alarm_edit_barcode_scan_hint">バーコードまたはQRコードを枠内に収めてください。読み取るとすぐに保存されます。</string>
     <string name="alarm_edit_barcode_camera_denied">カメラへのアクセスが拒否されました。上の欄にコードを入力することもできます。</string>
     <string name="alarm_edit_barcode_camera_failed">カメラを起動できませんでした。上の欄にコードを入力することもできます。</string>
+    <string name="alarm_edit_barcode_open_link">停止後にリンクを開く</string>
+    <string name="alarm_edit_barcode_open_link_hint">保存したコードがウェブアドレスの場合、スキャンしてアラームが止まった後にブラウザで開きます。httpとhttpsのリンクのみ使えます。</string>
     <string name="alarm_edit_wifi_name">Wi-Fiネットワーク名 (SSID)</string>
     <string name="alarm_edit_wifi_ssid">Wi-Fi SSID</string>
     <string name="alarm_edit_wifi_missing">Wi-Fiネットワーク未指定。停止に必要なSSIDを設定してください。</string>
@@ -598,6 +611,16 @@
     <string name="alarm_edit_smart_alarm_hint">動きのスコアを使い、十分な証拠が得られるまで待って早めに作動します。</string>
     <string name="alarm_edit_skip_holidays">公休日はスキップ</string>
     <string name="alarm_edit_holidays_hint">[設定] → [連携] で祝日スキップと国コードを設定します。</string>
+    <string name="alarm_edit_monthly">毎月</string>
+    <string name="alarm_edit_monthly_day">毎月の日付</string>
+    <string name="alarm_edit_monthly_day_value">%1$d日</string>
+    <string name="alarm_edit_monthly_last_day">月末</string>
+    <string name="alarm_edit_monthly_notice">サイレント通知</string>
+    <string name="alarm_edit_monthly_heads_up">ポップアップ通知</string>
+    <plurals name="alarm_edit_monthly_days_before">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <string name="alarm_edit_monthly_hint">リマインダーは指定した日数前のアラーム時刻に届きます。サイレント通知は通知シェードに表示され、ポップアップ通知は画面上に表示されます。その日がない月は月末に鳴ります。</string>
     <string name="alarm_edit_skip_calendar_tag">予定のタイトルにこの語句があればスキップ</string>
     <string name="alarm_edit_skip_calendar_tag_placeholder">#休み</string>
     <string name="alarm_edit_skip_calendar_tag_hint">タイトルにこの語句を含む予定がある日はスキップします。大文字と小文字は区別しません。終日の予定や数日にわたる予定は、その期間のすべての日が対象です。空欄にするとオフになります。</string>
@@ -629,7 +652,7 @@
         <item quantity="other">%1$d回のスヌーズ</item>
     </plurals>
     <string name="alarm_edit_progressive_snooze">プログレッシブスヌーズ</string>
-    <string name="alarm_edit_progressive_snooze_hint">10 → 9 → 8 のように、回ごとに1分短くなります。</string>
+    <string name="alarm_edit_progressive_snooze_hint">10 → 9 → 8 のように、回ごとに1分短くなります。1時間以上のスヌーズは、60 → 54 → 48分のように、回ごとに最初の長さの10分の1ずつ短くなります。</string>
     <string name="alarm_edit_backup_sound">バックアップサウンドの強化</string>
     <string name="alarm_edit_escalate_after">エスカレートまでの時間</string>
     <string name="alarm_edit_backup_sound_hint">フェードイン終了後もこの時間アラームが鳴り続けると、音量が段階的に最大まで上がります。設定した音量のままにするにはオフにしてください。</string>
@@ -1360,6 +1383,12 @@
     <string name="notif_channel_bedtime_countdown_desc">就寝時刻リマインダーの1時間前のファイナルカウントダウンを表示</string>
     <string name="notif_channel_snooze_countdown">スヌーズカウントダウン</string>
     <string name="notif_channel_snooze_countdown_desc">スヌーズされたアラームが再び鳴るまでの時間を表示</string>
+    <string name="notif_channel_monthly_notice">毎月のアラームの通知</string>
+    <string name="notif_channel_monthly_notice_desc">毎月のアラームが鳴る数日前に届くサイレント通知</string>
+    <string name="notif_channel_monthly_heads_up">毎月のアラームのポップアップ通知</string>
+    <string name="notif_channel_monthly_heads_up_desc">毎月のアラームが鳴る数日前に画面に表示</string>
+    <string name="monthly_reminder_title_fallback">毎月のアラーム</string>
+    <string name="monthly_reminder_text">%1$s %2$sに鳴ります</string>
     <string name="alarm_list_stats_window">過去30日間</string>
     <string name="alarm_list_stats_empty">このアラームは過去30日間にまだ作動していません。</string>
     <string name="alarm_list_stats_avg_snoozes">1作動あたり平均 %1$s 回のスヌーズ</string>
@@ -2350,6 +2379,8 @@
     <string name="alarm_repeat_every_day">毎日</string>
     <string name="alarm_repeat_weekdays">平日</string>
     <string name="alarm_repeat_weekend">週末</string>
+    <string name="alarm_repeat_monthly_day">毎月%1$d日</string>
+    <string name="alarm_repeat_monthly_last">毎月月末</string>
     <string name="share_import_saved_off">確認するまでオフで保存</string>
     <string name="calendar_all_day">終日</string>
     <string name="calendar_time_range">%1$s から %2$s</string>

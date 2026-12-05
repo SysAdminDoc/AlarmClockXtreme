@@ -993,6 +993,53 @@ class AlarmSchedulerTest {
         calendarColor = 0
     )
 
+    @Test
+    fun scheduleMonthlyAlarmArmsBothRemindersAndCancelTakesThemDown() = runTest {
+        val triggerTime = System.currentTimeMillis() + 10 * 24 * 3_600_000L
+        val alarm = enabledAlarm(id = 66L).copy(
+            repeatDays = emptySet(),
+            monthlyDay = 15,
+            monthlyNoticeDays = 5,
+            monthlyHeadsUpDays = 2
+        )
+        every { calculator.calculate(any<Alarm>(), any()) } returns triggerTime
+        val alarmManager = shadowOf(context.getSystemService(AlarmManager::class.java))
+
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+
+        val reminderTimes = alarmManager.scheduledAlarms
+            .filter { it.alarmClockInfo == null }
+            .map { it.triggerAtMs }
+            .sorted()
+        val zone = java.time.ZoneId.systemDefault()
+        val due = java.time.Instant.ofEpochMilli(triggerTime).atZone(zone)
+        assertEquals(
+            listOf(
+                due.minusDays(5).toInstant().toEpochMilli(),
+                due.minusDays(2).toInstant().toEpochMilli()
+            ),
+            reminderTimes
+        )
+
+        scheduler.cancel(66L)
+
+        assertTrue(alarmManager.scheduledAlarms.isEmpty())
+    }
+
+    @Test
+    fun weeklyAlarmGetsNoMonthlyReminders() = runTest {
+        val triggerTime = System.currentTimeMillis() + 10 * 24 * 3_600_000L
+        val alarm = enabledAlarm(id = 67L).copy(monthlyNoticeDays = 5, monthlyHeadsUpDays = 2)
+        every { calculator.calculate(any<Alarm>(), any()) } returns triggerTime
+
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+
+        assertEquals(
+            1,
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size
+        )
+    }
+
     private fun enabledAlarm(id: Long): Alarm = Alarm(
         id = id,
         hour = 7,

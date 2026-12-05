@@ -110,6 +110,8 @@ internal enum class AlarmEditorSection(
     // The backup sound escalation moved to SOUND, next to the volume and the
     // fade it raises (#74). The flashlight strobe stays here.
     ANTI_SNOOZE(AlarmEditorPage.DISMISS, R.string.alarm_edit_anti_snooze, R.string.alarm_edit_section_anti_snooze_description),
+    // Monthly repeat and its notice and heads-up (#66).
+    MONTHLY(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_monthly, R.string.alarm_edit_section_monthly_description),
     UPCOMING(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_upcoming_dates, R.string.alarm_edit_section_upcoming_description),
     // Holds the chain too: a chain replaces the single challenge, so both
     // sit in one card where neither can be missed.
@@ -604,6 +606,7 @@ fun AlarmEditScreen(
             state.hour,
             state.minute,
             state.repeatDays,
+            state.monthlyDay,
             state.specificDate,
             state.solarOffsetMinutes,
             state.solarAnchor,

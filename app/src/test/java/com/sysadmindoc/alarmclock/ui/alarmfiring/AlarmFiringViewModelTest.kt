@@ -449,6 +449,23 @@ class AlarmFiringViewModelTest {
     }
 
     @Test
+    fun `reading the saved code marks the barcode as scanned and a swapped in step does not`() = runTest(dispatcher) {
+        val scanned = barcodeViewModel(rounds = 1)
+        advanceUntilIdle()
+        assertFalse(scanned.uiState.value.barcodeScanned)
+        scanned.onBarcodeDetected("KITCHEN-1", scanned.uiState.value.challenge as Challenge.BarcodeChallenge)
+        assertTrue(scanned.uiState.value.barcodeScanned)
+        assertTrue(scanned.uiState.value.challengeSolved)
+
+        val swapped = barcodeViewModel(rounds = 1)
+        advanceUntilIdle()
+        swapped.onBarcodeDetected("OTHER", swapped.uiState.value.challenge as Challenge.BarcodeChallenge)
+        swapped.onBarcodeCameraFailed(swapped.uiState.value.challenge as Challenge.BarcodeChallenge)
+        assertTrue(swapped.uiState.value.challenge is Challenge.MathChallenge)
+        assertFalse(swapped.uiState.value.barcodeScanned)
+    }
+
+    @Test
     fun `a camera error after the last barcode step is solved leaves it solved`() = runTest(dispatcher) {
         val viewModel = barcodeViewModel(rounds = 1)
         advanceUntilIdle()

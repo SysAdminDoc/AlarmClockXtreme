@@ -83,8 +83,10 @@
     <string name="notif_alarm_ringing">Alarm ringing</string>
     <string name="notif_alarm_screen_blocked_text">Spotify didn’t play, so the backup tone is ringing. Tap to open the alarm.</string>
     <string name="notif_snooze_action">Snooze %1$d min</string>
+    <string name="notif_snooze_action_hours">Snooze %1$d hr</string>
     <string name="notif_snooze_countdown_title">Snoozed alarm</string>
     <string name="notif_snooze_countdown_text">Rings again in %1$s</string>
+    <string name="notif_snooze_countdown_at">Rings again at %1$s</string>
     <string name="notif_snooze_countdown_subtext">Snooze countdown</string>
     <plurals name="notif_snooze_countdown_minutes">
         <item quantity="one">1 minute</item>
@@ -200,7 +202,9 @@
     <string name="firing_keep_holding">Keep holding</string>
     <string name="firing_hold_to_dismiss_short">Hold %1$.1fs to dismiss</string>
     <string name="firing_snooze_for_minutes">Snooze for %1$d min</string>
+    <string name="firing_snooze_for_hours">Snooze for %1$d hr</string>
     <string name="firing_minutes_short">%1$d min</string>
+    <string name="firing_hours_short">%1$d hr</string>
     <string name="firing_decrease_snooze">Decrease snooze minutes</string>
     <string name="firing_increase_snooze">Increase snooze minutes</string>
     <string name="firing_snooze_minutes">Snooze %1$d min</string>
@@ -281,6 +285,7 @@
     <string name="firing_challenge_walk_status">Walk enough steps to prove you’re up.</string>
     <string name="firing_challenge_nfc_status">Tap the saved NFC tag to continue.</string>
     <string name="firing_challenge_barcode_status">Scan the saved barcode or QR code.</string>
+    <string name="alarmfiring_barcode_link_failed">Couldn’t open the link</string>
     <string name="firing_challenge_photo_status">Take a matching photo to finish this wake-up step.</string>
     <string name="firing_challenge_squat_status">Complete the required number of squats.</string>
     <string name="firing_challenge_pushup_status">Complete the required push-ups with the phone on the floor.</string>
@@ -347,6 +352,7 @@
     <string name="alarm_edit_section_wake_confirmation_description">Require a second check-in if this alarm needs extra accountability.</string>
     <string name="alarm_edit_section_smart_alarm_description">Allow the alarm to ring inside a window when the timing is more natural.</string>
     <string name="alarm_edit_section_holidays_description">Keep routine alarms quiet on public holidays or on days your calendar marks.</string>
+    <string name="alarm_edit_section_monthly_description">Ring on the same day every month, with a reminder or two ahead of time.</string>
     <string name="alarm_edit_section_spotify_description">Use music services when you want a less generic wake-up sound.</string>
     <string name="alarm_edit_section_dismiss_action">After you dismiss</string>
     <string name="alarm_edit_section_dismiss_action_description">Kick off one automation the moment this alarm is dismissed.</string>
@@ -396,11 +402,13 @@
     <string name="alarm_edit_muted">Muted</string>
     <string name="alarm_edit_percent">%1$d%%</string>
     <string name="alarm_edit_minutes_short">%1$d min</string>
+    <string name="alarm_edit_hours_short">%1$d hr</string>
     <string name="alarm_edit_seconds_short">%1$d sec</string>
     <string name="alarm_edit_minutes_seconds_short">%1$d min %2$d sec</string>
     <string name="alarm_edit_minutes_before_short">%1$d min before</string>
     <string name="alarm_edit_meters_short">%1$d m</string>
     <plurals name="alarm_edit_minutes"><item quantity="one">%1$d minute</item><item quantity="other">%1$d minutes</item></plurals>
+    <plurals name="alarm_edit_hours"><item quantity="one">%1$d hour</item><item quantity="other">%1$d hours</item></plurals>
     <plurals name="alarm_edit_seconds"><item quantity="one">%1$d second</item><item quantity="other">%1$d seconds</item></plurals>
     <plurals name="alarm_edit_steps"><item quantity="one">%1$d step</item><item quantity="other">%1$d steps</item></plurals>
     <plurals name="alarm_edit_squats"><item quantity="one">%1$d squat</item><item quantity="other">%1$d squats</item></plurals>
@@ -466,6 +474,7 @@
     <string name="alarm_edit_vibration_on">Vibration on</string>
     <string name="alarm_edit_vibration_off">Vibration off</string>
     <string name="alarm_edit_dismiss_category_summary">%1$s · %2$d min snooze</string>
+    <string name="alarm_edit_dismiss_category_summary_hours">%1$s · %2$d hr snooze</string>
     <string name="alarm_edit_dismiss_category_summary_no_snooze">%1$s · snooze off</string>
     <string name="alarm_edit_standard_wake">Standard wake</string>
     <string name="alarm_edit_no_integrations">No optional integrations</string>
@@ -511,6 +520,8 @@
     <string name="alarm_edit_barcode_scan_hint">Hold the barcode or QR code inside the frame. It’s saved as soon as it’s read.</string>
     <string name="alarm_edit_barcode_camera_denied">Camera access was denied. You can still type the code above.</string>
     <string name="alarm_edit_barcode_camera_failed">The camera couldn’t start. You can still type the code above.</string>
+    <string name="alarm_edit_barcode_open_link">Open the link after dismissing</string>
+    <string name="alarm_edit_barcode_open_link_hint">If the saved code is a web address, it opens in your browser once you scan it and the alarm stops. Only http and https links work.</string>
     <string name="alarm_edit_wifi_name">Wi-Fi network name (SSID)</string>
     <string name="alarm_edit_wifi_ssid">Wi-Fi SSID</string>
     <string name="alarm_edit_wifi_missing">No Wi-Fi network specified. Set the SSID the alarm should require you to connect to.</string>
@@ -635,6 +646,14 @@
     <string name="alarm_edit_smart_alarm_hint">Uses conservative phone-motion scoring and waits for enough evidence before ringing early.</string>
     <string name="alarm_edit_skip_holidays">Skip on public holidays</string>
     <string name="alarm_edit_holidays_hint">Requires holiday auto-skip and country code configured in Settings → Integrations.</string>
+    <string name="alarm_edit_monthly">Monthly</string>
+    <string name="alarm_edit_monthly_day">Day of the month</string>
+    <string name="alarm_edit_monthly_day_value">Day %1$d</string>
+    <string name="alarm_edit_monthly_last_day">Last day</string>
+    <string name="alarm_edit_monthly_notice">Silent notice</string>
+    <string name="alarm_edit_monthly_heads_up">Heads-up</string>
+    <plurals name="alarm_edit_monthly_days_before"><item quantity="one">%1$d day before</item><item quantity="other">%1$d days before</item></plurals>
+    <string name="alarm_edit_monthly_hint">Reminders arrive at the alarm’s time, that many days ahead. The silent notice waits in the notification shade and the heads-up pops up on screen. In months without this day, the alarm rings on the last day.</string>
     <string name="alarm_edit_skip_calendar_tag">Skip when a calendar event contains</string>
     <string name="alarm_edit_skip_calendar_tag_placeholder">#holiday</string>
     <string name="alarm_edit_skip_calendar_tag_hint">Any day with an event whose title includes this text is skipped, ignoring case. All-day events and events that run over several days count for every day they cover. Leave it empty to turn this off.</string>
@@ -664,7 +683,7 @@
     <string name="alarm_edit_snooze_off_hint">With snooze off, the button, swipes, flips, covering the phone, volume keys and the notification all leave this alarm ringing until you dismiss it.</string>
     <plurals name="alarm_edit_snooze_limit_value"><item quantity="one">%1$d snooze</item><item quantity="other">%1$d snoozes</item></plurals>
     <string name="alarm_edit_progressive_snooze">Progressive snooze (shorter each time)</string>
-    <string name="alarm_edit_progressive_snooze_hint">Each snooze shortens by 1 minute, such as 10 → 9 → 8.</string>
+    <string name="alarm_edit_progressive_snooze_hint">Each snooze shortens by 1 minute, such as 10 → 9 → 8. Snoozes of an hour or more shorten by a tenth each time, such as 60 → 54 → 48 minutes.</string>
     <string name="alarm_edit_backup_sound">Backup sound escalation</string>
     <string name="alarm_edit_escalate_after">Escalate after</string>
     <string name="alarm_edit_backup_sound_hint">If the alarm is still ringing this long after the fade-in ends, the volume climbs step by step to maximum. Turn this off to keep the volume you set.</string>
@@ -1416,6 +1435,12 @@
     <string name="notif_channel_bedtime_countdown_desc">Shows the final-hour countdown before the bedtime reminder</string>
     <string name="notif_channel_snooze_countdown">Snooze countdown</string>
     <string name="notif_channel_snooze_countdown_desc">Shows the time until a snoozed alarm rings again</string>
+    <string name="notif_channel_monthly_notice">Monthly alarm notices</string>
+    <string name="notif_channel_monthly_notice_desc">A silent note a few days before a monthly alarm rings</string>
+    <string name="notif_channel_monthly_heads_up">Monthly alarm heads-ups</string>
+    <string name="notif_channel_monthly_heads_up_desc">Pops up a few days before a monthly alarm rings</string>
+    <string name="monthly_reminder_title_fallback">Monthly alarm</string>
+    <string name="monthly_reminder_text">Rings %1$s at %2$s</string>
     <!-- Alarms screen -->
     <string name="alarm_list_stats_window">Last 30 days</string>
     <string name="alarm_list_stats_empty">This alarm hasn’t rung in the last 30 days.</string>
@@ -2492,6 +2517,8 @@
     <string name="alarm_repeat_every_day">Every day</string>
     <string name="alarm_repeat_weekdays">Weekdays</string>
     <string name="alarm_repeat_weekend">Weekend</string>
+    <string name="alarm_repeat_monthly_day">Monthly, day %1$d</string>
+    <string name="alarm_repeat_monthly_last">Monthly, last day</string>
     <string name="share_import_saved_off">Saved off until reviewed</string>
     <string name="calendar_all_day">All day</string>
     <string name="calendar_time_range">%1$s to %2$s</string>

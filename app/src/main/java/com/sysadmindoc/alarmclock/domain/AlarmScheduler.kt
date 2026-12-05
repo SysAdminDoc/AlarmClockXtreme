@@ -21,6 +21,7 @@ import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
+import com.sysadmindoc.alarmclock.receiver.MonthlyReminderReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
 import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
@@ -52,6 +53,7 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 @Singleton
 class AlarmScheduler @Inject constructor(
@@ -84,6 +86,9 @@ class AlarmScheduler @Inject constructor(
         const val EXTRA_ALARM_FIRE_ID = "alarm_fire_id"
         const val EXTRA_SCHEDULED_AT = "scheduled_at"
         private const val ACTION_ALARM_FIRE = "com.sysadmindoc.alarmclock.ALARM_FIRE"
+        // The countdown stores the end it was given and the scheduler may
+        // nudge a snooze to at least a second out, so match loosely.
+        private const val SNOOZE_COUNTDOWN_MATCH_MILLIS = 2_000L
 
         private val SNOW_ICE_CODES = setOf(56, 57, 66, 67, 71, 73, 75, 77, 85, 86)
         fun isSnowOrIceCode(code: Int): Boolean = code in SNOW_ICE_CODES
@@ -622,6 +627,21 @@ class AlarmScheduler @Inject constructor(
     }
 
     /**
+     * After a reboot or app update the snooze itself is re-armed from its
+     * stored trigger, but its countdown notification and update alarm are
+     * gone. Brings the countdown back while an enabled alarm is still armed
+     * for the moment it counts down to, and clears it otherwise.
+     */
+    suspend fun restoreSnoozeCountdown() {
+        val endAt = SnoozeCountdownReceiver.pendingEndAt(context)
+        if (endAt <= 0L) return
+        val stillArmed = repository.getEnabled().any { alarm ->
+            abs(alarm.nextTriggerTime - endAt) <= SNOOZE_COUNTDOWN_MATCH_MILLIS && isArmed(alarm.id)
+        }
+        SnoozeCountdownReceiver.restore(context, stillArmed)
+    }
+
+    /**
      * Internal helper to schedule with AlarmManager at a specific time without recalculating.
      */
     private suspend fun scheduleExistingTrigger(
@@ -1023,6 +1043,9 @@ class AlarmScheduler @Inject constructor(
         scheduleHueSunrise(alarm, triggerTime)
         scheduleFireWatchdog(alarm, triggerTime)
         scheduleWeatherPrefetch(alarm, triggerTime)
+        // Monthly notice and heads-up (#66). Disarms both for anything else,
+        // so turning monthly off or switching a reminder off takes them down.
+        MonthlyReminderReceiver.sync(context, alarm, triggerTime)
     }
 
     /**
@@ -1185,6 +1208,7 @@ class AlarmScheduler @Inject constructor(
         }
 
         cancelSmartAlarmStart(alarmId)
+        MonthlyReminderReceiver.cancel(context, alarmId)
 
         val workManager = WorkManager.getInstance(context)
         workManager.cancelUniqueWork(HueSunriseWorker.uniqueName(alarmId))

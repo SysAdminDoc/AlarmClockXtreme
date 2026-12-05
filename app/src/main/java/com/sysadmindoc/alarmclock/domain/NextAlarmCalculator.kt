@@ -10,6 +10,7 @@ import android.content.Context
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -21,6 +22,8 @@ class NextAlarmCalculator private constructor(
 ) {
     private companion object {
         const val MAX_RECURRING_SEARCH_DAYS = 370L
+        // This month plus a year: every monthly day exists in each month.
+        const val MAX_MONTHLY_SEARCH_MONTHS = 13L
     }
 
     /**
@@ -69,6 +72,19 @@ class NextAlarmCalculator private constructor(
                 // resume after the one-off date has passed.
                 if (!alarm.isRecurringSchedule) return 0L
             } catch (_: Exception) { /* Invalid date format, fall through */ }
+        }
+
+        // Monthly (#66) replaces weekday chips and shift patterns. sanitized()
+        // clears those, and this branch wins even if one slipped through.
+        if (alarm.monthlyDay > 0) {
+            val firstMonth = YearMonth.from(scheduleTime)
+            for (monthsAhead in 0L..MAX_MONTHLY_SEARCH_MONTHS) {
+                val candidateDate = MonthlySchedule.dateIn(firstMonth.plusMonths(monthsAhead), alarm.monthlyDay)
+                val candidateTime = solarTimeFor(alarm, candidateDate, scheduleZone) ?: alarm.time
+                val candidate = resolveZoned(candidateDate, candidateTime, scheduleZone)
+                if (candidate.isAfter(scheduleTime)) return candidate.toInstant().toEpochMilli()
+            }
+            return 0L
         }
 
         val today = scheduleTime.toLocalDate()

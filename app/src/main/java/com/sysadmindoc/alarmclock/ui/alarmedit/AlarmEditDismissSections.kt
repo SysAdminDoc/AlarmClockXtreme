@@ -69,6 +69,7 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.BarcodeCameraView
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -125,18 +126,18 @@ internal fun LazyListScope.alarmEditDismissSections(
             SettingsRow(label = stringResource(R.string.snooze_duration)) {
                 Box {
                     SettingsValueButton(
-                        label = stringResource(R.string.alarm_edit_minutes_short, state.snoozeDurationMinutes),
+                        label = snoozeLengthShortLabel(state.snoozeDurationMinutes),
                         onClick = { showSnoozeMenu = true }
                     )
                     DropdownMenu(
                         expanded = showSnoozeMenu,
                         onDismissRequest = { showSnoozeMenu = false }
                     ) {
-                        listOf(1, 3, 5, 10, 15, 20, 30).forEach { mins ->
+                        SnoozeLength.EDITOR_CHOICES.forEach { mins ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        pluralStringResource(R.plurals.alarm_edit_minutes, mins, mins),
+                                        snoozeLengthLabel(mins),
                                         color = if (mins == state.snoozeDurationMinutes) MaterialTheme.colorScheme.primary else TextPrimary
                                     )
                                 },
@@ -387,6 +388,22 @@ internal fun LazyListScope.alarmEditDismissSections(
                     tone = HintTone.Warning
                 )
             }
+            // #69: a QR code holding a web address can open it once the alarm is dismissed.
+            SettingsRow(
+                label = stringResource(R.string.alarm_edit_barcode_open_link),
+                trailing = {
+                    Switch(
+                        checked = state.barcodeOpenLink && state.canOpenBarcodeLink,
+                        onCheckedChange = viewModel::updateBarcodeOpenLink,
+                        enabled = state.canOpenBarcodeLink,
+                        colors = appSwitchColors()
+                    )
+                }
+            )
+            SettingsHint(
+                stringResource(R.string.alarm_edit_barcode_open_link_hint),
+                tone = HintTone.Neutral
+            )
         }
 
         // WIFI_CONNECT: surface SSID field in context
@@ -1039,5 +1056,26 @@ internal fun BarcodeRegisterButton(onCodeRead: (String) -> Unit) {
                 }
             }
         )
+    }
+}
+
+/** "10 minutes", or "3 hours" once the snooze is a whole number of hours (#66). */
+@Composable
+private fun snoozeLengthLabel(minutes: Int): String {
+    val hours = SnoozeLength.wholeHours(minutes)
+    return if (hours != null) {
+        pluralStringResource(R.plurals.alarm_edit_hours, hours, hours)
+    } else {
+        pluralStringResource(R.plurals.alarm_edit_minutes, minutes, minutes)
+    }
+}
+
+@Composable
+private fun snoozeLengthShortLabel(minutes: Int): String {
+    val hours = SnoozeLength.wholeHours(minutes)
+    return if (hours != null) {
+        stringResource(R.string.alarm_edit_hours_short, hours)
+    } else {
+        stringResource(R.string.alarm_edit_minutes_short, minutes)
     }
 }

@@ -6,6 +6,7 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -15,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -33,6 +35,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
+import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
@@ -82,6 +85,8 @@ class AlarmFiringActivity : ComponentActivity() {
     private var scheduledAt: Long = 0L
     private var fireId: String = ""
     private var isTestRun: Boolean = false
+    // A dismiss is waiting on the PIN to open the barcode link (#69).
+    private var awaitingLinkUnlock = false
     private var wifiPollingJob: kotlinx.coroutines.Job? = null
     private var walkPermissionRequestInFlight = false
     private var wifiPermissionRequestInFlight = false
@@ -330,7 +335,9 @@ class AlarmFiringActivity : ComponentActivity() {
         // Ending a test from its notification closes this screen with it.
         if (isTestRun) {
             lifecycleScope.launch {
-                AlarmTestRun.ended.collect { finish() }
+                // Not while a dismiss waits on the PIN to open its link: the
+                // test ends with that dismiss, and closing here would cancel it.
+                AlarmTestRun.ended.collect { if (!awaitingLinkUnlock) finish() }
             }
         }
 
@@ -802,6 +809,9 @@ class AlarmFiringActivity : ComponentActivity() {
 
     private fun dismiss() {
         val state = viewModel.uiState.value
+        // Read before the service is told: the barcode step's "open the link"
+        // option (#69) needs the saved code scanned and every step cleared.
+        val link = BarcodeLinkPolicy.linkToOpen(state.alarm, state.barcodeScanned, state.challengeSolved)
         val challengeSolveTimeMs = state.challengeStartedAtMillis
             .takeIf { it > 0L && state.requiresChallenge }
             ?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
@@ -831,7 +841,61 @@ class AlarmFiringActivity : ComponentActivity() {
                 reasonCode = "UI_DISMISS_START_FAILED_${e.javaClass.simpleName}"
             )
         }
-        finish()
+        if (link == null) {
+            finish()
+        } else {
+            openLinkThenFinish(link)
+        }
+    }
+
+    /**
+     * Opens the alarm's saved web address once the phone is unlocked. The
+     * ringing already stopped above; a locked phone asks for the PIN first,
+     * since a browser can't open over the lock screen. Backing out of the PIN
+     * just closes the screen without opening anything.
+     */
+    private fun openLinkThenFinish(link: String) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (keyguard?.isKeyguardLocked != true) {
+            openBarcodeLink(link)
+            finish()
+            return
+        }
+        // Closing the screen now would cancel the unlock request.
+        awaitingLinkUnlock = true
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() {
+                openBarcodeLink(link)
+                finishAfterLinkUnlock()
+            }
+
+            override fun onDismissCancelled() {
+                finishAfterLinkUnlock()
+            }
+
+            // A swipe lock already on its way out can report an error even
+            // though the phone ends up unlocked.
+            override fun onDismissError() {
+                if (!keyguard.isKeyguardLocked) openBarcodeLink(link)
+                finishAfterLinkUnlock()
+            }
+        })
+    }
+
+    private fun finishAfterLinkUnlock() {
+        awaitingLinkUnlock = false
+        if (!isFinishing && !isDestroyed) finish()
+    }
+
+    private fun openBarcodeLink(link: String) {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { applicationContext.startActivity(view) }
+            .onFailure { e ->
+                android.util.Log.w("AlarmFiringActivity", "Couldn't open the barcode link", e)
+                Toast.makeText(applicationContext, R.string.alarmfiring_barcode_link_failed, Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun endTest() {

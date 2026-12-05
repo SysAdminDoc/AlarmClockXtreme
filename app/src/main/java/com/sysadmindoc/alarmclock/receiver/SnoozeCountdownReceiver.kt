@@ -10,12 +10,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.service.LiveUpdateCountdown
 import com.sysadmindoc.alarmclock.service.PromotedOngoingNotification
 import com.sysadmindoc.alarmclock.service.SnoozeCountdownTiming
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Owns the persistent countdown surface for the currently snoozed alarm. */
 class SnoozeCountdownReceiver : BroadcastReceiver() {
@@ -32,12 +39,19 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
         private const val PREF_START_AT = "start_at_millis"
         private const val PREF_END_AT = "end_at_millis"
         private const val PREF_ALARM_ID = "alarm_id"
+        private const val PREF_IS_24_HOUR = "is_24_hour"
         private const val EXTRA_START_AT =
             "com.sysadmindoc.alarmclock.extra.SNOOZE_START_AT_MILLIS"
         private const val EXTRA_END_AT =
             "com.sysadmindoc.alarmclock.extra.SNOOZE_END_AT_MILLIS"
 
-        fun schedule(context: Context, startAtMillis: Long, endAtMillis: Long, alarmId: Long = 0L) {
+        fun schedule(
+            context: Context,
+            startAtMillis: Long,
+            endAtMillis: Long,
+            alarmId: Long = 0L,
+            is24Hour: Boolean = DateFormat.is24HourFormat(context)
+        ) {
             val now = System.currentTimeMillis()
             val end = endAtMillis.coerceAtLeast(now + 1_000L)
             val start = startAtMillis.coerceAtMost(now)
@@ -49,13 +63,14 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 .putLong(PREF_START_AT, start)
                 .putLong(PREF_END_AT, end)
                 .putLong(PREF_ALARM_ID, alarmId)
+                .putBoolean(PREF_IS_24_HOUR, is24Hour)
                 .apply()
 
             val notificationManager =
                 appContext.getSystemService(NotificationManager::class.java)
             notificationManager?.notify(
                 NOTIFICATION_ID,
-                buildNotification(appContext, start, end, now)
+                buildNotification(appContext, start, end, now, is24Hour)
             )
             scheduleNextUpdate(appContext, start, end, now)
         }
@@ -84,6 +99,40 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             alarmManager?.cancel(pendingIntent(appContext, 0L, 0L))
             appContext.getSystemService(NotificationManager::class.java)
                 ?.cancel(NOTIFICATION_ID)
+        }
+
+        /** When the snooze on show ends, or 0 when there is none. */
+        fun pendingEndAt(context: Context): Long =
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getLong(PREF_END_AT, 0L)
+
+        /**
+         * Puts the countdown back after a reboot or an app update took the
+         * notification and its update alarm away. Only while the snooze it
+         * counts down to is still armed and still ahead; otherwise the stored
+         * countdown is cleared so it can never come back stale.
+         */
+        fun restore(
+            context: Context,
+            snoozeStillArmed: Boolean,
+            nowMillis: Long = System.currentTimeMillis()
+        ) {
+            val appContext = context.applicationContext
+            val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val end = prefs.getLong(PREF_END_AT, 0L)
+            if (!snoozeStillArmed || end <= nowMillis) {
+                cancel(appContext)
+                return
+            }
+            val start = prefs.getLong(PREF_START_AT, nowMillis).coerceAtMost(nowMillis)
+            val is24Hour = prefs.getBoolean(PREF_IS_24_HOUR, DateFormat.is24HourFormat(appContext))
+            createChannel(appContext)
+            appContext.getSystemService(NotificationManager::class.java)?.notify(
+                NOTIFICATION_ID,
+                buildNotification(appContext, start, end, nowMillis, is24Hour)
+            )
+            scheduleNextUpdate(appContext, start, end, nowMillis)
         }
 
         private fun scheduleNextUpdate(
@@ -168,19 +217,15 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             context: Context,
             startAtMillis: Long,
             endAtMillis: Long,
-            now: Long
+            now: Long,
+            is24Hour: Boolean
         ): Notification = if (Build.VERSION.SDK_INT >= ANDROID_16_API) {
-            buildAndroid16Notification(context, startAtMillis, endAtMillis, now)
+            buildAndroid16Notification(context, startAtMillis, endAtMillis, now, is24Hour)
         } else {
             NotificationCompat.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
                 .setSmallIcon(R.drawable.ic_alarm)
                 .setContentTitle(context.getString(R.string.notif_snooze_countdown_title))
-                .setContentText(
-                    context.getString(
-                        R.string.notif_snooze_countdown_text,
-                        formatRemaining(context, endAtMillis - now)
-                    )
-                )
+                .setContentText(countdownText(context, endAtMillis, now, is24Hour))
                 .setSubText(context.getString(R.string.notif_snooze_countdown_subtext))
                 .setOngoing(true)
                 .setAutoCancel(false)
@@ -201,17 +246,13 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             context: Context,
             startAtMillis: Long,
             endAtMillis: Long,
-            now: Long
+            now: Long,
+            is24Hour: Boolean
         ): Notification {
             val builder = Notification.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
                 .setSmallIcon(R.drawable.ic_alarm)
                 .setContentTitle(context.getString(R.string.notif_snooze_countdown_title))
-                .setContentText(
-                    context.getString(
-                        R.string.notif_snooze_countdown_text,
-                        formatRemaining(context, endAtMillis - now)
-                    )
-                )
+                .setContentText(countdownText(context, endAtMillis, now, is24Hour))
                 .setSubText(context.getString(R.string.notif_snooze_countdown_subtext))
                 .setOngoing(true)
                 .setAutoCancel(false)
@@ -246,6 +287,30 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             )
         }
 
+        /**
+         * "Rings again in 9 minutes" for a short snooze. Past an hour a minute
+         * count stops being useful ("in 1,437 minutes"), so a long snooze names
+         * the clock time instead, with the weekday when it isn't today.
+         */
+        private fun countdownText(context: Context, endAtMillis: Long, now: Long, is24Hour: Boolean): String {
+            if (!SnoozeLength.countdownShowsClockTime(endAtMillis - now)) {
+                return context.getString(
+                    R.string.notif_snooze_countdown_text,
+                    formatRemaining(context, endAtMillis - now)
+                )
+            }
+            val zone = ZoneId.systemDefault()
+            val locale = Locale.getDefault()
+            val end = Instant.ofEpochMilli(endAtMillis).atZone(zone)
+            val sameDay = end.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            val timePattern = AlarmTimeFormatter.pattern(is24Hour)
+            val pattern = if (sameDay) timePattern else "EEE $timePattern"
+            return context.getString(
+                R.string.notif_snooze_countdown_at,
+                end.format(DateTimeFormatter.ofPattern(pattern, locale))
+            )
+        }
+
         private fun formatRemaining(context: Context, remainingMillis: Long): String {
             val minutes = ((remainingMillis + 59_999L) / 60_000L).coerceAtLeast(1L)
             return context.resources.getQuantityString(
@@ -276,7 +341,13 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
         createChannel(appContext)
         appContext.getSystemService(NotificationManager::class.java)?.notify(
             NOTIFICATION_ID,
-            buildNotification(appContext, startAtMillis, endAtMillis, now)
+            buildNotification(
+                appContext,
+                startAtMillis,
+                endAtMillis,
+                now,
+                prefs.getBoolean(PREF_IS_24_HOUR, DateFormat.is24HourFormat(appContext))
+            )
         )
         scheduleNextUpdate(appContext, startAtMillis, endAtMillis, now)
     }

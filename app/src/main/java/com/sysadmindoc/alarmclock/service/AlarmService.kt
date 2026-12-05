@@ -44,6 +44,7 @@ import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import com.sysadmindoc.alarmclock.receiver.DismissReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
@@ -96,7 +97,7 @@ class AlarmService : Service() {
         const val EXTRA_CHALLENGE_DUCKING_ACTIVE = "challenge_ducking_active"
         const val EXTRA_CHALLENGE_DUCK_PERCENT = "challenge_duck_percent"
         private const val MIN_CUSTOM_SNOOZE_MINUTES = 1
-        private const val MAX_CUSTOM_SNOOZE_MINUTES = 120
+        private const val MAX_CUSTOM_SNOOZE_MINUTES = SnoozeLength.MAX_MINUTES
 
         const val CHANNEL_ALARM = "alarm_channel"
         const val CHANNEL_UPCOMING = "upcoming_alarm_channel"
@@ -941,7 +942,9 @@ class AlarmService : Service() {
                 if (SnoozeCapPolicy.canSnooze(alarm, currentSnoozeCount)) {
                     addAction(
                         R.drawable.ic_alarm,
-                        getString(R.string.notif_snooze_action, alarm.snoozeDurationMinutes),
+                        SnoozeLength.wholeHours(alarm.snoozeDurationMinutes)
+                            ?.let { hours -> getString(R.string.notif_snooze_action_hours, hours) }
+                            ?: getString(R.string.notif_snooze_action, alarm.snoozeDurationMinutes),
                         snoozePi
                     )
                 }
@@ -2089,7 +2092,7 @@ class AlarmService : Service() {
                 currentSnoozeCount = nextSnoozeCount
                 persistSnoozeCount(alarmId, currentSnoozeCount, testRun)
                 val effectiveSnooze = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
-                    (alarm.snoozeDurationMinutes - currentSnoozeCount).coerceAtLeast(1)
+                    SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, currentSnoozeCount)
                 } else customMinutes
                 val snoozeStartedAt = System.currentTimeMillis()
                 val defaultSnoozeEndAt = snoozeStartedAt +
@@ -2111,7 +2114,8 @@ class AlarmService : Service() {
                         context = this@AlarmService,
                         startAtMillis = snoozeStartedAt,
                         endAtMillis = snoozeEndAt,
-                        alarmId = alarm.id
+                        alarmId = alarm.id,
+                        is24Hour = preferencesManager.getCachedSettings().is24HourFormat
                     )
                 }
                 recordEvent(alarm, AlarmEvent.ACTION_SNOOZED, testRun = testRun)

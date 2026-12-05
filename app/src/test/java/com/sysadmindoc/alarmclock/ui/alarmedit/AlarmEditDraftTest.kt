@@ -88,6 +88,7 @@ class AlarmEditDraftTest {
             AlarmEditorSection.SOUND to AlarmEditorPage.SOUND,
             AlarmEditorSection.VIBRATION to AlarmEditorPage.SOUND,
             AlarmEditorSection.SNOOZE to AlarmEditorPage.DISMISS,
+            AlarmEditorSection.MONTHLY to AlarmEditorPage.SCHEDULE,
             AlarmEditorSection.UPCOMING to AlarmEditorPage.SCHEDULE,
             AlarmEditorSection.DISMISS_CHALLENGE to AlarmEditorPage.DISMISS,
             AlarmEditorSection.LOCATION to AlarmEditorPage.DISMISS,

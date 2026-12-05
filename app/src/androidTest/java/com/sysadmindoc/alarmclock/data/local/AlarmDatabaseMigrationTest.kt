@@ -349,6 +349,26 @@ class AlarmDatabaseMigrationTest {
     }
 
     @Test
+    fun migrationTwentyFiveToTwentySixAddsMonthlyAndOpenLinkDefaults() {
+        var db = helper.createDatabase("migration-25-to-26.db", 25)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-25-to-26.db",
+            26,
+            true,
+            AlarmDatabase.MIGRATION_25_26,
+        )
+
+        assertEquals(0L, db.queryLong("SELECT monthlyDay FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT monthlyNoticeDays FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT monthlyHeadsUpDays FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT barcodeOpenLink FROM alarms LIMIT 1"))
+        db.close()
+    }
+
+    @Test
     fun freshInstallVersionMatchesLatestExportedSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val exportedLatest = latestExportedSchemaVersion()
@@ -551,6 +571,6 @@ class AlarmDatabaseMigrationTest {
     )
 
     private companion object {
-        const val LATEST_SCHEMA_VERSION = 25
+        const val LATEST_SCHEMA_VERSION = 26
     }
 }

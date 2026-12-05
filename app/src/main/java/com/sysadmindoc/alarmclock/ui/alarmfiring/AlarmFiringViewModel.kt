@@ -67,6 +67,12 @@ data class FiringUiState(
     val nfcTagsScanned: Int = 0,
     // F1: Barcode scan status
     val barcodeScanStatus: String = "",
+    /**
+     * True once the camera read the alarm's saved code. A step swapped for
+     * math after a camera failure never sets it, so the alarm's "open the
+     * link" option (#69) only follows a real scan.
+     */
+    val barcodeScanned: Boolean = false,
     // F16: Photo match status
     val photoMatchStatus: String = "",
     // v1.2.0: Mission chaining. currentChallengeIndex and totalChallenges
@@ -817,6 +823,7 @@ class AlarmFiringViewModel @Inject constructor(
     fun onBarcodeDetected(value: String, from: Challenge.BarcodeChallenge) {
         if (!isCurrentBarcodeStep(from)) return
         if (BarcodeChallengeMatcher.matches(value, from.registeredValue)) {
+            _uiState.value = _uiState.value.copy(barcodeScanned = true)
             proceedToNextChallenge()
         } else {
             _uiState.value = _uiState.value.copy(

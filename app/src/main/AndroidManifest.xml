@@ -278,6 +278,11 @@
             android:name=".receiver.SkipNextReceiver"
             android:exported="false" />
 
+        <!-- Monthly alarm notice and heads-up, armed by AlarmScheduler -->
+        <receiver
+            android:name=".receiver.MonthlyReminderReceiver"
+            android:exported="false" />
+
         <receiver
             android:name=".service.NextAlarmNotificationReceiver"
             android:exported="false" />

@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.data.backup
 
+import com.squareup.moshi.Moshi
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
 import org.junit.Assert.assertEquals
@@ -251,5 +252,49 @@ class AlarmBackupMappersTest {
             1,
             requireNotNull(backup.copy(challengeRepeatCount = 0).toAlarmOrNull()).challengeRepeatCount
         )
+    }
+
+    @Test
+    fun monthlyRepeatItsRemindersLongSnoozeAndOpenLinkSurviveTheRoundTrip() {
+        val restored = Alarm(
+            hour = 9,
+            minute = 0,
+            monthlyDay = Alarm.MONTHLY_LAST_DAY,
+            monthlyNoticeDays = 7,
+            monthlyHeadsUpDays = 1,
+            snoozeDurationMinutes = 1_440,
+            challengeType = "BARCODE_SCAN",
+            barcodeValue = "https://example.com/pay",
+            barcodeOpenLink = true
+        ).toAlarmBackup().toAlarmOrNull()
+
+        requireNotNull(restored)
+        assertEquals(Alarm.MONTHLY_LAST_DAY, restored.monthlyDay)
+        assertEquals(7, restored.monthlyNoticeDays)
+        assertEquals(1, restored.monthlyHeadsUpDays)
+        assertEquals(1_440, restored.snoozeDurationMinutes)
+        assertEquals(true, restored.barcodeOpenLink)
+    }
+
+    @Test
+    fun aVersionTwentyFileImportsWithMonthlyRemindersAndOpenLinkOff() {
+        // Written by a v20 build: none of the v21 keys exist yet.
+        val json = """
+            {"id":6,"hour":7,"minute":15,"label":"Rent","isEnabled":true,
+             "repeatDays":["MONDAY"],"ringtoneUri":"","vibrationEnabled":true,
+             "vibrationIntensity":2,"volume":80,"overrideSystemVolume":false,
+             "gradualVolumeSeconds":0,"snoozeDurationMinutes":10,"maxSnoozeCount":3,
+             "showOnLockScreen":true,"challengeType":"BARCODE_SCAN",
+             "barcodeValue":"https://example.com","snoozeEnabled":true}
+        """.trimIndent()
+        val backup = Moshi.Builder().build().adapter(AlarmBackup::class.java).fromJson(json)
+
+        val restored = requireNotNull(requireNotNull(backup).toAlarmOrNull())
+
+        assertEquals(0, restored.monthlyDay)
+        assertEquals(0, restored.monthlyNoticeDays)
+        assertEquals(0, restored.monthlyHeadsUpDays)
+        assertEquals(false, restored.barcodeOpenLink)
+        assertEquals(setOf(DayOfWeek.MONDAY), restored.repeatDays)
     }
 }

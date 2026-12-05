@@ -15,6 +15,7 @@ import com.sysadmindoc.alarmclock.data.references.referenceType
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
@@ -48,6 +49,10 @@ data class AlarmEditUiState(
     val minute: Int = 0,
     val label: String = "",
     val repeatDays: Set<DayOfWeek> = emptySet(),
+    // Day of the month (1..31, Alarm.MONTHLY_LAST_DAY for the last day), 0 = off.
+    val monthlyDay: Int = 0,
+    val monthlyNoticeDays: Int = 0,
+    val monthlyHeadsUpDays: Int = 0,
     val ringtoneUri: String = "",
     val vibrationEnabled: Boolean = true,
     val vibrationIntensity: Int = 2,
@@ -86,6 +91,7 @@ data class AlarmEditUiState(
     val nfcTagId: String = "",
     // F8: Barcode challenge
     val barcodeValue: String = "",
+    val barcodeOpenLink: Boolean = false,
     // F14: Spotify ringtone
     val spotifyUri: String = "",
     // Fires once the alarm is dismissed: NONE, WEBHOOK, HUE_SCENE or BROADCAST.
@@ -173,6 +179,31 @@ internal fun defaultNewAlarmTime(now: LocalTime): Pair<Int, Int> {
     val hour = if (roundedMinute >= 60) (now.hour + 1) % 24 else now.hour
     return hour to roundedMinute % 60
 }
+
+/**
+ * Monthly (#66) takes over from weekday chips and the shift pattern, the same
+ * way sanitized() stores it, so the editor never shows two schedules at once.
+ * Day 0 turns monthly off and leaves the rest alone.
+ */
+internal fun AlarmEditUiState.withMonthlyDay(day: Int): AlarmEditUiState {
+    if (day <= 0) return copy(monthlyDay = 0)
+    return copy(
+        monthlyDay = day.coerceAtMost(Alarm.MONTHLY_LAST_DAY),
+        repeatDays = emptySet(),
+        shiftPattern = "",
+        shiftPatternStartDate = ""
+    )
+}
+
+/** A weekday chip turns monthly off, since the two can't both decide the next ring. */
+internal fun AlarmEditUiState.withToggledDay(day: DayOfWeek): AlarmEditUiState = copy(
+    monthlyDay = 0,
+    repeatDays = if (day in repeatDays) repeatDays - day else repeatDays + day
+)
+
+/** The "open the link" switch only makes sense for a saved web address (#69). */
+internal val AlarmEditUiState.canOpenBarcodeLink: Boolean
+    get() = BarcodeLinkPolicy.openableUrl(barcodeValue) != null
 
 data class ForecastEntry(
     val timeMillis: Long,
@@ -313,7 +344,11 @@ class AlarmEditViewModel @Inject constructor(
                         fixedTimezoneId = alarm.fixedTimezoneId,
                         skipCalendarTag = alarm.skipCalendarTag,
                         challengeRepeatCount = alarm.challengeRepeatCount,
-                        snoozeEnabled = alarm.snoozeEnabled
+                        snoozeEnabled = alarm.snoozeEnabled,
+                        monthlyDay = alarm.monthlyDay,
+                        monthlyNoticeDays = alarm.monthlyNoticeDays,
+                        monthlyHeadsUpDays = alarm.monthlyHeadsUpDays,
+                        barcodeOpenLink = alarm.barcodeOpenLink
                     )
                     loadedDraft = _uiState.value
                 } else {
@@ -344,9 +379,22 @@ class AlarmEditViewModel @Inject constructor(
     }
 
     fun toggleDay(day: DayOfWeek) {
-        val current = _uiState.value.repeatDays
+        _uiState.value = _uiState.value.withToggledDay(day)
+    }
+
+    fun updateMonthlyDay(day: Int) {
+        _uiState.value = _uiState.value.withMonthlyDay(day)
+    }
+
+    fun updateMonthlyNoticeDays(days: Int) {
         _uiState.value = _uiState.value.copy(
-            repeatDays = if (day in current) current - day else current + day
+            monthlyNoticeDays = days.coerceIn(0, Alarm.MAX_MONTHLY_REMINDER_DAYS)
+        )
+    }
+
+    fun updateMonthlyHeadsUpDays(days: Int) {
+        _uiState.value = _uiState.value.copy(
+            monthlyHeadsUpDays = days.coerceIn(0, Alarm.MAX_MONTHLY_REMINDER_DAYS)
         )
     }
 
@@ -540,6 +588,10 @@ class AlarmEditViewModel @Inject constructor(
         }
     }
 
+    fun updateBarcodeOpenLink(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(barcodeOpenLink = enabled)
+    }
+
     fun updateBarcodeValue(value: String) {
         _uiState.value = _uiState.value.copy(barcodeValue = value)
     }
@@ -630,6 +682,7 @@ class AlarmEditViewModel @Inject constructor(
             _uiState.value.copy(shiftPattern = "", shiftPatternStartDate = "")
         } else {
             _uiState.value.copy(
+                monthlyDay = 0,
                 shiftPattern = sanitized,
                 shiftPatternStartDate = _uiState.value.shiftPatternStartDate.ifBlank {
                     LocalDate.now().toString()
@@ -724,6 +777,7 @@ class AlarmEditViewModel @Inject constructor(
                 hour = s.hour,
                 minute = s.minute,
                 repeatDays = s.repeatDays,
+                monthlyDay = s.monthlyDay,
                 specificDate = s.specificDate,
                 solarOffsetMinutes = s.solarOffsetMinutes,
                 solarAnchor = s.solarAnchor,
@@ -905,7 +959,11 @@ class AlarmEditViewModel @Inject constructor(
                 fixedTimezoneId = s.fixedTimezoneId,
                 skipCalendarTag = s.skipCalendarTag,
                 challengeRepeatCount = s.challengeRepeatCount,
-                snoozeEnabled = s.snoozeEnabled
+                snoozeEnabled = s.snoozeEnabled,
+                monthlyDay = s.monthlyDay,
+                monthlyNoticeDays = s.monthlyNoticeDays,
+                monthlyHeadsUpDays = s.monthlyHeadsUpDays,
+                barcodeOpenLink = s.barcodeOpenLink
             ).sanitized()
 
             try {

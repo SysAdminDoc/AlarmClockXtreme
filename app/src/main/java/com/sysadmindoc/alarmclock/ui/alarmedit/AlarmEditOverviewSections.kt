@@ -171,7 +171,7 @@ internal fun LazyListScope.alarmEditOverviewSections(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AppStatusChip(
-                label = state.repeatDays.toAlarmRepeatSummary(),
+                label = state.repeatSummary(),
                 color = MaterialTheme.colorScheme.primary
             )
             AppStatusChip(

@@ -118,6 +118,9 @@ object AlarmShareCodec {
             spotifyUri = "",
             nfcTagId = "",
             barcodeValue = "",
+            // Nothing left to open once the code is gone, and a shared alarm
+            // must never point this phone at a stranger's address.
+            barcodeOpenLink = false,
             photoMatchUri = "",
             hueEnabled = false,
             guardianEnabled = false,

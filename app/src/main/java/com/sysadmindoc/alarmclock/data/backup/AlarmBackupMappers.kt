@@ -79,7 +79,11 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         fixedTimezoneId = fixedTimezoneId,
         skipCalendarTag = skipCalendarTag,
         challengeRepeatCount = challengeRepeatCount,
-        snoozeEnabled = snoozeEnabled
+        snoozeEnabled = snoozeEnabled,
+        monthlyDay = monthlyDay,
+        monthlyNoticeDays = monthlyNoticeDays,
+        monthlyHeadsUpDays = monthlyHeadsUpDays,
+        barcodeOpenLink = barcodeOpenLink
     )
 }
 
@@ -161,7 +165,11 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             fixedTimezoneId = fixedTimezoneId,
             skipCalendarTag = skipCalendarTag,
             challengeRepeatCount = challengeRepeatCount,
-            snoozeEnabled = snoozeEnabled
+            snoozeEnabled = snoozeEnabled,
+            monthlyDay = monthlyDay,
+            monthlyNoticeDays = monthlyNoticeDays,
+            monthlyHeadsUpDays = monthlyHeadsUpDays,
+            barcodeOpenLink = barcodeOpenLink
         ).sanitized()
     }.getOrNull()
 }
