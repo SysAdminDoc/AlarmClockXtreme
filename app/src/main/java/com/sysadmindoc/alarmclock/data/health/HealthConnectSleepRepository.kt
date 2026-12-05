@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.data.health
 
+import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 
 enum class HealthConnectAvailability {
@@ -49,6 +50,16 @@ interface HealthConnectSleepRepository {
     val requiredPermissions: Set<String>
 
     fun createPermissionRequestContract(): ActivityResultContract<Set<String>, Set<String>>?
+
+    /**
+     * Health Connect's page for this app's access, most specific first; the
+     * caller starts the first one the device can open. Empty when this build
+     * has no Health Connect.
+     */
+    fun manageAccessIntents(): List<Intent>
+
+    /** Store pages that install or update Health Connect, most specific first. */
+    fun installIntents(): List<Intent>
 
     suspend fun readRecentSleepSummary(
         daysBack: Long = 14,

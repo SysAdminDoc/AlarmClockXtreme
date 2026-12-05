@@ -5,4 +5,38 @@
          explicit in-app opt-in and Health Connect permission grant. -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
 
+    <!-- Android 13 and lower: Health Connect is a separate app, and without
+         this the SDK status check can't see it and reports it as missing. -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
+    <application>
+        <!-- Health Connect refuses to show its permission screen to an app
+             that can't explain why it asks. Without these two entry points
+             the request returns at once with nothing granted (#72).
+             Android 13 and lower open the rationale action, Android 14 and
+             later the permission-usage alias. -->
+        <activity
+            android:name=".ui.health.HealthConnectRationaleActivity"
+            android:exported="true"
+            android:label="@string/health_rationale_title"
+            android:theme="@style/Theme.AlarmClockXtreme">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <activity-alias
+            android:name=".ui.health.ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".ui.health.HealthConnectRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+
 </manifest>

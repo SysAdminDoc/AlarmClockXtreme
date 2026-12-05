@@ -3,6 +3,8 @@ package com.sysadmindoc.alarmclock.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -62,9 +64,9 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -119,6 +121,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AlarmClockHeroHeader
@@ -141,6 +144,8 @@ import com.sysadmindoc.alarmclock.data.backup.BackupImportPreview
 import com.sysadmindoc.alarmclock.data.backup.FossifyImportErrorKind
 import com.sysadmindoc.alarmclock.data.backup.FossifyImportException
 import com.sysadmindoc.alarmclock.data.backup.FossifyImportPreview
+import com.sysadmindoc.alarmclock.data.health.HealthConnectAccess
+import com.sysadmindoc.alarmclock.data.health.HealthConnectAccessAction
 import com.sysadmindoc.alarmclock.data.health.HealthConnectAvailability
 import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
@@ -161,12 +166,12 @@ import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.worker.GuardianReadiness
 import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
+import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
-import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -466,11 +471,6 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        if (state.settings.hueBridgeCertFingerprint.isNotBlank()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
         SunriseLookControls(
             hub = SunriseLightHub.HUE,
             maxLevel = state.settings.hueSunriseMaxLevel,
@@ -480,6 +480,11 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
                 !localNetworkPermissionMissing,
             viewModel = viewModel
         )
+        if (state.settings.hueBridgeCertFingerprint.isNotBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -576,11 +581,6 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
     }
 }
 
-/**
- * IKEA DIRIGERA hub: pairing by the button on the hub, then a pick of which
- * lights the per-alarm sunrise brightens alongside any Hue lights.
- */
-@Composable
 /** Top-brightness choices for a hub's sunrise, as 1-100 levels. */
 private val SUNRISE_LEVEL_CHOICES = listOf(25, 50, 75, 100)
 
@@ -685,6 +685,11 @@ private fun SunriseLookControls(
     }
 }
 
+/**
+ * IKEA DIRIGERA hub: pairing by the button on the hub, then a pick of which
+ * lights the per-alarm sunrise brightens alongside any Hue lights.
+ */
+@Composable
 internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val dirigera by viewModel.dirigeraState.collectAsStateWithLifecycle()
     val settings = state.settings
@@ -765,11 +770,6 @@ internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsView
                     )
                 }
             }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
             SunriseLookControls(
                 hub = SunriseLightHub.DIRIGERA,
                 maxLevel = settings.dirigeraSunriseMaxLevel,
@@ -777,6 +777,11 @@ internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsView
                 testEnabled = !dirigera.isBusy && !localNetworkPermissionMissing,
                 viewModel = viewModel
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = dirigera.message
@@ -843,6 +848,35 @@ internal fun HealthConnectSection(
 ) {
     val isPlayFlavor = com.sysadmindoc.alarmclock.BuildConfig.FLAVOR == "play"
     val summary = state.healthConnectSleepSummary
+    val context = LocalContext.current
+    val requestUnanswered by viewModel.healthConnectRequestUnanswered.collectAsStateWithLifecycle()
+    val accessAction = HealthConnectAccess.actionFor(summary, requestUnanswered)
+    // Coming back from Health Connect (its permission screen or its own
+    // settings) has to show what changed there.
+    if (isPlayFlavor) {
+        LifecycleResumeEffect(Unit) {
+            viewModel.refreshHealthConnectSleep()
+            onPauseOrDispose { }
+        }
+    }
+    val openHealthConnect = {
+        if (!startFirstAvailable(context, viewModel.healthConnectManageAccessIntents())) {
+            Toast.makeText(context, R.string.settings_health_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+    val installHealthConnect = {
+        if (!startFirstAvailable(context, viewModel.healthConnectInstallIntents())) {
+            Toast.makeText(context, R.string.settings_health_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+    val runAccessAction: () -> Unit = {
+        when (accessAction) {
+            HealthConnectAccessAction.REQUEST_PERMISSION -> onRequestPermissions?.invoke()
+            HealthConnectAccessAction.OPEN_HEALTH_CONNECT -> openHealthConnect()
+            HealthConnectAccessAction.INSTALL_OR_UPDATE -> installHealthConnect()
+            HealthConnectAccessAction.NONE -> Unit
+        }
+    }
     AppSurfaceCard {
         AppSectionTitle(
             title = stringResource(R.string.settings_health_connect),
@@ -861,10 +895,15 @@ internal fun HealthConnectSection(
                 stringResource(R.string.settings_health_fdroid_permission)
             },
             onToggle = { enabled ->
-                if (enabled && isPlayFlavor && !summary.permissionGranted && onRequestPermissions != null) {
+                if (enabled && isPlayFlavor && !summary.permissionGranted &&
+                    accessAction == HealthConnectAccessAction.REQUEST_PERMISSION &&
+                    onRequestPermissions != null
+                ) {
+                    // The result turns the switch on once access is granted.
                     onRequestPermissions()
                 } else {
                     viewModel.updateHealthConnectEnabled(enabled)
+                    if (enabled && isPlayFlavor && !summary.permissionGranted) runAccessAction()
                 }
             }
         )
@@ -918,10 +957,25 @@ internal fun HealthConnectSection(
                     color = SnoozeYellow
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (requestUnanswered && summary.isAvailable && !summary.permissionGranted) {
+                AppInlineNotice(
+                    title = stringResource(R.string.settings_health_not_granted_title),
+                    message = stringResource(R.string.settings_health_not_granted_message),
+                    icon = Icons.Default.Warning,
+                    color = SnoozeYellow
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedButton(
-                    onClick = { onRequestPermissions?.invoke() },
-                    enabled = onRequestPermissions != null && summary.isAvailable,
+                    onClick = runAccessAction,
+                    enabled = when (accessAction) {
+                        HealthConnectAccessAction.REQUEST_PERMISSION -> onRequestPermissions != null
+                        HealthConnectAccessAction.NONE -> false
+                        else -> true
+                    },
                     shape = AppButtonShape,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                 ) {
@@ -929,8 +983,14 @@ internal fun HealthConnectSection(
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
                         stringResource(
-                            if (summary.permissionGranted) R.string.settings_health_review_access
-                            else R.string.settings_health_grant_access
+                            when {
+                                accessAction == HealthConnectAccessAction.INSTALL_OR_UPDATE ->
+                                    R.string.settings_health_get_app
+                                summary.permissionGranted -> R.string.settings_health_review_access
+                                accessAction == HealthConnectAccessAction.OPEN_HEALTH_CONNECT ->
+                                    R.string.settings_health_open_app
+                                else -> R.string.settings_health_grant_access
+                            }
                         )
                     )
                 }
@@ -947,6 +1007,21 @@ internal fun HealthConnectSection(
             }
         }
     }
+}
+
+/** Starts the first of [intents] the device can open; false when none could. */
+private fun startFirstAvailable(context: Context, intents: List<Intent>): Boolean {
+    for (intent in intents) {
+        try {
+            context.startActivity(intent)
+            return true
+        } catch (_: ActivityNotFoundException) {
+            // Try the next, broader one.
+        } catch (_: SecurityException) {
+            // A page the platform keeps to itself on this build.
+        }
+    }
+    return false
 }
 
 @Composable

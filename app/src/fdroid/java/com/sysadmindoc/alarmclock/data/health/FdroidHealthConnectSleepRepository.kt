@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.data.health
 
+import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContract
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -9,6 +10,10 @@ class FdroidHealthConnectSleepRepository @Inject constructor() : HealthConnectSl
     override val requiredPermissions: Set<String> = emptySet()
 
     override fun createPermissionRequestContract(): ActivityResultContract<Set<String>, Set<String>>? = null
+
+    override fun manageAccessIntents(): List<Intent> = emptyList()
+
+    override fun installIntents(): List<Intent> = emptyList()
 
     override suspend fun readRecentSleepSummary(
         daysBack: Long,

@@ -1117,6 +1117,23 @@
     <string name="settings_health_available_description">直近の睡眠概要を Health Connect からローカルで取得できます。</string>
     <string name="settings_health_empty_description">睡眠データへのアクセスは許可されています。直近の Health Connect 睡眠セッションはまだありません。</string>
     <string name="settings_health_no_session">セッションなし</string>
+    <string name="settings_health_get_app">Health Connect を入手</string>
+    <string name="settings_health_open_app">Health Connect を開く</string>
+    <string name="settings_health_open_failed">このデバイスでは Health Connect を開けませんでした。</string>
+    <string name="settings_health_not_granted_title">睡眠データへのアクセスが許可されていません</string>
+    <string name="settings_health_not_granted_message">Health Connect から睡眠データへのアクセスが許可されないまま戻りました。Health Connect を開き、このアプリの「睡眠」を許可してください。</string>
+    <string name="health_rationale_title">睡眠データとプライバシー</string>
+    <string name="health_rationale_what_title">読み取るデータ</string>
+    <string name="health_rationale_what_body">直近の睡眠セッションとその睡眠段階のみを読み取ります。Health Connect へ書き込むことはありません。</string>
+    <string name="health_rationale_use_title">使い方</string>
+    <string name="health_rationale_use_body">「就寝時刻」「統計」「設定」で過去14日間の概要を表示します。概要はそれらの画面が開いている間に端末上で計算されます。</string>
+    <string name="health_rationale_share_title">保存と共有</string>
+    <string name="health_rationale_share_body">睡眠記録はアプリのデータベース、バックアップ、クラッシュログに保存されません。アップロード、販売、広告への利用も一切ありません。</string>
+    <string name="health_rationale_revoke_title">オフにする方法</string>
+    <string name="health_rationale_revoke_body">アプリの「設定」で Health Connect をオフにするか、Health Connect でいつでもアクセスを取り消せます。</string>
+    <string name="health_rationale_policy">プライバシーポリシーを読む</string>
+    <string name="health_rationale_close">閉じる</string>
+    <string name="health_rationale_no_browser">プライバシーポリシーを開くブラウザがインストールされていません。</string>
     <string name="settings_hours_minutes_short">%1$dh %2$dm</string>
     <string name="settings_hours_short">%1$dh</string>
     <string name="settings_minutes_compact">%1$dm</string>
@@ -2373,6 +2390,7 @@
     <string name="notif_hue_sunrise_subtext">サンライズ照明</string>
     <string name="notif_hue_channel_name">サンライズ照明</string>
     <string name="notif_hue_channel_description">アラームの前に照明が明るくなる際の進行状況を表示</string>
+    <string name="notif_sunrise_problem_title">サンライズ照明が点きませんでした</string>
     <string name="notif_wake_confirm_channel_name">起床確認</string>
     <string name="notif_wake_confirm_channel_description">アラーム停止後に、起きているかどうかの確認を求めます</string>
     <plurals name="alarm_edit_minutes_before">
@@ -2390,7 +2408,6 @@
     <plurals name="stats_from_recent_wakeups">
         <item quantity="other">直近 %1$d 回の起床から</item>
     </plurals>
-    <string name="notif_sunrise_problem_title">サンライズ照明が点きませんでした</string>
     <plurals name="stats_snooze_count">
         <item quantity="other">%1$d 回のスヌーズ</item>
     </plurals>

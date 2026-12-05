@@ -221,6 +221,15 @@ class SettingsViewModel @Inject constructor(
     private val _wakeReadinessState = MutableStateFlow(WakeReadinessState.from(application))
     private val _healthConnectSleepState = MutableStateFlow(HealthConnectSleepSummary())
 
+    /**
+     * True once a permission request came back without sleep access. Health
+     * Connect stops showing its screen after the user says no, so from then
+     * on the card sends them to Health Connect itself instead of a request
+     * that would return at once (#72).
+     */
+    private val _healthConnectRequestUnanswered = MutableStateFlow(false)
+    val healthConnectRequestUnanswered: StateFlow<Boolean> = _healthConnectRequestUnanswered.asStateFlow()
+
     private val incidentTimelineState = alarmIncidentRepository.observeRecent(limit = 10)
         .map { SettingsIncidentTimelineState.from(it) }
         .catch { emit(SettingsIncidentTimelineState()) }
@@ -674,15 +683,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setDirigeraLightSelected(id: String, selected: Boolean) = updateSettings { current ->
-        val ids = DirigeraClient.parseLightIds(current.dirigeraLightIds)
-        val next = if (selected) (ids + id).distinct() else ids - id
-        current.copy(dirigeraLightIds = next.joinToString(","))
-    }
-
-    /**
-     * Forgets the pairing on this phone. The hub keeps its entry for the app
-     * until it is removed in the IKEA app, which does no harm.
     fun updateSunriseMaxLevel(hub: SunriseLightHub, level: Int) = updateSettings {
         when (hub) {
             SunriseLightHub.HUE -> it.copy(hueSunriseMaxLevel = level)
@@ -723,6 +723,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setDirigeraLightSelected(id: String, selected: Boolean) = updateSettings { current ->
+        val ids = DirigeraClient.parseLightIds(current.dirigeraLightIds)
+        val next = if (selected) (ids + id).distinct() else ids - id
+        current.copy(dirigeraLightIds = next.joinToString(","))
+    }
+
+    /**
+     * Forgets the pairing on this phone. The hub keeps its entry for the app
+     * until it is removed in the IKEA app, which does no harm.
      */
     fun unpairDirigera() {
         updateSettings {
@@ -798,9 +807,14 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun healthConnectManageAccessIntents() = healthConnectSleepRepository.manageAccessIntents()
+
+    fun healthConnectInstallIntents() = healthConnectSleepRepository.installIntents()
+
     fun onHealthConnectPermissionsResult(grantedPermissions: Set<String>) {
         viewModelScope.launch {
             val granted = grantedPermissions.containsAll(healthConnectSleepRepository.requiredPermissions)
+            _healthConnectRequestUnanswered.value = !granted
             if (granted) {
                 preferencesManager.update { it.copy(healthConnectEnabled = true) }
             }
@@ -811,8 +825,10 @@ class SettingsViewModel @Inject constructor(
     fun refreshHealthConnectSleep() {
         viewModelScope.launch(Dispatchers.IO) {
             val enabled = preferencesManager.getCurrentSettings().healthConnectEnabled
-            _healthConnectSleepState.value =
-                healthConnectSleepRepository.readRecentSleepSummary(includeRecords = enabled)
+            val summary = healthConnectSleepRepository.readRecentSleepSummary(includeRecords = enabled)
+            _healthConnectSleepState.value = summary
+            // Access granted in Health Connect itself ends the "said no" state.
+            if (summary.permissionGranted) _healthConnectRequestUnanswered.value = false
         }
     }
 

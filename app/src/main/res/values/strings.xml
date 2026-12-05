@@ -1160,6 +1160,23 @@
     <string name="settings_health_available_description">Recent sleep summaries are available locally from Health Connect.</string>
     <string name="settings_health_empty_description">Sleep data access is granted. No recent Health Connect sleep sessions yet.</string>
     <string name="settings_health_no_session">No session</string>
+    <string name="settings_health_get_app">Get Health Connect</string>
+    <string name="settings_health_open_app">Open Health Connect</string>
+    <string name="settings_health_open_failed">Couldn’t open Health Connect on this device.</string>
+    <string name="settings_health_not_granted_title">Sleep access wasn’t granted</string>
+    <string name="settings_health_not_granted_message">Health Connect came back without sleep access. Open Health Connect and allow Sleep for this app.</string>
+    <string name="health_rationale_title">Sleep data and privacy</string>
+    <string name="health_rationale_what_title">What the app reads</string>
+    <string name="health_rationale_what_body">Your recent sleep sessions and their stages, nothing else. The app never writes to Health Connect.</string>
+    <string name="health_rationale_use_title">How it’s used</string>
+    <string name="health_rationale_use_body">Bedtime, Statistics and Settings show a summary of the last 14 days. It’s worked out on your phone while those screens are open.</string>
+    <string name="health_rationale_share_title">What’s kept or shared</string>
+    <string name="health_rationale_share_body">Sleep records aren’t saved in the app’s database, backups or crash logs. They’re never uploaded, sold or used for ads.</string>
+    <string name="health_rationale_revoke_title">Turning it off</string>
+    <string name="health_rationale_revoke_body">Switch off Health Connect in the app’s Settings, or remove its access in Health Connect at any time.</string>
+    <string name="health_rationale_policy">Read the privacy policy</string>
+    <string name="health_rationale_close">Close</string>
+    <string name="health_rationale_no_browser">No browser is installed to open the privacy policy.</string>
     <string name="settings_hours_minutes_short">%1$dh %2$dm</string>
     <string name="settings_hours_short">%1$dh</string>
     <string name="settings_minutes_compact">%1$dm</string>
@@ -2505,6 +2522,7 @@
     <string name="notif_hue_sunrise_subtext">Sunrise lights</string>
     <string name="notif_hue_channel_name">Sunrise lights</string>
     <string name="notif_hue_channel_description">Shows progress while your lights brighten before an alarm</string>
+    <string name="notif_sunrise_problem_title">Sunrise lights didn’t come on</string>
     <string name="notif_wake_confirm_channel_name">Wake Confirmation</string>
     <string name="notif_wake_confirm_channel_description">Asks you to confirm you’re awake after dismissing an alarm</string>
     <plurals name="alarm_edit_minutes_before">
@@ -2522,7 +2540,6 @@
     <plurals name="alarm_list_stats_fired">
         <item quantity="one">Rang %1$d time</item>
         <item quantity="other">Rang %1$d times</item>
-    <string name="notif_sunrise_problem_title">Sunrise lights didn’t come on</string>
     </plurals>
     <plurals name="stats_from_recent_wakeups">
         <item quantity="one">from %1$d recent wake-up</item>
