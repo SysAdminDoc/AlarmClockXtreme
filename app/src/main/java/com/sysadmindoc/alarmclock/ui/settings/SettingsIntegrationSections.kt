@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -165,6 +166,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
+import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -469,6 +471,15 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
+        SunriseLookControls(
+            hub = SunriseLightHub.HUE,
+            maxLevel = state.settings.hueSunriseMaxLevel,
+            endKelvin = state.settings.hueSunriseEndKelvin,
+            testEnabled = state.settings.hueBridgeIp.isNotBlank() &&
+                state.settings.hueApiKey.isNotBlank() &&
+                !localNetworkPermissionMissing,
+            viewModel = viewModel
+        )
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -570,6 +581,110 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
  * lights the per-alarm sunrise brightens alongside any Hue lights.
  */
 @Composable
+/** Top-brightness choices for a hub's sunrise, as 1-100 levels. */
+private val SUNRISE_LEVEL_CHOICES = listOf(25, 50, 75, 100)
+
+/** End-color choices for a hub's sunrise: kelvin to its label. */
+private val SUNRISE_COLOR_CHOICES = listOf(
+    2000 to R.string.settings_sunrise_color_warm,
+    2700 to R.string.settings_sunrise_color_soft,
+    4000 to R.string.settings_sunrise_color_neutral,
+    5000 to R.string.settings_sunrise_color_daylight
+)
+
+/**
+ * #63: how bright and how cool a hub's sunrise gets, next to the lamps it
+ * drives, and a half-minute test run that says plainly what's wrong when the
+ * lamps can't take part.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SunriseLookControls(
+    hub: SunriseLightHub,
+    maxLevel: Int,
+    endKelvin: Int,
+    testEnabled: Boolean,
+    viewModel: SettingsViewModel
+) {
+    val tests by viewModel.sunriseTests.collectAsStateWithLifecycle()
+    val test = tests[hub] ?: SunriseTestUiState()
+    Text(
+        text = stringResource(R.string.settings_sunrise_brightness),
+        style = MaterialTheme.typography.labelLarge,
+        color = TextSecondary
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SUNRISE_LEVEL_CHOICES.forEach { level ->
+            AppFilterChip(
+                label = stringResource(R.string.settings_percent, level),
+                selected = maxLevel == level,
+                onClick = { viewModel.updateSunriseMaxLevel(hub, level) }
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.settings_sunrise_color),
+        style = MaterialTheme.typography.labelLarge,
+        color = TextSecondary
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SUNRISE_COLOR_CHOICES.forEach { (kelvin, label) ->
+            AppFilterChip(
+                label = stringResource(label),
+                selected = endKelvin == kelvin,
+                onClick = { viewModel.updateSunriseEndKelvin(hub, kelvin) }
+            )
+        }
+    }
+    Text(
+        text = stringResource(R.string.settings_sunrise_look_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = TextMuted
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = test.message ?: stringResource(R.string.settings_sunrise_test_hint),
+            color = when {
+                test.isRunning -> MaterialTheme.colorScheme.primary
+                test.succeeded == true -> DismissGreen
+                test.succeeded == false -> AccentRed
+                else -> TextMuted
+            },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(modifier = Modifier.size(12.dp))
+        OutlinedButton(
+            onClick = { viewModel.testSunrise(hub) },
+            enabled = testEnabled && !test.isRunning,
+            shape = AppButtonShape,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+        ) {
+            if (test.isRunning) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(Icons.Default.WbSunny, null, modifier = Modifier.size(18.dp))
+            }
+            Spacer(modifier = Modifier.size(6.dp))
+            Text(stringResource(R.string.settings_sunrise_test))
+        }
+    }
+}
+
 internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val dirigera by viewModel.dirigeraState.collectAsStateWithLifecycle()
     val settings = state.settings
@@ -655,6 +770,13 @@ internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsView
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
+            SunriseLookControls(
+                hub = SunriseLightHub.DIRIGERA,
+                maxLevel = settings.dirigeraSunriseMaxLevel,
+                endKelvin = settings.dirigeraSunriseEndKelvin,
+                testEnabled = !dirigera.isBusy && !localNetworkPermissionMissing,
+                viewModel = viewModel
+            )
         ) {
             Text(
                 text = dirigera.message

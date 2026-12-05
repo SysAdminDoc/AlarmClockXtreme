@@ -20,11 +20,12 @@ class BackupVersionStampTest {
         // 78 alarm fields since v21 added monthlyDay, monthlyNoticeDays,
         // monthlyHeadsUpDays and barcodeOpenLink; 82 settings since v20 added
         // the next-alarm lead time, only-my-phrases, the DIRIGERA hub address
-        // and lights, and the update check; 87 since v21 added the alarm volume
+        // and lights, and the update check; 91 since v21 added the alarm volume
         // lock, the next-alarm notification switch, bedtime from the next alarm,
-        // the template for new alarms and the saved tags and codes.
+        // the template for new alarms, the saved tags and codes, and the top
+        // brightness and end color of the sunrise on Hue and on DIRIGERA lamps.
         const val ALARM_BACKUP_FIELDS = 78
-        const val SETTINGS_BACKUP_FIELDS = 87
+        const val SETTINGS_BACKUP_FIELDS = 91
     }
 
     @Test

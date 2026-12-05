@@ -204,8 +204,20 @@ data class AppSettings(
     /** Off hides the persistent next-alarm notification and drops its lead wakeup. */
     val nextAlarmNotificationEnabled: Boolean = true,
     /** Keeps bedtime at the next alarm minus the sleep goal, re-derived whenever alarms change. */
-    val bedtimeFromNextAlarm: Boolean = false
+    val bedtimeFromNextAlarm: Boolean = false,
+    // Where the sunrise ends on each hub's lamps: the top level (1-100) and
+    // the white it warms up to, in kelvin. The defaults are what the sunrise
+    // always did: Hue stays at its 2000 K warm white, DIRIGERA cools to 4000 K.
+    val hueSunriseMaxLevel: Int = SUNRISE_MAX_LEVEL,
+    val hueSunriseEndKelvin: Int = SUNRISE_WARM_KELVIN,
+    val dirigeraSunriseMaxLevel: Int = SUNRISE_MAX_LEVEL,
+    val dirigeraSunriseEndKelvin: Int = SUNRISE_NEUTRAL_KELVIN
 )
+
+const val SUNRISE_MAX_LEVEL = 100
+const val SUNRISE_WARM_KELVIN = 2000
+const val SUNRISE_NEUTRAL_KELVIN = 4000
+private const val SUNRISE_COOLEST_KELVIN = 6500
 
 private const val LEGACY_VIOLET_ACCENT = "#7C5CFF"
 private const val VIOLET_ACCENT = "#8F73FF"
@@ -301,7 +313,11 @@ private fun AppSettings.sanitized(): AppSettings {
         } ?: "hybrid",
         challengeBypassDelaySeconds = challengeBypassDelaySeconds.coerceIn(10, 120),
         challengeAudioDuckPercent = challengeAudioDuckPercent.coerceIn(10, 80),
-        ytEngineLastFailureReason = ytEngineLastFailureReason.take(200)
+        ytEngineLastFailureReason = ytEngineLastFailureReason.take(200),
+        hueSunriseMaxLevel = hueSunriseMaxLevel.coerceIn(1, SUNRISE_MAX_LEVEL),
+        hueSunriseEndKelvin = hueSunriseEndKelvin.coerceIn(SUNRISE_WARM_KELVIN, SUNRISE_COOLEST_KELVIN),
+        dirigeraSunriseMaxLevel = dirigeraSunriseMaxLevel.coerceIn(1, SUNRISE_MAX_LEVEL),
+        dirigeraSunriseEndKelvin = dirigeraSunriseEndKelvin.coerceIn(SUNRISE_WARM_KELVIN, SUNRISE_COOLEST_KELVIN)
     )
 }
 
@@ -427,6 +443,10 @@ class PreferencesManager @Inject constructor(
         val ALARM_VOLUME_LOCK_ENABLED = booleanPreferencesKey("alarm_volume_lock_enabled")
         val NEXT_ALARM_NOTIFICATION_ENABLED = booleanPreferencesKey("next_alarm_notification_enabled")
         val BEDTIME_FROM_NEXT_ALARM = booleanPreferencesKey("bedtime_from_next_alarm")
+        val HUE_SUNRISE_MAX_LEVEL = intPreferencesKey("hue_sunrise_max_level")
+        val HUE_SUNRISE_END_KELVIN = intPreferencesKey("hue_sunrise_end_kelvin")
+        val DIRIGERA_SUNRISE_MAX_LEVEL = intPreferencesKey("dirigera_sunrise_max_level")
+        val DIRIGERA_SUNRISE_END_KELVIN = intPreferencesKey("dirigera_sunrise_end_kelvin")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data
@@ -582,6 +602,10 @@ class PreferencesManager @Inject constructor(
         alarmVolumeLockEnabled = this[Keys.ALARM_VOLUME_LOCK_ENABLED] ?: false,
         nextAlarmNotificationEnabled = this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] ?: true,
         bedtimeFromNextAlarm = this[Keys.BEDTIME_FROM_NEXT_ALARM] ?: false,
+        hueSunriseMaxLevel = this[Keys.HUE_SUNRISE_MAX_LEVEL] ?: SUNRISE_MAX_LEVEL,
+        hueSunriseEndKelvin = this[Keys.HUE_SUNRISE_END_KELVIN] ?: SUNRISE_WARM_KELVIN,
+        dirigeraSunriseMaxLevel = this[Keys.DIRIGERA_SUNRISE_MAX_LEVEL] ?: SUNRISE_MAX_LEVEL,
+        dirigeraSunriseEndKelvin = this[Keys.DIRIGERA_SUNRISE_END_KELVIN] ?: SUNRISE_NEUTRAL_KELVIN,
     )
 
     private fun MutablePreferences.applySettings(s: AppSettings) {
@@ -683,5 +707,9 @@ class PreferencesManager @Inject constructor(
         this[Keys.ALARM_VOLUME_LOCK_ENABLED] = s.alarmVolumeLockEnabled
         this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] = s.nextAlarmNotificationEnabled
         this[Keys.BEDTIME_FROM_NEXT_ALARM] = s.bedtimeFromNextAlarm
+        this[Keys.HUE_SUNRISE_MAX_LEVEL] = s.hueSunriseMaxLevel
+        this[Keys.HUE_SUNRISE_END_KELVIN] = s.hueSunriseEndKelvin
+        this[Keys.DIRIGERA_SUNRISE_MAX_LEVEL] = s.dirigeraSunriseMaxLevel
+        this[Keys.DIRIGERA_SUNRISE_END_KELVIN] = s.dirigeraSunriseEndKelvin
     }
 }

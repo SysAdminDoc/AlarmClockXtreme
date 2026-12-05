@@ -32,6 +32,26 @@ class DirigeraSunrisePlanTest {
     }
 
     @Test
+    fun theTopBrightnessFromSettingsCapsTheLevel() {
+        assertEquals(60, DirigeraSunrisePlan.lightLevel(HueSunriseRampPlan.MAX_BRIGHTNESS, maxLevel = 60))
+        assertEquals(30, DirigeraSunrisePlan.lightLevel(127, maxLevel = 60))
+        assertEquals(1, DirigeraSunrisePlan.lightLevel(HueSunriseRampPlan.MIN_BRIGHTNESS, maxLevel = 60))
+        // A hand-edited backup can't push the hub past its own scale.
+        assertEquals(100, DirigeraSunrisePlan.lightLevel(HueSunriseRampPlan.MAX_BRIGHTNESS, maxLevel = 250))
+    }
+
+    @Test
+    fun theEndColorFromSettingsIsWhereTheWarmingStops() {
+        val max = HueSunriseRampPlan.MAX_BRIGHTNESS
+        assertEquals(3000, DirigeraSunrisePlan.kelvin(max, 2203, 6535, endKelvin = 3000))
+        assertEquals(5000, DirigeraSunrisePlan.kelvin(max, 2203, 6535, endKelvin = 5000))
+        // A lamp that can't go that cool stops at its coolest.
+        assertEquals(4000, DirigeraSunrisePlan.kelvin(max, 4000, 2202, endKelvin = 5000))
+        // An end warmer than the lamp's warmest keeps the lamp at its warmest.
+        assertEquals(2700, DirigeraSunrisePlan.kelvin(max, 2700, 6500, endKelvin = 2200))
+    }
+
+    @Test
     fun colorWarmsUpSteadilyAcrossTheRamp() {
         val kelvins = (HueSunriseRampPlan.MIN_BRIGHTNESS..HueSunriseRampPlan.MAX_BRIGHTNESS)
             .map { DirigeraSunrisePlan.kelvin(it, 4000, 2202) }

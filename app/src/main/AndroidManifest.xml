@@ -244,6 +244,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Starts a sunrise on time: an exact allow-while-idle alarm at the
+             start of the ramp hands it to expedited work, which Doze
+             doesn't hold back the way it holds delayed work (#63). -->
+        <receiver
+            android:name=".receiver.SunriseStartReceiver"
+            android:exported="false" />
+
         <!-- Snooze Receiver -->
         <receiver
             android:name=".receiver.SnoozeReceiver"

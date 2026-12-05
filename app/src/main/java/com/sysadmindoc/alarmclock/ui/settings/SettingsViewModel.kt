@@ -56,6 +56,9 @@ import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import com.sysadmindoc.alarmclock.worker.GuardianEscalationPolicy
 import com.sysadmindoc.alarmclock.worker.GuardianReadiness
 import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
+import com.sysadmindoc.alarmclock.worker.SunriseLightController
+import com.sysadmindoc.alarmclock.worker.SunriseLightHub
+import com.sysadmindoc.alarmclock.worker.SunriseTestResult
 import com.sysadmindoc.alarmclock.worker.UpdateCheckWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -172,6 +175,13 @@ data class DirigeraUiState(
     val lightsLoaded: Boolean = false
 )
 
+/** A "Test sunrise" run on one hub's lamps. */
+data class SunriseTestUiState(
+    val isRunning: Boolean = false,
+    val message: String? = null,
+    val succeeded: Boolean? = null
+)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     application: Application,
@@ -189,7 +199,8 @@ class SettingsViewModel @Inject constructor(
     private val dirigeraClient: DirigeraClient,
     private val dirigeraTrustStore: DirigeraTrustStore,
     private val commuteHistoryStore: CommuteHistoryStore,
-    private val fossifyImportManager: FossifyImportManager
+    private val fossifyImportManager: FossifyImportManager,
+    private val sunriseLightController: SunriseLightController
 ) : AndroidViewModel(application) {
     /** For strings that end up in UI state built here rather than on screen. */
     private val appContext: android.content.Context get() = getApplication()
@@ -205,6 +216,8 @@ class SettingsViewModel @Inject constructor(
     private val _hueTestState = MutableStateFlow(IntegrationTestState())
     private val _dirigeraState = MutableStateFlow(DirigeraUiState())
     val dirigeraState: StateFlow<DirigeraUiState> = _dirigeraState.asStateFlow()
+    private val _sunriseTests = MutableStateFlow<Map<SunriseLightHub, SunriseTestUiState>>(emptyMap())
+    val sunriseTests: StateFlow<Map<SunriseLightHub, SunriseTestUiState>> = _sunriseTests.asStateFlow()
     private val _wakeReadinessState = MutableStateFlow(WakeReadinessState.from(application))
     private val _healthConnectSleepState = MutableStateFlow(HealthConnectSleepSummary())
 
@@ -670,6 +683,46 @@ class SettingsViewModel @Inject constructor(
     /**
      * Forgets the pairing on this phone. The hub keeps its entry for the app
      * until it is removed in the IKEA app, which does no harm.
+    fun updateSunriseMaxLevel(hub: SunriseLightHub, level: Int) = updateSettings {
+        when (hub) {
+            SunriseLightHub.HUE -> it.copy(hueSunriseMaxLevel = level)
+            SunriseLightHub.DIRIGERA -> it.copy(dirigeraSunriseMaxLevel = level)
+        }
+    }
+
+    fun updateSunriseEndKelvin(hub: SunriseLightHub, kelvin: Int) = updateSettings {
+        when (hub) {
+            SunriseLightHub.HUE -> it.copy(hueSunriseEndKelvin = kelvin)
+            SunriseLightHub.DIRIGERA -> it.copy(dirigeraSunriseEndKelvin = kelvin)
+        }
+    }
+
+    /**
+     * Fades [hub]'s picked lamps up to the look set for it over half a
+     * minute, then puts them back, and says plainly what stood in the way
+     * when it couldn't (#63).
+     */
+    fun testSunrise(hub: SunriseLightHub) {
+        if (_sunriseTests.value[hub]?.isRunning == true) return
+        _sunriseTests.update {
+            it + (hub to SunriseTestUiState(isRunning = true, message = appContext.getString(R.string.settings_sunrise_testing)))
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = sunriseLightController.testSunrise(preferencesManager.getCurrentSettings(), hub)
+            val done = when (result) {
+                SunriseTestResult.Finished -> SunriseTestUiState(
+                    message = appContext.getString(R.string.settings_sunrise_test_done),
+                    succeeded = true
+                )
+                is SunriseTestResult.Failed -> SunriseTestUiState(
+                    message = result.problems.distinct().joinToString("\n") { appContext.getString(it.message) },
+                    succeeded = false
+                )
+            }
+            _sunriseTests.update { it + (hub to done) }
+        }
+    }
+
      */
     fun unpairDirigera() {
         updateSettings {

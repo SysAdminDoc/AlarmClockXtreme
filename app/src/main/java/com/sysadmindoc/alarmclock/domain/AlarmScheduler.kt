@@ -24,6 +24,7 @@ import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.receiver.MonthlyReminderReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
 import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
+import com.sysadmindoc.alarmclock.receiver.SunriseStartReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
 import com.sysadmindoc.alarmclock.service.SmartAlarmService
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
@@ -1168,34 +1169,83 @@ class AlarmScheduler @Inject constructor(
         }
     }
 
+    /**
+     * The ramp is anchored to wall-clock time, so a run that starts late
+     * picks up where the sunrise should be rather than starting over.
+     *
+     * Its start rides an exact allow-while-idle alarm rather than delayed
+     * work: Doze holds delayed work until a maintenance window, which on a
+     * phone asleep overnight can come after the alarm, and the ramp is then
+     * skipped (#63). The alarm hands the ramp to expedited work, which Doze
+     * runs straight away.
+     */
     private fun scheduleHueSunrise(alarm: Alarm, triggerTime: Long) {
         val workManager = WorkManager.getInstance(context)
+        val workName = HueSunriseWorker.uniqueName(alarm.id)
         if (!alarm.hueEnabled || alarm.huePreWakeMinutes <= 0) {
-            workManager.cancelUniqueWork(HueSunriseWorker.uniqueName(alarm.id))
+            cancelSunriseStart(alarm.id)
+            workManager.cancelUniqueWork(workName)
             HueSunriseNotifications.cancel(context, alarm.id)
             return
         }
 
-        val hueStartMs = triggerTime - (alarm.huePreWakeMinutes * 60_000L)
-        val hueDelayMs = (hueStartMs - System.currentTimeMillis()).coerceAtLeast(0)
-        // Anchor the ramp to wall-clock time rather than to whenever the worker
-        // happens to start. setInitialDelay is a floor, so a worker that starts
-        // late would otherwise finish brightening well after the alarm.
-        val inputData = Data.Builder()
-            .putLong(HueSunriseWorker.KEY_ALARM_ID, alarm.id)
-            .putLong(HueSunriseWorker.KEY_RAMP_START, hueStartMs)
-            .putLong(HueSunriseWorker.KEY_RAMP_END, triggerTime)
-            .build()
-        val workRequest = OneTimeWorkRequestBuilder<HueSunriseWorker>()
-            .setInitialDelay(hueDelayMs, TimeUnit.MILLISECONDS)
-            .setInputData(inputData)
-            .build()
-        workManager.enqueueUniqueWork(
-            HueSunriseWorker.uniqueName(alarm.id),
-            ExistingWorkPolicy.REPLACE,
-            workRequest
-        )
+        val rampStart = triggerTime - (alarm.huePreWakeMinutes * 60_000L)
+        val now = System.currentTimeMillis()
+        if (rampStart <= now) {
+            cancelSunriseStart(alarm.id)
+            workManager.enqueueUniqueWork(
+                workName,
+                ExistingWorkPolicy.REPLACE,
+                HueSunriseWorker.request(alarm.id, rampStart, triggerTime)
+            )
+            return
+        }
+
+        // A ramp an earlier schedule queued must not run as well.
+        workManager.cancelUniqueWork(workName)
+        val startIntent = sunriseStartPendingIntent(alarm.id, rampStart, triggerTime)
+        try {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, rampStart, startIntent)
+        } catch (error: SecurityException) {
+            // Exact alarms were taken away. Delayed work may start late, but
+            // it is the best there is until they come back.
+            android.util.Log.w("AlarmScheduler", "Sunrise start alarm refused for alarm ${alarm.id}", error)
+            alarmManager.cancel(startIntent)
+            workManager.enqueueUniqueWork(
+                workName,
+                ExistingWorkPolicy.REPLACE,
+                HueSunriseWorker.request(alarm.id, rampStart, triggerTime, delayMillis = rampStart - now)
+            )
+        }
     }
+
+    private fun sunriseStartPendingIntent(alarmId: Long, rampStart: Long, rampEnd: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            sunriseStartRequestCode(alarmId),
+            Intent(context, SunriseStartReceiver::class.java).apply {
+                action = SunriseStartReceiver.ACTION_START_SUNRISE
+                putExtra(SunriseStartReceiver.EXTRA_ALARM_ID, alarmId)
+                putExtra(SunriseStartReceiver.EXTRA_RAMP_START, rampStart)
+                putExtra(SunriseStartReceiver.EXTRA_RAMP_END, rampEnd)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun cancelSunriseStart(alarmId: Long) {
+        val pending = PendingIntent.getBroadcast(
+            context,
+            sunriseStartRequestCode(alarmId),
+            Intent(context, SunriseStartReceiver::class.java).apply {
+                action = SunriseStartReceiver.ACTION_START_SUNRISE
+            },
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) ?: return
+        alarmManager.cancel(pending)
+        pending.cancel()
+    }
+
+    private fun sunriseStartRequestCode(alarmId: Long): Int = (alarmId + 60000).toInt()
 
     private fun cancelScheduledEntries(alarmId: Long, includeFollowUpWorkers: Boolean = false) {
         val pendingIntent = createPendingIntent(alarmId)
@@ -1209,6 +1259,7 @@ class AlarmScheduler @Inject constructor(
 
         cancelSmartAlarmStart(alarmId)
         MonthlyReminderReceiver.cancel(context, alarmId)
+        cancelSunriseStart(alarmId)
 
         val workManager = WorkManager.getInstance(context)
         workManager.cancelUniqueWork(HueSunriseWorker.uniqueName(alarmId))

@@ -51,6 +51,44 @@ internal object HueSunriseNotifications {
         }
     }
 
+    /**
+     * The notification an expedited sunrise run shows while WorkManager keeps
+     * it in a foreground service, which it does on Android 11 and older.
+     */
+    fun foregroundNotification(context: Context, alarmId: Long, endWallClockMillis: Long): Notification {
+        createChannel(context)
+        return buildCompat(context, alarmId, endWallClockMillis)
+    }
+
+    /**
+     * Says why the sunrise couldn't light any lamp, so a dark bedroom at alarm
+     * time doesn't go unexplained. Quiet, like the progress one it replaces.
+     */
+    fun postProblem(context: Context, alarmId: Long, problems: List<SunriseProblem>) {
+        val reasons = problems.distinct().ifEmpty { listOf(SunriseProblem.LAMPS_NOT_RESPONDING) }
+            .joinToString("\n") { context.getString(it.message) }
+        createChannel(context)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_alarm)
+            .setContentTitle(context.getString(R.string.notif_sunrise_problem_title))
+            .setContentText(reasons)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(reasons))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context, alarmId))
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId(alarmId), notification)
+        } catch (_: SecurityException) {
+            // Without notification access the log line is all there is.
+        } catch (error: Exception) {
+            Log.w(TAG, "Failed to post sunrise problem notification", error)
+        }
+    }
+
     internal fun buildCompat(
         context: Context,
         alarmId: Long,

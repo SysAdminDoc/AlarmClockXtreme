@@ -207,14 +207,34 @@ class DirigeraClientTest {
 
         assertEquals(
             listOf(
-                DirigeraLight("dddd-4444_1", "Aaa lamp", true, false, null, null),
-                DirigeraLight("bbbb-2222_1", "bbbb-2222_1", false, true, null, null),
-                DirigeraLight("aaaa-1111_1", "Bedroom", true, true, 2202, 4000),
-                DirigeraLight("eeee-5555_1", "Hall", true, true, 2700, 6500)
+                DirigeraLight("dddd-4444_1", "Aaa lamp", true, false, null, null, isOn = true),
+                DirigeraLight("bbbb-2222_1", "bbbb-2222_1", false, true, null, null, false, 100),
+                DirigeraLight("aaaa-1111_1", "Bedroom", true, true, 2202, 4000, false, 40, 2700),
+                DirigeraLight("eeee-5555_1", "Hall", true, true, 2700, 6500, null, 10, 3000)
             ),
             lights
         )
         assertNull(DirigeraClient.parseLights("not json"))
+    }
+
+    @Test
+    fun kajplatsBoundsListedInMiredsBecomeKelvinTheLampAccepts() {
+        // #63: KAJPLATS bulbs list colorTemperatureMin/Max in mireds while
+        // colorTemperature itself is set in kelvin.
+        val json = """
+            [{"id":"aaaa-1111_1","type":"light","deviceType":"light","isReachable":true,
+              "attributes":{"customName":"Bedside","isOn":false,"lightLevel":40,
+                "colorTemperature":2700,"colorTemperatureMin":153,"colorTemperatureMax":454},
+              "capabilities":{"canSend":[],"canReceive":["customName","isOn","lightLevel","colorTemperature"]}}]
+        """.trimIndent()
+
+        val light = DirigeraClient.parseLights(json)!!.single()
+
+        // 1,000,000 / 454 = 2202.6 and 1,000,000 / 153 = 6535.9, rounded inward.
+        assertEquals(2203, light.warmestKelvin)
+        assertEquals(6535, light.coolestKelvin)
+        // Classic bulbs list kelvin, cool end first, and keep their range as is.
+        assertEquals(2202 to 4000, DirigeraClient.kelvinRange(4000, 2202))
     }
 
     @Test
@@ -234,7 +254,7 @@ class DirigeraClientTest {
 
         assertEquals(
             DirigeraLightsResult.Loaded(
-                listOf(DirigeraLight("aaaa-1111_1", "Desk", true, false, null, null)),
+                listOf(DirigeraLight("aaaa-1111_1", "Desk", true, false, null, null, isOn = true)),
                 observedFingerprint = null
             ),
             loaded
@@ -248,27 +268,24 @@ class DirigeraClientTest {
     }
 
     @Test
-    fun switchingOnSendsLevelAndColorFirstThenPowerThenTheLevelAgain() {
+    fun eachCommandIsOneAttributeInItsOwnPatch() {
         val hub = FakeHub { 202 to "" }
+        val session = hub.session()
 
-        val ok = client.setLight(
-            session = hub.session(),
-            rawHost = "192.168.1.50",
-            rawToken = "tok.en",
-            deviceId = "aaaa-1111_1",
-            level = 40,
-            kelvin = 2202,
-            turnOn = true,
-            transitionMillis = 0L
-        )
+        val results = listOf(
+            DirigeraCommand.ColorTemperature(2202),
+            DirigeraCommand.Level(40),
+            DirigeraCommand.Power(true),
+            DirigeraCommand.Level(50, transitionMillis = 45_000L)
+        ).map { client.send(session, "192.168.1.50", "tok.en", "aaaa-1111_1", it) }
 
-        assertTrue(ok)
+        assertEquals(List(4) { DirigeraCommandResult.ACCEPTED }, results)
         assertEquals(
             listOf(
-                """[{"attributes":{"lightLevel":40}}]""",
                 """[{"attributes":{"colorTemperature":2202}}]""",
+                """[{"attributes":{"lightLevel":40}}]""",
                 """[{"attributes":{"isOn":true}}]""",
-                """[{"attributes":{"lightLevel":40}}]"""
+                """[{"attributes":{"lightLevel":50},"transitionTime":45000}]"""
             ),
             hub.requests.map { it.body }
         )
@@ -280,44 +297,31 @@ class DirigeraClientTest {
     }
 
     @Test
-    fun aRampStepFadesOnlyWhatTheLightSupports() {
-        val hub = FakeHub { 202 to "" }
-
-        val ok = client.setLight(
-            session = hub.session(),
-            rawHost = "192.168.1.50",
-            rawToken = "tok.en",
-            deviceId = "bbbb-2222_1",
-            level = 50,
-            kelvin = null,
-            turnOn = false,
-            transitionMillis = 60_000L
+    fun theHubsAnswerSaysWhetherToRetryRepairOrDropTheAttribute() {
+        fun answer(code: Int) = client.send(
+            FakeHub { code to "{}" }.session(),
+            "192.168.1.50", "tok.en", "aaaa-1111_1",
+            DirigeraCommand.ColorTemperature(153)
         )
 
-        assertTrue(ok)
-        assertEquals(
-            listOf("""[{"attributes":{"lightLevel":50},"transitionTime":60000}]"""),
-            hub.requests.map { it.body }
-        )
+        assertEquals(DirigeraCommandResult.REFUSED, answer(400))
+        assertEquals(DirigeraCommandResult.REFUSED, answer(404))
+        assertEquals(DirigeraCommandResult.UNAUTHORIZED, answer(401))
+        assertEquals(DirigeraCommandResult.UNAUTHORIZED, answer(403))
+        assertEquals(DirigeraCommandResult.FAILED, answer(500))
+        assertEquals(DirigeraCommandResult.FAILED, answer(503))
     }
 
     @Test
-    fun aRejectedCommandStopsTheRestForThatLight() {
-        val hub = FakeHub { 500 to "{}" }
+    fun badAddressTokenOrDeviceNeverGoesOnTheWire() {
+        val hub = FakeHub { 202 to "" }
+        val session = hub.session()
+        val on = DirigeraCommand.Power(true)
 
-        val ok = client.setLight(
-            session = hub.session(),
-            rawHost = "192.168.1.50",
-            rawToken = "tok.en",
-            deviceId = "aaaa-1111_1",
-            level = 40,
-            kelvin = 2202,
-            turnOn = true,
-            transitionMillis = 0L
-        )
-
-        assertFalse(ok)
-        assertEquals(1, hub.requests.size)
+        assertEquals(DirigeraCommandResult.FAILED, client.send(session, "example.com", "tok.en", "a_1", on))
+        assertEquals(DirigeraCommandResult.UNAUTHORIZED, client.send(session, "192.168.1.50", "bad token", "a_1", on))
+        assertEquals(DirigeraCommandResult.REFUSED, client.send(session, "192.168.1.50", "tok.en", "a/1", on))
+        assertTrue(hub.requests.isEmpty())
     }
 
     @Test

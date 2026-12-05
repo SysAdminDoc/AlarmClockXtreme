@@ -4,44 +4,30 @@ import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.OneTimeWorkRequest
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
-import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraClient
-import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraLightsResult
-import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraTrustStore
-import com.sysadmindoc.alarmclock.integration.hue.HueBridgeClient
-import com.sysadmindoc.alarmclock.integration.hue.HuePinResult
-import com.sysadmindoc.alarmclock.integration.hue.HueTrustStore
-import com.sysadmindoc.alarmclock.integration.hue.HueV2ProbeResult
-import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.delay
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 /**
- * F15: Philips Hue sunrise simulation.
- * Gradually ramps up warm-white light from 0->254 brightness over [huePreWakeMinutes] minutes.
- * Input: KEY_ALARM_ID. Reads bridge IP, API key, and comma-separated light IDs from preferences.
+ * F15: sunrise simulation on the lamps picked on a Philips Hue bridge and an
+ * IKEA DIRIGERA hub, brightening from the first step to the top set in
+ * Settings over [huePreWakeMinutes] minutes before the alarm. Input:
+ * KEY_ALARM_ID, plus the ramp's wall-clock bounds.
  *
- * v1.11.5 (roadmap N5): API v2 only (HTTPS, header auth, CLIP v2 resource
- * shape). Each run proves v2 reachability and the current certificate before
- * sending light commands.
- *
- * v1.14.x: TOFU (Trust On First Use) certificate pinning for v2 HTTPS.
- * On first successful connection, the bridge cert SHA-256 fingerprint is saved
- * to DataStore. Subsequent connections reject certificate changes, surfacing
- * a blocking warning in Settings. The v1 plain-HTTP path is gone: cleartext is
- * blocked at this targetSdk, so it could never have connected.
- *
- * The same ramp also drives the lights picked on a paired IKEA DIRIGERA hub,
- * which has its own certificate pin. Each hub is checked on its own, so one
- * that is offline or misconfigured does not stop the sunrise on the other.
+ * Hue is API v2 only (HTTPS, header auth) with a trust-on-first-use
+ * certificate pin; the DIRIGERA hub has its own pin. [SunriseLightController]
+ * opens each hub on its own and drives every lamp on its own, so one that is
+ * offline or turns a command down doesn't stop the rest.
  */
 @HiltWorker
 class HueSunriseWorker @AssistedInject constructor(
@@ -49,10 +35,8 @@ class HueSunriseWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val repository: AlarmRepository,
     private val preferencesManager: PreferencesManager,
-    private val hueBridgeClient: HueBridgeClient,
-    private val hueTrustStore: HueTrustStore,
-    private val dirigeraClient: DirigeraClient,
-    private val dirigeraTrustStore: DirigeraTrustStore
+    private val lights: SunriseLightController,
+    private val clock: SunriseClock
 ) : CoroutineWorker(context, workerParams) {
 
     companion object {
@@ -67,36 +51,48 @@ class HueSunriseWorker @AssistedInject constructor(
         const val KEY_RAMP_END = "ramp_end"
 
         private const val TAG = "HueSunriseWorker"
-        private val JSON = "application/json".toMediaType()
-        private const val WARM_CT = 500       // ~2000K warm white (Hue range 153-500)
 
         fun uniqueName(alarmId: Long): String = "hue_sunrise_$alarmId"
-    }
 
-    /**
-     * One hub's lights. [show] sets them to a point on the Hue brightness
-     * curve and reports whether every light took the command; [opening] is
-     * the first command of a run, which also switches the lights on.
-     */
-    private fun interface SunriseTarget {
-        fun show(brightness: Int, opening: Boolean, transitionMillis: Long): Boolean
+        /**
+         * A run of the ramp from [rampStart] to [rampEnd]. With no delay it is
+         * expedited, so a phone in Doze runs it now instead of at its next
+         * maintenance window; WorkManager can't expedite delayed work.
+         */
+        fun request(
+            alarmId: Long,
+            rampStart: Long,
+            rampEnd: Long,
+            delayMillis: Long = 0L
+        ): OneTimeWorkRequest {
+            val builder = OneTimeWorkRequestBuilder<HueSunriseWorker>()
+                .setInputData(
+                    Data.Builder()
+                        .putLong(KEY_ALARM_ID, alarmId)
+                        .putLong(KEY_RAMP_START, rampStart)
+                        .putLong(KEY_RAMP_END, rampEnd)
+                        .build()
+                )
+            if (delayMillis > 0L) {
+                builder.setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+            } else {
+                builder.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            }
+            return builder.build()
+        }
     }
 
     override suspend fun doWork(): Result {
-        // WorkManager's ten-minute clock starts here, not after the bridge
-        // probe, so the hand-over budget has to be measured from here too.
-        val runStartedAt = System.currentTimeMillis()
+        // WorkManager's ten-minute clock starts here, not after the hubs
+        // answer, so the hand-over budget has to be measured from here too.
+        val runStartedAt = clock.now()
         val alarmId = inputData.getLong(KEY_ALARM_ID, -1)
         if (alarmId < 0) return Result.failure()
 
         val alarm = repository.getById(alarmId) ?: return Result.failure()
         if (!alarm.hueEnabled) return Result.success()
 
-        val settings = preferencesManager.getCurrentSettings()
-        val targets = listOfNotNull(hueTarget(settings), dirigeraTarget(settings)).toMutableList()
-        if (targets.isEmpty()) return Result.failure()
-
-        val segmentStart = System.currentTimeMillis()
+        val segmentStart = clock.now()
         val rampStart = inputData.getLong(KEY_RAMP_START, 0L).takeIf { it > 0L } ?: segmentStart
         val rampEnd = inputData.getLong(KEY_RAMP_END, 0L).takeIf { it > 0L }
             ?: (rampStart + alarm.huePreWakeMinutes * 60_000L)
@@ -104,206 +100,75 @@ class HueSunriseWorker @AssistedInject constructor(
         // A run that starts after the alarm has nothing useful to do. Touching
         // the lights here would snap them to full brightness hours later.
         if (HueSunriseRampPlan.isComplete(rampEnd, segmentStart)) {
+            Log.w(TAG, "Sunrise for alarm ${alarm.id} started after the alarm, skipping it")
             HueSunriseNotifications.cancel(applicationContext, alarm.id)
             return Result.success()
         }
-        val transitionMillis = DirigeraSunrisePlan.transitionMillis(rampStart, rampEnd)
 
-        // Resume at the brightness the wall clock calls for. A first run starts
-        // at 1; a continuation, or a run WorkManager deferred, picks up where
-        // the ramp actually is instead of replaying it.
-        val openingBrightness =
-            HueSunriseRampPlan.brightnessAt(rampStart, rampEnd, segmentStart)
-        targets.retainAll { it.show(openingBrightness, opening = true, transitionMillis) }
-        if (targets.isEmpty()) return Result.failure()
+        val connection = lights.connect(preferencesManager.getCurrentSettings())
+        if (connection.targets.isEmpty()) {
+            Log.w(TAG, "No sunrise lamps answered for alarm ${alarm.id}: ${connection.problems}")
+            HueSunriseNotifications.postProblem(applicationContext, alarm.id, connection.problems)
+            return Result.failure()
+        }
 
-        HueSunriseNotifications.post(applicationContext, alarm.id, rampStart, rampEnd, segmentStart)
         // Hand over before WorkManager's ten-minute execution limit stops us.
         val handOverAt = HueSunriseRampPlan.segmentEndsAt(rampEnd, runStartedAt)
-        var handingOver = false
+        var outcome: SunriseRampOutcome? = null
         try {
-            while (true) {
-                val now = System.currentTimeMillis()
-                if (HueSunriseRampPlan.isComplete(rampEnd, now)) break
-                if (handOverAt != null && now >= handOverAt) {
-                    handingOver = true
-                    break
-                }
-                val nextAt = HueSunriseRampPlan.nextStepAt(rampStart, rampEnd, now) ?: break
-                // Never sleep past the hand-over point: with a long pre-wake a
-                // single step is minutes long, and waking only at step
-                // boundaries would push the run past WorkManager's limit.
-                val wakeAt = if (handOverAt != null) minOf(nextAt, handOverAt) else nextAt
-                delay((wakeAt - now).coerceAtLeast(0L))
-                if (handOverAt != null && System.currentTimeMillis() >= handOverAt) {
-                    handingOver = true
-                    break
-                }
-                val bri = HueSunriseRampPlan.brightnessAt(
-                    rampStart, rampEnd, System.currentTimeMillis()
-                )
-                targets.retainAll { it.show(bri, opening = false, transitionMillis) }
-                if (targets.isEmpty()) return Result.failure()
-                HueSunriseNotifications.post(
-                    context = applicationContext,
-                    alarmId = alarm.id,
-                    startWallClockMillis = rampStart,
-                    endWallClockMillis = rampEnd
-                )
+            outcome = lights.runRamp(connection.targets, rampStart, rampEnd, handOverAt) {
+                HueSunriseNotifications.post(applicationContext, alarm.id, rampStart, rampEnd, clock.now())
             }
         } finally {
             // The next segment re-posts it; anything else means the ramp is over.
-            if (!handingOver) HueSunriseNotifications.cancel(applicationContext, alarm.id)
-        }
-        if (handingOver) enqueueContinuation(alarm.id, rampStart, rampEnd)
-        return Result.success()
-    }
-
-    private suspend fun hueTarget(settings: AppSettings): SunriseTarget? {
-        if (SunriseLightHub.HUE !in SunriseLightHub.configured(settings)) return null
-        val bridgeIp = HueBridgeClient.sanitiseHost(settings.hueBridgeIp) ?: run {
-            // A public hostname is refused because the TLS trust here is
-            // trust-on-first-use. Say so in the log rather than stopping
-            // silently; the Hue settings group shows the same inline.
-            Log.w(TAG, "Hue bridge host is not a local address, skipping it")
-            return null
-        }
-        val apiKey = HueBridgeClient.sanitiseToken(settings.hueApiKey) ?: return null
-        val lightIds = settings.hueLightIds
-            .split(",")
-            .map { HueBridgeClient.sanitiseToken(it.trim()) }
-            .filterNotNull()
-        if (lightIds.isEmpty()) return null
-
-        val v2Probe = hueBridgeClient.probeV2(
-            bridgeHost = bridgeIp,
-            apiKey = apiKey,
-            resourcePath = "light/${lightIds.first()}",
-            pinnedFingerprint = settings.hueBridgeCertFingerprint
-        )
-        val effectivePin = when (v2Probe) {
-            is HueV2ProbeResult.Reachable -> when (
-                val pin = hueTrustStore.rememberFirstUse(v2Probe.observedFingerprint)
-            ) {
-                is HuePinResult.Accepted -> pin.fingerprint
-                is HuePinResult.Changed,
-                HuePinResult.Invalid -> return null
+            if (outcome != SunriseRampOutcome.HANDED_OVER) {
+                HueSunriseNotifications.cancel(applicationContext, alarm.id)
             }
-            is HueV2ProbeResult.CertificateChanged -> return null
-            is HueV2ProbeResult.Failed -> null
         }
-        // HTTPS only. targetSdk 36 blocks cleartext and no network security
-        // config permits it, so a bridge that fails the v2 probe is simply
-        // unreachable; the old v1 fallback could not have connected either.
-        val v2Client = effectivePin?.let { hueBridgeClient.buildTofuClient(it).client }
-            ?: return null
-        return SunriseTarget { brightness, _, _ ->
-            lightIds.all { id ->
-                putLightStateV2(
-                    v2Client, bridgeIp, apiKey, id,
-                    on = true, bri = brightness, ct = WARM_CT
+        return when (outcome) {
+            SunriseRampOutcome.HANDED_OVER -> {
+                enqueueContinuation(alarm.id, rampStart, rampEnd)
+                Result.success()
+            }
+            SunriseRampOutcome.LOST_EVERY_LAMP -> {
+                Log.w(TAG, "Every sunrise lamp stopped answering for alarm ${alarm.id}")
+                HueSunriseNotifications.postProblem(
+                    applicationContext,
+                    alarm.id,
+                    connection.problems + SunriseProblem.LAMPS_NOT_RESPONDING
                 )
+                Result.failure()
             }
-        }
-    }
-
-    private suspend fun dirigeraTarget(settings: AppSettings): SunriseTarget? {
-        if (SunriseLightHub.DIRIGERA !in SunriseLightHub.configured(settings)) return null
-        if (!LocalNetworkPermission.isGranted(applicationContext)) {
-            Log.w(TAG, "Local network access is not granted, skipping the DIRIGERA hub")
-            return null
-        }
-        val host = DirigeraClient.sanitiseHost(settings.dirigeraHubIp) ?: run {
-            Log.w(TAG, "DIRIGERA hub host is not a local address, skipping it")
-            return null
-        }
-        val token = settings.dirigeraAccessToken
-        val probe = dirigeraClient.listLights(
-            host, token, dirigeraClient.openSession(settings.dirigeraCertFingerprint)
-        )
-        if (probe !is DirigeraLightsResult.Loaded) {
-            Log.w(TAG, "DIRIGERA hub did not list its lights, skipping it")
-            return null
-        }
-        val pin = probe.observedFingerprint?.let { dirigeraTrustStore.rememberFirstUse(it) }
-        if (pin !is HuePinResult.Accepted) return null
-        val wanted = DirigeraClient.parseLightIds(settings.dirigeraLightIds).toSet()
-        val lights = probe.lights.filter { it.id in wanted && it.isReachable }
-        if (lights.isEmpty()) return null
-        val session = dirigeraClient.openSession(pin.fingerprint)
-        return SunriseTarget { brightness, opening, transitionMillis ->
-            lights.all { light ->
-                val warmest = light.warmestKelvin
-                val coolest = light.coolestKelvin
-                dirigeraClient.setLight(
-                    session = session,
-                    rawHost = host,
-                    rawToken = token,
-                    deviceId = light.id,
-                    level = DirigeraSunrisePlan.lightLevel(brightness).takeIf { light.canDim },
-                    kelvin = if (warmest != null && coolest != null) {
-                        DirigeraSunrisePlan.kelvin(brightness, warmest, coolest)
-                    } else {
-                        null
-                    },
-                    turnOn = opening,
-                    // Switching on jumps straight to the level; every later
-                    // step fades so the room brightens without visible steps.
-                    transitionMillis = if (opening) 0L else transitionMillis
-                )
-            }
+            else -> Result.success()
         }
     }
 
     /**
-     * Queues the next segment of the same ramp under the same unique name, so a
-     * cancel or a reschedule still tears the whole chain down.
+     * Android 11 and older run expedited work as a foreground service, which
+     * needs a notification; the sunrise's own "in progress" one does the job.
      */
-    private fun enqueueContinuation(alarmId: Long, rampStart: Long, rampEnd: Long) {
-        val request = androidx.work.OneTimeWorkRequestBuilder<HueSunriseWorker>()
-            .setInputData(
-                androidx.work.Data.Builder()
-                    .putLong(KEY_ALARM_ID, alarmId)
-                    .putLong(KEY_RAMP_START, rampStart)
-                    .putLong(KEY_RAMP_END, rampEnd)
-                    .build()
-            )
-            .build()
-        // APPEND, not APPEND_OR_REPLACE: if the chain was cancelled while this
-        // segment was finishing, the continuation must stay cancelled rather
-        // than start a fresh ramp for an alarm that no longer exists.
-        androidx.work.WorkManager.getInstance(applicationContext).enqueueUniqueWork(
-            uniqueName(alarmId),
-            androidx.work.ExistingWorkPolicy.APPEND,
-            request
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val alarmId = inputData.getLong(KEY_ALARM_ID, 0L)
+        val rampEnd = inputData.getLong(KEY_RAMP_END, 0L)
+        return ForegroundInfo(
+            HueSunriseNotifications.notificationId(alarmId),
+            HueSunriseNotifications.foregroundNotification(applicationContext, alarmId, rampEnd)
         )
     }
 
-    private fun putLightStateV2(
-        client: OkHttpClient,
-        bridgeIp: String, apiKey: String, lightId: String,
-        on: Boolean, bri: Int, ct: Int
-    ): Boolean {
-        return try {
-            val brightnessPct = (bri * 100f / 254f).coerceIn(1f, 100f)
-            val body = buildString {
-                append("{")
-                append("\"on\":{\"on\":$on},")
-                append("\"dimming\":{\"brightness\":")
-                append(String.format(java.util.Locale.US, "%.2f", brightnessPct))
-                append("},")
-                append("\"color_temperature\":{\"mirek\":$ct}")
-                append("}")
-            }
-            val request = Request.Builder()
-                .url("https://$bridgeIp/clip/v2/resource/light/$lightId")
-                .header("hue-application-key", apiKey)
-                .put(body.toRequestBody(JSON))
-                .build()
-            client.newCall(request).execute().use { it.isSuccessful }
-        } catch (_: Exception) {
-            false
-        }
+    /**
+     * Queues the next segment of the same ramp under the same unique name, so a
+     * cancel or a reschedule still tears the whole chain down. It is expedited
+     * like the first, or Doze could hold it until after the alarm.
+     */
+    private fun enqueueContinuation(alarmId: Long, rampStart: Long, rampEnd: Long) {
+        // APPEND, not APPEND_OR_REPLACE: if the chain was cancelled while this
+        // segment was finishing, the continuation must stay cancelled rather
+        // than start a fresh ramp for an alarm that no longer exists.
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            uniqueName(alarmId),
+            ExistingWorkPolicy.APPEND,
+            request(alarmId, rampStart, rampEnd)
+        )
     }
-
 }

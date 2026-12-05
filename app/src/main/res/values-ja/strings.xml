@@ -1071,6 +1071,29 @@
     <string name="settings_dirigera_light_offline">%1$s (オフライン)</string>
     <string name="settings_dirigera_refresh">再読み込み</string>
     <string name="settings_dirigera_unpair">ペアリングを解除</string>
+    <string name="settings_sunrise_brightness">サンライズの明るさ</string>
+    <string name="settings_sunrise_color">サンライズの色</string>
+    <string name="settings_sunrise_color_warm">暖色のまま</string>
+    <string name="settings_sunrise_color_soft">ソフトホワイト</string>
+    <string name="settings_sunrise_color_neutral">ニュートラル</string>
+    <string name="settings_sunrise_color_daylight">昼光色</string>
+    <string name="settings_sunrise_look_hint">各照明の最も暖かい白から始まり、ここで選んだ色で終わります。色温度を変えられない照明は明るさだけが変わります。</string>
+    <string name="settings_sunrise_test">サンライズをテスト</string>
+    <string name="settings_sunrise_test_hint">選んだ照明を 30 秒かけて明るくし、その後元の状態に戻します。</string>
+    <string name="settings_sunrise_testing">照明を明るくしています…</string>
+    <string name="settings_sunrise_test_done">完了しました。照明は元の状態に戻りました。</string>
+    <string name="sunrise_problem_no_lamps">サンライズ用の照明がまだ選ばれていません。</string>
+    <string name="sunrise_problem_local_network">ローカルネットワークへのアクセスがオフのため、照明に接続できません。</string>
+    <string name="sunrise_problem_hue_address">Hue ブリッジのアドレスがローカルネットワーク上のものではありません。</string>
+    <string name="sunrise_problem_hue_unreachable">Hue ブリッジから応答がありません。電源とアドレスを確認してください。</string>
+    <string name="sunrise_problem_hue_key">Hue ブリッジがアプリキーを拒否しました。新しいキーを入力してください。</string>
+    <string name="sunrise_problem_hue_certificate">Hue ブリッジの証明書が変わりました。ご自身のブリッジであれば、古い証明書を削除してもう一度テストしてください。</string>
+    <string name="sunrise_problem_dirigera_address">DIRIGERA ハブのアドレスがローカルネットワーク上のものではありません。</string>
+    <string name="sunrise_problem_dirigera_unreachable">DIRIGERA ハブから応答がありません。電源とアドレスを確認してください。</string>
+    <string name="sunrise_problem_dirigera_token">DIRIGERA ハブがアプリのペアリングを拒否しました。ペアリングを解除してから、もう一度ペアリングしてください。</string>
+    <string name="sunrise_problem_dirigera_certificate">DIRIGERA ハブの証明書が変わりました。ご自身のハブであれば、ペアリングを解除してもう一度ペアリングしてください。</string>
+    <string name="sunrise_problem_dirigera_lamps_missing">選んだ照明がハブに見つからないか、今は接続できません。</string>
+    <string name="sunrise_problem_lamps_not_responding">ハブは応答しましたが、照明が明るくなりませんでした。壁のスイッチで電源が入っているか確認してください。</string>
     <string name="settings_health_connect">Health Connect</string>
     <string name="settings_health_fdroid_description">このビルドには Health Connect は含まれていません。この設定は、含まれているビルドからのバックアップを復元できるように保持されています。</string>
     <string name="settings_health_read_sleep">直近の睡眠セッションを読み取る</string>
@@ -2367,6 +2390,7 @@
     <plurals name="stats_from_recent_wakeups">
         <item quantity="other">直近 %1$d 回の起床から</item>
     </plurals>
+    <string name="notif_sunrise_problem_title">サンライズ照明が点きませんでした</string>
     <plurals name="stats_snooze_count">
         <item quantity="other">%1$d 回のスヌーズ</item>
     </plurals>

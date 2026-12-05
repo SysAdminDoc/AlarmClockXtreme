@@ -10,6 +10,9 @@ import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.references.SavedReference
 import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
 import com.sysadmindoc.alarmclock.data.references.SavedReferences
+import com.sysadmindoc.alarmclock.data.preferences.SUNRISE_MAX_LEVEL
+import com.sysadmindoc.alarmclock.data.preferences.SUNRISE_NEUTRAL_KELVIN
+import com.sysadmindoc.alarmclock.data.preferences.SUNRISE_WARM_KELVIN
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
@@ -252,7 +255,12 @@ data class SettingsBackup(
     // so the same media and contact rules apply to it on import.
     val newAlarmTemplate: AlarmBackup? = null,
     // Backup v21+: tags, codes, networks and photos saved for any alarm.
-    val savedChallengeReferences: List<SavedReference> = emptyList()
+    val savedChallengeReferences: List<SavedReference> = emptyList(),
+    // v21: where the sunrise ends on each hub's lamps.
+    val hueSunriseMaxLevel: Int = SUNRISE_MAX_LEVEL,
+    val hueSunriseEndKelvin: Int = SUNRISE_WARM_KELVIN,
+    val dirigeraSunriseMaxLevel: Int = SUNRISE_MAX_LEVEL,
+    val dirigeraSunriseEndKelvin: Int = SUNRISE_NEUTRAL_KELVIN
 )
 
 data class BackupExportWarning(
@@ -673,7 +681,11 @@ class BackupManager @Inject constructor(
                 updateCheckEnabled = settings.updateCheckEnabled,
                 alarmVolumeLockEnabled = settings.alarmVolumeLockEnabled,
                 nextAlarmNotificationEnabled = settings.nextAlarmNotificationEnabled,
-                bedtimeFromNextAlarm = settings.bedtimeFromNextAlarm
+                bedtimeFromNextAlarm = settings.bedtimeFromNextAlarm,
+                hueSunriseMaxLevel = settings.hueSunriseMaxLevel,
+                hueSunriseEndKelvin = settings.hueSunriseEndKelvin,
+                dirigeraSunriseMaxLevel = settings.dirigeraSunriseMaxLevel,
+                dirigeraSunriseEndKelvin = settings.dirigeraSunriseEndKelvin
             )
         )
 
@@ -934,7 +946,11 @@ class BackupManager @Inject constructor(
         updateCheckEnabled = s.updateCheckEnabled,
         alarmVolumeLockEnabled = s.alarmVolumeLockEnabled,
         nextAlarmNotificationEnabled = s.nextAlarmNotificationEnabled,
-        bedtimeFromNextAlarm = s.bedtimeFromNextAlarm
+        bedtimeFromNextAlarm = s.bedtimeFromNextAlarm,
+        hueSunriseMaxLevel = s.hueSunriseMaxLevel,
+        hueSunriseEndKelvin = s.hueSunriseEndKelvin,
+        dirigeraSunriseMaxLevel = s.dirigeraSunriseMaxLevel,
+        dirigeraSunriseEndKelvin = s.dirigeraSunriseEndKelvin
     )
 
     private suspend fun importFromJson(

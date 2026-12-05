@@ -9,6 +9,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.delay
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -26,7 +28,14 @@ data class DirigeraLight(
     val canDim: Boolean,
     /** Color temperature range in kelvin, or null for a light without white tuning. */
     val warmestKelvin: Int?,
-    val coolestKelvin: Int?
+    val coolestKelvin: Int?,
+    /**
+     * What the light was showing when the hub listed it, where the hub said,
+     * so a test sunrise can put it back afterwards.
+     */
+    val isOn: Boolean? = null,
+    val lightLevel: Int? = null,
+    val colorTemperature: Int? = null
 )
 
 sealed interface DirigeraPairResult {
@@ -47,6 +56,30 @@ sealed interface DirigeraLightsResult {
     data object Unauthorized : DirigeraLightsResult
     data class CertificateChanged(val expected: String, val observed: String) : DirigeraLightsResult
     data class Failed(val reason: String) : DirigeraLightsResult
+}
+
+/** One change to one light. */
+sealed interface DirigeraCommand {
+    data class Power(val on: Boolean) : DirigeraCommand
+
+    /** 1-100; a [transitionMillis] above 0 fades there instead of jumping. */
+    data class Level(val level: Int, val transitionMillis: Long = 0L) : DirigeraCommand
+
+    /** Kelvin, inside the light's own range. */
+    data class ColorTemperature(val kelvin: Int, val transitionMillis: Long = 0L) : DirigeraCommand
+}
+
+enum class DirigeraCommandResult {
+    ACCEPTED,
+
+    /** The hub turned this value down (a 4xx); other commands can still work. */
+    REFUSED,
+
+    /** The hub no longer takes the token, so the phone has to pair again. */
+    UNAUTHORIZED,
+
+    /** No answer, a changed certificate, or the hub couldn't reach the light. */
+    FAILED
 }
 
 /**
@@ -187,52 +220,45 @@ class DirigeraClient @Inject constructor(
     }
 
     /**
-     * Sets one light. The hub takes a single attribute per PATCH, so level,
-     * color temperature and power go out as separate calls, in that order:
-     * a light switched on last comes up at the new level instead of flashing
-     * its old one first. When switching on, the level goes out once more
-     * afterwards, in case the light ignored it while it was off. A null
-     * [level] or [kelvin] is left alone.
+     * Sends one command to one light. The hub takes a single attribute per
+     * PATCH, and each command stands on its own: the caller decides what a
+     * refused color or level means for the rest, so a lamp that turns down
+     * one attribute can still be switched on and brightened (#63).
      */
-    fun setLight(
+    fun send(
         session: DirigeraSession,
         rawHost: String,
         rawToken: String,
         deviceId: String,
-        level: Int?,
-        kelvin: Int?,
-        turnOn: Boolean,
-        transitionMillis: Long
-    ): Boolean {
-        val host = sanitiseHost(rawHost) ?: return false
-        val token = sanitiseAccessToken(rawToken) ?: return false
-        val id = HueBridgeClient.sanitiseToken(deviceId) ?: return false
-        val bodies = buildList {
-            level?.let { add(attributeBody("lightLevel", it, transitionMillis)) }
-            kelvin?.let { add(attributeBody("colorTemperature", it, transitionMillis)) }
-            if (turnOn) {
-                add(powerBody(true))
-                level?.let { add(attributeBody("lightLevel", it, 0L)) }
-            }
+        command: DirigeraCommand
+    ): DirigeraCommandResult {
+        val host = sanitiseHost(rawHost) ?: return DirigeraCommandResult.FAILED
+        val token = sanitiseAccessToken(rawToken) ?: return DirigeraCommandResult.UNAUTHORIZED
+        val id = HueBridgeClient.sanitiseToken(deviceId) ?: return DirigeraCommandResult.REFUSED
+        val body = when (command) {
+            is DirigeraCommand.Power -> powerBody(command.on)
+            is DirigeraCommand.Level ->
+                attributeBody("lightLevel", command.level, command.transitionMillis)
+            is DirigeraCommand.ColorTemperature ->
+                attributeBody("colorTemperature", command.kelvin, command.transitionMillis)
         }
-        return bodies.all { body -> patchDevice(session, host, token, id, body) }
-    }
-
-    private fun patchDevice(
-        session: DirigeraSession,
-        host: String,
-        token: String,
-        deviceId: String,
-        body: String
-    ): Boolean = try {
-        val request = Request.Builder()
-            .url(apiUrl(host, "devices").newBuilder().addPathSegment(deviceId).build())
-            .header("Authorization", "Bearer $token")
-            .patch(body.toRequestBody(JSON))
-            .build()
-        session.client.newCall(request).execute().use { it.isSuccessful }
-    } catch (_: Exception) {
-        false
+        return try {
+            val request = Request.Builder()
+                .url(apiUrl(host, "devices").newBuilder().addPathSegment(id).build())
+                .header("Authorization", "Bearer $token")
+                .patch(body.toRequestBody(JSON))
+                .build()
+            session.client.newCall(request).execute().use { response ->
+                when {
+                    response.isSuccessful -> DirigeraCommandResult.ACCEPTED
+                    response.code == 401 || response.code == 403 -> DirigeraCommandResult.UNAUTHORIZED
+                    response.code in 400..499 -> DirigeraCommandResult.REFUSED
+                    else -> DirigeraCommandResult.FAILED
+                }
+            }
+        } catch (_: Exception) {
+            DirigeraCommandResult.FAILED
+        }
     }
 
     private fun certificateChange(session: DirigeraSession): Pair<String, String>? {
@@ -308,12 +334,15 @@ class DirigeraClient @Inject constructor(
             val name = (attributes["customName"] as? String)?.takeIf { it.isNotBlank() }
                 ?: (this["customName"] as? String)?.takeIf { it.isNotBlank() }
                 ?: id
-            // Hubs commonly report the range back to front (min 4000, max
-            // 2202), so take the ends by value rather than by name.
+            // Classic TRADFRI bulbs list the range in kelvin, cool end first
+            // (min 4000, max 2202). Newer ones such as KAJPLATS list it in
+            // mireds (min 153, max 454) while colorTemperature itself is still
+            // set in kelvin, so reading those bounds as kelvin asked the lamp
+            // for 153 K and the hub turned the command down (#63).
             val first = (attributes["colorTemperatureMin"] as? Number)?.toInt()?.takeIf { it > 0 }
             val second = (attributes["colorTemperatureMax"] as? Number)?.toInt()?.takeIf { it > 0 }
             val range = if (accepts("colorTemperature") && first != null && second != null) {
-                minOf(first, second) to maxOf(first, second)
+                kelvinRange(first, second)
             } else {
                 null
             }
@@ -323,8 +352,29 @@ class DirigeraClient @Inject constructor(
                 isReachable = this["isReachable"] as? Boolean ?: true,
                 canDim = accepts("lightLevel"),
                 warmestKelvin = range?.first,
-                coolestKelvin = range?.second
+                coolestKelvin = range?.second,
+                isOn = attributes["isOn"] as? Boolean,
+                lightLevel = (attributes["lightLevel"] as? Number)?.toInt(),
+                colorTemperature = (attributes["colorTemperature"] as? Number)?.toInt()
             )
+        }
+
+        /** A color temperature bound below this is in mireds, not kelvin. */
+        private const val MIRED_CEILING = 1_000
+
+        /**
+         * Warm and cool ends in kelvin of a range given as two bounds, in
+         * kelvin or mireds and in either order. Converted bounds are rounded
+         * inward so both ends stay values the lamp accepts.
+         */
+        internal fun kelvinRange(boundA: Int, boundB: Int): Pair<Int, Int> {
+            fun asWarmEnd(bound: Int): Int =
+                if (bound < MIRED_CEILING) ceil(1_000_000.0 / bound).toInt() else bound
+            fun asCoolEnd(bound: Int): Int =
+                if (bound < MIRED_CEILING) floor(1_000_000.0 / bound).toInt() else bound
+            val warm = minOf(asWarmEnd(boundA), asWarmEnd(boundB))
+            val cool = maxOf(asCoolEnd(boundA), asCoolEnd(boundB))
+            return warm to maxOf(warm, cool)
         }
 
         private fun parseObject(json: String): Map<*, *>? =
