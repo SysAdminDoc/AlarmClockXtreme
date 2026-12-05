@@ -8,12 +8,19 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 - "Keep alarm volume up" in Settings puts the alarm volume back when it gets turned down while an alarm is ringing. It leaves the volume alone while a challenge has the sound lowered, and it's off until you switch it on (#67).
 - The next-alarm notification can be turned off. Pick Off in its lead time menu in Settings and both the notification and its early wakeup go away. Picking a time turns it back on (#70, #67).
-- "Set bedtime from my next alarm" on the Bedtime screen works your bedtime out from the next alarm and your sleep goal, and keeps it in step as your alarms change (#71).
+- "Set bedtime from my next alarm" on the Bedtime screen works your bedtime out from the next alarm and your sleep goal, and keeps it in step as your alarms change. A snoozed alarm counts by its next real ring, and an afternoon alarm or one days away leaves tonight's bedtime alone (#71).
 - The Bedtime screen warns you when its reminder can't show up, for example when notifications or exact alarms are off, and gives you a button that fixes it (#71).
+- An alarm can repeat every month, on a day you pick or on the last day of the month. If you pick the 31st, shorter months ring on their last day. It can also post a quiet notice and a pop-up heads-up a few days before, at the alarm's own time (#66).
+- Snooze can last up to 24 hours. Past an hour, the countdown notification shows the time the alarm rings again instead of a pile of minutes, and the countdown comes back after a restart (#66).
+- The barcode challenge has an "Open the link after dismissing" switch. When the saved code is a web address, scanning it to stop the alarm opens that page in your browser (#69).
+- An NFC challenge can ask for up to ten tags, scanned in the order you set, so you can spread them around the house. Each tag can have a name, and the ringing screen shows which one is next (#67).
+- "Save as default for new alarms" in the editor's menu makes every new alarm start with that alarm's challenge, sound and options, so only the time is left to pick. Settings shows the default and clears it, and it comes along in backups (#67).
+- Settings has a "Saved tags and codes" page for NFC tags, barcodes and QR codes, Wi-Fi networks and photos. Pick one from the alarm editor instead of scanning the same tag for every alarm (#67).
+- The sunrise light has its own brightness and end color for Hue and for DIRIGERA lamps, plus a Test sunrise button that runs a short one and puts the lights back after (#63).
 
 ### Changed
 
-- A snoozed alarm with a dismiss challenge can't be skipped, switched off or deleted until you solve the challenge. Its notification no longer offers Skip, and a new time you save in the editor takes over after the challenge (#67).
+- A snoozed alarm with a dismiss challenge can't be skipped, switched off or deleted until you solve the challenge. Its notification no longer offers Skip, and a new time you save in the editor takes over after the challenge. Pausing all alarms, moving it from the widget, editing its challenge away, replacing your alarms from a backup or a calendar change can't get around it either (#67).
 
 ### Fixed
 
@@ -22,6 +29,10 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The ringing screen shows the weather on a morning alarm. Each alarm refreshes the forecast half an hour before it rings, and the screen fetches one itself if it's still missing. The alarm sound never waits for it (#75).
 - The snooze countdown notification goes away when you skip a snoozed alarm, switch it off, delete it or save it at a new time. Before, it stayed up and kept counting (#68).
 - The bedtime reminder comes back after a reboot, an app update, a backup restore, a time zone change or granting exact alarms. It also stays on time across daylight saving changes, and "Stay up late" only moves that one night (#71).
+- An NFC tag ID copied from another app with colons in it (04:A2:3B:1C), or read back in reverse byte order, now matches the tag. Before, the right tag said "Wrong tag" and the alarm couldn't be stopped by scanning (#67).
+- IKEA lamps on a DIRIGERA hub fade up for the sunrise. Newer lamps such as KAJPLATS describe their color range in a different unit, so the hub turned down the color the app asked for, and the rest of the step stopped with it. The sunrise also starts on time while the phone is asleep (#63).
+- Grant access on the Health Connect card opens Health Connect's permission screen. It used to come straight back without asking. If you turned access down before, the button takes you to Health Connect's own settings for the app instead (#72).
+- With "Confirm you're awake" on, the wake check shows up after you dismiss the alarm, and a pending check survives a restart. It used to wait on a background job some phones never ran, so the alarm never came back. Thanks to akashtdev (#77).
 
 ## [1.16.0] - 2026-11-15
 
