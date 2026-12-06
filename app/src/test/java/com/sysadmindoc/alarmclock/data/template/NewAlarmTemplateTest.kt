@@ -1,6 +1,8 @@
 package com.sysadmindoc.alarmclock.data.template
 
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
+import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -74,6 +76,32 @@ class NewAlarmTemplateTest {
         assertEquals(0L, fresh.id)
         assertTrue(fresh.isEnabled)
         assertEquals(workday.repeatDays, fresh.repeatDays)
+    }
+
+    @Test
+    fun `a template saved from the calendar auto-alarm doesn't claim its profile`() {
+        // The calendar worker deletes every extra row with this profile, so
+        // alarms made from such a template would vanish on its next run.
+        val autoAlarm = workday.copy(profileName = CalendarAutoAlarmWorker.AUTO_PROFILE)
+        val template = requireNotNull(NewAlarmTemplate.decode(NewAlarmTemplate.encode(autoAlarm)))
+
+        assertEquals("", template.profileName)
+        assertEquals("", NewAlarmTemplate.newAlarm(template, hour = 7, minute = 0).profileName)
+
+        // Older saved templates still hold the profile; reading one drops it.
+        assertEquals(
+            "",
+            NewAlarmTemplate.decode(AlarmShareCodec.encodeJson(autoAlarm))?.profileName
+        )
+    }
+
+    @Test
+    fun `a template keeps an ordinary profile name`() {
+        val template = requireNotNull(
+            NewAlarmTemplate.decode(NewAlarmTemplate.encode(workday.copy(profileName = "Work week")))
+        )
+
+        assertEquals("Work week", template.profileName)
     }
 
     @Test

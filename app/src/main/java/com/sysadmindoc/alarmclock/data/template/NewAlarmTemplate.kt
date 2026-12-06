@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.data.template
 import com.squareup.moshi.JsonDataException
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
+import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import java.io.IOException
 
 /**
@@ -12,7 +13,9 @@ import java.io.IOException
  *
  * A template is a setup, not an alarm. It never carries an id, an on or off
  * state, a next ring time, a one-off date, a place in the list or a creation
- * time, whichever alarm it was saved from.
+ * time, whichever alarm it was saved from. It never carries the calendar
+ * auto-alarm's profile either: that name marks the one row the calendar
+ * worker owns, and it deletes every extra row that has it.
  */
 object NewAlarmTemplate {
 
@@ -22,7 +25,8 @@ object NewAlarmTemplate {
         nextTriggerTime = 0,
         sortOrder = 0,
         specificDate = "",
-        createdAt = 0
+        createdAt = 0,
+        profileName = alarm.profileName.takeUnless { it == CalendarAutoAlarmWorker.AUTO_PROFILE }.orEmpty()
     )
 
     fun encode(alarm: Alarm): String = AlarmShareCodec.encodeJson(fromAlarm(alarm))
