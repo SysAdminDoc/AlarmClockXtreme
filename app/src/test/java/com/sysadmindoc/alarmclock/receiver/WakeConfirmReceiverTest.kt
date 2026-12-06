@@ -5,6 +5,9 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Looper
+import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
@@ -21,6 +24,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -32,6 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -393,6 +398,36 @@ class WakeConfirmReceiverTest {
 
         assertNull(Shadows.shadowOf(alarmManager).nextScheduledAlarm)
         assertNull(WakeConfirmReceiver.loadPending(app, 42L))
+    }
+
+    @Test
+    @Config(application = Application::class)
+    fun `a wake check step that fails is logged instead of crashing the app`() {
+        // A plain Application has no Hilt graph, so the entry point lookup
+        // throws inside the receiver's coroutine, as a failed read would.
+        val uncaught = CopyOnWriteArrayList<Throwable>()
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught += e }
+        val receiver = WakeConfirmReceiver()
+        app.registerReceiver(receiver, IntentFilter(WakeConfirmReceiver.ACTION_PROMPT), Context.RECEIVER_NOT_EXPORTED)
+        try {
+            app.sendBroadcast(
+                Intent(WakeConfirmReceiver.ACTION_PROMPT)
+                    .setPackage(app.packageName)
+                    .putExtra(WakeConfirmWorker.KEY_ALARM_ID, 42L)
+            )
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+            val logged = { ShadowLog.getLogsForTag("WakeConfirmReceiver").any { it.type == Log.WARN } }
+            val deadline = System.currentTimeMillis() + 10_000L
+            while (uncaught.isEmpty() && !logged() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+
+            assertTrue("reached the crash handler: $uncaught", uncaught.isEmpty())
+            assertTrue("the failure was not logged", logged())
+        } finally {
+            app.unregisterReceiver(receiver)
+            Thread.setDefaultUncaughtExceptionHandler(previous)
+        }
     }
 
     @Test

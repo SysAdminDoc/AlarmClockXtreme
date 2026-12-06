@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Exact-alarm wake confirmation coordinator.
@@ -407,31 +408,38 @@ class WakeConfirmReceiver : BroadcastReceiver() {
         val pending = goAsync()
         receiverScope.launch {
             try {
-                val appContext = context.applicationContext
-                val entryPoint = EntryPointAccessors.fromApplication(
-                    appContext,
-                    AlarmClockApp.AppEntryPoint::class.java
-                )
-                when (action) {
-                    ACTION_PROMPT -> handlePrompt(
-                        context = appContext,
-                        entryPoint = entryPoint,
-                        alarmId = alarmId,
-                        fireId = fireId,
-                        scheduledAt = scheduledAt,
-                        refireCount = refireCount,
-                        testRun = testRun
+                // Same 8 s ceiling as the other goAsync receivers: the window
+                // is about 10 s, and a locked database or a failed read must
+                // not ANR or crash the app, which may be ringing an alarm.
+                withTimeout(8_000L) {
+                    val appContext = context.applicationContext
+                    val entryPoint = EntryPointAccessors.fromApplication(
+                        appContext,
+                        AlarmClockApp.AppEntryPoint::class.java
                     )
-                    ACTION_REFIRE -> handleRefire(
-                        context = appContext,
-                        entryPoint = entryPoint,
-                        alarmId = alarmId,
-                        fireId = fireId,
-                        scheduledAt = scheduledAt,
-                        refireCount = refireCount,
-                        testRun = testRun
-                    )
+                    when (action) {
+                        ACTION_PROMPT -> handlePrompt(
+                            context = appContext,
+                            entryPoint = entryPoint,
+                            alarmId = alarmId,
+                            fireId = fireId,
+                            scheduledAt = scheduledAt,
+                            refireCount = refireCount,
+                            testRun = testRun
+                        )
+                        ACTION_REFIRE -> handleRefire(
+                            context = appContext,
+                            entryPoint = entryPoint,
+                            alarmId = alarmId,
+                            fireId = fireId,
+                            scheduledAt = scheduledAt,
+                            refireCount = refireCount,
+                            testRun = testRun
+                        )
+                    }
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "Wake check step $action for $alarmId failed", e)
             } finally {
                 pending.finish()
             }
