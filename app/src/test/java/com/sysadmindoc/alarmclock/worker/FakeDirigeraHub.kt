@@ -81,6 +81,9 @@ class FakeDirigeraHub(
     private val server: SSLServerSocket
     private val acceptThread: Thread
 
+    /** OkHttp keeps connections alive, so each one's thread waits until [close] ends it. */
+    private val connections = CopyOnWriteArrayList<Socket>()
+
     /** SHA-256 of the hub certificate, the way the app pins it. */
     val fingerprint: String =
         HueBridgeClient.certFingerprint(keyStore.getCertificate("hub") as X509Certificate)
@@ -101,6 +104,7 @@ class FakeDirigeraHub(
                 } catch (_: Exception) {
                     break
                 }
+                connections += socket
                 Thread({ serve(socket) }, "fake-dirigera-conn").apply {
                     isDaemon = true
                     start()
@@ -142,6 +146,8 @@ class FakeDirigeraHub(
     override fun close() {
         runCatching { server.close() }
         acceptThread.join(2_000)
+        connections.forEach { runCatching { it.close() } }
+        connections.clear()
     }
 
     private fun serve(socket: Socket) {

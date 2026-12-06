@@ -105,6 +105,9 @@ android {
             // Robolectric needs the merged manifest/resources to bootstrap.
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            // One JVM runs the whole Robolectric suite (1,200+ tests), which
+            // outgrew Gradle's 512 MB default test heap.
+            all { it.maxHeapSize = "1536m" }
         }
     }
 
