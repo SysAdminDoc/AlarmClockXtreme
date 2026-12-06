@@ -14,6 +14,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.receiver.BedtimeReceiver
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -23,6 +24,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.TimeZone
@@ -179,6 +181,47 @@ class BedtimeReminderRescheduleTest {
     }
 
     @Test
+    fun `a long snooze doesn't move bedtime to the snoozed ring`() = runTest {
+        val savedZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            stored = bedtimeOn.copy(bedtimeFromNextAlarm = true, sleepGoalHours = 8, sleepGoalMinutes = 0)
+            coEvery { preferencesManager.update(any()) } coAnswers {
+                stored = firstArg<(AppSettings) -> AppSettings>()(stored)
+            }
+            val daily = Alarm(
+                id = SNOOZED_ID,
+                hour = 7,
+                minute = 0,
+                isEnabled = true,
+                repeatDays = DayOfWeek.values().toSet()
+            )
+            // A twelve-hour snooze: a bedtime counted from it falls four hours
+            // from now, so it would be applied. It's kept off 06:30 and 07:00,
+            // where that bedtime would match one of the right answers below.
+            var snoozeWall = ZonedDateTime.now().plusHours(12).withSecond(0).withNano(0)
+            if (snoozeWall.toLocalTime() == LocalTime.of(6, 30) || snoozeWall.toLocalTime() == LocalTime.of(7, 0)) {
+                snoozeWall = snoozeWall.plusHours(1)
+            }
+            val snoozeAt = snoozeWall.toInstant().toEpochMilli()
+            // What the alarm row reads once the snooze is written to it.
+            val snoozedRow = daily.copy(nextTriggerTime = snoozeAt)
+            coEvery { repository.getEnabled() } returns listOf(snoozedRow)
+            coEvery { repository.getNextAlarm() } returns snoozedRow
+
+            scheduler.scheduleSnoozeAt(daily, snoozeAt)
+
+            // Bedtime counts from the next regular 07:00 (23:00), or stays at
+            // 22:30 when that is more than a day off. Never 07:00.
+            val bedtime = "%02d:%02d".format(stored.bedtimeHour, stored.bedtimeMinute)
+            assertTrue("bedtime moved to $bedtime", bedtime == "23:00" || bedtime == "22:30")
+        } finally {
+            AlarmRuntimeState.clear(context, SNOOZED_ID)
+            TimeZone.setDefault(savedZone)
+        }
+    }
+
+    @Test
     fun `bedtime stays put while following the next alarm is off`() = runTest {
         stored = bedtimeOn
         coEvery { preferencesManager.update(any()) } coAnswers {
@@ -196,5 +239,9 @@ class BedtimeReminderRescheduleTest {
 
         assertEquals(22, stored.bedtimeHour)
         assertEquals(30, stored.bedtimeMinute)
+    }
+
+    private companion object {
+        const val SNOOZED_ID = 71_001L
     }
 }

@@ -462,9 +462,7 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime, snoozeArm = true).also { armed ->
-            if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
-        }
+        return scheduleAt(alarm, snoozeTime, snoozeArm = true)
     }
 
     /**
@@ -505,9 +503,7 @@ class AlarmScheduler @Inject constructor(
                 false
             }
         }
-        return scheduleAt(alarm, snoozeTime, snoozeArm = true).also { armed ->
-            if (armed) AlarmRuntimeState.setSnoozedUntil(context, alarm.id, snoozeTime)
-        }
+        return scheduleAt(alarm, snoozeTime, snoozeArm = true)
     }
 
     /**
@@ -562,6 +558,10 @@ class AlarmScheduler @Inject constructor(
         cacheForDirectBoot(sanitizedAlarm, armAt)
         scheduleSupportingWork(sanitizedAlarm, armAt)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
+        // Recorded before the bedtime sync, which tells a snoozed ring from a
+        // new morning by it. Written after, a 12 or 24 hour snooze moved
+        // bedtime to eight hours before the snoozed ring.
+        if (snoozeArm) AlarmRuntimeState.setSnoozedUntil(context, sanitizedAlarm.id, armAt)
         syncBedtimeDndRule()
         return true
     }
