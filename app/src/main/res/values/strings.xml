@@ -2700,10 +2700,10 @@
     <string name="timer_preset_minutes">%1$d min</string>
     <!-- What’s new dialog: four short highlights, refreshed for every release -->
     <string-array name="whats_new_highlights">
-        <item>Test now rings an alarm right away with its own sound and challenges, and leaves the schedule alone.</item>
-        <item>Snooze can be turned off for a single alarm, and a challenge can repeat up to ten times with a fresh puzzle each round.</item>
-        <item>An alarm can skip any day with a calendar event whose title has a word you pick, like #holiday.</item>
-        <item>Japanese translation, plus sunrise lighting for IKEA lights on a DIRIGERA hub.</item>
+        <item>Alarms no longer jump to full volume during the fade-in, and Keep alarm volume up puts the volume back if it gets turned down while one rings.</item>
+        <item>An alarm can repeat every month, with a notice a few days ahead.</item>
+        <item>A snoozed alarm that needs a challenge can’t be skipped, switched off or paused until you solve it.</item>
+        <item>NFC challenges can use up to ten tags in order, and Settings keeps your saved tags, codes and photos for any alarm.</item>
     </string-array>
     <string name="snoozed_challenge_refused">It’s snoozed and needs its challenge to stop. Solve it when it rings.</string>
     <string name="backup_restore_snoozed_challenge">An alarm is snoozed and needs its challenge to stop. Solve it, then replace your alarms. Adding them works now.</string>

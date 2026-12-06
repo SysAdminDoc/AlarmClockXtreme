@@ -54,6 +54,12 @@ Builds:
     subdir: app
     gradle:
       - fdroid
+  - versionName: 1.17.0
+    versionCode: 139
+    commit: v1.17.0
+    subdir: app
+    gradle:
+      - fdroid
 
 AntiFeatures:
   NonFreeNet:
@@ -67,5 +73,5 @@ AntiFeatures:
       Local crash logs do not use network access and are never uploaded by
       the app.
 
-CurrentVersion: 1.16.0
-CurrentVersionCode: 138
+CurrentVersion: 1.17.0
+CurrentVersionCode: 139

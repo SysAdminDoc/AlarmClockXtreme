@@ -53,6 +53,12 @@ Builds:
     subdir: app
     gradle:
       - fdroid
+  - versionName: 1.17.0
+    versionCode: 139
+    commit: v1.17.0
+    subdir: app
+    gradle:
+      - fdroid
 
 AntiFeatures:
   NonFreeNet:
@@ -68,5 +74,5 @@ AntiFeatures:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.16.0
-CurrentVersionCode: 138
+CurrentVersion: 1.17.0
+CurrentVersionCode: 139

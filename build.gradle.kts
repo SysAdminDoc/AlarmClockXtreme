@@ -3,7 +3,7 @@ import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 
-// AlarmClockXtreme v1.16.0
+// AlarmClockXtreme v1.17.0
 // Top-level build file
 // AGP 9 compiles Kotlin itself and brings KGP 2.2.10 along. This pins the
 // newer compiler, and the Compose compiler plugin below has to match it.

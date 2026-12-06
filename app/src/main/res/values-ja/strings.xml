@@ -2600,10 +2600,10 @@
     <string name="timer_preset_minutes">%1$d 分</string>
     <!-- What’s new dialog: four short highlights, refreshed for every release -->
     <string-array name="whats_new_highlights">
-        <item>今すぐテストでアラームをすぐに鳴らせます。サウンドとチャレンジはそのままで、スケジュールは変わりません。</item>
-        <item>アラームごとにスヌーズをオフにでき、チャレンジは毎回新しい問題で最大10回まで繰り返せます。</item>
-        <item>カレンダーの予定のタイトルに指定した言葉（#holiday など）が入っている日は、アラームをスキップできます。</item>
-        <item>日本語に対応しました。DIRIGERA ハブにつないだ IKEA のライトでもサンライズが使えます。</item>
+        <item>フェードインの途中でアラームが急に最大音量になることはなくなりました。「アラーム音量を維持」をオンにすると、鳴っている間に音量が下げられても元に戻ります。</item>
+        <item>毎月くり返すアラームを設定でき、数日前にお知らせできます。</item>
+        <item>チャレンジが必要なアラームはスヌーズ中、チャレンジを解くまでスキップ、オフ、一時停止ができません。</item>
+        <item>NFCチャレンジで最大10個のタグを順番に使えます。タグやコード、写真は設定の「保存したタグとコード」に保存して、どのアラームでも使えます。</item>
     </string-array>
     <string name="snoozed_challenge_refused">スヌーズ中のため、止めるにはチャレンジが必要です。鳴ったときに解いてください。</string>
     <string name="backup_restore_snoozed_challenge">チャレンジが必要なアラームがスヌーズ中です。解いてからアラームを置き換えてください。追加はいますぐできます。</string>

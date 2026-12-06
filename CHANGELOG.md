@@ -2,7 +2,7 @@
 
 All notable changes to AlarmClockXtreme will be documented in this file.
 
-## Unreleased
+## [1.17.0] - 2026-12-05
 
 ### Added
 
@@ -30,7 +30,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The snooze countdown notification goes away when you skip a snoozed alarm, switch it off, delete it or save it at a new time. Before, it stayed up and kept counting (#68).
 - The bedtime reminder comes back after a reboot, an app update, a backup restore, a time zone change or granting exact alarms. It also stays on time across daylight saving changes, and "Stay up late" only moves that one night (#71).
 - An NFC tag ID copied from another app with colons in it (04:A2:3B:1C), or read back in reverse byte order, now matches the tag. Before, the right tag said "Wrong tag" and the alarm couldn't be stopped by scanning (#67).
-- IKEA lamps on a DIRIGERA hub fade up for the sunrise. Newer lamps such as KAJPLATS describe their color range in a different unit, so the hub turned down the color the app asked for, and the rest of the step stopped with it. The sunrise also starts on time while the phone is asleep (#63).
+- The sunrise asks IKEA lamps on a DIRIGERA hub for their color in the unit each lamp uses. Newer lamps such as KAJPLATS list their color range differently, so the hub turned down what the app asked for and the rest of that step stopped with it, which kept the lamps from coming up. The sunrise also starts on time while the phone is asleep (#63).
 - Grant access on the Health Connect card opens Health Connect's permission screen. It used to come straight back without asking. If you turned access down before, the button takes you to Health Connect's own settings for the app instead (#72).
 - With "Confirm you're awake" on, the wake check shows up after you dismiss the alarm, and a pending check survives a restart. It used to wait on a background job some phones never ran, so the alarm never came back. Thanks to akashtdev (#77).
 
