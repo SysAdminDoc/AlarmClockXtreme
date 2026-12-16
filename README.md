@@ -16,10 +16,6 @@
   <sub><em>If AlarmClockXtreme helps you wake up on time, a coffee helps me keep its alarms tested and reliable.</em></sub>
 </p>
 
-<p align="center">
-  <img src="assets/marketing/hero.png" width="100%" alt="AlarmClockXtreme, an Android alarm clock with exact scheduling and wake-up challenges" />
-</p>
-
 AlarmClockXtreme is an open-source Android alarm clock built for heavy sleepers and shift workers. It also suits anyone who wants more control than the stock clock provides. Exact scheduling handles the wake-up. Thirty dismiss challenges help make sure you stay awake.
 
 **No ads or account. Nothing tracks you.**
