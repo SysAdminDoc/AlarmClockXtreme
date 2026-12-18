@@ -378,8 +378,8 @@ fun MemoryPatternChallengeView(
         AppStatusChip(
             label = when (phase) {
                 MemoryPhase.SHOWING -> stringResource(R.string.alarmfiring_watch)
-                MemoryPhase.INPUT -> stringResource(R.string.share_import_repeat)
-                MemoryPhase.WRONG -> stringResource(R.string.dashboard_retry)
+                MemoryPhase.INPUT -> stringResource(R.string.alarmfiring_repeat)
+                MemoryPhase.WRONG -> stringResource(R.string.common_retry)
             },
             color = when (phase) {
                 MemoryPhase.SHOWING -> SnoozeYellow
@@ -973,7 +973,7 @@ fun HandwritingChallengeView(
                 modifier = Modifier.weight(1f),
                 shape = AppButtonShape
             ) {
-                Text(stringResource(R.string.alarm_edit_clear_short))
+                Text(stringResource(R.string.alarmfiring_clear))
             }
             Button(
                 onClick = {

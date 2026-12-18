@@ -299,7 +299,7 @@ fun SettingsScreen(
     val screenScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val templateClearedMessage = stringResource(R.string.settings_new_alarm_template_cleared)
-    val undoLabel = stringResource(R.string.alarmlist_undo)
+    val undoLabel = stringResource(R.string.common_undo)
     val supportBundleSubject = stringResource(R.string.settings_support_bundle_subject)
     val shareSupportBundleTitle = stringResource(R.string.settings_share_support_bundle)
     val crashLogSubject = stringResource(R.string.settings_crash_log_subject)
@@ -1349,8 +1349,8 @@ private fun SettingsPaneRail(
     modifier: Modifier = Modifier
 ) {
     val categoriesDescription = stringResource(R.string.settings_categories_accessibility)
-    val selectedDescription = stringResource(R.string.settings_selected)
-    val notSelectedDescription = stringResource(R.string.settings_not_selected)
+    val selectedDescription = stringResource(R.string.common_selected)
+    val notSelectedDescription = stringResource(R.string.common_not_selected)
     AppSurfaceCard(
         modifier = modifier.semantics {
             contentDescription = categoriesDescription

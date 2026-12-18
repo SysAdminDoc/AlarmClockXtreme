@@ -154,7 +154,7 @@ fun SharedAlarmImportScreen(
                     modifier = Modifier.weight(1f)
                 )
                 AppStatusChip(
-                    label = if (riskyFields.isEmpty()) stringResource(R.string.share_clean) else stringResource(R.string.settings_review),
+                    label = if (riskyFields.isEmpty()) stringResource(R.string.share_clean) else stringResource(R.string.share_review),
                     icon = if (riskyFields.isEmpty()) Icons.Default.CheckCircle else Icons.Default.Security,
                     color = if (riskyFields.isEmpty()) DismissGreen else SnoozeYellow
                 )

@@ -134,7 +134,7 @@ internal fun SleepSoundsSection(
         ) {
             listOf(0, 15, 30, 45, 60).forEach { minutes ->
                 AppFilterChip(
-                    label = if (minutes == 0) stringResource(R.string.settings_never) else stringResource(R.string.alarmlist_min, minutes),
+                    label = if (minutes == 0) stringResource(R.string.bedtime_never) else stringResource(R.string.bedtime_min, minutes),
                     selected = state.sleepSoundFadeMinutes == minutes,
                     onClick = { viewModel.setSleepSoundFade(minutes) },
                     selectionSemantics = true,
@@ -158,7 +158,7 @@ internal fun SleepSoundsSection(
                 AppFilterChip(
                     label = when {
                         seconds < 60 -> "${seconds}s"
-                        seconds % 60 == 0 -> stringResource(R.string.alarmlist_min, seconds / 60)
+                        seconds % 60 == 0 -> stringResource(R.string.bedtime_min, seconds / 60)
                         else -> "${seconds}s"
                     },
                     selected = state.sleepSoundFadeSeconds == seconds,

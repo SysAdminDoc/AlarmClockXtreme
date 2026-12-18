@@ -580,7 +580,7 @@ private fun StatsFilterCard(
             action = {
                 if (isFiltered) {
                     AppTextButton(onClick = onClearFilters) {
-                        Text(stringResource(R.string.alarm_edit_clear_short), color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.stats_clear), color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -1220,7 +1220,7 @@ private fun ActigraphyBucketsCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AppStatusChip(
-                label = stringResource(R.string.alarmlist_min, latest.totalMinutes),
+                label = stringResource(R.string.stats_min, latest.totalMinutes),
                 icon = Icons.Default.CalendarMonth,
                 color = MaterialTheme.colorScheme.primary
             )

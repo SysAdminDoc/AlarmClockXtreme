@@ -833,9 +833,9 @@ fun AppFilterChip(
     val labelColor = if (isSelected) accent else TextSecondary
     // semantics {} is not a composable scope, so resolve this first.
     val selectionStateDescription = if (isSelected) {
-        stringResource(R.string.settings_selected)
+        stringResource(R.string.common_selected)
     } else {
-        stringResource(R.string.settings_not_selected)
+        stringResource(R.string.common_not_selected)
     }
 
     Surface(

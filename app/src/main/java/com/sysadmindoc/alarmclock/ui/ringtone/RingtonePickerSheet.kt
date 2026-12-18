@@ -526,7 +526,7 @@ private fun RingtoneRow(
                 }
                 when {
                     isSelected -> AppStatusChip(
-                        label = stringResource(R.string.settings_selected),
+                        label = stringResource(R.string.common_selected),
                         color = MaterialTheme.colorScheme.primary
                     )
                     isPlaying -> AppStatusChip(
@@ -563,7 +563,7 @@ private fun RingtoneRow(
                     )
                 } else {
                     AppTextButton(onClick = onConfirm) {
-                        Text(stringResource(R.string.dashboard_use), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.common_use), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -576,7 +576,7 @@ private fun RingtoneRow(
 @Composable
 private fun ringtoneTitle(ringtone: RingtoneItem): String = when {
     ringtone.isDefault -> stringResource(R.string.ringtone_default_alarm)
-    ringtone.isSilent -> stringResource(R.string.alarm_edit_silent)
+    ringtone.isSilent -> stringResource(R.string.ringtone_silent)
     else -> ringtone.title
 }
 
@@ -607,7 +607,7 @@ private fun loadRingtones(context: Context): RingtoneLoadResult {
     var enumerationFailed = false
 
     ringtones += RingtoneItem(context.getString(R.string.ringtone_default_alarm), "", isDefault = true)
-    ringtones += RingtoneItem(context.getString(R.string.alarm_edit_silent), "", isSilent = true)
+    ringtones += RingtoneItem(context.getString(R.string.ringtone_silent), "", isSilent = true)
 
     val alarmManager = RingtoneManager(context).apply {
         setType(RingtoneManager.TYPE_ALARM)

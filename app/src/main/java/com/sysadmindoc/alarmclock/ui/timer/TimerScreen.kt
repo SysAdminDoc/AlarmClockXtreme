@@ -277,7 +277,7 @@ private fun ActiveTimerCard(
                         style = MaterialTheme.typography.headlineSmall
                     )
                     if (timer.state == TimerState.PAUSED) {
-                        AppStatusChip(label = stringResource(R.string.settings_paused), icon = Icons.Default.Pause, color = SnoozeYellow)
+                        AppStatusChip(label = stringResource(R.string.timer_paused), icon = Icons.Default.Pause, color = SnoozeYellow)
                     }
                     // Running out is the event that matters, and it was
                     // signalled only by a colour change and a pulse.
@@ -444,7 +444,7 @@ private fun TimerInputView(state: TimerUiState, viewModel: TimerViewModel, modif
         ) {
             Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text(stringResource(R.string.challenge_start), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.timer_start), style = MaterialTheme.typography.labelLarge)
         }
     }
 }

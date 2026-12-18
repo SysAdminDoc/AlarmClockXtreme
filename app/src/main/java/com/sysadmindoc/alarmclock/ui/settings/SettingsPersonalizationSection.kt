@@ -493,7 +493,7 @@ private fun AccentColorPicker(
                 val label = stringResource(labelRes)
                 val accentContentDescription = stringResource(R.string.settings_accent_semantics, label)
                 val accentStateDescription = stringResource(
-                    if (isSelected) R.string.settings_selected else R.string.settings_not_selected
+                    if (isSelected) R.string.common_selected else R.string.common_not_selected
                 )
                 val color = runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex)) }
                     .getOrDefault(TextMuted)

@@ -218,7 +218,7 @@ internal fun SonarSleepTrackingSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppStatusChip(
-                        label = if (state.sonarTrackingActive) stringResource(R.string.settings_active) else stringResource(R.string.alarm_edit_off),
+                        label = if (state.sonarTrackingActive) stringResource(R.string.bedtime_active) else stringResource(R.string.bedtime_off),
                         icon = if (state.sonarTrackingActive) Icons.Default.CheckCircle else Icons.Default.GraphicEq,
                         color = if (state.sonarTrackingActive) DismissGreen else TextMuted
                     )
@@ -251,7 +251,7 @@ internal fun SonarSleepTrackingSection(
             }
             Spacer(modifier = Modifier.size(12.dp))
             AppFilterChip(
-                label = if (state.sonarTrackingActive) stringResource(R.string.notif_timer_stop_action) else stringResource(R.string.challenge_start),
+                label = if (state.sonarTrackingActive) stringResource(R.string.notif_timer_stop_action) else stringResource(R.string.bedtime_start),
                 selected = state.sonarTrackingActive,
                 onClick = onToggle,
                 selectionSemantics = false,

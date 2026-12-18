@@ -820,10 +820,10 @@ private fun NfcTagListEditor(
             }
             if (tags.size > 1) {
                 IconButton(onClick = { viewModel.moveNfcTag(index, index - 1) }, enabled = index > 0) {
-                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.alarm_list_move_up))
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.alarm_edit_move_up))
                 }
                 IconButton(onClick = { viewModel.moveNfcTag(index, index + 1) }, enabled = index < tags.lastIndex) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.alarm_list_move_down))
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.alarm_edit_move_down))
                 }
             }
             IconButton(
@@ -856,7 +856,7 @@ private fun NfcTagListEditor(
                 },
                 enabled = !full
             ) {
-                Text(stringResource(R.string.alarmlist_undo))
+                Text(stringResource(R.string.common_undo))
             }
         }
     }

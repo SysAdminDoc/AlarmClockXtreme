@@ -20,6 +20,7 @@
 
     <!-- Navigation -->
     <string name="timer_restart">Restart</string>
+    <string name="bedtime_restart">Restart</string>
     <string name="nav_stopwatch">Stopwatch</string>
     <string name="nav_bedtime">Bedtime</string>
     <string name="nav_today">Today</string>
@@ -111,7 +112,9 @@
     <string name="notif_channel_running_timers">Running timers</string>
     <string name="notif_channel_running_timers_desc">Shows active countdown timers</string>
     <string name="alarm_list_move_up">Move up</string>
+    <string name="alarm_edit_move_up">Move up</string>
     <string name="alarm_list_move_down">Move down</string>
+    <string name="alarm_edit_move_down">Move down</string>
     <string name="alarm_edit_numpad_entry_desc">Time entry: %1$s</string>
     <string name="alarm_edit_numpad_entry_empty_desc">Time entry: empty</string>
 
@@ -376,19 +379,26 @@
     <string name="alarm_edit_saving">Saving alarm…</string>
     <string name="alarm_edit_save_changes">Save changes</string>
     <string name="alarm_edit_create">Create alarm</string>
+    <string name="alarmlist_create_alarm">Create alarm</string>
     <string name="alarm_edit_preview_title">Alarm preview</string>
     <string name="alarm_edit_preview_description">Tap the time or the days to change when it rings.</string>
     <string name="alarm_edit_rings_in">Rings in %1$s</string>
     <string name="alarm_edit_default">Default</string>
     <string name="alarm_edit_none">None</string>
+    <string name="dashboard_none">None</string>
     <string name="alarm_edit_off">Off</string>
+    <string name="bedtime_off">Off</string>
     <string name="alarm_edit_disabled">Disabled</string>
+    <string name="alarmlist_disabled">Disabled</string>
     <string name="alarm_edit_silent">Silent</string>
+    <string name="ringtone_silent">Silent</string>
+    <string name="alarmlist_silent">Silent</string>
     <string name="alarm_edit_custom">Custom</string>
     <string name="alarm_edit_choose">Choose</string>
     <string name="alarm_edit_replace">Replace</string>
     <string name="alarm_edit_apply">Apply</string>
     <string name="alarm_edit_add">Add</string>
+    <string name="worldclock_add">Add</string>
     <string name="alarm_edit_muted">Muted</string>
     <string name="alarm_edit_percent">%1$d%%</string>
     <string name="alarm_edit_minutes_short">%1$d min</string>
@@ -795,6 +805,7 @@
     <string name="alarm_edit_solar_hint">With an offset set, the alarm rings that long before or after sunrise or sunset at your last known location.</string>
     <string name="alarm_edit_save_time">Save time</string>
     <string name="alarm_edit_keep_current">Keep current</string>
+    <string name="alarmfiring_keep_current">Keep current</string>
     <string name="alarm_edit_24_hour">24-hour time</string>
     <string name="alarm_edit_12_hour">12-hour time</string>
     <string name="alarm_edit_choose_time">Choose alarm time</string>
@@ -825,8 +836,8 @@
     <string name="settings_choose_group_hint">Choose a group to keep wide screens focused.</string>
     <string name="settings_protected">Protected</string>
     <string name="settings_setup_needed">Setup needed</string>
-    <string name="settings_selected">Selected</string>
-    <string name="settings_not_selected">Not selected</string>
+    <string name="common_selected">Selected</string>
+    <string name="common_not_selected">Not selected</string>
     <string name="settings_alarm_defaults">Alarm defaults</string>
     <string name="settings_alarm_defaults_description">Set the behavior new alarms start with so setup feels faster and more predictable.</string>
     <string name="settings_24h_description">Show times as 13:00 instead of 1:00 PM.</string>
@@ -881,6 +892,7 @@
     <string name="saved_references_saved_from_alarm">Saved. Find it in Settings under Saved tags and codes.</string>
     <string name="settings_auto_silence_description">Fail-safe timeout for alarms that keep ringing unattended.</string>
     <string name="settings_never">Never</string>
+    <string name="bedtime_never">Never</string>
     <string name="settings_minutes_short">%1$d min</string>
     <plurals name="settings_minutes"><item quantity="one">%1$d minute</item><item quantity="other">%1$d minutes</item></plurals>
     <string name="settings_dashboard">Dashboard</string>
@@ -1006,6 +1018,9 @@
     <string name="settings_preferences">Preferences</string>
     <string name="settings_reliability">Reliability</string>
     <string name="settings_ready">Ready</string>
+    <string name="stopwatch_ready">Ready</string>
+    <string name="onboarding_ready">Ready</string>
+    <string name="alarmlist_ready">Ready</string>
     <string name="settings_needs_review">Needs review</string>
     <string name="settings_dashboard_overview_description">Visibility and calendar automation</string>
     <string name="settings_wake_style">Wake style</string>
@@ -1029,18 +1044,25 @@
     <string name="settings_on_call_access_description">Grant notification policy access so the app can switch total silence to alarms only while you’re on call.</string>
     <string name="settings_refresh">Refresh</string>
     <string name="settings_review">Review</string>
+    <string name="share_review">Review</string>
+    <string name="onboarding_review">Review</string>
     <string name="settings_off">Off</string>
     <string name="settings_pause_alarms">Pause alarms</string>
     <string name="settings_pause_until">Every alarm is paused through %1$s.</string>
     <string name="settings_pause_description">Silence every alarm, one-time alarms too, until the time you pick is up.</string>
     <string name="settings_paused">Paused</string>
+    <string name="timer_paused">Paused</string>
+    <string name="stopwatch_paused">Paused</string>
+    <string name="alarmlist_paused">Paused</string>
     <string name="settings_tonight">Tonight</string>
+    <string name="bedtime_tonight">Tonight</string>
     <plurals name="settings_days"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
     <string name="settings_resume_now">Resume now</string>
     <string name="settings_choose_start_date">Choose start date</string>
     <string name="settings_choose_end_date">Choose end date</string>
     <string name="settings_vacation_description">Silence repeating alarms during a time away without turning them off permanently.</string>
     <string name="settings_active">Active</string>
+    <string name="bedtime_active">Active</string>
     <string name="settings_enable_vacation">Enable vacation schedule</string>
     <string name="settings_enable_vacation_description">Repeating alarms stay enabled but skip dates inside the range below.</string>
     <string name="settings_starts">Starts</string>
@@ -1317,7 +1339,7 @@
     <string name="settings_review_backup_description">Nothing changes until you choose how to restore this backup.</string>
     <string name="settings_backup_version">Backup v%1$d from app %2$s</string>
     <string name="settings_unknown">unknown</string>
-    <string name="settings_close">Close</string>
+    <string name="common_close">Close</string>
     <plurals name="settings_backup_alarm_counts">
         <item quantity="one">%1$d alarm, %2$d enabled</item>
         <item quantity="other">%1$d alarms, %2$d enabled</item>
@@ -1403,6 +1425,8 @@
     <string name="alarm_edit_am">AM</string>
     <string name="alarm_edit_pm">PM</string>
     <string name="alarm_edit_clear_short">Clear</string>
+    <string name="stats_clear">Clear</string>
+    <string name="alarmfiring_clear">Clear</string>
     <string name="alarm_edit_delete_digit">Delete digit</string>
 
     <!-- Onboarding -->
@@ -1535,11 +1559,14 @@
     <string name="alarm_list_skip_next">Skip next</string>
     <string name="alarm_list_select_visible">Select visible</string>
     <string name="alarm_list_enable">Enable</string>
+    <string name="onboarding_enable">Enable</string>
     <string name="alarm_list_pause">Pause</string>
+    <string name="stopwatch_pause">Pause</string>
+    <string name="bedtime_pause">Pause</string>
     <string name="alarm_list_alarm_sounds">Alarm sounds</string>
     <string name="alarm_list_youtube_downloads">YouTube downloads</string>
     <!-- Today tab -->
-    <string name="dashboard_retry">Retry</string>
+    <string name="common_retry">Retry</string>
     <string name="dashboard_retry_weather">Retry weather</string>
     <string name="dashboard_next_few_hours">Next few hours</string>
     <string name="dashboard_next_3_days">Next 3 days</string>
@@ -1568,10 +1595,11 @@
     <string name="dashboard_nothing_scheduled_today">Nothing scheduled today</string>
     <string name="dashboard_day_clear">Your day is clear.</string>
     <string name="dashboard_choose_weather_location">Choose weather location</string>
-    <string name="dashboard_optional">Optional</string>
+    <string name="onboarding_optional">Optional</string>
+    <string name="bedtime_optional">Optional</string>
     <string name="dashboard_use_city_zip_code_device">Today’s weather and air quality come from this place.</string>
     <string name="dashboard_searching_locations">Searching locations</string>
-    <string name="dashboard_use">Use</string>
+    <string name="common_use">Use</string>
     <string name="dashboard_search_city">Search for a city</string>
     <string name="dashboard_type_at_least_two_characters">Type two or more letters to see matching places.</string>
     <string name="dashboard_no_matching_places">No matching places</string>
@@ -1632,6 +1660,8 @@
     <string name="challenge_timer_running_hold_steady">Timer is running. Hold steady.</string>
     <string name="challenge_you">You</string>
     <string name="challenge_start">Start</string>
+    <string name="timer_start">Start</string>
+    <string name="bedtime_start">Start</string>
     <string name="challenge_exit">Exit</string>
     <string name="challenge_position">Your position</string>
     <string name="challenge_only_adjacent_cells_are_reachable">Only adjacent cells are reachable. Tap a neighbor of your current position.</string>
@@ -1747,6 +1777,7 @@
     <string name="stopwatch_start_stopwatch">Start stopwatch</string>
     <string name="stopwatch_lap">Lap</string>
     <string name="stopwatch_reset">Reset</string>
+    <string name="bedtime_reset">Reset</string>
     <string name="stopwatch_resume">Resume</string>
     <string name="stopwatch_split_time">Split time</string>
     <string name="stopwatch_total">Total</string>
@@ -1809,6 +1840,7 @@
     <string name="share_import_saved_imports_stay_off_until">Saved imports stay off until you review and enable them.</string>
     <string name="share_import_time">Time</string>
     <string name="share_import_repeat">Repeat</string>
+    <string name="alarmfiring_repeat">Repeat</string>
     <string name="share_import_challenge">Challenge</string>
     <string name="share_import_status">Status</string>
     <string name="share_import_private_references">Private references</string>
@@ -1994,6 +2026,7 @@
     <string name="world_hours_ahead">%1$sh ahead</string>
     <string name="world_hours_behind">%1$sh behind</string>
     <string name="news_just_now">just now</string>
+    <string name="dashboard_just_now">just now</string>
     <string name="news_minutes_ago">%1$dm ago</string>
     <string name="news_hours_ago">%1$dh ago</string>
     <string name="news_days_ago">%1$dd ago</string>
@@ -2039,7 +2072,7 @@
     <string name="dashboard_unknown_location">Unknown location</string>
     <string name="alarmlist_alarm_history">Alarm history</string>
     <string name="alarmlist_alarm_deleted">Alarm deleted</string>
-    <string name="alarmlist_undo">Undo</string>
+    <string name="common_undo">Undo</string>
     <plurals name="alarmlist_alarms_deleted">
         <item quantity="one">%1$d alarm deleted</item>
         <item quantity="other">%1$d alarms deleted</item>
@@ -2057,6 +2090,8 @@
     <string name="alarmlist_all_alarms_paused">All alarms paused</string>
     <string name="alarmlist_no_alarms_scheduled">No alarms scheduled</string>
     <string name="alarmlist_min">%1$d min</string>
+    <string name="stats_min">%1$d min</string>
+    <string name="bedtime_min">%1$d min</string>
     <string name="alarmlist_selected">%1$s selected</string>
     <string name="alarmlist_release_to_delete">Release to delete</string>
     <string name="alarmlist_swipe_to_delete">Swipe to delete</string>

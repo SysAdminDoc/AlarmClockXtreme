@@ -125,9 +125,9 @@ fun StopwatchScreen(
             badge = {
                 AppStatusChip(
                     label = when (state.state) {
-                        StopwatchState.IDLE -> stringResource(R.string.settings_ready)
+                        StopwatchState.IDLE -> stringResource(R.string.stopwatch_ready)
                         StopwatchState.RUNNING -> stringResource(R.string.stopwatch_running)
-                        StopwatchState.PAUSED -> stringResource(R.string.settings_paused)
+                        StopwatchState.PAUSED -> stringResource(R.string.stopwatch_paused)
                     },
                     icon = when (state.state) {
                         StopwatchState.IDLE -> Icons.Default.Speed
@@ -371,7 +371,7 @@ private fun ControlsRow(
                     modifier = Modifier.weight(1f)
                 )
                 StopwatchPrimaryButton(
-                    label = stringResource(R.string.alarm_list_pause),
+                    label = stringResource(R.string.stopwatch_pause),
                     icon = Icons.Default.Pause,
                     onClick = viewModel::pause,
                     modifier = Modifier.weight(1.35f)

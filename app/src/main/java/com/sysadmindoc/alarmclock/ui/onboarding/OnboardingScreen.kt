@@ -293,7 +293,7 @@ fun OnboardingScreen(
                                 color = onboardingPages[pagerState.currentPage].accentColor
                             )
                             AppStatusChip(
-                                label = stringResource(R.string.dashboard_optional),
+                                label = stringResource(R.string.onboarding_optional),
                                 color = TextMuted
                             )
                         }
@@ -309,7 +309,7 @@ fun OnboardingScreen(
                             icon = Icons.Default.NotificationsActive,
                             title = stringResource(R.string.settings_alarm_notifications),
                             ready = readiness.notificationsReady,
-                            actionLabel = stringResource(R.string.alarm_list_enable),
+                            actionLabel = stringResource(R.string.onboarding_enable),
                             onAction = {
                                 val perms = alarmNotificationPermissions()
                                 if (perms.isNotEmpty()) {
@@ -599,7 +599,7 @@ private fun ReadinessMiniRow(
     icon: ImageVector,
     title: String,
     ready: Boolean,
-    actionLabel: String = stringResource(R.string.settings_review),
+    actionLabel: String = stringResource(R.string.onboarding_review),
     onAction: () -> Unit
 ) {
     Row(
@@ -622,7 +622,7 @@ private fun ReadinessMiniRow(
             modifier = Modifier.weight(1f)
         )
         AppTextButton(onClick = onAction, enabled = !ready) {
-            Text(if (ready) stringResource(R.string.settings_ready) else actionLabel)
+            Text(if (ready) stringResource(R.string.onboarding_ready) else actionLabel)
         }
     }
 }

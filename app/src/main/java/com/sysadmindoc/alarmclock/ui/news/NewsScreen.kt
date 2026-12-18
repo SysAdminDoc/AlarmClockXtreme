@@ -206,7 +206,7 @@ fun NewsScreen(
                                             ?: stringResource(R.string.news_pick_a_different_source_or_try),
                                         footer = {
                                             OutlinedButton(onClick = viewModel::refresh, shape = AppButtonShape) {
-                                                Text(stringResource(R.string.dashboard_retry))
+                                                Text(stringResource(R.string.common_retry))
                                             }
                                         },
                                     )

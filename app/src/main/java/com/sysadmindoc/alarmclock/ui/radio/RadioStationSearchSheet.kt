@@ -163,7 +163,7 @@ fun RadioStationSearchSheet(
                             accent = SnoozeYellow,
                             footer = {
                                 AppTextButton(onClick = viewModel::searchNow) {
-                                    Text(stringResource(R.string.dashboard_retry), fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.common_retry), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         )
@@ -329,7 +329,7 @@ private fun StationRow(
                 }
                 when {
                     isSelected -> AppStatusChip(
-                        label = stringResource(R.string.settings_selected),
+                        label = stringResource(R.string.common_selected),
                         color = MaterialTheme.colorScheme.primary
                     )
                     previewFailed -> AppStatusChip(
@@ -365,7 +365,7 @@ private fun StationRow(
                     )
                 } else {
                     AppTextButton(onClick = onChoose) {
-                        Text(stringResource(R.string.dashboard_use), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.common_use), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

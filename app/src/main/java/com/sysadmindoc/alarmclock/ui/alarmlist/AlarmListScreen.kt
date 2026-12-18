@@ -189,7 +189,7 @@ fun AlarmListScreen(
             onDismissRequest = { statsAlarmLabel = null; viewModel.clearAlarmStats() },
             confirmButton = {
                 AppTextButton(onClick = { statsAlarmLabel = null; viewModel.clearAlarmStats() }) {
-                    Text(stringResource(R.string.settings_close))
+                    Text(stringResource(R.string.common_close))
                 }
             },
             title = { Text(statsAlarmLabel ?: stringResource(R.string.alarmlist_alarm_history)) },
@@ -302,7 +302,7 @@ fun AlarmListScreen(
     } else {
         stringResource(R.string.alarmlist_alarm_deleted)
     }
-    val undoLabel = stringResource(R.string.alarmlist_undo)
+    val undoLabel = stringResource(R.string.common_undo)
     LaunchedEffect(state.undoAlarms) {
         if (state.undoAlarms.isEmpty()) return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
@@ -812,7 +812,7 @@ private fun AlarmListEmptyActions(
                     shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text(stringResource(R.string.alarm_edit_create))
+                    Text(stringResource(R.string.alarmlist_create_alarm))
                 }
                 OutlinedButton(
                     onClick = onBrowseTemplates,
@@ -833,7 +833,7 @@ private fun AlarmListEmptyActions(
                     shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
-                    Text(stringResource(R.string.alarm_edit_create))
+                    Text(stringResource(R.string.alarmlist_create_alarm))
                 }
                 OutlinedButton(
                     onClick = onBrowseTemplates,
@@ -909,7 +909,7 @@ private fun AlarmDetailPane(
                 },
                 action = {
                     AppStatusChip(
-                        label = if (alarm.isEnabled) stringResource(R.string.alarmlist_enabled) else stringResource(R.string.settings_paused),
+                        label = if (alarm.isEnabled) stringResource(R.string.alarmlist_enabled) else stringResource(R.string.alarmlist_paused),
                         icon = if (alarm.isEnabled) Icons.Default.NotificationsActive else Icons.Default.NotificationsOff,
                         color = if (alarm.isEnabled) DismissGreen else TextMuted
                     )
@@ -965,7 +965,7 @@ private fun AlarmDetailPane(
                     AppStatusChip(label = challengeLabel, color = SnoozeYellow)
                 }
                 if (alarm.ringtoneUri == "silent") {
-                    AppStatusChip(label = stringResource(R.string.alarm_edit_silent), color = TextMuted)
+                    AppStatusChip(label = stringResource(R.string.alarmlist_silent), color = TextMuted)
                 }
             }
 
@@ -976,7 +976,7 @@ private fun AlarmDetailPane(
             val alarmToggleState = if (alarm.isEnabled) {
                 stringResource(R.string.alarmlist_enabled)
             } else {
-                stringResource(R.string.alarm_edit_disabled)
+                stringResource(R.string.alarmlist_disabled)
             }
             Surface(
                 modifier = Modifier
@@ -1211,9 +1211,9 @@ private fun AlarmReorderHandle(
         stringResource(R.string.alarmlist_drag_handle_unavailable)
     }
     val dragHandleState = if (enabled) {
-        stringResource(R.string.settings_ready)
+        stringResource(R.string.alarmlist_ready)
     } else {
-        stringResource(R.string.alarm_edit_disabled)
+        stringResource(R.string.alarmlist_disabled)
     }
     Box(
         modifier = modifier
@@ -1343,7 +1343,7 @@ private fun AlarmCard(
     var showMenu by remember { mutableStateOf(false) }
     val shapeTokens = LocalAppShapeTokens.current
     // Resolved outside the semantics lambda, which is not a composable scope.
-    val selectedStateDescription = stringResource(R.string.settings_selected)
+    val selectedStateDescription = stringResource(R.string.common_selected)
 
     Card(
         modifier = Modifier
@@ -1406,7 +1406,7 @@ private fun AlarmCard(
                     val compactToggleState = if (alarm.isEnabled) {
                         stringResource(R.string.alarmlist_enabled)
                     } else {
-                        stringResource(R.string.alarm_edit_disabled)
+                        stringResource(R.string.alarmlist_disabled)
                     }
                     Box(
                         modifier = Modifier
@@ -1518,7 +1518,7 @@ private fun AlarmCard(
                 }
             }
 
-            val silentLabel = stringResource(R.string.alarm_edit_silent)
+            val silentLabel = stringResource(R.string.alarmlist_silent)
             val chainLabel = alarm.challengeChainLabel()
             val cardRepeatLabel = alarm.repeatLabel(LocalContext.current)
             val metadata = buildList {
@@ -1649,9 +1649,9 @@ private fun SelectableAlarmCard(
 ) {
     val shapeTokens = LocalAppShapeTokens.current
     val selectionState = if (isSelected) {
-        stringResource(R.string.settings_selected)
+        stringResource(R.string.common_selected)
     } else {
-        stringResource(R.string.settings_not_selected)
+        stringResource(R.string.common_not_selected)
     }
     Card(
         modifier = Modifier

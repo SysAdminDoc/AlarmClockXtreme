@@ -136,14 +136,14 @@ internal fun BreathingExerciseSection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppFilterChip(
-                label = if (running) stringResource(R.string.alarm_list_pause) else if (phase.completed) stringResource(R.string.timer_restart) else stringResource(R.string.challenge_start),
+                label = if (running) stringResource(R.string.bedtime_pause) else if (phase.completed) stringResource(R.string.bedtime_restart) else stringResource(R.string.bedtime_start),
                 selected = running,
                 onClick = onToggleRunning,
                 selectionSemantics = false,
                 accessibilityLabel = if (running) stringResource(R.string.bedtime_pause_guided_breathing) else stringResource(R.string.bedtime_start_guided_breathing)
             )
             AppTextButton(onClick = onReset) {
-                Text(stringResource(R.string.stopwatch_reset), color = TextSecondary)
+                Text(stringResource(R.string.bedtime_reset), color = TextSecondary)
             }
         }
     }

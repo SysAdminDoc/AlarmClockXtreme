@@ -709,7 +709,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun pollenBand(level: PollenLevel): String = when (level) {
-        PollenLevel.NONE -> appContext.getString(R.string.alarm_edit_none)
+        PollenLevel.NONE -> appContext.getString(R.string.dashboard_none)
         PollenLevel.LOW -> appContext.getString(R.string.dashboard_low)
         PollenLevel.MODERATE -> appContext.getString(R.string.dashboard_moderate)
         PollenLevel.HIGH -> appContext.getString(R.string.dashboard_high)

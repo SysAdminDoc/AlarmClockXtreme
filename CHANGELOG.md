@@ -74,6 +74,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - With the app in Japanese, times and dates read in English order, like "7:00 午前" and "12月 18, 7:00". They follow Japanese order now ("午前7:00", "12月18日 7:00") in the alarm times, notifications, Stats, the world clock and the night clock. English reads the same as before.
 - Adding a barcode, Wi-Fi, photo, step or squat challenge only as a step in a challenge chain left nowhere to set its code, network, photo or count, so the chain warned about a missing value you couldn't fill in. Those fields now show whenever the chain has that step.
 - At the largest font sizes, labels in the alarm editor like "Challenge type" were cut off after two lines with the value button squeezing them. When a label doesn't fit beside its value, the value now goes underneath.
+- In Japanese, a few buttons read wrong because they borrowed text from another screen. Pause on the stopwatch and the breathing exercise said 停止 (stop), the memory challenge's Repeat read as a noun, and the welcome screen's Enable button read as "enabled". Each screen has its own text now.
 
 ## [1.17.0] - 2026-12-05
 

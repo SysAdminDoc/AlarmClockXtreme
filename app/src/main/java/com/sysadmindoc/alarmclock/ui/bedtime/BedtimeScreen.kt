@@ -263,7 +263,7 @@ fun BedtimeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 AppStatusChip(
-                                    label = if (state.isEnabled) stringResource(R.string.bedtime_min_early, state.reminderMinutesBefore) else stringResource(R.string.dashboard_optional),
+                                    label = if (state.isEnabled) stringResource(R.string.bedtime_min_early, state.reminderMinutesBefore) else stringResource(R.string.bedtime_optional),
                                     icon = Icons.Default.Schedule,
                                     color = if (state.isEnabled) DismissGreen else TextMuted
                                 )
@@ -790,7 +790,7 @@ fun BedtimeScreen(
                 ) {
                     listOf(15, 30, 45, 60).forEach { minutes ->
                         AppFilterChip(
-                            label = stringResource(R.string.alarmlist_min, minutes),
+                            label = stringResource(R.string.bedtime_min, minutes),
                             selected = state.reminderMinutesBefore == minutes,
                             onClick = { viewModel.updateReminderMinutes(minutes) },
                             selectionSemantics = true,

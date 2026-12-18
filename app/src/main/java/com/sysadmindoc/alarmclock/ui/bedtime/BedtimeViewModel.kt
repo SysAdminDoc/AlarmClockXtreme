@@ -933,7 +933,7 @@ class BedtimeViewModel @Inject constructor(
     private fun preSleepDateLabel(tagDate: LocalDate): String {
         val today = LocalDate.now(ZoneId.systemDefault())
         return when (tagDate) {
-            today -> context.getString(R.string.settings_tonight)
+            today -> context.getString(R.string.bedtime_tonight)
             today.minusDays(1) -> context.getString(R.string.bedtime_last_night)
             else -> tagDate.format(
                 DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern(MONTH_DAY_SKELETON, "MMM d"))
@@ -1058,7 +1058,7 @@ class BedtimeViewModel @Inject constructor(
         ),
         chronotypeHelper = context.getString(R.string.bedtime_local_estimate),
         sonarTrackingStatus = context.getString(R.string.bedtime_sonar_ready),
-        preSleepTagDateLabel = context.getString(R.string.settings_tonight)
+        preSleepTagDateLabel = context.getString(R.string.bedtime_tonight)
     )
 
     private suspend fun syncBedtimeDndRule(nextAlarmTriggerMillis: Long? = null) {

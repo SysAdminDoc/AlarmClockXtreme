@@ -344,7 +344,7 @@ private fun WeatherSection(
                         }
                         if (hasLocation) {
                             AppTextButton(onClick = onRetryWeather) {
-                                Text(stringResource(R.string.dashboard_retry))
+                                Text(stringResource(R.string.common_retry))
                             }
                         } else {
                             AppTextButton(onClick = onChangeLocation) {
@@ -618,7 +618,7 @@ private fun formatRelativeAge(epochMs: Long): String {
     val deltaMs = (System.currentTimeMillis() - epochMs).coerceAtLeast(0)
     val seconds = TimeUnit.MILLISECONDS.toSeconds(deltaMs)
     return when {
-        seconds < 60 -> stringResource(R.string.news_just_now)
+        seconds < 60 -> stringResource(R.string.dashboard_just_now)
         seconds < 3600 -> stringResource(R.string.dashboard_m_ago, TimeUnit.SECONDS.toMinutes(seconds))
         seconds < 86_400 -> stringResource(R.string.dashboard_h_ago, TimeUnit.SECONDS.toHours(seconds))
         else -> stringResource(R.string.dashboard_d_ago, TimeUnit.SECONDS.toDays(seconds))
@@ -1072,7 +1072,7 @@ private fun LocationPickerDialog(
         confirmButton = {},
         dismissButton = {
             AppTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_close), color = TextSecondary)
+                Text(stringResource(R.string.common_close), color = TextSecondary)
             }
         },
         title = {
@@ -1192,7 +1192,7 @@ private fun LocationPickerDialog(
                                             )
                                         }
                                         Text(
-                                            text = stringResource(R.string.dashboard_use),
+                                            text = stringResource(R.string.common_use),
                                             color = MaterialTheme.colorScheme.primary,
                                             style = MaterialTheme.typography.labelLarge
                                         )

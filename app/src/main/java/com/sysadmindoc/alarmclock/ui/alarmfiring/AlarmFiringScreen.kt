@@ -1353,7 +1353,7 @@ fun AlarmFiringScreen(
             },
             dismissButton = {
                 AppTextButton(onClick = { showSnoozeUntilPicker = false }) {
-                    Text(stringResource(R.string.alarm_edit_keep_current), color = TextSecondary)
+                    Text(stringResource(R.string.alarmfiring_keep_current), color = TextSecondary)
                 }
             },
             title = {

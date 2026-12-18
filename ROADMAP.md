@@ -33,13 +33,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Also: `directboot/DirectBootAlarmService` writes no incident rows, so a ring before first unlock reads "no ring recorded"; and an arm the app moved itself (weather or commute lead) reads "changed" rather than owed. Log a start row from the direct-boot service, and treat an app-made re-arm for the same occurrence as the same arm.
   Complexity: S
 
-- [ ] P3: Give generic words their own keys instead of borrowing another feature's
-  Why: a translator reads the key's prefix as its context, and fourteen generic words are read by features the prefix doesn't name. Japanese got away with it, but a language that inflects "Paused" or "Ready" by what it describes won't.
-  Evidence: a scan of `R.string` reads under `ui/<feature>/` on 2026-11-15 found `settings_paused` (alarm list, stopwatch, timer), `settings_ready` (alarm list, onboarding, stopwatch), `settings_selected` and `settings_not_selected` (alarm list, components, radio, ringtone), `settings_close` (alarm list, dashboard, world clock), `dashboard_retry` (alarm firing, news, radio), `dashboard_use` (radio, ringtone), `dashboard_optional` (bedtime, onboarding), `alarmlist_min` (bedtime, stats), `stopwatch_reset` and `timer_restart` (bedtime), `settings_active`, `settings_never` and `settings_tonight` (bedtime). Keys read by a second folder for the same feature (radio picker in alarm edit, health keys in stats, permission rows in onboarding) are fine.
-  Touches: `values/strings.xml`, `values-ja/strings.xml`, the call sites above.
-  Acceptance: each of those words is either a `common_` key for a true verb or label used the same way everywhere, or a per-feature key; the same scan finds no feature-prefixed key read from an unrelated feature.
-  Complexity: S
-
 - [ ] P3: Per-alarm "pause until a date"
   Why: `pauseUntilMillis` is a single global setting, so pausing one alarm for a fortnight means either disabling it and remembering to re-enable it, or pausing everything. Two competitor trackers carry the same request.
   Evidence: `data/preferences/PreferencesManager.kt:156` (global `pauseUntilMillis`), `domain/VacationAlarmPolicy.kt` (also global and recurring-only); sweakpl/qralarm-android #95, you-apps/ClockYou #405.

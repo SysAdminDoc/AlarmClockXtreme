@@ -103,7 +103,7 @@ fun SavedReferencesScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val undoLabel = stringResource(R.string.alarmlist_undo)
+    val undoLabel = stringResource(R.string.common_undo)
 
     Box(
         modifier = Modifier

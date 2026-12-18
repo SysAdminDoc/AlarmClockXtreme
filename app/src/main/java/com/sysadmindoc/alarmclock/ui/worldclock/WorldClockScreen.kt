@@ -289,7 +289,7 @@ private fun AddTimeZoneDialog(
         confirmButton = {},
         dismissButton = {
             AppTextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_close), color = TextSecondary)
+                Text(stringResource(R.string.common_close), color = TextSecondary)
             }
         },
         title = {
@@ -437,7 +437,7 @@ private fun AddTimeZoneDialog(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     AppStatusChip(
-                                        label = stringResource(R.string.alarm_edit_add),
+                                        label = stringResource(R.string.worldclock_add),
                                         icon = Icons.Default.Add,
                                         color = MaterialTheme.colorScheme.primary
                                     )

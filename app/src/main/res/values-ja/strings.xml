@@ -14,6 +14,7 @@
     <string name="direct_boot_alarm_message_unlocked">ロック解除前に設定された予備のアラームです。ここで停止してください。通常のアラームは再設定済みです。</string>
     <string name="direct_boot_alarm_stop">アラームを停止</string>
     <string name="timer_restart">再開</string>
+    <string name="bedtime_restart">もう一度</string>
     <string name="nav_stopwatch">ストップウォッチ</string>
     <string name="nav_bedtime">就寝時刻</string>
     <string name="nav_today">今日</string>
@@ -81,7 +82,9 @@
     <string name="notif_channel_running_timers">実行中のタイマー</string>
     <string name="notif_channel_running_timers_desc">実行中のカウントダウンタイマーを表示します</string>
     <string name="alarm_list_move_up">上へ移動</string>
+    <string name="alarm_edit_move_up">上へ移動</string>
     <string name="alarm_list_move_down">下へ移動</string>
+    <string name="alarm_edit_move_down">下へ移動</string>
     <string name="alarm_edit_numpad_entry_desc">時刻入力: %1$s</string>
     <string name="alarm_edit_numpad_entry_empty_desc">時刻入力: 空</string>
     <string name="wake_confirm_title">起床確認</string>
@@ -329,19 +332,26 @@
     <string name="alarm_edit_saving">アラームを保存中…</string>
     <string name="alarm_edit_save_changes">変更を保存</string>
     <string name="alarm_edit_create">アラームを作成</string>
+    <string name="alarmlist_create_alarm">アラームを作成</string>
     <string name="alarm_edit_preview_title">アラームプレビュー</string>
     <string name="alarm_edit_preview_description">時間または曜日をタップして鳴動日時を設定します。</string>
     <string name="alarm_edit_rings_in">%1$s後に鳴ります</string>
     <string name="alarm_edit_default">デフォルト</string>
     <string name="alarm_edit_none">なし</string>
+    <string name="dashboard_none">なし</string>
     <string name="alarm_edit_off">オフ</string>
+    <string name="bedtime_off">オフ</string>
     <string name="alarm_edit_disabled">無効</string>
+    <string name="alarmlist_disabled">無効</string>
     <string name="alarm_edit_silent">サイレント</string>
+    <string name="ringtone_silent">サイレント</string>
+    <string name="alarmlist_silent">サイレント</string>
     <string name="alarm_edit_custom">カスタム</string>
     <string name="alarm_edit_choose">選択</string>
     <string name="alarm_edit_replace">入れ替え</string>
     <string name="alarm_edit_apply">適用</string>
     <string name="alarm_edit_add">追加</string>
+    <string name="worldclock_add">追加</string>
     <string name="alarm_edit_muted">消音</string>
     <string name="alarm_edit_percent">%1$d%%</string>
     <string name="alarm_edit_minutes_short">%1$d分</string>
@@ -760,6 +770,7 @@
     <string name="alarm_edit_solar_hint">オフセットがある場合、最後に確認した現在地の日の出/日の入りに連動して作動します。</string>
     <string name="alarm_edit_save_time">時刻を保存</string>
     <string name="alarm_edit_keep_current">現在を維持</string>
+    <string name="alarmfiring_keep_current">現在を維持</string>
     <string name="alarm_edit_24_hour">24時間表記</string>
     <string name="alarm_edit_12_hour">12時間表記</string>
     <string name="alarm_edit_choose_time">アラーム時刻を選択</string>
@@ -788,8 +799,8 @@
     <string name="settings_choose_group_hint">ワイド画面を集中させるためにグループを選択してください。</string>
     <string name="settings_protected">保護済み</string>
     <string name="settings_setup_needed">セットアップが必要</string>
-    <string name="settings_selected">選択済み</string>
-    <string name="settings_not_selected">未選択</string>
+    <string name="common_selected">選択済み</string>
+    <string name="common_not_selected">未選択</string>
     <string name="settings_alarm_defaults">アラームのデフォルト設定</string>
     <string name="settings_alarm_defaults_description">新しいアラームの初期動作を設定し、セットアップを簡単・予測可能にします。</string>
     <string name="settings_24h_description">アプリ全体で24時間表記を使用します。</string>
@@ -843,6 +854,7 @@
     <string name="saved_references_saved_from_alarm">保存しました。設定の「保存したタグとコード」にあります。</string>
     <string name="settings_auto_silence_description">アラームが鳴り続けた場合のフェイルセーフタイムアウトです。</string>
     <string name="settings_never">なし</string>
+    <string name="bedtime_never">なし</string>
     <string name="settings_minutes_short">%1$d 分</string>
     <plurals name="settings_minutes">
         <item quantity="other">%1$d 分</item>
@@ -968,6 +980,9 @@
     <string name="settings_preferences">設定</string>
     <string name="settings_reliability">信頼性</string>
     <string name="settings_ready">準備完了</string>
+    <string name="stopwatch_ready">準備完了</string>
+    <string name="onboarding_ready">準備完了</string>
+    <string name="alarmlist_ready">準備完了</string>
     <string name="settings_needs_review">確認が必要</string>
     <string name="settings_dashboard_overview_description">表示とカレンダーの自動化</string>
     <string name="settings_wake_style">起床スタイル</string>
@@ -991,12 +1006,18 @@
     <string name="settings_on_call_access_description">アプリがオンコール中に完全消音をアラームのみに切り替えられるよう、通知ポリシーへのアクセスを許可してください。</string>
     <string name="settings_refresh">更新</string>
     <string name="settings_review">確認</string>
+    <string name="share_review">確認</string>
+    <string name="onboarding_review">確認</string>
     <string name="settings_off">オフ</string>
     <string name="settings_pause_alarms">アラームを一時停止</string>
     <string name="settings_pause_until">%1$s まですべてのアラームを停止中です。</string>
     <string name="settings_pause_description">単発のアラームも含め、選んだ期間が終わるまですべてのアラームを止めます。</string>
     <string name="settings_paused">一時停止中</string>
+    <string name="timer_paused">一時停止中</string>
+    <string name="stopwatch_paused">一時停止中</string>
+    <string name="alarmlist_paused">一時停止中</string>
     <string name="settings_tonight">今夜</string>
+    <string name="bedtime_tonight">今夜</string>
     <plurals name="settings_days">
         <item quantity="other">%1$d 日間</item>
     </plurals>
@@ -1005,6 +1026,7 @@
     <string name="settings_choose_end_date">終了日を選択</string>
     <string name="settings_vacation_description">アラームを完全にオフにせず、不在中だけ繰り返し設定を停止します。</string>
     <string name="settings_active">アクティブ</string>
+    <string name="bedtime_active">アクティブ</string>
     <string name="settings_enable_vacation">休暇スケジュールを有効にする</string>
     <string name="settings_enable_vacation_description">繰り返しのアラームは有効なまま、以下の範囲の日付のみスキップされます。</string>
     <string name="settings_starts">開始</string>
@@ -1275,7 +1297,7 @@
     <string name="settings_review_backup_description">このバックアップをどのように復元するかを選択するまで、何も変更されません。</string>
     <string name="settings_backup_version">バックアップ v%1$d (アプリ %2$s より)</string>
     <string name="settings_unknown">不明</string>
-    <string name="settings_close">閉じる</string>
+    <string name="common_close">閉じる</string>
     <plurals name="settings_backup_alarm_counts">
         <item quantity="other">アラーム %1$d 個、有効 %2$d 個</item>
     </plurals>
@@ -1360,6 +1382,8 @@
     <string name="alarm_edit_am">午前</string>
     <string name="alarm_edit_pm">午後</string>
     <string name="alarm_edit_clear_short">クリア</string>
+    <string name="stats_clear">クリア</string>
+    <string name="alarmfiring_clear">クリア</string>
     <string name="alarm_edit_delete_digit">数字を削除</string>
     <string name="bedtime_jetlag_title">時差ぼけプランナー</string>
     <string name="bedtime_jetlag_aligned_description">目標の起床時間はすでにリンクされた起床時間と一致しています。光の合図を一定に保ってください。</string>
@@ -1483,10 +1507,13 @@
     <string name="alarm_list_skip_next">次をスキップ</string>
     <string name="alarm_list_select_visible">表示中を選択</string>
     <string name="alarm_list_enable">有効</string>
+    <string name="onboarding_enable">有効にする</string>
     <string name="alarm_list_pause">停止</string>
+    <string name="stopwatch_pause">一時停止</string>
+    <string name="bedtime_pause">一時停止</string>
     <string name="alarm_list_alarm_sounds">アラーム音</string>
     <string name="alarm_list_youtube_downloads">YouTubeダウンロード</string>
-    <string name="dashboard_retry">再試行</string>
+    <string name="common_retry">再試行</string>
     <string name="dashboard_retry_weather">天気を再試行</string>
     <string name="dashboard_next_few_hours">今後数時間</string>
     <string name="dashboard_next_3_days">今後3日間</string>
@@ -1515,10 +1542,11 @@
     <string name="dashboard_nothing_scheduled_today">今日の予定はありません</string>
     <string name="dashboard_day_clear">今日は予定がありません。</string>
     <string name="dashboard_choose_weather_location">天気の場所を選択</string>
-    <string name="dashboard_optional">オプション</string>
+    <string name="onboarding_optional">オプション</string>
+    <string name="bedtime_optional">オプション</string>
     <string name="dashboard_use_city_zip_code_device">今日の天気と大気質はこの場所のものを表示します。</string>
     <string name="dashboard_searching_locations">場所を検索中</string>
-    <string name="dashboard_use">使用</string>
+    <string name="common_use">使用</string>
     <string name="dashboard_search_city">都市を検索</string>
     <string name="dashboard_type_at_least_two_characters">2文字以上入力すると候補が表示されます。</string>
     <string name="dashboard_no_matching_places">一致する場所はありません</string>
@@ -1578,6 +1606,8 @@
     <string name="challenge_timer_running_hold_steady">タイマーが動いています。そのまま保持してください。</string>
     <string name="challenge_you">あなた</string>
     <string name="challenge_start">開始</string>
+    <string name="timer_start">開始</string>
+    <string name="bedtime_start">開始</string>
     <string name="challenge_exit">出口</string>
     <string name="challenge_position">現在位置</string>
     <string name="challenge_only_adjacent_cells_are_reachable">隣接するセルのみ移動可能です。現在位置の隣のセルをタップしてください。</string>
@@ -1689,6 +1719,7 @@
     <string name="stopwatch_start_stopwatch">ストップウォッチを開始</string>
     <string name="stopwatch_lap">ラップ</string>
     <string name="stopwatch_reset">リセット</string>
+    <string name="bedtime_reset">リセット</string>
     <string name="stopwatch_resume">再開</string>
     <string name="stopwatch_split_time">スプリットタイム</string>
     <string name="stopwatch_total">合計</string>
@@ -1745,6 +1776,7 @@
     <string name="share_import_saved_imports_stay_off_until">インポートされたアラームは、確認して有効にするまでオフのままになります。</string>
     <string name="share_import_time">時刻</string>
     <string name="share_import_repeat">繰り返し</string>
+    <string name="alarmfiring_repeat">繰り返してください</string>
     <string name="share_import_challenge">チャレンジ</string>
     <string name="share_import_status">ステータス</string>
     <string name="share_import_private_references">非公開のリファレンス</string>
@@ -1903,6 +1935,7 @@
     <string name="world_hours_ahead">%1$s時間進んでいます</string>
     <string name="world_hours_behind">%1$s時間遅れています</string>
     <string name="news_just_now">たった今</string>
+    <string name="dashboard_just_now">たった今</string>
     <string name="news_minutes_ago">%1$d分前</string>
     <string name="news_hours_ago">%1$d時間前</string>
     <string name="news_days_ago">%1$d日前</string>
@@ -1948,7 +1981,7 @@
     <string name="dashboard_unknown_location">不明な場所</string>
     <string name="alarmlist_alarm_history">アラーム履歴</string>
     <string name="alarmlist_alarm_deleted">アラームを削除しました</string>
-    <string name="alarmlist_undo">元に戻す</string>
+    <string name="common_undo">元に戻す</string>
     <plurals name="alarmlist_alarms_deleted">
         <item quantity="other">%1$d 個のアラームを削除しました</item>
     </plurals>
@@ -1965,6 +1998,8 @@
     <string name="alarmlist_all_alarms_paused">すべてのアラームを一時停止中</string>
     <string name="alarmlist_no_alarms_scheduled">予定されているアラームはありません</string>
     <string name="alarmlist_min">%1$d 分</string>
+    <string name="stats_min">%1$d 分</string>
+    <string name="bedtime_min">%1$d 分</string>
     <string name="alarmlist_selected">%1$s 件選択</string>
     <string name="alarmlist_release_to_delete">離して削除</string>
     <string name="alarmlist_swipe_to_delete">スワイプして削除</string>

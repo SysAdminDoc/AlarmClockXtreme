@@ -840,7 +840,7 @@ private fun BackupImportPreviewDialog(
         dismissButton = {
             AppTextButton(onClick = onDismiss) {
                 Text(
-                    stringResource(if (preview.canImport) R.string.cancel else R.string.settings_close)
+                    stringResource(if (preview.canImport) R.string.cancel else R.string.common_close)
                 )
             }
         }
