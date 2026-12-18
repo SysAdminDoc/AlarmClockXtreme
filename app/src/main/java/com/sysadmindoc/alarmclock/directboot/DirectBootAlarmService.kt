@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -22,6 +21,7 @@ import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
+import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 
 class DirectBootAlarmService : Service() {
@@ -155,24 +155,8 @@ class DirectBootAlarmService : Service() {
     }
 
     private fun startDefaultAlarmSound() {
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
-        try {
-            mediaPlayer = MediaPlayer().apply {
-                setAudioAttributes(AlarmAudioRouting.alarmSonificationAttributes())
-                setDataSource(applicationContext, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to play default direct-boot alarm sound", e)
-            try {
-                mediaPlayer?.release()
-            } catch (_: Exception) {
-            }
-            mediaPlayer = null
+        mediaPlayer = AlarmToneFallback.startDefaultLooping(applicationContext) { reasonCode ->
+            Log.w(TAG, "Direct-boot alarm sound did not start: $reasonCode")
         }
     }
 

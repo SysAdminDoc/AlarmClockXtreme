@@ -5,7 +5,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -17,7 +16,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
-import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
+import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -252,27 +251,8 @@ class TimerAlarmService : Service() {
 
     private fun ensureSoundPlaying() {
         if (mediaPlayer != null) return
-        // Build into a local so a setDataSource/prepare failure can release
-        // the half-configured player; assigning the field inside apply {}
-        // would leak it (the assignment never happens when apply throws).
-        var player: MediaPlayer? = null
-        runCatching {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                ?: return
-            player = MediaPlayer()
-            player?.apply {
-                setAudioAttributes(AlarmAudioRouting.alarmSonificationAttributes())
-                setDataSource(this@TimerAlarmService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
-            mediaPlayer = player
-        }.onFailure {
-            runCatching { player?.release() }
-            mediaPlayer = null
-            Log.w(TAG, "Failed to play timer alert sound", it)
+        mediaPlayer = AlarmToneFallback.startDefaultLooping(this) { reasonCode ->
+            Log.w(TAG, "Timer alert sound did not start: $reasonCode")
         }
         if (vibrator == null) {
             vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

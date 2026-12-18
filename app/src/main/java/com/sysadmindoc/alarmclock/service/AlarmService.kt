@@ -12,7 +12,6 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
@@ -1306,22 +1305,7 @@ class AlarmService : Service() {
             }
         }
 
-        val uri = if (alarm.ringtoneUri.isNotBlank()) {
-            runCatching { Uri.parse(alarm.ringtoneUri) }.getOrNull()
-        } else {
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        } ?: run {
-            recordIncidentAsync(
-                type = AlarmIncidentEvent.TYPE_AUDIO,
-                status = AlarmIncidentEvent.STATUS_SKIPPED,
-                reasonCode = "NO_DEFAULT_TONE",
-                source = "AlarmService"
-            )
-            return
-        }
-
-        startMedia3Tone(alarm, uri)
+        startMedia3Tone(alarm, firstChoiceTone(alarm))
     }
 
     private fun startMedia3Radio(alarm: Alarm, radioUrl: String): Boolean {
@@ -1887,23 +1871,7 @@ class AlarmService : Service() {
             }
         }
 
-        val uri = if (alarm.ringtoneUri.isNotBlank()) {
-            runCatching { Uri.parse(alarm.ringtoneUri) }.getOrNull()
-        } else {
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        } ?: run {
-            // Stripped-down AOSP / managed-profile devices may not report any
-            // default ringtone. Don't crash — leave the alarm silent (the
-            // notification + vibration + flashlight still fire) and bail out.
-            recordIncidentAsync(
-                type = AlarmIncidentEvent.TYPE_AUDIO,
-                status = AlarmIncidentEvent.STATUS_SKIPPED,
-                reasonCode = "NO_DEFAULT_TONE",
-                source = "AlarmService"
-            )
-            return
-        }
+        val uri = firstChoiceTone(alarm)
 
         try {
             val fadeInMs = alarm.gradualVolumeSeconds * 1000L
@@ -1987,55 +1955,76 @@ class AlarmService : Service() {
             )
             try { alarmPlayback?.stopAndRelease() } catch (_: Exception) {}
             alarmPlayback = null
-            // Fallback to default alarm sound
-            try {
-                val fallbackUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                if (fallbackUri != null) {
-                    val player = MediaPlayer()
-                    val playback = MediaPlayerAlarmPlaybackPlayer(player)
-                    alarmPlayback = playback
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        forcedSpeakerDevice()?.let { runCatching { player.setPreferredDevice(it) } }
-                    }
-                    player.apply {
-                        setAudioAttributes(AlarmAudioRouting.alarmSonificationAttributes())
-                        setDataSource(applicationContext, fallbackUri)
-                        isLooping = true
-                        prepare()
-                        // The configured sound failed before its own volume
-                        // was set, so the fallback tone sets it (#74).
-                        if (alarm.overrideSystemVolume) {
-                            setConfiguredAlarmStreamVolume(alarm)
-                        }
-                        // v1.11.2: honour an active call right out of the gate.
-                        playbackRampGain = 1f
-                        val gain = alarmPlaybackGain(
-                            callMuted = callMutedAudio,
-                            challengeDuckingActive = challengeAudioDuckingActive,
-                            challengeDuckPercent = challengeAudioDuckPercent,
-                            rampGain = playbackRampGain
-                        )
-                        setVolume(gain, gain)
-                        start()
-                        updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
-                    }
+            // The phone's default tone, then the one inside the app, skipping
+            // whichever of them just failed. When every one fails the
+            // notification, vibration and flashlight still fire.
+            val bundled = AlarmToneFallback.bundledTone(packageName)
+            AlarmToneFallback.playFirst(
+                tones = AlarmToneFallback.fallbacks(uri, AlarmToneFallback.systemDefault(), bundled),
+                bundled = bundled,
+                start = { tone -> startFallbackTone(alarm, tone) },
+                report = { succeeded, reasonCode ->
                     recordIncidentAsync(
                         type = AlarmIncidentEvent.TYPE_AUDIO,
-                        status = AlarmIncidentEvent.STATUS_SUCCEEDED,
-                        reasonCode = "DEFAULT_FALLBACK_STARTED",
+                        status = if (succeeded) AlarmIncidentEvent.STATUS_SUCCEEDED else AlarmIncidentEvent.STATUS_FAILED,
+                        reasonCode = reasonCode,
                         source = "AlarmService"
                     )
                 }
-            } catch (fallbackError: Exception) {
-                // Last resort - alarm fires silently but notification is still shown
-                recordIncidentAsync(
-                    type = AlarmIncidentEvent.TYPE_AUDIO,
-                    status = AlarmIncidentEvent.STATUS_FAILED,
-                    reasonCode = "DEFAULT_FALLBACK_FAILED_${fallbackError.javaClass.simpleName}",
-                    source = "AlarmService"
-                )
+            )
+        }
+    }
+
+    /** The alarm's own tone, else the phone's default, else the tone inside the app. */
+    private fun firstChoiceTone(alarm: Alarm): Uri {
+        val bundled = AlarmToneFallback.bundledTone(packageName)
+        val tone = AlarmToneFallback.firstChoice(alarm.ringtoneUri, AlarmToneFallback.systemDefault(), bundled)
+        if (tone == bundled) {
+            recordIncidentAsync(
+                type = AlarmIncidentEvent.TYPE_AUDIO,
+                status = AlarmIncidentEvent.STATUS_REQUESTED,
+                reasonCode = AlarmToneFallback.REASON_BUNDLED_FIRST,
+                source = "AlarmService"
+            )
+        }
+        return tone
+    }
+
+    /** Plays [tone] on a looping MediaPlayer, or releases it and throws. */
+    private fun startFallbackTone(alarm: Alarm, tone: Uri) {
+        val player = MediaPlayer()
+        val playback = MediaPlayerAlarmPlaybackPlayer(player)
+        alarmPlayback = playback
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                forcedSpeakerDevice()?.let { runCatching { player.setPreferredDevice(it) } }
             }
+            player.apply {
+                setAudioAttributes(AlarmAudioRouting.alarmSonificationAttributes())
+                setDataSource(applicationContext, tone)
+                isLooping = true
+                prepare()
+                // The configured sound failed before its own volume
+                // was set, so the fallback tone sets it (#74).
+                if (alarm.overrideSystemVolume) {
+                    setConfiguredAlarmStreamVolume(alarm)
+                }
+                // v1.11.2: honour an active call right out of the gate.
+                playbackRampGain = 1f
+                val gain = alarmPlaybackGain(
+                    callMuted = callMutedAudio,
+                    challengeDuckingActive = challengeAudioDuckingActive,
+                    challengeDuckPercent = challengeAudioDuckPercent,
+                    rampGain = playbackRampGain
+                )
+                setVolume(gain, gain)
+                start()
+                updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
+            }
+        } catch (e: Exception) {
+            runCatching { playback.stopAndRelease() }
+            if (alarmPlayback === playback) alarmPlayback = null
+            throw e
         }
     }
 

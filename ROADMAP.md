@@ -39,13 +39,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Acceptance: a paused alarm shows its resume date on the card, does not fire before it, arms itself automatically afterwards without user action, and survives a reboot; a unit test covers the boundary at the resume instant and the reboot reschedule.
   Complexity: M
 
-- [ ] P3: Bundle a fallback alarm tone in the APK
-  Why: If `RingtoneManager` returns null for both the ALARM and NOTIFICATION defaults, which happens on stripped AOSP builds and some managed profiles, the service records `NO_DEFAULT_TONE` and returns. The alarm rings nothing and nothing escalates. `res/raw/` is empty, so there is no in-APK tone to fall back to.
-  Evidence: `service/AlarmService.kt:1432-1443` and `:965-978`; `ls app/src/main/res/raw/` is empty.
-  Touches: one small looping tone in `app/src/main/res/raw/`, `service/AlarmService.kt:1432-1443`, LICENSE attribution if the asset is third-party.
-  Acceptance: with both system defaults stubbed out, the alarm still produces audio from the bundled resource; the incident stream records that the bundled tone was used; the fdroid APK size gate (`verifyFdroidReleaseSize`) still passes.
-  Complexity: S
-
 - [ ] P3: Suppress touch on the firing screen while the proximity sensor is covered
   Why: A phone ringing in a pocket or under bedding can register a dismissal from a body press, which turns a safety-critical action into an accident. Cover-to-snooze already reads the proximity sensor, so the plumbing is there.
   Evidence: cover-to-snooze proximity handling in `ui/alarmfiring/AlarmFiringActivity.kt`; BlackyHawky/Clock #687 is the same open request.
