@@ -71,6 +71,24 @@ class NewsRepositoryTest {
         assertTrue(result.isFailure)
     }
 
+    @Test
+    fun fetchFeedRejectsNonHttpSchemesAndOversizedResponses() = runTest {
+        val repo = NewsRepository(
+            context = context,
+            httpClient = rssClient(sampleRss("Title")),
+            moshi = moshi
+        )
+        assertTrue(repo.fetchFeed("file:///etc/passwd").isFailure)
+
+        val hugeBody = "x".repeat((NewsRepository.MAX_FEED_BYTES + 1024).toInt())
+        val hugeRepo = NewsRepository(
+            context = context,
+            httpClient = rssClient(hugeBody),
+            moshi = moshi
+        )
+        assertTrue(hugeRepo.fetchFeed(feedUrl).isFailure)
+    }
+
     private fun rssClient(body: String): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor { chain ->

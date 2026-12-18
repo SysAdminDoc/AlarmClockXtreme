@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.data.news
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.InputStream
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -105,10 +106,15 @@ object RssParser {
         var guid: String? = null
         var source: String? = null
 
-        while (parser.next() != XmlPullParser.END_TAG ||
-            parser.name?.equals(itemName, ignoreCase = true) == false
-        ) {
-            if (parser.eventType != XmlPullParser.START_TAG) continue
+        while (true) {
+            val event = parser.next()
+            if (event == XmlPullParser.END_DOCUMENT) break
+            if (event == XmlPullParser.END_TAG &&
+                parser.name?.equals(itemName, ignoreCase = true) == true
+            ) {
+                break
+            }
+            if (event != XmlPullParser.START_TAG) continue
             when (parser.name?.lowercase(Locale.ROOT)) {
                 "title" -> title = readText(parser)
                 "link" -> {
@@ -134,7 +140,7 @@ object RssParser {
         }
 
         if (title.isBlank() && link.isBlank()) return null
-        val id = (guid ?: link).ifBlank { title }.hashCode().toString()
+        val id = stableId((guid ?: link).ifBlank { title })
         return NewsItem(
             id = id,
             title = title.trim(),
@@ -143,6 +149,18 @@ object RssParser {
             source = source?.trim().orEmpty(),
             publishedAtMillis = pubDate?.let(::parseDate),
         )
+    }
+
+    private fun stableId(seed: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(seed.toByteArray(Charsets.UTF_8))
+        return buildString(16) {
+            for (i in 0 until 8) {
+                val b = digest[i].toInt() and 0xff
+                append("0123456789abcdef"[b ushr 4])
+                append("0123456789abcdef"[b and 0x0f])
+            }
+        }
     }
 
     private fun NewsItem.withFallbackSource(fallback: String): NewsItem =
@@ -176,6 +194,7 @@ object RssParser {
             when (parser.next()) {
                 XmlPullParser.END_TAG -> depth--
                 XmlPullParser.START_TAG -> depth++
+                XmlPullParser.END_DOCUMENT -> return
             }
         }
     }

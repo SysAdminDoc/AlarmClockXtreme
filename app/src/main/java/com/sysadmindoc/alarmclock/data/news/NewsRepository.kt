@@ -8,8 +8,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.ByteArrayInputStream
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -82,8 +84,13 @@ class NewsRepository @Inject constructor(
     }
 
     private fun fetchNetworkFeed(url: String): List<NewsItem> {
+        val parsedUrl = url.trim().toHttpUrlOrNull()
+            ?: error("Unsupported feed URL")
+        if (!parsedUrl.isHttps && parsedUrl.scheme != "http") {
+            error("Unsupported feed URL scheme")
+        }
         val request = Request.Builder()
-            .url(url)
+            .url(parsedUrl)
             // Some publishers return HTML when the User-Agent is blank;
             // a plain UA flips them back to RSS. We don't impersonate a
             // browser because that would invite content-shape changes we
@@ -97,11 +104,34 @@ class NewsRepository @Inject constructor(
                 error("Feed returned HTTP ${response.code}")
             }
             val body = response.body ?: error("Empty response body")
-            body.byteStream().use { stream ->
+            val advertised = body.contentLength()
+            if (advertised > MAX_FEED_BYTES) {
+                error("Feed response exceeds ${MAX_FEED_BYTES / (1024 * 1024)} MB limit")
+            }
+            val bytes = body.byteStream().use { stream ->
+                readBounded(stream, MAX_FEED_BYTES.toInt())
+            }
+            ByteArrayInputStream(bytes).use { stream ->
                 RssParser.parse(stream, defaultSource = "")
                     .sortedByDescending { it.publishedAtMillis ?: 0L }
             }
         }
+    }
+
+    private fun readBounded(stream: java.io.InputStream, maxBytes: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = stream.read(buf)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) {
+                error("Feed response exceeds ${maxBytes / (1024 * 1024)} MB limit")
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
     }
 
     private fun writeCache(envelope: NewsCacheEnvelope) {
@@ -125,5 +155,6 @@ class NewsRepository @Inject constructor(
     companion object {
         private const val CACHE_FILE_NAME = "news_last_good_v1.json"
         private const val MAX_STALE_CACHE_MS = 48L * 60 * 60 * 1000
+        internal const val MAX_FEED_BYTES = 2L * 1024 * 1024
     }
 }

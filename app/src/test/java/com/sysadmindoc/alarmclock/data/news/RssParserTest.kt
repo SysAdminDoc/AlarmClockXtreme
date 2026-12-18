@@ -1,10 +1,15 @@
 package com.sysadmindoc.alarmclock.data.news
 
+import java.io.ByteArrayInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class RssParserTest {
 
     // Canonical instant parsed from an unambiguous ISO-8601 UTC timestamp; other
@@ -40,5 +45,21 @@ class RssParserTest {
         assertNull(RssParser.parseDate(""))
         assertNull(RssParser.parseDate("   "))
         assertNull(RssParser.parseDate("not a date"))
+    }
+
+    @Test
+    fun truncatedXmlDoesNotInfiniteLoop() {
+        val truncated = """
+            <rss version="2.0"><channel>
+              <title>Broken Feed</title>
+              <item>
+                <title>Partial story</title>
+                <unknown><nested>never closed
+        """.trimIndent()
+        val items = runCatching {
+            RssParser.parse(ByteArrayInputStream(truncated.toByteArray()), defaultSource = "Fallback")
+        }.getOrDefault(emptyList())
+        // Either parses the partial item or throws XmlPullParserException — never hangs.
+        assertTrue(items.size <= 1)
     }
 }
