@@ -1,4 +1,5 @@
 import java.util.Properties
+import java.util.zip.ZipFile
 import java.io.FileInputStream
 import org.gradle.api.GradleException
 
@@ -166,6 +167,87 @@ val verifyFdroidReleaseSize = tasks.register("verifyFdroidReleaseSize") {
         }
     }
 }
+
+// #85: R8 full mode dropped the no-argument constructors WorkManager builds its
+// InputMergers with by reflection, so every one-time job (the widget, sunrise
+// lights, webhook retries, the boot reschedule) failed in release builds while
+// debug builds were fine. This reads the shrunk APK's dex and fails when one of
+// these classes has lost that constructor. A required class must also be there;
+// an optional one may be removed whole when nothing uses it (the app never asks
+// for ArrayCreatingInputMerger, so R8 drops it), but if it stays it must work.
+val reflectivelyConstructedClasses = mapOf(
+    // The default merger of every OneTimeWorkRequest.
+    "androidx.work.OverwritingInputMerger" to true,
+    "androidx.work.ArrayCreatingInputMerger" to false,
+)
+val verifyFdroidReleaseConstructors = tasks.register("verifyFdroidReleaseConstructors") {
+    group = "verification"
+    description = "Fail when R8 strips a constructor a library calls by reflection from the F-Droid release."
+    dependsOn("assembleFdroidRelease")
+    inputs.file(fdroidReleaseApk)
+    val sdkDirectory = androidComponents.sdkComponents.sdkDirectory
+    val buildToolsVersion = android.buildToolsVersion
+
+    doLast {
+        val executable = if (System.getProperty("os.name").startsWith("Windows")) "dexdump.exe" else "dexdump"
+        val dexdump = sdkDirectory.get().asFile.resolve("build-tools/$buildToolsVersion/$executable")
+        check(dexdump.isFile) { "dexdump not found at ${dexdump.path}" }
+
+        val workDir = temporaryDir.apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val dexFiles = mutableListOf<File>()
+        ZipFile(fdroidReleaseApk.get().asFile).use { zip ->
+            zip.entries().asSequence()
+                .filter { it.name.matches(Regex("classes\\d*\\.dex")) }
+                .forEach { entry ->
+                    val out = File(workDir, entry.name)
+                    zip.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
+                    dexFiles += out
+                }
+        }
+        check(dexFiles.isNotEmpty()) { "No classes*.dex in ${fdroidReleaseApk.get().asFile.path}" }
+
+        val present = mutableSetOf<String>()
+        val withNoArgConstructor = mutableSetOf<String>()
+        dexFiles.forEach { dex ->
+            val process = ProcessBuilder(dexdump.path, dex.path).redirectErrorStream(true).start()
+            var currentClass: String? = null
+            var readingConstructor = false
+            process.inputStream.bufferedReader().useLines { lines ->
+                lines.map { it.trim() }.forEach { line ->
+                    when {
+                        line.startsWith("Class descriptor") -> {
+                            currentClass = line.substringAfter("'L").substringBefore(";'").replace('/', '.')
+                            present += currentClass!!
+                            readingConstructor = false
+                        }
+                        line.startsWith("name") -> readingConstructor = line.endsWith("'<init>'")
+                        line.startsWith("type") && readingConstructor -> {
+                            if (line.endsWith("'()V'")) currentClass?.let { withNoArgConstructor += it }
+                            readingConstructor = false
+                        }
+                    }
+                }
+            }
+            check(process.waitFor() == 0) { "dexdump failed on ${dex.name}" }
+        }
+
+        val problems = reflectivelyConstructedClasses.mapNotNull { (name, required) ->
+            when {
+                name !in present -> "$name is missing".takeIf { required }
+                name !in withNoArgConstructor -> "$name has no no-argument constructor"
+                else -> null
+            }
+        }
+        check(problems.isEmpty()) {
+            "R8 stripped what a library builds by reflection, so that work fails at runtime:\n" +
+                problems.joinToString("\n")
+        }
+    }
+}
+verifyFdroidReleaseSize.configure { dependsOn(verifyFdroidReleaseConstructors) }
 
 val verifyRoomSchemaExports = tasks.register("verifyRoomSchemaExports") {
     group = "verification"
@@ -417,7 +499,8 @@ dependencies {
     // Quarterly freshness review 2026-07-15: NewPipe 0.26.3,
     // youtubedl-android 0.18.1, and OkHttp 5.4.0 are current stable; Moshi was
     // updated to 1.15.2. Room moved to 2.8.5 with the AGP 9 / KSP2 migration
-    // (2026-11-15). WorkManager 2.11 waits on compileSdk 37 (ROADMAP.md).
+    // (2026-11-15). WorkManager 2.12.0 (2026-12-18, #85) needs compileSdk 35 and
+    // keeps the InputMerger constructors that 2.9.1 lost to R8 full mode.
 
     // Room
     implementation("androidx.room:room-runtime:2.8.5")
@@ -433,7 +516,7 @@ dependencies {
     ksp("androidx.hilt:hilt-compiler:1.3.0")
 
     // WorkManager (F5, F6, F13, F15)
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // DataStore for preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
@@ -533,7 +616,7 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     // WorkManager test harness: drives WebhookRetryWorker.doWork() in the JVM so
     // the outcome->Result / retry-cap mapping is unit-tested without a device.
-    testImplementation("androidx.work:work-testing:2.9.1")
+    testImplementation("androidx.work:work-testing:2.12.0")
     // TestNavHostController: TabNavigationTest drives the bottom-bar back stack.
     testImplementation("androidx.navigation:navigation-testing:2.8.5")
     // Drift guard: BackupManagerSettingsDriftTest reflects over AppSettings /

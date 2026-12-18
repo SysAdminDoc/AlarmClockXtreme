@@ -26,6 +26,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Fixed
 
+- Background jobs that run once work again in the release build. Shrinking the app stripped something WorkManager builds on the fly, so every one of those jobs failed. The home screen widget stopped updating, alarms stopped starting a Hue or DIRIGERA sunrise, webhook retries never ran, and the full reschedule after a restart or an app update never finished. Repeating jobs weren't affected (#85, #63).
 - The memory challenge lights its tiles one at a time, in the order you have to tap them back. It used to light the whole pattern at once and then mark you wrong for tapping in a different order. A wrong tap shows the pattern and plays it again from the start (#79).
 - A snoozed alarm that needs its challenge to stop kept its lock but lost its ring if exact alarms were switched off and the alarm was saved or moved. It now rings at the snoozed time anyway, a little less precisely.
 - Skipping the next ring, from the list, the notification, the tile or the watch, no longer cancels a wake-up check that's still counting down from the ring you just dismissed.

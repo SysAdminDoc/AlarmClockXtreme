@@ -26,7 +26,7 @@ import com.sysadmindoc.alarmclock.integration.hue.HueTrustStore
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -71,7 +71,7 @@ class DirigeraSunriseFakeHubTest {
 
     @Before
     fun setUp() {
-        mockkStatic(WorkManager::class)
+        mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any<Context>()) } returns workManager
         every {
             workManager.enqueueUniqueWork(any<String>(), any<ExistingWorkPolicy>(), any<OneTimeWorkRequest>())

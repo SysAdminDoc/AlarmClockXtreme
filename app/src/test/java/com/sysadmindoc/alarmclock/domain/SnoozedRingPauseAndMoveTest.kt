@@ -24,7 +24,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.time.DayOfWeek
 import kotlinx.coroutines.test.runTest
@@ -75,7 +74,7 @@ class SnoozedRingPauseAndMoveTest {
         val calendarRepository = mockk<CalendarRepository>()
         val workManager = mockk<WorkManager>(relaxed = true)
         every { calendarRepository.hasReadPermission() } returns false
-        mockkStatic(WorkManager::class)
+        mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any<Context>()) } returns workManager
         every { workManager.cancelUniqueWork(any()) } returns mockk<Operation>(relaxed = true)
         mockkObject(WidgetUpdater)

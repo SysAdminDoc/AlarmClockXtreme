@@ -1,7 +1,9 @@
 package com.sysadmindoc.alarmclock.widget
 
 import android.content.Context
+import android.util.Log
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,9 +26,17 @@ object WidgetUpdater {
         scope.launch {
             try {
                 NextAlarmWidget().updateAll(appContext)
-            } catch (_: Exception) {
-                // Widget may not be placed — ignore.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // updateAll() does nothing when no widget is placed, so anything
+                // thrown here is a real failure (#85 stayed on "Loading…"
+                // without a trace). Log it; a widget refresh never stops the
+                // alarm work that asked for it.
+                Log.w(TAG, "Widget refresh failed", e)
             }
         }
     }
+
+    private const val TAG = "WidgetUpdater"
 }

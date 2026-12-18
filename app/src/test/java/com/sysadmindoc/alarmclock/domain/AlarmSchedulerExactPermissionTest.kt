@@ -24,7 +24,6 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
 import java.time.DayOfWeek
@@ -73,7 +72,7 @@ class AlarmSchedulerExactPermissionTest {
         val calendarRepository: CalendarRepository = mockk()
         every { calendarRepository.hasReadPermission() } returns false
 
-        mockkStatic(WorkManager::class)
+        mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any<Context>()) } returns workManager
         every { workManager.cancelUniqueWork(any()) } returns mockk<Operation>(relaxed = true)
 
