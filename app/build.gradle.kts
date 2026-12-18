@@ -562,7 +562,7 @@ dependencies {
     // crowing alarm" -> list of short clips you can tap to download). Keep on
     // the current 0.26.x line for YouTube integrity/poToken parser fixes.
     // JitPack repo declared in settings.gradle.kts.
-    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.26.3")
+    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")
     // Wear OS Data Layer bridge (play flavor only). F-Droid keeps the wearable
     // bridge as a no-op because Play Services is proprietary.
     "playImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
