@@ -927,11 +927,17 @@ fun AlarmFiringScreen(
                                         color = TextPrimary,
                                         style = MaterialTheme.typography.titleMedium
                                     )
+                                    // "or snooze" only while Snooze is on screen and
+                                    // has snoozes left (the early screen hides it).
+                                    val snoozeOffered = !snoozeOff && state.snoozeAllowed
                                     Text(
-                                        text = if (holdToDismissEnabled) {
-                                            stringResource(R.string.firing_ready_hold_description)
-                                        } else {
-                                            stringResource(R.string.firing_ready_description)
+                                        text = when {
+                                            holdToDismissEnabled && snoozeOffered ->
+                                                stringResource(R.string.firing_ready_hold_description)
+                                            holdToDismissEnabled ->
+                                                stringResource(R.string.firing_ready_hold_description_no_snooze)
+                                            snoozeOffered -> stringResource(R.string.firing_ready_description)
+                                            else -> stringResource(R.string.firing_ready_description_no_snooze)
                                         },
                                         color = TextSecondary,
                                         style = MaterialTheme.typography.bodySmall

@@ -169,6 +169,8 @@
     <string name="firing_ready_title">Alarm ready to dismiss</string>
     <string name="firing_ready_hold_description">You’ve cleared every required step. Hold the Dismiss button to finish, or snooze if you need a short buffer.</string>
     <string name="firing_ready_description">You’ve cleared every required step. Dismiss now or snooze if you need a short buffer.</string>
+    <string name="firing_ready_description_no_snooze">You’ve cleared every required step. Dismiss now to end the alarm.</string>
+    <string name="firing_ready_hold_description_no_snooze">You’ve cleared every required step. Hold the Dismiss button to finish.</string>
     <string name="firing_move_outside">Move outside the saved area</string>
     <string name="firing_swipe_hold_flip_hint">Hold Dismiss for %1$.1f seconds or swipe right to snooze. Flip the phone over for a quick snooze.</string>
     <string name="firing_swipe_hold_hint">Hold Dismiss for %1$.1f seconds or swipe right to snooze.</string>

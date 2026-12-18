@@ -135,6 +135,8 @@
     <string name="firing_ready_title">アラーム停止の準備ができました</string>
     <string name="firing_ready_hold_description">必須ステップ完了。停止を長押しして終了、休むならスヌーズ。</string>
     <string name="firing_ready_description">必須ステップ完了。停止するか、少し休むならスヌーズ。</string>
+    <string name="firing_ready_description_no_snooze">必須ステップ完了。停止してアラームを終了。</string>
+    <string name="firing_ready_hold_description_no_snooze">必須ステップ完了。停止を長押しして終了。</string>
     <string name="firing_move_outside">保存済みのエリアの外へ移動してください</string>
     <string name="firing_swipe_hold_flip_hint">停止を%1$.1f秒長押し、または右スワイプでスヌーズ。裏返してもスヌーズできます。</string>
     <string name="firing_swipe_hold_hint">停止を%1$.1f秒長押し、または右スワイプでスヌーズ。</string>

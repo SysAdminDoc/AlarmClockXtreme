@@ -185,6 +185,36 @@ class AlarmFiringScreenLayoutTest {
             .assertCountEquals(0)
     }
 
+    // The emulator's early screen (#84) hid Snooze, yet the ready card still
+    // said "Dismiss now or snooze if you need a short buffer".
+    @Test
+    fun `the ready card mentions snoozing only while Snooze is there to tap`() {
+        showScreen(solvedState.copy(earlyDismissUntil = System.currentTimeMillis() + 600_000L))
+
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_ready_description_no_snooze))
+            .assertCountEquals(1)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_ready_description))
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `with no snoozes left the ready card doesn't offer one`() {
+        showScreen(solvedState.copy(snoozesRemaining = 0, snoozeAllowed = false))
+
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_ready_description_no_snooze))
+            .assertCountEquals(1)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_ready_description))
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun `with a snooze to tap the ready card still offers it`() {
+        showScreen(solvedState)
+
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_ready_description))
+            .assertCountEquals(1)
+    }
+
     @Test
     @Config(qualifiers = "w360dp-h640dp")
     fun `a memory board below the fold tells the alarm when it scrolls into view`() {
