@@ -26,6 +26,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CommuteRouteRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.CalendarRingDays
 import com.sysadmindoc.alarmclock.domain.CommuteAlarmPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
@@ -238,16 +239,34 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
 
         // A day is done once its alarm rang, was missed or was skipped. After
         // that a calendar edit must not ring it again, and a skip must hold.
-        // History rows carry the time the ring was set for, and a meeting's
-        // alarm comes the lead before it, so each day's window is moved back
-        // by the lead. A 23:30 ring for a 00:30 meeting counts for the
+        // History rows carry the time the ring was set for. A ring this worker
+        // armed is matched to its meeting's day through CalendarRingDays, so a
+        // commute or weather lead can move it any distance. Anything else (a
+        // ring armed before the record) falls back to a window moved back by
+        // the base lead, without the stretches that belong to a ring armed for
+        // another day. A 23:30 ring for a 00:30 meeting counts for the
         // meeting's day.
         val leadMs = minutesBefore * 60_000L
-        suspend fun done(date: LocalDate): Boolean = existing != null && eventRepository.hasEventBetween(
-            existing.id,
-            date.atStartOfDay(zone).toInstant().toEpochMilli() - leadMs,
-            date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - leadMs
-        )
+        val rings = existing?.let { CalendarRingDays.read(context, it.id) }.orEmpty()
+        val weatherMs = (existing?.sanitized()?.weatherEarlyMinutes ?: 0) * 60_000L
+        fun bandStart(ring: CalendarRingDays.Ring) = ring.ringAt - weatherMs - 60_000L
+        fun bandEnd(ring: CalendarRingDays.Ring) = ring.ringAt + 60_000L
+        suspend fun done(date: LocalDate): Boolean {
+            if (existing == null) return false
+            if (rings.any { it.day == date && eventRepository.hasEventBetween(existing.id, bandStart(it), bandEnd(it)) }) {
+                return true
+            }
+            val windowEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - leadMs
+            var from = date.atStartOfDay(zone).toInstant().toEpochMilli() - leadMs
+            for (ring in rings.filter { it.day != date }.sortedBy { bandStart(it) }) {
+                if (bandEnd(ring) <= from || bandStart(ring) >= windowEnd) continue
+                if (bandStart(ring) > from && eventRepository.hasEventBetween(existing.id, from, bandStart(ring))) {
+                    return true
+                }
+                from = maxOf(from, bandEnd(ring))
+            }
+            return from < windowEnd && eventRepository.hasEventBetween(existing.id, from, windowEnd)
+        }
         // A row still ahead whose own ring is already in the history was
         // switched back on by hand after a skip, so it stays the way it was
         // left. Moving it to the next meeting would undo that. Only that ring
@@ -329,8 +348,13 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         // Most passes find the same first event where it was. Re-arming the
         // same alarm every 15 minutes would push real history out of the
         // 100-row incident log the app closure report reads.
+        val ringMinute = alarmZdt.withSecond(0).withNano(0).toInstant().toEpochMilli()
+        val meetingDay = Instant.ofEpochMilli(firstEvent.startMs).atZone(zone).toLocalDate()
         val registered = existing != null && scheduler.isArmed(existing.id)
-        if (alreadyArmed(existing, updated, now, registered)) return Result.success()
+        if (alreadyArmed(existing, updated, now, registered)) {
+            existing?.let { CalendarRingDays.record(context, it.id, ringMinute, meetingDay) }
+            return Result.success()
+        }
 
         // Cancel any previous schedule before re-arming with the new time/date.
         // The guardian and wake-up check follow the last ring, which may still
@@ -339,6 +363,7 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         // ending.
         if (existing != null) scheduler.cancel(existing.id, keepFollowUps = true)
         val savedId = repository.save(updated)
+        CalendarRingDays.record(context, savedId, ringMinute, meetingDay)
         scheduler.schedule(updated.copy(id = savedId))
         return Result.success()
     }

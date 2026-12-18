@@ -178,13 +178,6 @@ Cross-references, not new items:
 
 ### P3
 
-- [ ] P3: Calendar auto-alarm misplaces a ring when the commute or weather lead moves it before the day's window
-  Why: the worker decides a day is done from history rows placed by the time the ring was set for, with each day's window moved back by the base lead only. A commute-aware ring (up to 120 minutes extra) or a weather-early ring for a meeting just past midnight lands before that day's window. A skip of that ring doesn't hold, and after a dismiss the next pass can ring it again. Changing the lead between a ring and a pass does the same.
-  Evidence: `worker/CalendarAutoAlarmWorker.kt` `done()` (window shifted by `minutesBefore` only), `SkipNextReceiver.kt` stamps the weather-shifted trigger, `resolveCommuteAdjustment` adds the route extra. Found while verifying the midnight fix.
-  Touches: `worker/CalendarAutoAlarmWorker.kt` (each day's window starts at that day's own full lead: base, commute extra and the row's `weatherEarlyMinutes`), `CalendarAutoAlarmWorkerTest`. Resolving the commute for both days on every pass doubles paid Routes API calls, so the lead the ring was armed with probably needs storing (runtime state keyed by the alarm id) instead of being recomputed.
-  Acceptance: a commute-aware alarm for a 00:30 meeting with a 45 minute route extra, skipped at 22:00, stays off through the next pass. A dismissed one doesn't ring again when a later pass sees a shorter route. The previous day's late ring still doesn't count for the next day.
-  Complexity: M
-
 - [ ] P2: The full-screen fallback and the wake-up check prompt can still be grouped silent on Android 16
   Why: Android 16 (first release) auto-groups an app's notifications once it has several and marks each grouped one silent, and SystemUI never launches a silent notification's full-screen intent. The ringing notifications avoid it as colorized foreground-service posts, but `AlarmFullScreenFallback` (used when the service can't start) and the wake-up check prompt post with plain `notify()`, so colour can't exempt them.
   Evidence: `service/AlarmFullScreenFallback.kt:92`, `worker/WakeConfirmWorker.kt:308-332`. Raised by the review of the ringing-screen fix. Not yet seen failing on a device.

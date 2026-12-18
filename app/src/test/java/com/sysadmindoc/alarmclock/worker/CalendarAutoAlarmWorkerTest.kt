@@ -23,6 +23,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CommuteRouteRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.CalendarRingDays
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -77,6 +78,7 @@ class CalendarAutoAlarmWorkerTest {
         CalendarAutoAlarmWorker.clock = { System.currentTimeMillis() }
         FakeCalendar.events = emptyList()
         AlarmRuntimeState.clear(context, 1L)
+        context.getSharedPreferences("calendar_ring_days", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     /** The row has history rows (rung, missed or skipped) for rings set for [times]. */
@@ -257,6 +259,77 @@ class CalendarAutoAlarmWorkerTest {
 
         coVerify(exactly = 0) { repository.save(any()) }
         coVerify(exactly = 0) { scheduler.schedule(any()) }
+    }
+
+    @Test
+    fun `a skip holds when a commute lead put the alarm before the meeting day's window`() = runBlocking {
+        // Tomorrow's first meeting is at 00:30. An hour's lead and a 45 minute
+        // route armed its alarm for 22:45 tonight, ahead of the window an
+        // hour's lead gives tomorrow. It was skipped, and a pass at 22:10 that
+        // sees no traffic would arm 23:30 again.
+        val skipped = calendarAt(now = at(today, 22, 10), at(today, 9), at(tomorrow, 0, 30))
+        coEvery { repository.getAll() } returns listOf(
+            skipped.copy(hour = 22, minute = 45, isEnabled = false, nextTriggerTime = 0L)
+        )
+        CalendarRingDays.record(context, 1L, at(today, 22, 45), tomorrow)
+        historyAt(at(today, 22, 45))
+
+        assertEquals(Result.success(), worker().doWork())
+
+        coVerify(exactly = 0) { repository.save(any()) }
+        coVerify(exactly = 0) { scheduler.schedule(any()) }
+    }
+
+    @Test
+    fun `a dismissed commute-early alarm doesn't ring again when a later pass sees a shorter route`() = runBlocking {
+        val rang = calendarAt(now = at(today, 23, 5), at(today, 9), at(tomorrow, 0, 30))
+        coEvery { repository.getAll() } returns listOf(
+            rang.copy(hour = 22, minute = 45, isEnabled = false, nextTriggerTime = 0L)
+        )
+        CalendarRingDays.record(context, 1L, at(today, 22, 45), tomorrow)
+        historyAt(at(today, 22, 45))
+
+        assertEquals(Result.success(), worker().doWork())
+
+        coVerify(exactly = 0) { scheduler.schedule(any()) }
+    }
+
+    @Test
+    fun `a late ring for tonight's meeting doesn't count for tomorrow after the lead grows`() = runBlocking {
+        // Tonight's 23:50 meeting rang at 22:50 with an hour's lead. The lead
+        // is now 90 minutes, which moves tomorrow's window back to 22:30, so
+        // tonight's ring used to mark tomorrow as done and its 9:00 meeting got
+        // no alarm.
+        val rang = calendarAt(now = at(today, 23, 5), at(today, 23, 50), at(tomorrow, 9))
+        coEvery { preferencesManager.getCurrentSettings() } returns
+            AppSettings(calendarAutoAlarmEnabled = true, calendarAutoAlarmMinutesBefore = 90)
+        coEvery { repository.getAll() } returns listOf(
+            rang.copy(hour = 22, minute = 50, isEnabled = false, nextTriggerTime = 0L)
+        )
+        CalendarRingDays.record(context, 1L, at(today, 22, 50), today)
+        historyAt(at(today, 22, 50))
+        coEvery { repository.save(any()) } returns 1L
+
+        assertEquals(Result.success(), worker().doWork())
+
+        coVerify(exactly = 1) {
+            scheduler.schedule(
+                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 7 && it.minute == 30 }
+            )
+        }
+    }
+
+    @Test
+    fun `arming a meeting's alarm records the day it rings for`() = runBlocking {
+        calendarAt(now = at(today, 21), at(today, 9), at(tomorrow, 0, 30))
+        coEvery { repository.save(any()) } returns 1L
+
+        assertEquals(Result.success(), worker().doWork())
+
+        assertEquals(
+            listOf(CalendarRingDays.Ring(at(today, 23, 30), tomorrow)),
+            CalendarRingDays.read(context, 1L)
+        )
     }
 
     @Test

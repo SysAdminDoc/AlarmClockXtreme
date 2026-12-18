@@ -80,6 +80,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - On a phone whose default alarm sound points at nothing, a ring whose own tone failed tried that same missing default and then went silent. Alarms, the backup alarm that rings before the first unlock, and timers now fall back to a short bell tone built into the app.
 - A snoozed alarm's history was filed under the last snooze instead of the time the alarm was set for. A late calendar alarm snoozed past midnight then counted as the next day's, and that day's meeting got no alarm. Every row of a snoozed ring now carries the original time, the wake-up check after it included.
 - Snoozing the wake-up check of a calendar alarm that had already moved on to the next meeting switched the alarm off once the snooze ended, so that meeting had no alarm until the next calendar check. The next meeting's alarm now comes back when the snooze ends.
+- A calendar alarm moved hours early by a long commute or bad weather could count for the wrong day. Skipping the alarm for a meeting just after midnight didn't stick, a dismissed one could ring again when a later check saw a shorter route, and changing the lead could leave the next morning's meeting without an alarm. Each ring now remembers which meeting day it was set for.
 
 ## [1.17.0] - 2026-12-05
 
