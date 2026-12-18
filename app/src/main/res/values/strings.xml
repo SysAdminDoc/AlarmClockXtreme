@@ -2929,4 +2929,24 @@
     <string name="guardian_sms_message">AlarmClockXtreme Guardian Alert: %1$s was not dismissed. Please check on the user.</string>
     <string name="calendar_auto_alarm_label">Before: %1$s</string>
     <string name="calendar_auto_alarm_label_learned_commute">Before: %1$s · learned commute</string>
+    <string name="oem_step_find_app">Find AlarmClockXtreme</string>
+    <string name="oem_samsung_step_open_battery">Open Settings &gt; Battery</string>
+    <string name="oem_samsung_step_usage_limits">Tap \'Background usage limits\'</string>
+    <string name="oem_samsung_step_never_sleeping">Tap \'Never sleeping apps\'</string>
+    <string name="oem_samsung_step_add_app">Add AlarmClockXtreme to the list</string>
+    <string name="oem_xiaomi_step_manage_apps">Open Settings &gt; Apps &gt; Manage apps</string>
+    <string name="oem_xiaomi_step_tap_app">Find AlarmClockXtreme and tap it</string>
+    <string name="oem_xiaomi_step_autostart">Enable \'Autostart\'</string>
+    <string name="oem_xiaomi_step_no_restrictions">Set Battery saver to \'No restrictions\'</string>
+    <string name="oem_oneplus_step_optimization">Open Settings &gt; Battery &gt; Battery optimization</string>
+    <string name="oem_oneplus_step_dont_optimize">Select \'Don\'t optimize\'</string>
+    <string name="oem_huawei_step_app_launch">Open Settings &gt; Battery &gt; App launch</string>
+    <string name="oem_huawei_step_manage_automatically">Disable \'Manage automatically\'</string>
+    <string name="oem_huawei_step_three_toggles">Enable all three toggles manually</string>
+    <string name="oem_coloros_step_battery_management">Open Settings &gt; Battery &gt; App battery management</string>
+    <string name="oem_coloros_step_allow_background">Enable \'Allow background activity\' and \'Allow auto-launch\'</string>
+    <string name="oem_coloros_step_dont_optimize">Set Battery optimization to \'Don\'t optimize\'</string>
+    <string name="oem_vivo_step_background_power">Open Settings &gt; Battery &gt; Background power consumption</string>
+    <string name="oem_vivo_step_allow_high_power">Find AlarmClockXtreme and allow high background power</string>
+    <string name="oem_vivo_step_auto_start">Open Settings &gt; Apps &gt; Auto-start and enable AlarmClockXtreme</string>
 </resources>

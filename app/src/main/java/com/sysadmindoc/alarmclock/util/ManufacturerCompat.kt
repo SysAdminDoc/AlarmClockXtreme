@@ -44,7 +44,8 @@ object ManufacturerCompat {
         // An id: this is a plain object with no Context, and the title is a
         // heading on the readiness card.
         @StringRes val titleRes: Int,
-        val steps: List<String>,
+        /** The steps as string resource ids, in order. */
+        val stepRes: List<Int>,
         /** Vendor-specific DontKillMyApp page with up-to-date remediation. */
         val dontKillMyAppUrl: String,
         /** Best-effort vendor settings candidates; every launch has a generic fallback. */
@@ -113,11 +114,11 @@ object ManufacturerCompat {
             "samsung" -> BatteryGuidance(
                 manufacturer = "Samsung",
                 titleRes = R.string.oem_samsung_title,
-                steps = listOf(
-                    "Open Settings > Battery",
-                    "Tap 'Background usage limits'",
-                    "Tap 'Never sleeping apps'",
-                    "Add AlarmClockXtreme to the list"
+                stepRes = listOf(
+                    R.string.oem_samsung_step_open_battery,
+                    R.string.oem_samsung_step_usage_limits,
+                    R.string.oem_samsung_step_never_sleeping,
+                    R.string.oem_samsung_step_add_app
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/samsung",
                 settingsIntents = listOf(
@@ -131,11 +132,11 @@ object ManufacturerCompat {
             "xiaomi", "redmi", "poco" -> BatteryGuidance(
                 manufacturer = "Xiaomi",
                 titleRes = R.string.oem_xiaomi_title,
-                steps = listOf(
-                    "Open Settings > Apps > Manage apps",
-                    "Find AlarmClockXtreme and tap it",
-                    "Enable 'Autostart'",
-                    "Set Battery saver to 'No restrictions'"
+                stepRes = listOf(
+                    R.string.oem_xiaomi_step_manage_apps,
+                    R.string.oem_xiaomi_step_tap_app,
+                    R.string.oem_xiaomi_step_autostart,
+                    R.string.oem_xiaomi_step_no_restrictions
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/xiaomi",
                 settingsIntents = listOf(
@@ -152,10 +153,10 @@ object ManufacturerCompat {
             "oneplus" -> BatteryGuidance(
                 manufacturer = "OnePlus",
                 titleRes = R.string.oem_oneplus_title,
-                steps = listOf(
-                    "Open Settings > Battery > Battery optimization",
-                    "Find AlarmClockXtreme",
-                    "Select 'Don't optimize'"
+                stepRes = listOf(
+                    R.string.oem_oneplus_step_optimization,
+                    R.string.oem_step_find_app,
+                    R.string.oem_oneplus_step_dont_optimize
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/oneplus",
                 settingsIntents = listOf(
@@ -172,22 +173,22 @@ object ManufacturerCompat {
             "huawei", "honor" -> BatteryGuidance(
                 manufacturer = "Huawei",
                 titleRes = R.string.oem_huawei_title,
-                steps = listOf(
-                    "Open Settings > Battery > App launch",
-                    "Find AlarmClockXtreme",
-                    "Disable 'Manage automatically'",
-                    "Enable all three toggles manually"
+                stepRes = listOf(
+                    R.string.oem_huawei_step_app_launch,
+                    R.string.oem_step_find_app,
+                    R.string.oem_huawei_step_manage_automatically,
+                    R.string.oem_huawei_step_three_toggles
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/huawei"
             )
             "oppo", "realme" -> BatteryGuidance(
                 manufacturer = manufacturer.replaceFirstChar { it.uppercase() },
                 titleRes = R.string.oem_coloros_title,
-                steps = listOf(
-                    "Open Settings > Battery > App battery management",
-                    "Find AlarmClockXtreme",
-                    "Enable 'Allow background activity' and 'Allow auto-launch'",
-                    "Set Battery optimization to 'Don't optimize'"
+                stepRes = listOf(
+                    R.string.oem_coloros_step_battery_management,
+                    R.string.oem_step_find_app,
+                    R.string.oem_coloros_step_allow_background,
+                    R.string.oem_coloros_step_dont_optimize
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/${manufacturer.lowercase()}",
                 settingsIntents = colorOsStartupIntents()
@@ -195,10 +196,10 @@ object ManufacturerCompat {
             "vivo", "iqoo" -> BatteryGuidance(
                 manufacturer = "Vivo",
                 titleRes = R.string.oem_vivo_title,
-                steps = listOf(
-                    "Open Settings > Battery > Background power consumption",
-                    "Find AlarmClockXtreme and allow high background power",
-                    "Open Settings > Apps > Auto-start and enable AlarmClockXtreme"
+                stepRes = listOf(
+                    R.string.oem_vivo_step_background_power,
+                    R.string.oem_vivo_step_allow_high_power,
+                    R.string.oem_vivo_step_auto_start
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/vivo",
                 settingsIntents = listOf(

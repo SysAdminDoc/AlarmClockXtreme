@@ -2823,4 +2823,24 @@
     <string name="guardian_sms_message">AlarmClockXtreme 緊急連絡: %1$s が解除されませんでした。ご本人の様子を確認してください。</string>
     <string name="calendar_auto_alarm_label">予定の前: %1$s</string>
     <string name="calendar_auto_alarm_label_learned_commute">予定の前: %1$s · 学習した通勤時間</string>
+    <string name="oem_step_find_app">AlarmClockXtreme を探す</string>
+    <string name="oem_samsung_step_open_battery">設定 &gt; バッテリー を開く</string>
+    <string name="oem_samsung_step_usage_limits">「バックグラウンドでの使用の制限」をタップ</string>
+    <string name="oem_samsung_step_never_sleeping">「スリープしないアプリ」をタップ</string>
+    <string name="oem_samsung_step_add_app">AlarmClockXtreme をリストに追加</string>
+    <string name="oem_xiaomi_step_manage_apps">設定 &gt; アプリ &gt; アプリを管理 を開く</string>
+    <string name="oem_xiaomi_step_tap_app">AlarmClockXtreme を探してタップ</string>
+    <string name="oem_xiaomi_step_autostart">「自動起動」をオンにする</string>
+    <string name="oem_xiaomi_step_no_restrictions">バッテリーセーバーを「制限なし」にする</string>
+    <string name="oem_oneplus_step_optimization">設定 &gt; バッテリー &gt; バッテリーの最適化 を開く</string>
+    <string name="oem_oneplus_step_dont_optimize">「最適化しない」を選ぶ</string>
+    <string name="oem_huawei_step_app_launch">設定 &gt; バッテリー &gt; アプリ起動 を開く</string>
+    <string name="oem_huawei_step_manage_automatically">「自動で管理」をオフにする</string>
+    <string name="oem_huawei_step_three_toggles">3 つのスイッチをすべて手動でオンにする</string>
+    <string name="oem_coloros_step_battery_management">設定 &gt; バッテリー &gt; アプリのバッテリー管理 を開く</string>
+    <string name="oem_coloros_step_allow_background">「バックグラウンドでの動作を許可」と「自動起動を許可」をオンにする</string>
+    <string name="oem_coloros_step_dont_optimize">バッテリーの最適化を「最適化しない」にする</string>
+    <string name="oem_vivo_step_background_power">設定 &gt; バッテリー &gt; バックグラウンドでの電力消費 を開く</string>
+    <string name="oem_vivo_step_allow_high_power">AlarmClockXtreme を探して、バックグラウンドでの高い電力消費を許可する</string>
+    <string name="oem_vivo_step_auto_start">設定 &gt; アプリ &gt; 自動起動 を開き、AlarmClockXtreme をオンにする</string>
 </resources>

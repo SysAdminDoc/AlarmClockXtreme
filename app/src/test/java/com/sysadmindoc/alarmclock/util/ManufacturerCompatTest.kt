@@ -29,7 +29,7 @@ class ManufacturerCompatTest {
             val guidance = ManufacturerCompat.getGuidance(oem)
             assertNotNull("$oem should have guidance", guidance)
             requireNotNull(guidance)
-            assertTrue("$oem guidance must have steps", guidance.steps.isNotEmpty())
+            assertTrue("$oem guidance must have steps", guidance.stepRes.isNotEmpty())
             // A resource id rather than a string: 0 is the "no resource"
             // value, so that is what "set" means here.
             assertTrue("$oem title must be set", guidance.titleRes != 0)
