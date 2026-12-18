@@ -52,6 +52,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Undoing a delete brings back the "Skipped" badge on an alarm a calendar event had skipped, and removing that event still puts the alarm back at its usual time.
 - A one-time alarm that switches itself off because its time had passed starts fresh when you turn it back on. It used to keep the snoozes left over from an earlier ring, so a snooze limit ran out early. A calendar auto-alarm snoozed more than three hours ahead also keeps its place now instead of being moved by the next calendar check.
 - The incident log says the ringing screen or Spotify was asked to open, instead of saying it opened. Android can still block either one, and the log now leaves that open.
+- When two alarms go off in the same minute, the one that gets taken over stops starting. It could still play its own sound on top, vibrate, open Spotify or send its webhook after the other alarm took over.
 
 ## [1.17.0] - 2026-12-05
 

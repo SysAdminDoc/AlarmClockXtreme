@@ -728,6 +728,10 @@ class AlarmService : Service() {
         if (postedWithoutFullScreen && currentFireId == fireId) {
             confirmFiringScreenShown(alarm, fireId, afterSpotify = false)
         }
+        // A newer ring that took over while this one was starting owns the
+        // sound, vibration and follow-ups from here on. Its start command
+        // already put this ring on record as preempted.
+        if (currentFireId != fireId) return
 
         // Remember where STREAM_ALARM sat before this ring touches it (#74).
         streamVolume?.beginRing()
@@ -744,9 +748,10 @@ class AlarmService : Service() {
             if (delayMillis > 0) {
                 serviceScope.launch {
                     kotlinx.coroutines.delay(delayMillis)
-                    // Re-check the live alarm id — service-restart races could
-                    // otherwise vibrate for an alarm the user already dismissed.
-                    if (currentAlarmId == alarmId) startVibration(alarm)
+                    // Re-check the live ring: service-restart races could
+                    // otherwise vibrate for an alarm the user already
+                    // dismissed, or for a ring a newer one took over.
+                    if (currentFireId == fireId) startVibration(alarm)
                 }
             } else {
                 startVibration(alarm)
@@ -754,19 +759,20 @@ class AlarmService : Service() {
         }
 
         // F8: Webhook on alarm fire (fire-and-forget on its own scope; see WebhookService)
+        if (currentFireId != fireId) return
         outcomes.fireWebhook(
             testRun = testRun,
             event = WebhookEvent.AlarmFired,
             alarm = alarm,
             timeFormatted = wireAlarmTime(alarm),
             scheduledForMillis = currentScheduledAt.takeIf { it > 0L },
-            fireId = currentFireId
+            fireId = fireId
         )
         if (!testRun) {
             AlarmBroadcastContract.send(
                 this, AlarmBroadcastContract.ACTION_ALARM_FIRED,
                 alarmId = alarm.id, label = alarm.label,
-                displayTime = wireAlarmTime(alarm), fireId = currentFireId
+                displayTime = wireAlarmTime(alarm), fireId = fireId
             )
         }
 
@@ -1548,6 +1554,12 @@ class AlarmService : Service() {
                 // forced full-screen intent. Later posts get one anyway while
                 // Spotify is on top.
                 spotifyForcedFullScreen = true
+                // A ring that took over between the check and the flag clears
+                // the flag at its start, so put that back.
+                if (!stillRinging()) {
+                    spotifyForcedFullScreen = false
+                    return@launch
+                }
                 firingScreenCheckJob?.cancel()
                 refreshFiringNotification(alarm, forceFullScreen = true)
             }
@@ -1556,7 +1568,7 @@ class AlarmService : Service() {
             // playing (logged out, offline, free tier). Either way the alarm
             // would be completely silent, so watch for real playback and fall
             // back if none arrives.
-            armSpotifyPlaybackWatchdog(alarm, streamsAtLaunch)
+            armSpotifyPlaybackWatchdog(alarm, fireId, streamsAtLaunch)
             if (launcher.nudgeIfSilent()) {
                 recordIncidentAsync(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
@@ -1572,11 +1584,14 @@ class AlarmService : Service() {
      * Falls back to the in-app tone when nothing is actually playing a few
      * seconds after Spotify was handed the alarm.
      */
-    private fun armSpotifyPlaybackWatchdog(alarm: Alarm, streamsAtLaunch: Int) {
+    private fun armSpotifyPlaybackWatchdog(alarm: Alarm, fireId: String, streamsAtLaunch: Int) {
+        // A ring that was taken over must not cancel or run the newer ring's
+        // watchdog, a test's late one included.
+        if (currentFireId != fireId) return
         cancelPlaybackWatchdog()
         playbackWatchdogJob = serviceScope.launch {
             delay(PLAYBACK_START_TIMEOUT_MS)
-            if (currentAlarmId != alarm.id || alarmPlayback != null) return@launch
+            if (currentFireId != fireId || alarmPlayback != null) return@launch
             val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
             val started = audioManager != null && otherAppPlaybackStreams() > streamsAtLaunch
             if (started) {
@@ -1596,7 +1611,7 @@ class AlarmService : Service() {
             )
             startMedia3DefaultFallback(alarm)
             bringFiringScreenBack(alarm)
-            confirmFiringScreenShown(alarm, currentFireId, afterSpotify = true)
+            confirmFiringScreenShown(alarm, fireId, afterSpotify = true)
         }
     }
 
