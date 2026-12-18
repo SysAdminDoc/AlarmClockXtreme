@@ -2,6 +2,8 @@ package com.sysadmindoc.alarmclock.ui.dashboard
 
 import com.sysadmindoc.alarmclock.R
 import android.app.Application
+import android.content.Context
+import android.text.format.DateFormat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
@@ -168,6 +170,7 @@ class DashboardViewModel @Inject constructor(
 
     companion object {
         private const val SOLAR_RESCHEDULE_LOCATION_DELTA = 0.1
+        private const val TODAY_DATE_SKELETON = "EEEEMMMMd"
     }
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -176,7 +179,11 @@ class DashboardViewModel @Inject constructor(
     init {
         val today = LocalDate.now()
         _uiState.update { it.copy(
-            todayDate = today.format(DateTimeFormatter.ofPattern("EEEE, MMMM d"))
+            todayDate = today.format(
+                DateTimeFormatter.ofPattern(
+                    DateFormat.getBestDateTimePattern(Locale.getDefault(), TODAY_DATE_SKELETON)
+                )
+            )
         ) }
         viewModelScope.launch {
             combine(
@@ -290,14 +297,14 @@ class DashboardViewModel @Inject constructor(
                         weatherStale = false,
                         weatherStaleMessage = null,
                         airQuality = null,
-                        weatherError = "Tap the location icon to set your city"
+                        weatherError = appContext.getString(R.string.dashboard_tap_location_to_set_city)
                     ) }
                     return@launch
                 }
                 if (location != null) {
                     lat = location.latitude
                     lon = location.longitude
-                    locName = "Current Location"
+                    locName = appContext.getString(R.string.dashboard_current_location)
                 } else {
                     lat = settings.lastKnownLatitude
                     lon = settings.lastKnownLongitude
@@ -337,7 +344,9 @@ class DashboardViewModel @Inject constructor(
                         tempUnit = tempUnitLabel,
                         windUnit = windUnitLabel,
                         temperature = current?.temperature?.let { "${it.toInt()}" } ?: "--",
-                        feelsLike = current?.feelsLike?.let { "Feels like ${it.toInt()}" } ?: "",
+                        feelsLike = current?.feelsLike
+                            ?.let { appContext.getString(R.string.dashboard_feels_like, it.toInt()) }
+                            ?: "",
                         humidity = current?.humidity?.let { "${it}%" } ?: "",
                         windSpeed = current?.windSpeed?.let { "${it.toInt()} $windUnitLabel" } ?: "",
                         weatherDescription = current?.weatherCode
@@ -352,14 +361,14 @@ class DashboardViewModel @Inject constructor(
                         sunset = formatTimeOfDay(daily?.sunset?.firstOrNull()),
                         sunriseLocal = parseTimeOfDay(daily?.sunrise?.firstOrNull()),
                         sunsetLocal = parseTimeOfDay(daily?.sunset?.firstOrNull()),
-                        uvIndex = formatUv(current?.uvIndex ?: daily?.uvIndexMax?.firstOrNull()),
+                        uvIndex = formatUvIndex(appContext, current?.uvIndex ?: daily?.uvIndexMax?.firstOrNull()),
                         hourly = buildHourly(hourly),
                         airQuality = null,
                         forecast = buildForecast(daily),
                         weatherLastUpdatedMillis = snapshot.fetchedAtMillis,
                         weatherStale = snapshot.isStale,
                         weatherStaleMessage = if (snapshot.isStale) {
-                            "Refresh failed. Showing the last saved forecast."
+                            appContext.getString(R.string.dashboard_refresh_failed_showing_saved)
                         } else {
                             null
                         },
@@ -414,7 +423,7 @@ class DashboardViewModel @Inject constructor(
                         weatherStale = false,
                         weatherStaleMessage = null,
                         airQuality = null,
-                        weatherError = "Weather unavailable"
+                        weatherError = appContext.getString(R.string.dashboard_weather_unavailable)
                     ) }
                 }
         }
@@ -516,12 +525,12 @@ class DashboardViewModel @Inject constructor(
                     _uiState.update { it.copy(
                         calendarEvents = emptyList(),
                         calendarPermissionNeeded = true,
-                        calendarError = "Calendar permission needed"
+                        calendarError = appContext.getString(R.string.dashboard_calendar_permission_needed)
                     ) }
                 } else {
                     _uiState.update { it.copy(
                         calendarEvents = emptyList(),
-                        calendarError = "Unable to load calendar"
+                        calendarError = appContext.getString(R.string.dashboard_calendar_unavailable)
                     ) }
                 }
             }
@@ -611,38 +620,22 @@ class DashboardViewModel @Inject constructor(
         return runCatching { LocalDateTime.parse(iso).toLocalTime() }.getOrNull()
     }
 
-    /**
-     * UV scale labels mirror EPA / WMO conventions — short, scannable.
-     * Anything over 11 is "extreme" but in practice that's vanishingly rare
-     * outside high altitude / equator + summer.
-     */
-    private fun formatUv(uv: Double?): String {
-        if (uv == null) return ""
-        val rounded = uv.roundToInt()
-        val band = when {
-            rounded < 3 -> "low"
-            rounded < 6 -> "moderate"
-            rounded < 8 -> "high"
-            rounded < 11 -> appContext.getString(R.string.dashboard_very_high)
-            else -> "extreme"
-        }
-        return "$rounded · $band"
-    }
-
     private fun buildAirQualitySummary(response: AirQualityResponse): AirQualitySummary? {
         val current = response.current ?: return null
         val units = response.currentUnits
         val pollutantMetrics = listOfNotNull(
             current.pm25?.let { AirQualityMetric("PM2.5", formatAirMeasure(it, units?.pm25)) },
             current.pm10?.let { AirQualityMetric("PM10", formatAirMeasure(it, units?.pm10)) },
-            current.ozone?.let { AirQualityMetric("Ozone", formatAirMeasure(it, units?.ozone)) }
+            current.ozone?.let {
+                AirQualityMetric(appContext.getString(R.string.dashboard_air_ozone), formatAirMeasure(it, units?.ozone))
+            }
         )
         val pollenRows = buildPollenRows(current, response)
         if (current.usAqi == null && pollutantMetrics.isEmpty() && pollenRows.none { it.level != PollenLevel.UNAVAILABLE }) {
             return null
         }
 
-        val aqiDescription = describeUsAqi(current.usAqi)
+        val aqiDescription = describeUsAqiBand(appContext, current.usAqi)
         return AirQualitySummary(
             aqi = current.usAqi?.toString() ?: "—",
             band = aqiDescription.first,
@@ -662,9 +655,9 @@ class DashboardViewModel @Inject constructor(
             ?: response.currentUnits?.birchPollen
             ?: "grains/m³"
         return listOf(
-            pollenMetric("Tree", tree, unit),
-            pollenMetric("Grass", grass, unit),
-            pollenMetric("Weed", weed, unit)
+            pollenMetric(appContext.getString(R.string.dashboard_pollen_tree), tree, unit),
+            pollenMetric(appContext.getString(R.string.dashboard_pollen_grass), grass, unit),
+            pollenMetric(appContext.getString(R.string.dashboard_pollen_weed), weed, unit)
         )
     }
 
@@ -698,16 +691,6 @@ class DashboardViewModel @Inject constructor(
         } else {
             String.format(Locale.US, "%.1f", value)
         }
-    }
-
-    private fun describeUsAqi(aqi: Int?): Pair<String, String> = when {
-        aqi == null -> appContext.getString(R.string.dashboard_aqi_unavailable) to "Pollutant details are shown when the provider reports them."
-        aqi <= 50 -> appContext.getString(R.string.dashboard_good) to "Air quality is comfortable for most people."
-        aqi <= 100 -> appContext.getString(R.string.dashboard_moderate) to "Acceptable air quality; sensitive people may notice it."
-        aqi <= 150 -> appContext.getString(R.string.dashboard_sensitive_groups) to "People sensitive to air pollution should consider lighter outdoor activity."
-        aqi <= 200 -> appContext.getString(R.string.dashboard_unhealthy) to "Limit strenuous outdoor activity until conditions improve."
-        aqi <= 300 -> appContext.getString(R.string.dashboard_very_unhealthy) to "Avoid outdoor exertion and keep alerts in mind."
-        else -> appContext.getString(R.string.dashboard_hazardous) to "Stay indoors where possible and follow local health guidance."
     }
 
     private fun aqiLevel(aqi: Int?): AirQualityLevel = when {
@@ -753,4 +736,38 @@ class DashboardViewModel @Inject constructor(
         return abs(previous.lastKnownLatitude - newLatitude) >= SOLAR_RESCHEDULE_LOCATION_DELTA ||
             abs(previous.lastKnownLongitude - newLongitude) >= SOLAR_RESCHEDULE_LOCATION_DELTA
     }
+}
+
+/**
+ * UV scale labels mirror EPA / WMO conventions: short, scannable.
+ * Anything over 11 is "extreme" but in practice that's vanishingly rare
+ * outside high altitude / equator + summer.
+ */
+internal fun formatUvIndex(context: Context, uv: Double?): String {
+    if (uv == null) return ""
+    val rounded = uv.roundToInt()
+    val band = context.getString(
+        when {
+            rounded < 3 -> R.string.dashboard_uv_low
+            rounded < 6 -> R.string.dashboard_uv_moderate
+            rounded < 8 -> R.string.dashboard_uv_high
+            rounded < 11 -> R.string.dashboard_very_high
+            else -> R.string.dashboard_uv_extreme
+        }
+    )
+    return context.getString(R.string.dashboard_uv_value, rounded, band)
+}
+
+/** The US AQI band name and the one-line advice under it. */
+internal fun describeUsAqiBand(context: Context, aqi: Int?): Pair<String, String> {
+    val (band, detail) = when {
+        aqi == null -> R.string.dashboard_aqi_unavailable to R.string.dashboard_aqi_detail_unavailable
+        aqi <= 50 -> R.string.dashboard_good to R.string.dashboard_aqi_detail_good
+        aqi <= 100 -> R.string.dashboard_moderate to R.string.dashboard_aqi_detail_moderate
+        aqi <= 150 -> R.string.dashboard_sensitive_groups to R.string.dashboard_aqi_detail_sensitive
+        aqi <= 200 -> R.string.dashboard_unhealthy to R.string.dashboard_aqi_detail_unhealthy
+        aqi <= 300 -> R.string.dashboard_very_unhealthy to R.string.dashboard_aqi_detail_very_unhealthy
+        else -> R.string.dashboard_hazardous to R.string.dashboard_aqi_detail_hazardous
+    }
+    return context.getString(band) to context.getString(detail)
 }

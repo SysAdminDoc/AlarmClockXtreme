@@ -2717,4 +2717,27 @@
     <string name="bedtime_dnd_condition_unavailable">就寝モードのスケジュールを取得できません</string>
     <string name="bedtime_dnd_condition_active_until">就寝モードは %1$s まで有効です</string>
     <string name="bedtime_dnd_condition_starts_at">就寝モードは %1$s に始まります</string>
+    <string name="dashboard_tap_location_to_set_city">位置アイコンをタップして都市を設定してください</string>
+    <string name="dashboard_current_location">現在地</string>
+    <string name="dashboard_feels_like">体感 %1$d</string>
+    <string name="dashboard_refresh_failed_showing_saved">更新できませんでした。最後に保存した予報を表示しています。</string>
+    <string name="dashboard_weather_unavailable">天気を取得できません</string>
+    <string name="dashboard_calendar_permission_needed">カレンダーへのアクセス許可が必要です</string>
+    <string name="dashboard_calendar_unavailable">カレンダーを読み込めません</string>
+    <string name="dashboard_uv_low">低い</string>
+    <string name="dashboard_uv_moderate">中程度</string>
+    <string name="dashboard_uv_high">高い</string>
+    <string name="dashboard_uv_extreme">極めて高い</string>
+    <string name="dashboard_uv_value">%1$d · %2$s</string>
+    <string name="dashboard_air_ozone">オゾン</string>
+    <string name="dashboard_pollen_tree">樹木</string>
+    <string name="dashboard_pollen_grass">イネ科</string>
+    <string name="dashboard_pollen_weed">雑草</string>
+    <string name="dashboard_aqi_detail_unavailable">汚染物質の詳細は、提供元が報告したときに表示されます。</string>
+    <string name="dashboard_aqi_detail_good">ほとんどの人にとって快適な空気の質です。</string>
+    <string name="dashboard_aqi_detail_moderate">許容範囲の空気の質です。敏感な人は影響を感じることがあります。</string>
+    <string name="dashboard_aqi_detail_sensitive">大気汚染に敏感な人は、屋外での活動を控えめにしましょう。</string>
+    <string name="dashboard_aqi_detail_unhealthy">状況が良くなるまで、屋外での激しい運動は控えましょう。</string>
+    <string name="dashboard_aqi_detail_very_unhealthy">屋外での運動は避け、警報に注意してください。</string>
+    <string name="dashboard_aqi_detail_hazardous">できるだけ屋内で過ごし、地域の保健当局の指示に従ってください。</string>
 </resources>

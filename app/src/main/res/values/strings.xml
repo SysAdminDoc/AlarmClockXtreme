@@ -2818,4 +2818,27 @@
     <string name="bedtime_dnd_condition_unavailable">Bedtime DND schedule unavailable</string>
     <string name="bedtime_dnd_condition_active_until">Bedtime DND active until %1$s</string>
     <string name="bedtime_dnd_condition_starts_at">Bedtime DND starts at %1$s</string>
+    <string name="dashboard_tap_location_to_set_city">Tap the location icon to set your city</string>
+    <string name="dashboard_current_location">Current Location</string>
+    <string name="dashboard_feels_like">Feels like %1$d</string>
+    <string name="dashboard_refresh_failed_showing_saved">Refresh failed. Showing the last saved forecast.</string>
+    <string name="dashboard_weather_unavailable">Weather unavailable</string>
+    <string name="dashboard_calendar_permission_needed">Calendar permission needed</string>
+    <string name="dashboard_calendar_unavailable">Unable to load calendar</string>
+    <string name="dashboard_uv_low">low</string>
+    <string name="dashboard_uv_moderate">moderate</string>
+    <string name="dashboard_uv_high">high</string>
+    <string name="dashboard_uv_extreme">extreme</string>
+    <string name="dashboard_uv_value">%1$d · %2$s</string>
+    <string name="dashboard_air_ozone">Ozone</string>
+    <string name="dashboard_pollen_tree">Tree</string>
+    <string name="dashboard_pollen_grass">Grass</string>
+    <string name="dashboard_pollen_weed">Weed</string>
+    <string name="dashboard_aqi_detail_unavailable">Pollutant details are shown when the provider reports them.</string>
+    <string name="dashboard_aqi_detail_good">Air quality is comfortable for most people.</string>
+    <string name="dashboard_aqi_detail_moderate">Acceptable air quality; sensitive people may notice it.</string>
+    <string name="dashboard_aqi_detail_sensitive">People sensitive to air pollution should consider lighter outdoor activity.</string>
+    <string name="dashboard_aqi_detail_unhealthy">Limit strenuous outdoor activity until conditions improve.</string>
+    <string name="dashboard_aqi_detail_very_unhealthy">Avoid outdoor exertion and keep alerts in mind.</string>
+    <string name="dashboard_aqi_detail_hazardous">Stay indoors where possible and follow local health guidance.</string>
 </resources>
