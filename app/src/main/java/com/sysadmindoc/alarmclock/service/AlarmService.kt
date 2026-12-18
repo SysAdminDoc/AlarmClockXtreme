@@ -280,6 +280,7 @@ class AlarmService : Service() {
     // Fires the guaranteed default tone if the Media3 player never actually
     // starts (stuck buffering with no onPlayerError) so the alarm can't ring silently.
     private var playbackWatchdogJob: Job? = null
+    private var spotifyLaunchJob: Job? = null
     // Looks, shortly after the ringing screen was launched with the app open
     // or relaunched by the Spotify fallback, whether it really showed.
     // Separate from the watchdog, which the fallback cancels.
@@ -1180,15 +1181,7 @@ class AlarmService : Service() {
         val spotifyUri = SpotifyUriNormalizer.normalize(alarm.spotifyUri).orEmpty()
         if (spotifyUri.isNotBlank()) {
             try {
-                val parsed = Uri.parse(spotifyUri)
-                val spotifyIntent = android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    parsed
-                ).apply {
-                    setPackage("com.spotify.music")
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra("android.intent.extra.START_PLAYBACK", true)
-                }
+                val spotifyIntent = SpotifyLauncher.viewIntent(Uri.parse(spotifyUri))
                 // Verify Spotify is actually installed before launching; if not,
                 // fall through to the default ringtone path so the alarm still
                 // makes noise instead of silently no-oping.
@@ -1199,17 +1192,6 @@ class AlarmService : Service() {
                     // already includes it, so real playback would read as a
                     // failure and the fallback tone would land on top of it.
                     val streamsAtLaunch = otherAppPlaybackStreams()
-                    startActivity(spotifyIntent)
-                    if (postedWithoutFullScreen && currentFireId == fireId) {
-                        // Spotify now covers the ringing screen, which is
-                        // expected, so drop the first-launch check and keep
-                        // the card up over Spotify. The app is still in front
-                        // for a moment, hence the forced full-screen intent.
-                        // Later posts get one anyway while Spotify is on top.
-                        spotifyForcedFullScreen = true
-                        firingScreenCheckJob?.cancel()
-                        refreshFiringNotification(alarm, forceFullScreen = true)
-                    }
                     updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
                     recordIncidentAsync(
                         type = AlarmIncidentEvent.TYPE_AUDIO,
@@ -1217,12 +1199,7 @@ class AlarmService : Service() {
                         reasonCode = "SPOTIFY_DELEGATED",
                         source = "AlarmService"
                     )
-                    // Delegation is a promise, not proof. A background-activity
-                    // start can be refused without throwing, and Spotify can
-                    // open without playing (logged out, offline, free tier).
-                    // Either way the alarm would be completely silent, so watch
-                    // for real playback and fall back if none arrives.
-                    armSpotifyPlaybackWatchdog(alarm, streamsAtLaunch)
+                    launchSpotify(alarm, fireId, spotifyIntent, streamsAtLaunch)
                     return
                 }
             } catch (_: Exception) {
@@ -1478,6 +1455,56 @@ class AlarmService : Service() {
     private fun otherAppPlaybackStreams(): Int {
         val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager ?: return 0
         return AlarmAudioRouting.otherAppPlaybackStreams(audioManager)
+    }
+
+    /**
+     * Opens Spotify once the ringing screen is up, then nudges it with a PLAY
+     * key if it opened without playing (see [SpotifyLauncher]). The watchdog is
+     * armed at the launch itself, so its 8 s stay inside Android's background
+     * start grace period for bringing the ringing screen back.
+     */
+    private fun launchSpotify(
+        alarm: Alarm,
+        fireId: String,
+        spotifyIntent: android.content.Intent,
+        streamsAtLaunch: Int
+    ) {
+        val stillRinging = { currentAlarmId == alarm.id && currentFireId == fireId }
+        val launcher = SpotifyLauncher(
+            screenShowing = { FiringScreenPresence.isShowing(fireId) },
+            stillRinging = stillRinging,
+            launch = { startActivity(spotifyIntent) },
+            playbackStarted = { otherAppPlaybackStreams() > streamsAtLaunch },
+            sendPlayKey = { SpotifyLauncher.playKeyIntents().forEach(::sendBroadcast) }
+        )
+        spotifyLaunchJob?.cancel()
+        spotifyLaunchJob = serviceScope.launch {
+            if (launcher.awaitScreenThenLaunch() == SpotifyLauncher.Launch.NOT_LAUNCHED) return@launch
+            if (postedWithoutFullScreen && stillRinging()) {
+                // Spotify now covers the ringing screen, which is expected, so
+                // drop the first-launch check and keep the card up over
+                // Spotify. The app is still in front for a moment, hence the
+                // forced full-screen intent. Later posts get one anyway while
+                // Spotify is on top.
+                spotifyForcedFullScreen = true
+                firingScreenCheckJob?.cancel()
+                refreshFiringNotification(alarm, forceFullScreen = true)
+            }
+            // Delegation is a promise, not proof. A background-activity start
+            // can be refused without throwing, and Spotify can open without
+            // playing (logged out, offline, free tier). Either way the alarm
+            // would be completely silent, so watch for real playback and fall
+            // back if none arrives.
+            armSpotifyPlaybackWatchdog(alarm, streamsAtLaunch)
+            if (launcher.nudgeIfSilent()) {
+                recordIncidentAsync(
+                    type = AlarmIncidentEvent.TYPE_AUDIO,
+                    status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                    reasonCode = "SPOTIFY_PLAY_NUDGED",
+                    source = "AlarmService"
+                )
+            }
+        }
     }
 
     /**
@@ -2656,6 +2683,8 @@ class AlarmService : Service() {
         volumeJob = null
         playbackWatchdogJob?.cancel()
         playbackWatchdogJob = null
+        spotifyLaunchJob?.cancel()
+        spotifyLaunchJob = null
         firingScreenCheckJob?.cancel()
         firingScreenCheckJob = null
         hapticOnlyJob?.cancel()
