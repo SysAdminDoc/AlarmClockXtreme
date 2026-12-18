@@ -77,6 +77,8 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.NfcTagScanButton
+import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
+import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
 import com.sysadmindoc.alarmclock.ui.permissions.openAppSettings
 import com.sysadmindoc.alarmclock.ui.permissions.permissionDialogBlocked
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
@@ -1111,27 +1113,6 @@ internal fun BarcodeRegisterButton(onCodeRead: (String) -> Unit) {
                 }
             }
         )
-    }
-}
-
-/** "10 minutes", or "3 hours" once the snooze is a whole number of hours (#66). */
-@Composable
-private fun snoozeLengthLabel(minutes: Int): String {
-    val hours = SnoozeLength.wholeHours(minutes)
-    return if (hours != null) {
-        pluralStringResource(R.plurals.alarm_edit_hours, hours, hours)
-    } else {
-        pluralStringResource(R.plurals.alarm_edit_minutes, minutes, minutes)
-    }
-}
-
-@Composable
-private fun snoozeLengthShortLabel(minutes: Int): String {
-    val hours = SnoozeLength.wholeHours(minutes)
-    return if (hours != null) {
-        stringResource(R.string.alarm_edit_hours_short, hours)
-    } else {
-        stringResource(R.string.alarm_edit_minutes_short, minutes)
     }
 }
 

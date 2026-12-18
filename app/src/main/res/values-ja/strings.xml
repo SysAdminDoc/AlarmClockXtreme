@@ -93,7 +93,6 @@
     <string name="wake_confirm_not_yet">いいえ、まだです。確認を続けてください</string>
     <string name="wake_confirm_confirm_label">確認して再チェックを停止</string>
     <string name="wake_confirm_final_label">最終チェック。これ以上は鳴りません</string>
-    <string name="firing_controls_title">アラーム操作</string>
     <plurals name="firing_snoozes_left">
         <item quantity="other">残りスヌーズ回数: %1$d回</item>
     </plurals>
@@ -143,22 +142,16 @@
     <string name="firing_swipe_hint">左スワイプで停止、右スワイプでスヌーズ。</string>
     <string name="firing_location_snooze_hint">右スワイプでスヌーズ、エリア外へ移動で解除。</string>
     <string name="firing_challenge_snooze_hint">右スワイプでスヌーズ。起床タスク完了後に停止できます。</string>
-    <string name="firing_controls_hold_description">長押しで停止を確定。スヌーズはクイック操作で利用できます。</string>
-    <string name="firing_controls_ready_description">起床タスク完了。終了方法を選択してください。</string>
-    <string name="firing_controls_location_description">スヌーズ利用可。エリア外へ移動で解除できます。</string>
-    <string name="firing_controls_locked_description">スヌーズは常に利用できます。起床ステップ完了後に停止できます。</string>
     <string name="firing_snooze_off_locked">このアラームはスヌーズがオフです。起床ステップ完了後に停止できます。</string>
     <string name="firing_snooze_off_location">このアラームはスヌーズがオフです。エリア外へ移動すると停止できます。</string>
     <string name="firing_snooze_off_hold">長押しで停止を確定。このアラームはスヌーズがオフです。</string>
     <string name="firing_hold_to_finish">長押しして終了</string>
-    <string name="firing_tap_dismiss">タップして停止</string>
     <string name="firing_dismiss_after_location">位置確認後に停止可能</string>
     <string name="firing_dismiss_after_challenge">チャレンジ完了後に停止可能</string>
-    <string name="firing_tap_snooze">タップしてスヌーズ</string>
     <string name="firing_leave_place_to_dismiss">保存済みの場所を離れて停止</string>
     <string name="firing_finish_challenge">起床チャレンジを完了する</string>
     <string name="firing_hide_snooze_choices">スヌーズの選択肢を隠す</string>
-    <string name="firing_choose_snooze">プリセットまたは正確な分数を選択</string>
+    <string name="firing_choose_snooze">分数または時刻を指定</string>
     <string name="firing_choose_snooze_until">時刻を指定してスヌーズ</string>
     <string name="firing_snooze_until_title">スヌーズ終了時刻…</string>
     <string name="firing_snooze_until_hint">次にこの時刻になると鳴ります。</string>
@@ -174,7 +167,6 @@
     <string name="firing_decrease_snooze">スヌーズ時間を減らす</string>
     <string name="firing_increase_snooze">スヌーズ時間を増やす</string>
     <string name="firing_snooze_minutes">%1$d分スヌーズ</string>
-    <string name="firing_default">デフォルト</string>
     <string name="firing_challenge_none_title">アラーム準備完了</string>
     <string name="firing_challenge_math_title">最後の問題を解く</string>
     <string name="firing_challenge_shake_title">振って完全に目を覚ます</string>
@@ -814,6 +806,8 @@
     <string name="settings_flip_snooze_description">画面をタップする代わりに、スマホを裏返すジェスチャーでスヌーズできます。</string>
     <string name="settings_default_snooze">デフォルトスヌーズ時間</string>
     <string name="settings_default_snooze_description">新しいアラームで個別のスヌーズ時間が指定されていない場合に使用されます。</string>
+    <string name="settings_snooze_choices">鳴動中のスヌーズ時間</string>
+    <string name="settings_snooze_choices_description">選んだ時間はアラーム鳴動中にスヌーズの下に表示され、ワンタップで長めにスヌーズできます。</string>
     <string name="settings_default_volume_ramp">デフォルト音量立ち上がり</string>
     <string name="settings_default_volume_ramp_description">新しいアラームが最大音量に達するまで、どの程度穏やかにフェードインするかを制御します。</string>
     <string name="settings_new_alarm_template">新しいアラームの既定</string>
@@ -980,7 +974,7 @@
     <string name="settings_wake_style">起床スタイル</string>
     <string name="settings_24_hour">24時間</string>
     <string name="settings_12_hour">12時間</string>
-    <string name="settings_default_snooze_summary">デフォルトスヌーズ %1$d 分</string>
+    <string name="settings_default_snooze_summary">デフォルトスヌーズ %1$s</string>
     <string name="settings_wake_readiness">起床の準備状態</string>
     <string name="settings_ready_count">%2$d 個中 %1$d 個が準備完了</string>
     <string name="settings_exact_alarm_access">正確なアラームへのアクセス</string>

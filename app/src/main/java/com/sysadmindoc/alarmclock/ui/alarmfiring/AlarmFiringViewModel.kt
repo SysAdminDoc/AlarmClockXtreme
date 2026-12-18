@@ -12,6 +12,7 @@ import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.NfcScanStep
 import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
@@ -304,6 +305,12 @@ class AlarmFiringViewModel @Inject constructor(
     val firingControlMode: StateFlow<String> = preferencesManager.settings
         .map { it.firingControlMode }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "hybrid")
+
+    /** One-tap snooze lengths shown under Snooze, as picked in Settings. */
+    val snoozeChoices: StateFlow<List<Int>> = preferencesManager.settings
+        .map { SnoozeLength.decodeFiringChoices(it.firingSnoozeChoices) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SnoozeLength.DEFAULT_FIRING_CHOICES)
 
     val challengeAudioDucking: StateFlow<ChallengeAudioDuckingPreference> =
         preferencesManager.settings

@@ -791,6 +791,16 @@ class AlarmFiringViewModelTest {
         assertEquals(context.getString(R.string.weather_clear_sky), viewModel.uiState.value.weatherDescription)
     }
 
+    @Test
+    fun `the ringing screen gets the snooze lengths picked in Settings, shortest first`() = runTest(dispatcher) {
+        coEvery { repository.getById(any()) } returns Alarm(id = 5L, hour = 7, minute = 0, label = "Wake")
+
+        val viewModel = viewModel(settings = AppSettings(firingSnoozeChoices = "90,20,90"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(20, 90), viewModel.snoozeChoices.value)
+    }
+
     private fun viewModelFor(
         challengeType: String,
         nfcTagId: String = "",

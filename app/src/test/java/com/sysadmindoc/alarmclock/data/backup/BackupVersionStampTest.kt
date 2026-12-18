@@ -24,9 +24,10 @@ class BackupVersionStampTest {
         // and lights, and the update check; 91 since v21 added the alarm volume
         // lock, the next-alarm notification switch, bedtime from the next alarm,
         // the template for new alarms, the saved tags and codes, and the top
-        // brightness and end color of the sunrise on Hue and on DIRIGERA lamps.
+        // brightness and end color of the sunrise on Hue and on DIRIGERA lamps;
+        // 92 since v22 added the ringing screen's snooze choices.
         const val ALARM_BACKUP_FIELDS = 82
-        const val SETTINGS_BACKUP_FIELDS = 91
+        const val SETTINGS_BACKUP_FIELDS = 92
     }
 
     @Test

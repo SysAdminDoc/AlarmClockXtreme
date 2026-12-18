@@ -163,6 +163,9 @@ data class SettingsBackup(
     val showAlarmClockIcon: Boolean = true,
     val hideAlarmLabelsOnPublicSurfaces: Boolean = false,
     val nextAlarmNotificationLeadMinutes: Int = 0,
+    // v22: the ringing screen's one-tap snooze lengths. Older files get
+    // the default set.
+    val firingSnoozeChoices: String = "5,15,30,60",
     val vacationModeEnabled: Boolean,
     val vacationStartMillis: Long,
     val vacationEndMillis: Long,
@@ -617,6 +620,7 @@ class BackupManager @Inject constructor(
                 showAlarmClockIcon = settings.showAlarmClockIcon,
                 hideAlarmLabelsOnPublicSurfaces = settings.hideAlarmLabelsOnPublicSurfaces,
                 nextAlarmNotificationLeadMinutes = settings.nextAlarmNotificationLeadMinutes,
+                firingSnoozeChoices = settings.firingSnoozeChoices,
                 vacationModeEnabled = settings.vacationModeEnabled,
                 vacationStartMillis = settings.vacationStartMillis,
                 vacationEndMillis = settings.vacationEndMillis,
@@ -882,6 +886,7 @@ class BackupManager @Inject constructor(
         showAlarmClockIcon = s.showAlarmClockIcon,
         hideAlarmLabelsOnPublicSurfaces = s.hideAlarmLabelsOnPublicSurfaces,
         nextAlarmNotificationLeadMinutes = s.nextAlarmNotificationLeadMinutes,
+        firingSnoozeChoices = s.firingSnoozeChoices,
         vacationModeEnabled = s.vacationModeEnabled,
         vacationStartMillis = s.vacationStartMillis,
         vacationEndMillis = s.vacationEndMillis,

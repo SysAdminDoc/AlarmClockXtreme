@@ -41,6 +41,7 @@ import com.sysadmindoc.alarmclock.data.support.SupportExportManager
 import com.sysadmindoc.alarmclock.domain.AlarmMuteRiskPolicy
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraClient
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraLight
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraLightsResult
@@ -415,6 +416,13 @@ class SettingsViewModel @Inject constructor(
     fun turnOffNextAlarmNotification() =
         updateSettings { it.copy(nextAlarmNotificationEnabled = false) }
     fun updateDefaultSnooze(minutes: Int) = updateSettings { it.copy(defaultSnoozeDuration = minutes) }
+
+    /** Adds [minutes] to the ringing screen's snooze choices, or takes it off. */
+    fun toggleFiringSnoozeChoice(minutes: Int) = updateSettings { settings ->
+        val current = SnoozeLength.decodeFiringChoices(settings.firingSnoozeChoices)
+        val next = if (minutes in current) current - minutes else current + minutes
+        settings.copy(firingSnoozeChoices = SnoozeLength.encodeFiringChoices(next))
+    }
     fun updateDefaultGradualVolume(seconds: Int) = updateSettings { it.copy(defaultGradualVolume = seconds) }
 
     /**

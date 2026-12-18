@@ -17,6 +17,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.sysadmindoc.alarmclock.domain.ChronotypeEstimator
 import com.sysadmindoc.alarmclock.domain.JetLagDirection
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -35,6 +36,10 @@ const val DEFAULT_NEWS_FEED_URL = "https://news.google.com/rss?hl=en-US&gl=US&ce
 data class AppSettings(
     val is24HourFormat: Boolean = false,
     val defaultSnoozeDuration: Int = 10,
+    // One-tap snooze lengths shown under Snooze on the ringing screen,
+    // stored as "5,15,30,60" (SnoozeLength.encodeFiringChoices). Empty
+    // means the user turned them all off.
+    val firingSnoozeChoices: String = SnoozeLength.encodeFiringChoices(SnoozeLength.DEFAULT_FIRING_CHOICES),
     val defaultGradualVolume: Int = 60,
     // The setup new alarms start from (NewAlarmTemplate JSON), or blank for
     // the plain defaults above.
@@ -271,7 +276,10 @@ private fun AppSettings.sanitized(): AppSettings {
 
     val normalizedPauseUntil = pauseUntilMillis.coerceAtLeast(0)
     return copy(
-        defaultSnoozeDuration = defaultSnoozeDuration.coerceIn(1, 180),
+        defaultSnoozeDuration = defaultSnoozeDuration.coerceIn(1, SnoozeLength.MAX_MINUTES),
+        firingSnoozeChoices = SnoozeLength.encodeFiringChoices(
+            SnoozeLength.decodeFiringChoices(firingSnoozeChoices)
+        ),
         defaultGradualVolume = defaultGradualVolume.coerceIn(0, 300),
         vacationModeEnabled = vacationModeEnabled && vacationWindowValid,
         vacationStartMillis = normalizedVacationStart,
@@ -365,6 +373,7 @@ class PreferencesManager @Inject constructor(
     private object Keys {
         val IS_24_HOUR = booleanPreferencesKey("is_24_hour")
         val DEFAULT_SNOOZE = intPreferencesKey("default_snooze")
+        val FIRING_SNOOZE_CHOICES = stringPreferencesKey("firing_snooze_choices")
         val DEFAULT_GRADUAL_VOLUME = intPreferencesKey("default_gradual_volume")
         val NEW_ALARM_TEMPLATE = stringPreferencesKey("new_alarm_template")
         val SAVED_CHALLENGE_REFERENCES = stringPreferencesKey("saved_challenge_references")
@@ -525,6 +534,8 @@ class PreferencesManager @Inject constructor(
     private fun Preferences.toSettings(): AppSettings = AppSettings(
         is24HourFormat = this[Keys.IS_24_HOUR] ?: false,
         defaultSnoozeDuration = this[Keys.DEFAULT_SNOOZE] ?: 10,
+        firingSnoozeChoices = this[Keys.FIRING_SNOOZE_CHOICES]
+            ?: SnoozeLength.encodeFiringChoices(SnoozeLength.DEFAULT_FIRING_CHOICES),
         defaultGradualVolume = this[Keys.DEFAULT_GRADUAL_VOLUME] ?: 60,
         newAlarmTemplate = this[Keys.NEW_ALARM_TEMPLATE] ?: "",
         savedChallengeReferences = this[Keys.SAVED_CHALLENGE_REFERENCES] ?: "",
@@ -632,6 +643,7 @@ class PreferencesManager @Inject constructor(
     private fun MutablePreferences.applySettings(s: AppSettings, before: AppSettings) {
         this[Keys.IS_24_HOUR] = s.is24HourFormat
         this[Keys.DEFAULT_SNOOZE] = s.defaultSnoozeDuration
+        this[Keys.FIRING_SNOOZE_CHOICES] = s.firingSnoozeChoices
         this[Keys.DEFAULT_GRADUAL_VOLUME] = s.defaultGradualVolume
         this[Keys.NEW_ALARM_TEMPLATE] = s.newAlarmTemplate
         this[Keys.SAVED_CHALLENGE_REFERENCES] = s.savedChallengeReferences

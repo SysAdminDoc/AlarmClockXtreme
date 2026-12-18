@@ -128,7 +128,6 @@
     <string name="wake_confirm_final_label">Final check. No more repeats</string>
 
     <!-- Alarm firing screen -->
-    <string name="firing_controls_title">Alarm controls</string>
     <plurals name="firing_snoozes_left"><item quantity="one">%1$d snooze left</item><item quantity="other">%1$d snoozes left</item></plurals>
     <string name="firing_snoozes_none_left">No snoozes left. Solve the challenge to stop the alarm.</string>
     <string name="firing_snooze_hint">Long-press Snooze for exact minutes, or choose a clock time. Your saved default stays unchanged.</string>
@@ -177,22 +176,16 @@
     <string name="firing_swipe_hint">Swipe left to dismiss or right to snooze.</string>
     <string name="firing_location_snooze_hint">Swipe right to snooze if you need a short reset. Dismiss unlocks after you leave the saved place.</string>
     <string name="firing_challenge_snooze_hint">Swipe right to snooze if you need a short reset. Dismiss unlocks once the wake-up task is complete.</string>
-    <string name="firing_controls_hold_description">Hold to confirm dismissal. Snooze remains a quick action.</string>
-    <string name="firing_controls_ready_description">Choose the cleanest exit for this alarm now that the wake-up work is done.</string>
-    <string name="firing_controls_location_description">Snooze remains available. Dismiss unlocks when location confirms you left the saved area.</string>
-    <string name="firing_controls_locked_description">Snooze is always available. Dismiss unlocks as soon as the current wake-up step is complete.</string>
     <string name="firing_snooze_off_locked">Snooze is off for this alarm. Dismiss unlocks as soon as the current wake-up step is complete.</string>
     <string name="firing_snooze_off_location">Snooze is off for this alarm. Dismiss unlocks when location confirms you left the saved area.</string>
     <string name="firing_snooze_off_hold">Hold to confirm dismissal. Snooze is off for this alarm.</string>
     <string name="firing_hold_to_finish">Hold Dismiss to finish</string>
-    <string name="firing_tap_dismiss">Tap to dismiss</string>
     <string name="firing_dismiss_after_location">Dismiss unlocks after location</string>
     <string name="firing_dismiss_after_challenge">Dismiss unlocks after challenge</string>
-    <string name="firing_tap_snooze">Tap to snooze</string>
     <string name="firing_leave_place_to_dismiss">Leave saved place to dismiss</string>
     <string name="firing_finish_challenge">Finish wake-up challenge</string>
     <string name="firing_hide_snooze_choices">Hide snooze choices</string>
-    <string name="firing_choose_snooze">Choose preset or exact minutes</string>
+    <string name="firing_choose_snooze">Exact minutes or a set time</string>
     <string name="firing_choose_snooze_until">Snooze until a time</string>
     <string name="firing_snooze_until_title">Snooze until…</string>
     <string name="firing_snooze_until_hint">The alarm will ring at the next occurrence of this time.</string>
@@ -208,7 +201,6 @@
     <string name="firing_decrease_snooze">Decrease snooze minutes</string>
     <string name="firing_increase_snooze">Increase snooze minutes</string>
     <string name="firing_snooze_minutes">Snooze %1$d min</string>
-    <string name="firing_default">Default</string>
 
     <string name="time_unit_h">%1$dh</string>
     <string name="time_unit_m">%1$dm</string>
@@ -852,6 +844,8 @@
     <string name="settings_flip_snooze_description">A quick face-down gesture can snooze instead of tapping the screen.</string>
     <string name="settings_default_snooze">Default snooze</string>
     <string name="settings_default_snooze_description">Used whenever a new alarm doesn’t specify its own snooze length.</string>
+    <string name="settings_snooze_choices">Snooze lengths while ringing</string>
+    <string name="settings_snooze_choices_description">Picked lengths show up under Snooze when an alarm rings, so a longer snooze is one tap.</string>
     <string name="settings_default_volume_ramp">Default volume ramp</string>
     <string name="settings_default_volume_ramp_description">Controls how gently new alarms fade in before reaching full volume.</string>
     <string name="settings_new_alarm_template">Default for new alarms</string>
@@ -1019,7 +1013,7 @@
     <string name="settings_wake_style">Wake style</string>
     <string name="settings_24_hour">24-hour</string>
     <string name="settings_12_hour">12-hour</string>
-    <string name="settings_default_snooze_summary">Default snooze %1$d min</string>
+    <string name="settings_default_snooze_summary">Default snooze %1$s</string>
     <string name="settings_wake_readiness">Wake readiness</string>
     <string name="settings_ready_count">%1$d of %2$d ready</string>
     <string name="settings_exact_alarm_access">Exact alarm access</string>

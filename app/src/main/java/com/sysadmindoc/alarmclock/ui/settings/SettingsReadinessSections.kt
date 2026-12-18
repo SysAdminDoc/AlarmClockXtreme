@@ -165,6 +165,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
 
 private const val PROCESS_EXITS_SHOWN = 5
 
@@ -379,7 +380,7 @@ internal fun SettingsOverviewRow(state: SettingsUiState) {
                         ),
                         supporting = stringResource(
                             R.string.settings_default_snooze_summary,
-                            state.settings.defaultSnoozeDuration
+                            snoozeLengthShortLabel(state.settings.defaultSnoozeDuration)
                         ),
                         icon = Icons.Default.AutoAwesome,
                         accent = MaterialTheme.colorScheme.primary,

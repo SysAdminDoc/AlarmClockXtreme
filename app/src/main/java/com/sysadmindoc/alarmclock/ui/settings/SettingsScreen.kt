@@ -145,6 +145,9 @@ import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.components.horizontalBleed
+import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
+import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
+import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.ui.adaptive.shouldUseTwoPaneLayout
 import com.sysadmindoc.alarmclock.data.backup.BackupExportWarning
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
@@ -541,7 +544,7 @@ fun SettingsScreen(
 
                 SettingsActionRow(
                     label = stringResource(R.string.settings_default_snooze),
-                    value = stringResource(R.string.settings_minutes_short, state.settings.defaultSnoozeDuration),
+                    value = snoozeLengthShortLabel(state.settings.defaultSnoozeDuration),
                     supportingText = stringResource(R.string.settings_default_snooze_description),
                     onClick = { showDefaultSnoozeMenu = true },
                     dropdownMenu = {
@@ -549,9 +552,10 @@ fun SettingsScreen(
                             expanded = showDefaultSnoozeMenu,
                             onDismissRequest = { showDefaultSnoozeMenu = false }
                         ) {
-                            listOf(1, 3, 5, 10, 15, 20, 30).forEach { minutes ->
+                            // The same lengths the alarm editor offers, up to a day.
+                            SnoozeLength.EDITOR_CHOICES.forEach { minutes ->
                                 DropdownMenuItem(
-                                    text = { Text(pluralStringResource(R.plurals.settings_minutes, minutes, minutes)) },
+                                    text = { Text(snoozeLengthLabel(minutes)) },
                                     onClick = {
                                         viewModel.updateDefaultSnooze(minutes)
                                         showDefaultSnoozeMenu = false
@@ -561,6 +565,36 @@ fun SettingsScreen(
                         }
                     }
                 )
+
+                // One-tap snooze lengths shown right under Snooze while an
+                // alarm rings, so a longer snooze is one tap away.
+                val firingSnoozeChoices = remember(state.settings.firingSnoozeChoices) {
+                    SnoozeLength.decodeFiringChoices(state.settings.firingSnoozeChoices)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_snooze_choices),
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_snooze_choices_description),
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SnoozeLength.FIRING_CHOICE_MENU.forEach { minutes ->
+                            AppFilterChip(
+                                label = snoozeLengthShortLabel(minutes),
+                                selected = minutes in firingSnoozeChoices,
+                                onClick = { viewModel.toggleFiringSnoozeChoice(minutes) }
+                            )
+                        }
+                    }
+                }
 
                 SettingsActionRow(
                     label = stringResource(R.string.settings_default_volume_ramp),

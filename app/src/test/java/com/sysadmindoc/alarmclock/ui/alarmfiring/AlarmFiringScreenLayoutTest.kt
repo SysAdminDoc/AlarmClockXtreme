@@ -1,9 +1,13 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring
 
 import android.app.Application
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -13,6 +17,8 @@ import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,8 +27,10 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * #81: once every challenge was done, the ready card kept the challenge's full
- * height, so Dismiss and Snooze sat below the fold and had to be scrolled to.
+ * Dismiss and Snooze have to be on screen when the alarm rings, without
+ * scrolling. #81: the solved challenge kept its full height and pushed them
+ * below the fold. Since then they sit right under the clock, above the
+ * challenge, with the snooze lengths picked in Settings one tap away.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -49,24 +57,49 @@ class AlarmFiringScreenLayoutTest {
         motivationalQuote = "Small steps still count."
     )
 
-    private fun viewModelFor(state: FiringUiState): AlarmFiringViewModel =
+    private val unsolvedState = solvedState.copy(challengeSolved = false, currentChallengeIndex = 0)
+
+    private fun viewModelFor(state: FiringUiState, choices: List<Int>): AlarmFiringViewModel =
         mockk(relaxed = true) {
             every { uiState } returns MutableStateFlow(state)
             every { showMotivationalQuotes } returns MutableStateFlow(true)
             every { flipToSnoozeEnabled } returns MutableStateFlow(false)
             every { holdToDismissMillis } returns MutableStateFlow(1_500)
             every { firingControlMode } returns MutableStateFlow("hybrid")
+            every { snoozeChoices } returns MutableStateFlow(choices)
         }
 
-    private fun showScreen(state: FiringUiState) {
-        val viewModel = viewModelFor(state)
+    private fun showScreen(
+        state: FiringUiState,
+        choices: List<Int> = listOf(5, 15, 30, 60),
+        onSnoozeCustom: (Int) -> Unit = {}
+    ) {
+        val viewModel = viewModelFor(state, choices)
         composeRule.setContent {
             AlarmClockXtremeTheme {
-                AlarmFiringScreen(onDismiss = {}, onSnooze = {}, viewModel = viewModel)
+                AlarmFiringScreen(
+                    onDismiss = {},
+                    onSnooze = {},
+                    onSnoozeCustom = onSnoozeCustom,
+                    viewModel = viewModel
+                )
             }
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
+    }
+
+    // assertIsDisplayed passes on a sliver peeking above the fold; this wants
+    // the whole button on screen, measured without clipping.
+    private fun assertWhollyOnScreen(text: String) {
+        val screenHeight = composeRule.onRoot().fetchSemanticsNode().size.height
+        val node = composeRule.onNodeWithText(text).fetchSemanticsNode()
+        val top = node.positionInRoot.y
+        val bottom = top + node.size.height
+        assertTrue(
+            "\"$text\" spans $top..$bottom px on a $screenHeight px screen",
+            top >= 0f && bottom <= screenHeight
+        )
     }
 
     @Test
@@ -87,5 +120,41 @@ class AlarmFiringScreenLayoutTest {
         composeRule.onNodeWithText(context.getString(R.string.dismiss_alarm)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.firing_snooze_for_minutes, 10))
             .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `with the challenge still to do, Dismiss, Snooze and the snooze lengths sit above it`() {
+        // Nothing scrolls the screen before the challenge is solved, so this is
+        // the layout as it first appears when the alarm rings.
+        showScreen(unsolvedState)
+
+        assertWhollyOnScreen(context.getString(R.string.firing_finish_challenge))
+        assertWhollyOnScreen(context.getString(R.string.firing_snooze_for_minutes, 10))
+        assertWhollyOnScreen(context.getString(R.string.firing_minutes_short, 30))
+        assertWhollyOnScreen(context.getString(R.string.firing_hours_short, 1))
+    }
+
+    @Test
+    fun `each snooze length picked in Settings snoozes with one tap`() {
+        var snoozedFor: Int? = null
+        showScreen(unsolvedState, choices = listOf(5, 10, 30, 120), onSnoozeCustom = { snoozedFor = it })
+
+        composeRule.onNodeWithText(context.getString(R.string.firing_minutes_short, 5)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.firing_hours_short, 2)).assertIsDisplayed()
+        // The alarm's own 10 minutes is the big Snooze button, not a second one.
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 10))
+            .assertCountEquals(0)
+
+        composeRule.onNodeWithText(context.getString(R.string.firing_minutes_short, 30)).performClick()
+        assertEquals(30, snoozedFor)
+    }
+
+    @Test
+    fun `with no snoozes left the one-tap lengths go away`() {
+        showScreen(unsolvedState.copy(snoozesRemaining = 0, snoozeAllowed = false))
+
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 30))
+            .assertCountEquals(0)
     }
 }

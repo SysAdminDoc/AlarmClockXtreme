@@ -53,4 +53,23 @@ class SnoozeLengthTest {
         assertTrue(SnoozeLength.countdownShowsClockTime(60 * 60_000L + 1L))
         assertTrue(SnoozeLength.countdownShowsClockTime(24 * 60 * 60_000L))
     }
+
+    @Test
+    fun `settings offer half an hour, an hour and longer for the ringing screen`() {
+        assertTrue(SnoozeLength.FIRING_CHOICE_MENU.containsAll(listOf(30, 45, 60, 90, 120, 1_440)))
+        assertTrue(SnoozeLength.FIRING_CHOICE_MENU.containsAll(SnoozeLength.DEFAULT_FIRING_CHOICES))
+        assertEquals(SnoozeLength.FIRING_CHOICE_MENU.sorted(), SnoozeLength.FIRING_CHOICE_MENU)
+        assertTrue(SnoozeLength.FIRING_CHOICE_MENU.all { it in 1..SnoozeLength.MAX_MINUTES })
+    }
+
+    @Test
+    fun `stored ringing screen choices read back sorted, without repeats or junk`() {
+        assertEquals("5,15,30,60", SnoozeLength.encodeFiringChoices(listOf(60, 5, 30, 15, 30)))
+        assertEquals(listOf(5, 30, 90), SnoozeLength.decodeFiringChoices(" 90,5,,abc,30,0,5000,5 "))
+        assertEquals(emptyList<Int>(), SnoozeLength.decodeFiringChoices(""))
+        assertEquals(
+            SnoozeLength.DEFAULT_FIRING_CHOICES,
+            SnoozeLength.decodeFiringChoices(SnoozeLength.encodeFiringChoices(SnoozeLength.DEFAULT_FIRING_CHOICES))
+        )
+    }
 }

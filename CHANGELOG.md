@@ -9,11 +9,14 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Each alarm can set how hard its memory challenges are. The memory grid can be 3×3, 4×4 or 5×5 with 3 to 10 tiles to remember, Simon Says can play a set number of steps instead of a random 4 to 6, and emoji memory can deal 4 to 10 pairs. The sizes come along in backups, and alarms you already have keep the sizes they had (#80).
 - "Ring again when you stop" in Settings keeps the alarm quiet while you work on a challenge. Every tap, typed letter or rep counts, and after 5 to 30 seconds with none (you pick how long) it rings at full volume until you carry on. It's off until you choose a time (#78).
 - The challenge volume can go all the way down to muted (#78).
+- "Snooze lengths while ringing" in Settings picks the lengths that show up as one-tap buttons under Snooze when an alarm goes off. It starts with 5, 15 and 30 minutes and an hour, and you can add anything up to a day.
 
 ### Changed
 
 - Math is one entry in the challenge list now, with Easy, Medium or Hard picked under it. That works for a math step in a challenge chain too (#80).
 - Once the challenges are solved, the ringing screen shrinks the "ready" card to a single row and brings Dismiss and Snooze into view, so there's nothing to scroll (#81).
+- Dismiss and Snooze sit right under the clock on the ringing screen now, above the challenge, so they're on screen the moment an alarm rings. The exact-minute picker and "Snooze until" moved behind "Exact minutes or a set time".
+- The default snooze in Settings offers the same lengths as the alarm editor, up to 24 hours.
 - Your Hue and DIRIGERA keys, the webhook signing secret and the Google Routes key are now stored encrypted on the phone. They stay out of Google's cloud backup as before, and after moving to a new phone you'll need to pair the lights again and re-enter the secret and the key.
 - A ringing alarm asks other apps to lower their sound while it plays, so music or a podcast you fell asleep to steps down under it instead of drowning it out.
 - If the alarm volume slider is at zero, an alarm that isn't set to silent raises it so you can hear the ring, then puts it back at zero when the ring ends.
