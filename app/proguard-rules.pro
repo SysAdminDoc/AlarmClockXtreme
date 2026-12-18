@@ -13,12 +13,8 @@
 -keepnames @dagger.hilt.android.lifecycle.HiltViewModel class *
 
 # ===== BroadcastReceivers & Services (manifest-referenced) =====
--keep class com.sysadmindoc.alarmclock.receiver.** { *; }
--keep class com.sysadmindoc.alarmclock.service.** { *; }
-
-# ===== Direct Boot fallback path =====
-# These classes are the minimal pre-unlock alarm path. Keep them explicitly so
-# release shrinking cannot break Direct Boot if manifest wiring is refactored.
+# AAPT2 generates keep rules for manifest-declared components automatically;
+# keep only constructors/classes loaded by reflection or Direct Boot.
 -keep class com.sysadmindoc.alarmclock.directboot.** { *; }
 
 # ===== Moshi (codegen only - no reflection adapter) =====

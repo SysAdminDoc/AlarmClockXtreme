@@ -113,6 +113,9 @@ android {
 
     lint {
         error += "HardcodedText"
+        error += "ProtectedPermissions"
+        error += "ExportedService"
+        error += "UnsafeProtectedBroadcastReceiver"
     }
 
     // v1.7.1: yt-dlp needs `libpython.zip.so` extracted to the lib/ABI dir so

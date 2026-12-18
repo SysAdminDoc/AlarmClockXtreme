@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Test & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify signing hygiene
+        run: bash scripts/check-signing-hygiene.sh
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run script unit tests & release metadata check
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -m pytest scripts/
+          python3 scripts/verify_release_metadata.py
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify dependency integrity and localization guard
+        run: ./gradlew verifyDependencyIntegrity :app:verifyLocalizedPrimaryScreens --console=plain
+
+      - name: Run unit tests (Play, F-Droid, Wear)
+        run: ./gradlew :app:testPlayDebugUnitTest :app:testFdroidDebugUnitTest :wear:testDebugUnitTest --console=plain
