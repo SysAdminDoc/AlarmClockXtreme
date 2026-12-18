@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.worker
 
 import android.Manifest
 import android.content.Context
+import com.sysadmindoc.alarmclock.R
 import android.content.pm.PackageManager
 
 enum class GuardianSmsPath {
@@ -78,8 +79,8 @@ internal object GuardianEscalationPolicy {
     fun alarmName(label: String?, fallback: String): String =
         label?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
 
-    fun buildMessage(label: String): String =
-        "AlarmClockXtreme Guardian Alert: $label was not dismissed. Please check on the user."
+    fun buildMessage(context: Context, label: String): String =
+        context.getString(R.string.guardian_sms_message, label)
 
     /**
      * Keep only characters that are safe in tel:/smsto: targets. Returns null

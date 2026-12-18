@@ -75,14 +75,16 @@ internal object AlarmPostDismissController {
     }
 
     /**
+     * @param highLowTemplate takes today's high (%1$d) and low (%2$d)
+     * @param precipTemplate takes the chance of rain in percent (%1$d)
      * @param describeCode turns a WMO weather code into a phrase. Passed in
      * because WeatherCodes hands back a resource id and this object has no
      * Context to resolve one with.
      */
     fun cachedWeatherSummary(
         weather: WeatherResponse?,
-        highLowTemplate: String = "high %1\$d, low %2\$d",
-        precipTemplate: String = "%1\$d%% precipitation",
+        highLowTemplate: String,
+        precipTemplate: String,
         describeCode: (Int) -> String
     ): String {
         val response = weather ?: return ""

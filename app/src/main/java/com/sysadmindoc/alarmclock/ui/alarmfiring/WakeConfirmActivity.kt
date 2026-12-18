@@ -266,7 +266,7 @@ private fun WakeConfirmScreen(
                             strokeCap = StrokeCap.Round
                         )
                         Text(
-                            text = "${secondsLeft}s",
+                            text = stringResource(R.string.wake_confirm_ui_seconds_left, secondsLeft),
                             color = if (secondsLeft > 10) DismissGreen else AccentRed,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
@@ -277,11 +277,20 @@ private fun WakeConfirmScreen(
                         color = TextPrimary,
                         style = MaterialTheme.typography.headlineSmall
                     )
+                    val countdownDescription = if (secondsLeft > 0) {
+                        pluralStringResource(
+                            R.plurals.wake_confirm_ui_confirm_within_seconds,
+                            secondsLeft,
+                            secondsLeft
+                        )
+                    } else {
+                        ""
+                    }
                     Text(
                         text = if (secondsLeft > 0) {
-                            "Confirm within ${secondsLeft}s or the alarm will ring again."
+                            stringResource(R.string.wake_confirm_ui_confirm_within, secondsLeft)
                         } else {
-                            "Time's up. The alarm is ringing again."
+                            stringResource(R.string.wake_confirm_ui_time_s_up_alarm_ringing)
                         },
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
@@ -292,11 +301,7 @@ private fun WakeConfirmScreen(
                         // worth announcing is the flip to "time's up", handled
                         // by the separate live region below.
                         modifier = Modifier.clearAndSetSemantics {
-                            contentDescription = if (secondsLeft > 0) {
-                                "Confirm within $secondsLeft seconds or the alarm will ring again."
-                            } else {
-                                ""
-                            }
+                            contentDescription = countdownDescription
                         }
                     )
                     // The one transition worth interrupting for.

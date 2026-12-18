@@ -96,7 +96,7 @@ class NextAlarmWidget : GlanceAppWidget() {
                     timeFormatted = timeStr,
                     dayFormatted = dayStr,
                     remaining = remaining,
-                    label = AlarmPublicText.optionalAlarmLabel(alarm.label, hideLabel),
+                    label = AlarmPublicText.optionalAlarmLabel(context, alarm.label, hideLabel),
                     fixedTimezoneId = alarm.fixedTimezoneId.takeIf { alarm.usesFixedTimezone }.orEmpty()
                 )
             } else null

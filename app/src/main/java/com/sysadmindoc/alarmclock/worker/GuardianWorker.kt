@@ -45,7 +45,7 @@ class GuardianWorker @AssistedInject constructor(
             inputData.getString("alarm_label"),
             applicationContext.getString(R.string.guardian_default_alarm_label)
         )
-        val message = GuardianEscalationPolicy.buildMessage(label)
+        val message = GuardianEscalationPolicy.buildMessage(applicationContext, label)
         val canSendDirectSms = GuardianEscalationPolicy.canSendDirectSms(
             canText = GuardianEscalationPolicy.canText(context),
             hasSendSmsPermission = hasPermission(Manifest.permission.SEND_SMS)

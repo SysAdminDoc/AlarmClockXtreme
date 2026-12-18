@@ -309,10 +309,14 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
             id = existing?.id ?: 0,
             hour = alarmZdt.hour,
             minute = alarmZdt.minute,
-            label = buildString {
-                append("Before: ${firstEvent.title}")
-                if (commuteResolution.usedLearnedEstimate) append(" · learned commute")
-            },
+            label = context.getString(
+                if (commuteResolution.usedLearnedEstimate) {
+                    R.string.calendar_auto_alarm_label_learned_commute
+                } else {
+                    R.string.calendar_auto_alarm_label
+                },
+                firstEvent.title
+            ),
             isEnabled = true,
             group = GROUP,
             profileName = AUTO_PROFILE,

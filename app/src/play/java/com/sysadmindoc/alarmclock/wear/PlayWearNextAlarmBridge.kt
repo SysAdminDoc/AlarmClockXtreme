@@ -130,6 +130,7 @@ class PlayWearNextAlarmBridge @Inject constructor(
                 putString(
                     WearAlarmData.KEY_LABEL,
                     AlarmPublicText.requiredAlarmLabel(
+                        context = context,
                         label = activeAlarm.label,
                         hideLabel = settings.hideAlarmLabelsOnPublicSurfaces
                     )

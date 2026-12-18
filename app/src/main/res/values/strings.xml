@@ -2915,4 +2915,18 @@
     <string name="components_loading_content">Loading content</string>
     <string name="onboarding_test_alarm_no_scheduler">Alarm scheduling is unavailable on this device.</string>
     <string name="onboarding_test_alarm_needs_exact">Review exact alarm access before running the test alarm.</string>
+    <string name="public_next_alarm_label">Next alarm</string>
+    <string name="wake_confirm_public_title">Are you awake?</string>
+    <string name="wake_confirm_labeled_title">Awake check: %1$s</string>
+    <string name="wake_confirm_notif_text">Confirm within %1$ds or the alarm rings again (%2$d left).</string>
+    <string name="wake_confirm_notif_final">Final check. Confirm within %1$ds.</string>
+    <string name="wake_confirm_ui_seconds_left">%1$ds</string>
+    <string name="wake_confirm_ui_confirm_within">Confirm within %1$ds or the alarm will ring again.</string>
+    <plurals name="wake_confirm_ui_confirm_within_seconds">
+        <item quantity="one">Confirm within %1$d second or the alarm will ring again.</item>
+        <item quantity="other">Confirm within %1$d seconds or the alarm will ring again.</item>
+    </plurals>
+    <string name="guardian_sms_message">AlarmClockXtreme Guardian Alert: %1$s was not dismissed. Please check on the user.</string>
+    <string name="calendar_auto_alarm_label">Before: %1$s</string>
+    <string name="calendar_auto_alarm_label_learned_commute">Before: %1$s · learned commute</string>
 </resources>

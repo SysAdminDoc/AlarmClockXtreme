@@ -251,6 +251,7 @@ class NextAlarmNotifier @Inject constructor(
         val remaining = calculator.formatRemaining(context, alarm.nextTriggerTime)
 
         val title = AlarmPublicText.requiredAlarmLabel(
+            context = context,
             label = alarm.label,
             hideLabel = settings.hideAlarmLabelsOnPublicSurfaces
         )

@@ -138,14 +138,6 @@ class GuardianEscalationPolicyTest {
     }
 
     @Test
-    fun buildMessageIncludesLabel() {
-        val message = GuardianEscalationPolicy.buildMessage("Work alarm")
-
-        assertTrue(message.contains("Work alarm"))
-        assertTrue(message.contains("was not dismissed"))
-    }
-
-    @Test
     fun anUnlabelledAlarmIsCalledByTheFallbackName() {
         assertEquals("Alarm", GuardianEscalationPolicy.alarmName("", "Alarm"))
         assertEquals("Alarm", GuardianEscalationPolicy.alarmName("   ", "Alarm"))

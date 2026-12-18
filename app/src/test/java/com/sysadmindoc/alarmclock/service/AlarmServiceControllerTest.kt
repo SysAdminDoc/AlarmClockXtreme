@@ -156,6 +156,8 @@ class AlarmServiceControllerTest {
             // back a resource id and this object has no Context.
             AlarmPostDismissController.cachedWeatherSummary(
                 weather = weather,
+                highLowTemplate = "high %1\$d, low %2\$d",
+                precipTemplate = "%1\$d%% precipitation",
                 describeCode = { code -> if (code == 2) "Partly cloudy" else "" }
             )
         )

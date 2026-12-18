@@ -1011,6 +1011,7 @@ class AlarmService : Service() {
                     getString(R.string.notif_alarm_screen_blocked_text)
                 } else {
                     AlarmPublicText.firingNotificationText(
+                        context = this,
                         label = alarm.label,
                         fallbackTime = timeText,
                         hideLabel = hideLabel
@@ -2883,6 +2884,7 @@ class AlarmService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         val timeStr = displayAlarmTime(alarm)
         val label = AlarmPublicText.requiredAlarmLabel(
+            context = this,
             label = alarm.label,
             hideLabel = preferencesManager.getCachedSettings().hideAlarmLabelsOnPublicSurfaces
         )

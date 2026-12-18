@@ -107,7 +107,7 @@ class SkipNextAlarmTileService : TileService() {
                     )
                 )
                 label = getString(R.string.tile_skip, timeLabel)
-                subtitleCandidate = AlarmPublicText.quickSettingsSubtitle(next.label, hideLabel)
+                subtitleCandidate = AlarmPublicText.quickSettingsSubtitle(applicationContext, next.label, hideLabel)
                 state = Tile.STATE_ACTIVE
             }
 

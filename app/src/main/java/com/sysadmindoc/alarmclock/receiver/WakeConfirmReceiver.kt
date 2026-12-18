@@ -355,13 +355,12 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val title = AlarmPublicText.wakeConfirmTitle(label, hideLabel)
-            val remainingAttempts = WakeConfirmWorker.MAX_REFIRES - refireCount
-            val contentText = if (remainingAttempts > 0) {
-                "Confirm within ${WakeConfirmWorker.CONFIRM_WAIT_SECONDS}s or the alarm rings again ($remainingAttempts left)."
-            } else {
-                "Final check. Confirm within ${WakeConfirmWorker.CONFIRM_WAIT_SECONDS}s."
-            }
+            val title = AlarmPublicText.wakeConfirmTitle(context, label, hideLabel)
+            val contentText = AlarmPublicText.wakeConfirmText(
+                context,
+                WakeConfirmWorker.CONFIRM_WAIT_SECONDS,
+                WakeConfirmWorker.MAX_REFIRES - refireCount
+            )
             val notification = NotificationCompat.Builder(context, WakeConfirmWorker.CHANNEL_WAKE_CONFIRM)
                 .setSmallIcon(R.drawable.ic_notif_wake_check)
                 .setContentTitle(title)

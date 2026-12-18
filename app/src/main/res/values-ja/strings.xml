@@ -2810,4 +2810,17 @@
     <string name="components_loading_content">コンテンツを読み込み中</string>
     <string name="onboarding_test_alarm_no_scheduler">この端末ではアラームを予約できません。</string>
     <string name="onboarding_test_alarm_needs_exact">テストアラームを実行する前に、正確なアラームへのアクセスを確認してください。</string>
+    <string name="public_next_alarm_label">次のアラーム</string>
+    <string name="wake_confirm_public_title">起きていますか？</string>
+    <string name="wake_confirm_labeled_title">起床確認: %1$s</string>
+    <string name="wake_confirm_notif_text">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります（残り %2$d 回）。</string>
+    <string name="wake_confirm_notif_final">最終確認です。%1$d 秒以内に確認してください。</string>
+    <string name="wake_confirm_ui_seconds_left">%1$d秒</string>
+    <string name="wake_confirm_ui_confirm_within">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります。</string>
+    <plurals name="wake_confirm_ui_confirm_within_seconds">
+        <item quantity="other">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります。</item>
+    </plurals>
+    <string name="guardian_sms_message">AlarmClockXtreme 緊急連絡: %1$s が解除されませんでした。ご本人の様子を確認してください。</string>
+    <string name="calendar_auto_alarm_label">予定の前: %1$s</string>
+    <string name="calendar_auto_alarm_label_learned_commute">予定の前: %1$s · 学習した通勤時間</string>
 </resources>

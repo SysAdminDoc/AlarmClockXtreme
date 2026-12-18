@@ -1,30 +1,52 @@
 package com.sysadmindoc.alarmclock.util
 
+import android.content.Context
+import com.sysadmindoc.alarmclock.R
+
+/**
+ * Copy for the lock screen, notifications, the Quick Settings tile and the
+ * widget. Each call takes a Context so the neutral fallbacks ("Alarm", "Next
+ * alarm") read in the phone's language instead of English.
+ */
 object AlarmPublicText {
-    const val GENERIC_ALARM_LABEL = "Alarm"
-    const val GENERIC_NEXT_ALARM_LABEL = "Next alarm"
+    private fun genericAlarmLabel(context: Context): String =
+        context.getString(R.string.notif_alarm_title)
 
-    fun requiredAlarmLabel(label: String, hideLabel: Boolean): String {
-        return if (hideLabel) GENERIC_ALARM_LABEL else label.ifBlank { GENERIC_ALARM_LABEL }
+    fun requiredAlarmLabel(context: Context, label: String, hideLabel: Boolean): String {
+        return if (hideLabel) genericAlarmLabel(context) else label.ifBlank { genericAlarmLabel(context) }
     }
 
-    fun optionalAlarmLabel(label: String, hideLabel: Boolean): String {
-        return if (hideLabel) GENERIC_ALARM_LABEL else label
+    fun optionalAlarmLabel(context: Context, label: String, hideLabel: Boolean): String {
+        return if (hideLabel) genericAlarmLabel(context) else label
     }
 
-    fun firingNotificationText(label: String, fallbackTime: String, hideLabel: Boolean): String {
-        return if (hideLabel) GENERIC_ALARM_LABEL else label.ifBlank { fallbackTime }
+    fun firingNotificationText(
+        context: Context,
+        label: String,
+        fallbackTime: String,
+        hideLabel: Boolean
+    ): String {
+        return if (hideLabel) genericAlarmLabel(context) else label.ifBlank { fallbackTime }
     }
 
-    fun wakeConfirmTitle(label: String, hideLabel: Boolean): String {
+    fun wakeConfirmTitle(context: Context, label: String, hideLabel: Boolean): String {
         return if (hideLabel || label.isBlank()) {
-            "Are you awake?"
+            context.getString(R.string.wake_confirm_public_title)
         } else {
-            "Awake check: $label"
+            context.getString(R.string.wake_confirm_labeled_title, label)
         }
     }
 
-    fun quickSettingsSubtitle(label: String, hideLabel: Boolean): String {
-        return if (hideLabel || label.isBlank()) GENERIC_NEXT_ALARM_LABEL else label
+    /** The wake-check notification's line: how long to confirm, and how many re-rings are left. */
+    fun wakeConfirmText(context: Context, waitSeconds: Int, remainingAttempts: Int): String {
+        return if (remainingAttempts > 0) {
+            context.getString(R.string.wake_confirm_notif_text, waitSeconds, remainingAttempts)
+        } else {
+            context.getString(R.string.wake_confirm_notif_final, waitSeconds)
+        }
+    }
+
+    fun quickSettingsSubtitle(context: Context, label: String, hideLabel: Boolean): String {
+        return if (hideLabel || label.isBlank()) context.getString(R.string.public_next_alarm_label) else label
     }
 }

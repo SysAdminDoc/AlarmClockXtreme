@@ -304,13 +304,12 @@ class WakeConfirmWorker @AssistedInject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = AlarmPublicText.wakeConfirmTitle(label, hideLabel)
-        val remainingAttempts = MAX_REFIRES - refireCount
-        val contentText = if (remainingAttempts > 0) {
-            "Confirm within ${CONFIRM_WAIT_SECONDS}s or the alarm rings again ($remainingAttempts left)."
-        } else {
-            "Final check. Confirm within ${CONFIRM_WAIT_SECONDS}s."
-        }
+        val title = AlarmPublicText.wakeConfirmTitle(context, label, hideLabel)
+        val contentText = AlarmPublicText.wakeConfirmText(
+            context,
+            CONFIRM_WAIT_SECONDS,
+            MAX_REFIRES - refireCount
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL_WAKE_CONFIRM)
             .setSmallIcon(R.drawable.ic_notif_wake_check)
             .setContentTitle(title)
