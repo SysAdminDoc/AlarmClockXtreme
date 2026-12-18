@@ -2,6 +2,7 @@
 
 package com.sysadmindoc.alarmclock.ui.alarmedit
 
+import com.sysadmindoc.alarmclock.ui.components.BesideOrBelow
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -495,28 +496,33 @@ internal fun SettingsRow(
     trailing: @Composable (() -> Unit)? = null
 ) {
     // A plain row: the section card is already the container, and a bordered
-    // tile per row stacked a second frame inside it.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    // tile per row stacked a second frame inside it. The value sits beside the
+    // label while the label keeps its longest word and about a third of the
+    // row, and goes under it otherwise. At font size 200% the label used to be
+    // cut to two lines and an ellipsis.
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .padding(vertical = 2.dp)
+    val labelText: @Composable () -> Unit = {
         Text(
             text = label,
             color = TextPrimary,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            style = MaterialTheme.typography.titleSmall
         )
-        if (trailing != null) {
-            Spacer(modifier = Modifier.width(12.dp))
-            trailing()
-        }
     }
+    if (trailing == null) {
+        Box(modifier = rowModifier, contentAlignment = Alignment.CenterStart) { labelText() }
+        return
+    }
+    BesideOrBelow(
+        fixedFirst = false,
+        modifier = rowModifier,
+        minFlexibleFraction = 0.35f,
+        besideAlignment = Alignment.CenterVertically,
+        fixed = trailing,
+        flexible = labelText
+    )
 }
 
 @Composable

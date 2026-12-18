@@ -228,13 +228,6 @@ Cross-references, not new items:
   Acceptance: with at least four of the app's notifications showing and the screen asleep on a PIN-locked API 36 emulator, each of the two posts gets an "FSI allowed" decision in SystemUI's NotifInterruptLog and opens its screen.
   Complexity: M
 
-- [ ] P3: Editor row labels are cut off at the largest font size
-  Why: at font scale 2.0 the "Challenge type" row in Snooze & dismiss shows only part of its label, because `SettingsRow` gives the label two lines and the value button takes most of the width.
-  Evidence: `ui/alarmedit/AlarmEditSupport.kt:483-509` (`maxLines = 2`, `TextOverflow.Ellipsis`, trailing button at full size). Seen on a 720x1600 320 dpi emulator while checking the Photo Match buttons (#52).
-  Touches: `ui/alarmedit/AlarmEditSupport.kt` (`SettingsRow`: drop the line cap, or put the value under the label when the label can't fit).
-  Acceptance: at font scale 2.0 on a 720 px wide screen, every `SettingsRow` label in the editor reads in full.
-  Complexity: S
-
 - [ ] P2: A ring that another alarm takes over while it's still starting keeps starting
   Why: `startAlarm` runs on the IO dispatcher and never checks that its fire is still the current one. When a second alarm's start command preempts it during the alarm row read (two alarms set for the same minute arrive back to back), the first one carries on after the second has stopped playback and taken over `currentFireId`. It then posts its notification under the second fire's id, launches its ringing screen with that id, and starts its own audio on top. Traced in review, not reproduced yet.
   Evidence: `service/AlarmService.kt`, `onStartCommand` ACTION_START (`serviceScope.launch { startAlarm(alarmId, testRun, fireId) }`) and `startAlarm` from the `repository.getById` read on. The first-launch check and the Spotify re-post already return once `currentFireId` isn't the ring's own `fireId`, the older steps don't. A real ring of the same alarm taking over from a test hits this too. Two smaller spots from the same review: `armSpotifyPlaybackWatchdog` still checks `currentAlarmId` and hands on `currentFireId`, so a test ring's late watchdog cancels the real ring's and runs its check, and the Spotify re-post sets `spotifyForcedFullScreen` after its fire-id check, so a takeover landing between the two leaves the flag set for the newer ring.

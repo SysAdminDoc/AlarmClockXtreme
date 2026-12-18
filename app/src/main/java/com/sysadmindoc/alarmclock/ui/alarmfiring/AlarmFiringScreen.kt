@@ -119,6 +119,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MathChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MazeChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MemoryPatternChallengeView
+import com.sysadmindoc.alarmclock.ui.components.BesideOrBelow
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.NfcScanChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PhotoMatchChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SequenceChallengeView
@@ -560,7 +561,7 @@ fun AlarmFiringScreen(
                     fixedFirst = true,
                     modifier = Modifier.fillMaxWidth(),
                     stackedGap = 2.dp,
-                    alignBottom = true,
+                    besideAlignment = Alignment.Bottom,
                     fixed = {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(

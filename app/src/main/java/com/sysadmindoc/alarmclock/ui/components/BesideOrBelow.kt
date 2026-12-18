@@ -1,6 +1,7 @@
-package com.sysadmindoc.alarmclock.ui.alarmfiring
+package com.sysadmindoc.alarmclock.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
@@ -13,11 +14,13 @@ import androidx.compose.ui.unit.dp
  * longest word and at least [minFlexibleFraction] of the width, and stacks the
  * two when it doesn't. [fixed] keeps its own width either way. [flexible] gets
  * the rest of the row side by side, or the whole width once stacked.
- * [fixedFirst] sets the order in both arrangements.
+ * [fixedFirst] sets the order in both arrangements, and [besideAlignment]
+ * lines the two up when they sit side by side.
  *
  * At the largest font size the ringing screen's "Dismiss locked" chip took most
  * of the card, so the alarm name, its status line and the date beside the clock
  * broke inside words, a few letters per line, and the header filled the screen.
+ * The editor's rows cut their labels off the same way.
  */
 @Composable
 internal fun BesideOrBelow(
@@ -26,7 +29,7 @@ internal fun BesideOrBelow(
     gap: Dp = 12.dp,
     stackedGap: Dp = 6.dp,
     minFlexibleFraction: Float = 0f,
-    alignBottom: Boolean = false,
+    besideAlignment: Alignment.Vertical = Alignment.Top,
     fixed: @Composable () -> Unit,
     flexible: @Composable () -> Unit
 ) {
@@ -68,8 +71,8 @@ internal fun BesideOrBelow(
             if (beside) {
                 val flexibleX = if (fixedFirst && fixedWidth > 0) fixedWidth + gapPx else 0
                 val fixedX = if (fixedFirst) 0 else width - fixedWidth
-                stack(fixedPlaceables, fixedX, if (alignBottom) height - fixedHeight else 0)
-                stack(flexiblePlaceables, flexibleX, if (alignBottom) height - flexibleHeight else 0)
+                stack(fixedPlaceables, fixedX, besideAlignment.align(fixedHeight, height))
+                stack(flexiblePlaceables, flexibleX, besideAlignment.align(flexibleHeight, height))
             } else if (fixedFirst) {
                 stack(fixedPlaceables, 0, 0)
                 stack(flexiblePlaceables, 0, fixedHeight + stackedGapPx)
