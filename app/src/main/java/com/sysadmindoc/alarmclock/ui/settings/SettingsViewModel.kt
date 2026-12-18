@@ -415,6 +415,9 @@ class SettingsViewModel @Inject constructor(
     /** Hides the next-alarm notification. The lead time is kept for when it comes back. */
     fun turnOffNextAlarmNotification() =
         updateSettings { it.copy(nextAlarmNotificationEnabled = false) }
+
+    /** How long before the alarm the next-alarm notification turns into a live countdown; 0 is off (#83). */
+    fun updateLiveCountdown(minutes: Int) = updateSettings { it.copy(liveCountdownMinutes = minutes) }
     fun updateDefaultSnooze(minutes: Int) = updateSettings { it.copy(defaultSnoozeDuration = minutes) }
 
     /** Adds [minutes] to the ringing screen's snooze choices, or takes it off. */

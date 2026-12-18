@@ -282,6 +282,7 @@ fun SettingsScreen(
 
     var showDefaultSnoozeMenu by remember { mutableStateOf(false) }
     var showNextAlarmLeadMenu by remember { mutableStateOf(false) }
+    var showLiveCountdownMenu by remember { mutableStateOf(false) }
     var showGradualVolumeMenu by remember { mutableStateOf(false) }
     var showAutoSilenceMenu by remember { mutableStateOf(false) }
     var showTemperatureMenu by remember { mutableStateOf(false) }
@@ -523,6 +524,32 @@ fun SettingsScreen(
                         }
                     }
                 )
+                // Live Updates exist from Android 16 on (#83).
+                if (Build.VERSION.SDK_INT >= ANDROID_16_API) {
+                    SettingsActionRow(
+                        label = stringResource(R.string.settings_live_countdown),
+                        value = liveCountdownLabel(state.settings.liveCountdownMinutes),
+                        supportingText = stringResource(R.string.settings_live_countdown_description),
+                        enabled = state.settings.nextAlarmNotificationEnabled,
+                        onClick = { showLiveCountdownMenu = true },
+                        dropdownMenu = {
+                            DropdownMenu(
+                                expanded = showLiveCountdownMenu,
+                                onDismissRequest = { showLiveCountdownMenu = false }
+                            ) {
+                                LIVE_COUNTDOWN_CHOICES.forEach { minutes ->
+                                    DropdownMenuItem(
+                                        text = { Text(liveCountdownLabel(minutes)) },
+                                        onClick = {
+                                            viewModel.updateLiveCountdown(minutes)
+                                            showLiveCountdownMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    )
+                }
                 SettingsToggle(
                     label = stringResource(R.string.settings_phone_speakers),
                     checked = state.settings.usePhoneSpeakers,
@@ -1585,6 +1612,19 @@ internal fun SettingsActionRow(
             }
         }
     }
+}
+
+private const val ANDROID_16_API = 36
+
+/** Off, 15 and 30 minutes, every hour up to 12, then 18 and 24 hours (#83). */
+internal val LIVE_COUNTDOWN_CHOICES: List<Int> =
+    listOf(0, 15, 30) + (1..12).map { it * 60 } + listOf(18 * 60, 24 * 60)
+
+@Composable
+private fun liveCountdownLabel(minutes: Int): String = when {
+    minutes <= 0 -> stringResource(R.string.settings_off)
+    minutes % 60 == 0 -> pluralStringResource(R.plurals.settings_hours, minutes / 60, minutes / 60)
+    else -> pluralStringResource(R.plurals.settings_minutes, minutes, minutes)
 }
 
 @Composable

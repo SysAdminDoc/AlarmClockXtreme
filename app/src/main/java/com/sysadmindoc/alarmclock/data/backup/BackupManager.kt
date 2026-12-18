@@ -5,6 +5,7 @@ import android.net.Uri
 import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.preferences.DEFAULT_LIVE_COUNTDOWN_MINUTES
 import com.sysadmindoc.alarmclock.data.preferences.DEFAULT_NEWS_FEED_URL
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.references.SavedReference
@@ -166,6 +167,9 @@ data class SettingsBackup(
     // v22: the ringing screen's one-tap snooze lengths. Older files get
     // the default set.
     val firingSnoozeChoices: String = "5,15,30,60",
+    // v22: how long before the alarm the live countdown starts (#83).
+    // Older files keep the two hours every earlier build used.
+    val liveCountdownMinutes: Int = DEFAULT_LIVE_COUNTDOWN_MINUTES,
     val vacationModeEnabled: Boolean,
     val vacationStartMillis: Long,
     val vacationEndMillis: Long,
@@ -621,6 +625,7 @@ class BackupManager @Inject constructor(
                 hideAlarmLabelsOnPublicSurfaces = settings.hideAlarmLabelsOnPublicSurfaces,
                 nextAlarmNotificationLeadMinutes = settings.nextAlarmNotificationLeadMinutes,
                 firingSnoozeChoices = settings.firingSnoozeChoices,
+                liveCountdownMinutes = settings.liveCountdownMinutes,
                 vacationModeEnabled = settings.vacationModeEnabled,
                 vacationStartMillis = settings.vacationStartMillis,
                 vacationEndMillis = settings.vacationEndMillis,
@@ -887,6 +892,7 @@ class BackupManager @Inject constructor(
         hideAlarmLabelsOnPublicSurfaces = s.hideAlarmLabelsOnPublicSurfaces,
         nextAlarmNotificationLeadMinutes = s.nextAlarmNotificationLeadMinutes,
         firingSnoozeChoices = s.firingSnoozeChoices,
+        liveCountdownMinutes = s.liveCountdownMinutes,
         vacationModeEnabled = s.vacationModeEnabled,
         vacationStartMillis = s.vacationStartMillis,
         vacationEndMillis = s.vacationEndMillis,

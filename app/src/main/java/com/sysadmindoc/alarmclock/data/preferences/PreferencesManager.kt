@@ -55,6 +55,9 @@ data class AppSettings(
     // 0 keeps the next-alarm notification up all the time; otherwise it only
     // appears this many minutes before the alarm.
     val nextAlarmNotificationLeadMinutes: Int = 0,
+    // How long before the alarm the next-alarm notification becomes a live
+    // countdown on Android 16 and newer. 0 keeps it a plain notification (#83).
+    val liveCountdownMinutes: Int = DEFAULT_LIVE_COUNTDOWN_MINUTES,
     // Vacation mode
     val vacationModeEnabled: Boolean = false,
     val vacationStartMillis: Long = 0,
@@ -222,6 +225,8 @@ data class AppSettings(
     val dirigeraSunriseEndKelvin: Int = SUNRISE_NEUTRAL_KELVIN
 )
 
+/** The next-alarm live countdown starts two hours out unless Settings says otherwise (#83). */
+const val DEFAULT_LIVE_COUNTDOWN_MINUTES = 120
 const val SUNRISE_MAX_LEVEL = 100
 const val SUNRISE_WARM_KELVIN = 2000
 const val SUNRISE_NEUTRAL_KELVIN = 4000
@@ -288,6 +293,7 @@ private fun AppSettings.sanitized(): AppSettings {
         lastKnownLongitude = lastKnownLongitude.coerceIn(-180.0, 180.0),
         autoSilenceMinutes = autoSilenceMinutes.coerceIn(0, 240),
         nextAlarmNotificationLeadMinutes = nextAlarmNotificationLeadMinutes.coerceIn(0, 1_440),
+        liveCountdownMinutes = liveCountdownMinutes.coerceIn(0, 1_440),
         temperatureUnit = normalizedTemperatureUnit,
         locationName = normalizedLocationName,
         useManualLocation = useManualLocation && normalizedLocationName.isNotBlank(),
@@ -381,6 +387,7 @@ class PreferencesManager @Inject constructor(
         val SHOW_ALARM_CLOCK_ICON = booleanPreferencesKey("show_alarm_clock_icon")
         val HIDE_ALARM_LABELS_PUBLIC = booleanPreferencesKey("hide_alarm_labels_public")
         val NEXT_ALARM_NOTIFICATION_LEAD = intPreferencesKey("next_alarm_notification_lead_minutes")
+        val LIVE_COUNTDOWN_MINUTES = intPreferencesKey("live_countdown_minutes")
         val VACATION_ENABLED = booleanPreferencesKey("vacation_enabled")
         val VACATION_START = longPreferencesKey("vacation_start")
         val VACATION_END = longPreferencesKey("vacation_end")
@@ -543,6 +550,8 @@ class PreferencesManager @Inject constructor(
         showAlarmClockIcon = this[Keys.SHOW_ALARM_CLOCK_ICON] ?: true,
         hideAlarmLabelsOnPublicSurfaces = this[Keys.HIDE_ALARM_LABELS_PUBLIC] ?: false,
         nextAlarmNotificationLeadMinutes = this[Keys.NEXT_ALARM_NOTIFICATION_LEAD] ?: 0,
+        liveCountdownMinutes = this[Keys.LIVE_COUNTDOWN_MINUTES]
+            ?: DEFAULT_LIVE_COUNTDOWN_MINUTES,
         vacationModeEnabled = this[Keys.VACATION_ENABLED] ?: false,
         vacationStartMillis = this[Keys.VACATION_START] ?: 0,
         vacationEndMillis = this[Keys.VACATION_END] ?: 0,
@@ -651,6 +660,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.SHOW_ALARM_CLOCK_ICON] = s.showAlarmClockIcon
         this[Keys.HIDE_ALARM_LABELS_PUBLIC] = s.hideAlarmLabelsOnPublicSurfaces
         this[Keys.NEXT_ALARM_NOTIFICATION_LEAD] = s.nextAlarmNotificationLeadMinutes
+        this[Keys.LIVE_COUNTDOWN_MINUTES] = s.liveCountdownMinutes
         this[Keys.VACATION_ENABLED] = s.vacationModeEnabled
         this[Keys.VACATION_START] = s.vacationStartMillis
         this[Keys.VACATION_END] = s.vacationEndMillis

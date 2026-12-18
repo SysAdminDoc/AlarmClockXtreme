@@ -97,6 +97,7 @@ class BackupManagerExportImportTest {
         assertEquals(5 * 60 + 45, settings.jetLagTargetWakeMinutes)
         assertEquals(5, settings.jetLagAdjustmentDays)
         assertEquals("advance", settings.jetLagDirection)
+        assertEquals(600, settings.liveCountdownMinutes)
     }
 
     @Test
@@ -136,7 +137,8 @@ class BackupManagerExportImportTest {
                     googleRoutesApiKey = "routes-test-key",
                     jetLagTargetWakeMinutes = 5 * 60 + 45,
                     jetLagAdjustmentDays = 5,
-                    jetLagDirection = "advance"
+                    jetLagDirection = "advance",
+                    liveCountdownMinutes = 30
                 )
             )
         )
@@ -172,6 +174,7 @@ class BackupManagerExportImportTest {
         assertEquals(5 * 60 + 45, restoredSettings!!.jetLagTargetWakeMinutes)
         assertEquals(5, restoredSettings!!.jetLagAdjustmentDays)
         assertEquals("advance", restoredSettings!!.jetLagDirection)
+        assertEquals(30, restoredSettings!!.liveCountdownMinutes)
         coVerify {
             repository.save(
                 match {
@@ -385,6 +388,7 @@ class BackupManagerExportImportTest {
     )
 
     private fun premiumSettings(): AppSettings = AppSettings(
+        liveCountdownMinutes = 600,
         is24HourFormat = true,
         defaultSnoozeDuration = 25,
         defaultGradualVolume = 90,

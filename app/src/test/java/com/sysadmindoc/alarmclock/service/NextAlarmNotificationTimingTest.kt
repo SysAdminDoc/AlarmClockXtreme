@@ -63,9 +63,9 @@ class NextAlarmNotificationTimingTest {
     fun liveUpdateStartsOnlyInsideTwoHourWindow() {
         val now = 1_000_000L
 
-        assertEquals(false, NextAlarmNotificationTiming.shouldUseLiveUpdate(now, now + 3 * 60 * 60_000L))
-        assertEquals(true, NextAlarmNotificationTiming.shouldUseLiveUpdate(now, now + 2 * 60 * 60_000L))
-        assertEquals(false, NextAlarmNotificationTiming.shouldUseLiveUpdate(now, now))
+        assertEquals(false, NextAlarmNotificationTiming.shouldUseLiveUpdate(120, now, now + 3 * 60 * 60_000L))
+        assertEquals(true, NextAlarmNotificationTiming.shouldUseLiveUpdate(120, now, now + 2 * 60 * 60_000L))
+        assertEquals(false, NextAlarmNotificationTiming.shouldUseLiveUpdate(120, now, now))
     }
 
     @Test
@@ -75,9 +75,36 @@ class NextAlarmNotificationTimingTest {
         val oneHour = now + 60 * 60_000L
         val nowTrigger = now
 
-        assertEquals(0, NextAlarmNotificationTiming.liveUpdateProgress(now, twoHours))
-        assertEquals(500, NextAlarmNotificationTiming.liveUpdateProgress(now, oneHour))
-        assertEquals(NextAlarmNotificationTiming.LIVE_UPDATE_PROGRESS_MAX, NextAlarmNotificationTiming.liveUpdateProgress(now, nowTrigger))
+        assertEquals(0, NextAlarmNotificationTiming.liveUpdateProgress(120, now, twoHours))
+        assertEquals(500, NextAlarmNotificationTiming.liveUpdateProgress(120, now, oneHour))
+        assertEquals(NextAlarmNotificationTiming.LIVE_UPDATE_PROGRESS_MAX, NextAlarmNotificationTiming.liveUpdateProgress(120, now, nowTrigger))
+    }
+
+    @Test
+    fun `a ten hour countdown starts ten hours out (#83)`() {
+        val now = 1_000_000L
+        val tenHours = 10 * 60
+
+        assertTrue(NextAlarmNotificationTiming.shouldUseLiveUpdate(tenHours, now, now + 10 * 60 * 60_000L))
+        assertFalse(NextAlarmNotificationTiming.shouldUseLiveUpdate(tenHours, now, now + 10 * 60 * 60_000L + 1))
+    }
+
+    @Test
+    fun `the progress bar scales to the chosen countdown (#83)`() {
+        val now = 1_000_000L
+        val eightHours = 8 * 60
+
+        assertEquals(0, NextAlarmNotificationTiming.liveUpdateProgress(eightHours, now, now + 8 * 60 * 60_000L))
+        assertEquals(750, NextAlarmNotificationTiming.liveUpdateProgress(eightHours, now, now + 2 * 60 * 60_000L))
+        assertEquals(500, NextAlarmNotificationTiming.liveUpdateProgress(15, now, now + 7 * 60_000L + 30_000L))
+    }
+
+    @Test
+    fun `an Off countdown keeps the plain notification (#83)`() {
+        val now = 1_000_000L
+
+        assertFalse(NextAlarmNotificationTiming.shouldUseLiveUpdate(0, now, now + 60_000L))
+        assertFalse(NextAlarmNotificationTiming.shouldUseLiveUpdate(0, now, now + 1))
     }
 
     @Test

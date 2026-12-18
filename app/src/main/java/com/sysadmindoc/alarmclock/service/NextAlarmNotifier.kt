@@ -258,7 +258,9 @@ class NextAlarmNotifier @Inject constructor(
         val now = System.currentTimeMillis()
         val notification = if (
             Build.VERSION.SDK_INT >= ANDROID_16_API &&
-            NextAlarmNotificationTiming.shouldUseLiveUpdate(now, alarm.nextTriggerTime)
+            NextAlarmNotificationTiming.shouldUseLiveUpdate(
+                settings.liveCountdownMinutes, now, alarm.nextTriggerTime
+            )
         ) {
             buildLiveUpdateNotification(
                 alarm = alarm,
@@ -267,7 +269,8 @@ class NextAlarmNotifier @Inject constructor(
                 remaining = remaining,
                 pendingIntent = pendingIntent,
                 skipPi = skipPi.takeIf { showsSkip },
-                now = now
+                now = now,
+                countdownMinutes = settings.liveCountdownMinutes
             )
         } else {
             buildCompatNotification(
@@ -322,11 +325,14 @@ class NextAlarmNotifier @Inject constructor(
         remaining: String,
         pendingIntent: PendingIntent,
         skipPi: PendingIntent?,
-        now: Long
+        now: Long,
+        countdownMinutes: Int
     ): Notification {
         val progressStyle = Notification.ProgressStyle()
             .setStyledByProgress(true)
-            .setProgress(NextAlarmNotificationTiming.liveUpdateProgress(now, alarm.nextTriggerTime))
+            .setProgress(
+                NextAlarmNotificationTiming.liveUpdateProgress(countdownMinutes, now, alarm.nextTriggerTime)
+            )
             .setProgressSegments(
                 listOf(
                     Notification.ProgressStyle.Segment(
@@ -377,12 +383,14 @@ private data class NextAlarmNotificationSettings(
     val enabled: Boolean,
     val is24HourFormat: Boolean,
     val hideAlarmLabelsOnPublicSurfaces: Boolean,
-    val leadMinutes: Int
+    val leadMinutes: Int,
+    val liveCountdownMinutes: Int
 )
 
 private fun AppSettings.toNotificationSettings() = NextAlarmNotificationSettings(
     enabled = nextAlarmNotificationEnabled,
     is24HourFormat = is24HourFormat,
     hideAlarmLabelsOnPublicSurfaces = hideAlarmLabelsOnPublicSurfaces,
-    leadMinutes = nextAlarmNotificationLeadMinutes
+    leadMinutes = nextAlarmNotificationLeadMinutes,
+    liveCountdownMinutes = liveCountdownMinutes
 )
