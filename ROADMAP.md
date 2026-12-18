@@ -23,13 +23,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Acceptance: source selection, watchdog arming and escalation decisions are pure functions or a class with an injected player interface, tested on the JVM without a service; `AlarmService` delegates to it; the existing audio tests still pass unchanged.
   Complexity: L
 
-- [ ] P2: Unify `androidx.core:core-ktx` across the two modules
-  Why: `:app` resolves 1.15.0 and `:wear` resolves 1.18.0 in two modules that ship under the same `applicationId`. Coroutines were deliberately unified at 1.11.0; core-ktx was missed.
-  Evidence: `app/build.gradle.kts:392`, `wear/build.gradle.kts:69`.
-  Touches: `app/build.gradle.kts`, `wear/build.gradle.kts`, both lockfiles, `gradle/verification-metadata.xml`.
-  Acceptance: both modules declare the same version, both lockfiles regenerate cleanly, `verifyDependencyIntegrity` passes, and both unit suites are green.
-  Complexity: S
-
 - [ ] P2: Move the remaining hardcoded English into string resources
   Why: With the app set to Japanese, about 90 lines still show in English because they are Kotlin literals in shapes `verifyLocalizedPrimaryScreens` does not catch: `if`/`else` arms assigned to a text val, data-class fields, function arguments, ViewModel state defaults and string templates. The tab bar, quotes, onboarding highlights and ringing-screen messages were moved on 2026-11-12; the rest were not.
   Evidence: a prose-literal sweep of `app/src/main/java` on 2026-11-12. Biggest clusters: `domain/ChronotypeEstimator.kt` (questions and answers), `domain/PreSleepTagAnalytics.kt` (tag names), `ui/bedtime/` (BedtimeScreen, BedtimeViewModel defaults, BedtimeSleepTrackingSections, BedtimeChronotypeSection), `ui/dashboard/` (weather and calendar status), `ui/alarmlist/` (bulk-delete dialog, feedback toasts), `ui/permissions/PermissionHelper.kt`, `ui/ringtone/RingtonePickerSheet.kt`, `ui/share/` (import screen), `ui/stats/StatsScreen.kt`, `ui/worldclock/WorldClockScreen.kt`, `ui/components/YouTubeDownloadDialog.kt`, `util/AlarmPublicText.kt` ("Alarm", "Next alarm", "Are you awake?" in notifications), `util/ManufacturerCompat.kt` (battery steps), `MainActivity.kt` (What's new lines), `data/backup/BackupManager.kt` (excluded-field labels). Typing-challenge phrases in `ChallengeGenerator.kt` stay English on purpose until there is a way to type Japanese answers without IME conversion getting in the way.
