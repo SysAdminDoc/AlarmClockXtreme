@@ -11,6 +11,7 @@
     <string name="widget_loading">読み込み中…</string>
     <string name="direct_boot_alarm_title">アラーム</string>
     <string name="direct_boot_alarm_message">再起動後も端末がロックされています。アラームを停止してロックを解除すると、通常の制御に戻ります。</string>
+    <string name="direct_boot_alarm_message_unlocked">ロック解除前に設定された予備のアラームです。ここで停止してください。通常のアラームは再設定済みです。</string>
     <string name="direct_boot_alarm_stop">アラームを停止</string>
     <string name="timer_restart">再開</string>
     <string name="nav_stopwatch">ストップウォッチ</string>

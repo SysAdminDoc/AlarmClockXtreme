@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.UserManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -76,7 +77,16 @@ class DirectBootAlarmActivity : Activity() {
 
                 addView(
                     TextView(context).apply {
-                        text = getString(R.string.direct_boot_alarm_message)
+                        // The backup can still go off in the moments after the
+                        // first unlock, before the regular alarms are set up
+                        // again, and then "still locked" isn't true.
+                        text = getString(
+                            if (getSystemService(UserManager::class.java)?.isUserUnlocked == true) {
+                                R.string.direct_boot_alarm_message_unlocked
+                            } else {
+                                R.string.direct_boot_alarm_message
+                            }
+                        )
                         setTextColor(TextSecondary.toArgb())
                         textSize = 18f
                         gravity = Gravity.CENTER

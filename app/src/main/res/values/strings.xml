@@ -15,6 +15,7 @@
     <string name="widget_loading">Loading…</string>
     <string name="direct_boot_alarm_title">Alarm</string>
     <string name="direct_boot_alarm_message">Device is still locked after reboot. Stop this fallback alarm, then unlock to restore full alarm controls.</string>
+    <string name="direct_boot_alarm_message_unlocked">This is the backup alarm set before the phone was unlocked. Stop it here. Your regular alarms are set up again.</string>
     <string name="direct_boot_alarm_stop">Stop alarm</string>
 
     <!-- Navigation -->
