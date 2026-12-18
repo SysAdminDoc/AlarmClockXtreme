@@ -107,13 +107,17 @@ class NextAlarmTileService : TileService() {
     ): LayoutElementBuilders.LayoutElement {
         return primaryLayout(
             titleSlot = {
-                text("AlarmClockXtreme".layoutString, typography = BODY_MEDIUM)
+                text(getString(R.string.app_name).layoutString, typography = BODY_MEDIUM)
             },
             mainSlot = {
                 LayoutElementBuilders.Column.Builder()
                     .addContent(
                         text(
-                            if (snapshot.hasAlarm) "Next alarm".layoutString else "No alarm".layoutString,
+                            if (snapshot.hasAlarm) {
+                                getString(R.string.wear_tile_label).layoutString
+                            } else {
+                                getString(R.string.wear_no_alarm).layoutString
+                            },
                             typography = BODY_MEDIUM
                         )
                     )
@@ -143,7 +147,7 @@ class NextAlarmTileService : TileService() {
         if (!snapshot.hasAlarm || WearAlarmText.isStale(snapshot)) {
             return textButton(
                 shape = shapes.small,
-                labelContent = { text("Sync".layoutString) },
+                labelContent = { text(getString(R.string.wear_action_sync).layoutString) },
                 onClick = clickable(id = CLICK_REFRESH, action = loadAction()),
             )
         }
@@ -153,14 +157,14 @@ class NextAlarmTileService : TileService() {
                 buttonGroupItem {
                     textButton(
                         shape = shapes.small,
-                        labelContent = { text("Snooze".layoutString) },
+                        labelContent = { text(getString(R.string.wear_action_snooze).layoutString) },
                         onClick = clickable(id = WearAlarmData.CLICK_SNOOZE, action = loadAction()),
                     )
                 }
                 buttonGroupItem {
                     textButton(
                         shape = shapes.small,
-                        labelContent = { text("Dismiss".layoutString) },
+                        labelContent = { text(getString(R.string.wear_action_dismiss).layoutString) },
                         onClick = clickable(id = WearAlarmData.CLICK_DISMISS, action = loadAction()),
                     )
                 }
@@ -169,7 +173,7 @@ class NextAlarmTileService : TileService() {
 
         return textButton(
             shape = shapes.small,
-            labelContent = { text("Skip next".layoutString) },
+            labelContent = { text(getString(R.string.wear_action_skip_next).layoutString) },
             onClick = clickable(id = WearAlarmData.CLICK_SKIP, action = loadAction()),
         )
     }
@@ -210,15 +214,29 @@ class NextAlarmTileService : TileService() {
         clickableId: String,
         snapshot: WearAlarmSnapshot,
     ): String? {
+        if (clickableId == CLICK_REFRESH) {
+            return requestPhoneSync()
+        }
         val path = WearAlarmData.actionPathForClick(clickableId) ?: return null
-        if (!snapshot.hasAlarm || snapshot.alarmId <= 0L) return "Phone sync needed"
-        if (WearAlarmText.isStale(snapshot)) return "Phone sync stale"
+        if (!snapshot.hasAlarm || snapshot.alarmId <= 0L) return getString(R.string.wear_status_sync_needed)
+        if (WearAlarmText.isStale(snapshot)) return getString(R.string.wear_status_sync_stale)
 
         val payload = DataMap().apply {
             putLong(WearAlarmData.KEY_ALARM_ID, snapshot.alarmId)
             putLong(WearAlarmData.KEY_UPDATED_AT, System.currentTimeMillis())
         }.toByteArray()
 
+        return sendToConnectedNodes(path, payload)
+    }
+
+    private fun requestPhoneSync(): String {
+        val payload = DataMap().apply {
+            putLong(WearAlarmData.KEY_UPDATED_AT, System.currentTimeMillis())
+        }.toByteArray()
+        return sendToConnectedNodes(WearAlarmData.PATH_ACTION_SYNC, payload)
+    }
+
+    private fun sendToConnectedNodes(path: String, payload: ByteArray): String {
         val nodes = runCatching {
             Tasks.await(
                 Wearable.getNodeClient(applicationContext).connectedNodes,
@@ -227,7 +245,7 @@ class NextAlarmTileService : TileService() {
             )
         }.getOrDefault(emptyList())
 
-        if (nodes.isEmpty()) return "Phone unavailable"
+        if (nodes.isEmpty()) return getString(R.string.wear_status_phone_unavailable)
         val messageClient = Wearable.getMessageClient(applicationContext)
         var queuedNodes = 0
         nodes.forEach { node ->
@@ -241,9 +259,9 @@ class NextAlarmTileService : TileService() {
             if (queued) queuedNodes += 1
         }
         return when {
-            queuedNodes == nodes.size -> "Queued for phone"
-            queuedNodes > 0 -> "Queued for $queuedNodes/${nodes.size} phones"
-            else -> "Phone action failed"
+            queuedNodes == nodes.size -> getString(R.string.wear_status_queued)
+            queuedNodes > 0 -> getString(R.string.wear_status_queued_partial, queuedNodes, nodes.size)
+            else -> getString(R.string.wear_status_action_failed)
         }
     }
 

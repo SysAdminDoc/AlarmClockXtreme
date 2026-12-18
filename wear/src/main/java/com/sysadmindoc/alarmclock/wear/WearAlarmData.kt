@@ -10,6 +10,7 @@ object WearAlarmData {
     const val PATH_ACTION_SKIP = "/alarmclockxtreme/action/skip"
     const val PATH_ACTION_SNOOZE = "/alarmclockxtreme/action/snooze"
     const val PATH_ACTION_DISMISS = "/alarmclockxtreme/action/dismiss"
+    const val PATH_ACTION_SYNC = "/alarmclockxtreme/action/sync"
 
     const val KEY_HAS_ALARM = "has_alarm"
     const val KEY_ALARM_ID = "alarm_id"
@@ -60,7 +61,11 @@ object WearAlarmText {
      */
     private const val SEPARATOR = " · "
     const val SHORT_TITLE_LIMIT = 12
-    const val STALE_AFTER_MS = 5 * 60_000L
+    // Scheduled alarms commonly sit overnight (8-12+ hours) without a phone DB
+    // edit; marking them stale after 5 minutes locked out watch controls every
+    // night. Keep a tight 5-minute window only while an alarm is actively firing.
+    const val STALE_AFTER_MS = 24 * 60 * 60_000L
+    const val FIRING_STALE_AFTER_MS = 5 * 60_000L
 
     fun formatRemaining(triggerTime: Long, now: Long = System.currentTimeMillis()): String {
         val diff = triggerTime - now
@@ -76,8 +81,12 @@ object WearAlarmText {
         }
     }
 
-    fun isStale(snapshot: WearAlarmSnapshot, now: Long = System.currentTimeMillis()): Boolean =
-        snapshot.hasAlarm && (snapshot.updatedAt <= 0L || now - snapshot.updatedAt > STALE_AFTER_MS)
+    fun isStale(snapshot: WearAlarmSnapshot, now: Long = System.currentTimeMillis()): Boolean {
+        if (!snapshot.hasAlarm) return false
+        if (snapshot.updatedAt <= 0L) return true
+        val maxAge = if (snapshot.isFiring) FIRING_STALE_AFTER_MS else STALE_AFTER_MS
+        return now - snapshot.updatedAt > maxAge
+    }
 
     fun mainTimeLabel(snapshot: WearAlarmSnapshot): String = when {
         !snapshot.hasAlarm -> "Open phone app"
@@ -147,8 +156,25 @@ object WearAlarmText {
 object WearAlarmStore {
     private const val PREFS = "wear_alarm_snapshot"
 
+    /**
+     * Device-protected storage is required because [NextAlarmComplicationDataSourceService]
+     * is marked `directBootAware="true"`. Reading credential-encrypted SharedPreferences
+     * before first unlock throws [IllegalStateException].
+     */
+    private fun storageContext(context: Context): Context =
+        context.createDeviceProtectedStorageContext()
+
     fun load(context: Context): WearAlarmSnapshot {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val deviceContext = storageContext(context)
+        // Move a snapshot saved before this storage change first, then open
+        // the prefs: a SharedPreferences opened before the move keeps reading
+        // the empty file.
+        if (!deviceContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .contains(WearAlarmData.KEY_UPDATED_AT)
+        ) {
+            runCatching { deviceContext.moveSharedPreferencesFrom(context, PREFS) }
+        }
+        val prefs = deviceContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return WearAlarmSnapshot(
             hasAlarm = prefs.getBoolean(WearAlarmData.KEY_HAS_ALARM, false),
             alarmId = prefs.getLong(WearAlarmData.KEY_ALARM_ID, -1L),
@@ -163,7 +189,7 @@ object WearAlarmStore {
     }
 
     fun save(context: Context, snapshot: WearAlarmSnapshot) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        storageContext(context).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit {
                 putBoolean(WearAlarmData.KEY_HAS_ALARM, snapshot.hasAlarm)
                 putLong(WearAlarmData.KEY_ALARM_ID, snapshot.alarmId)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AlarmClockXtreme</string>
+    <string name="wear_tile_label">次のアラーム</string>
+    <string name="wear_tile_description">次の AlarmClockXtreme アラームを表示し、ウォッチからスキップ・スヌーズ・解除を操作できます。</string>
+    <string name="wear_complication_label">次のアラーム</string>
+    <string name="wear_complication_description">対応するウォッチフェイスに次の AlarmClockXtreme アラームを表示します。</string>
+    <string name="wear_no_alarm">アラームなし</string>
+    <string name="wear_action_sync">同期</string>
+    <string name="wear_action_snooze">スヌーズ</string>
+    <string name="wear_action_dismiss">解除</string>
+    <string name="wear_action_skip_next">次回スキップ</string>
+    <string name="wear_status_sync_needed">スマホとの同期が必要です</string>
+    <string name="wear_status_sync_stale">同期が古くなっています</string>
+    <string name="wear_status_phone_unavailable">スマホに接続できません</string>
+    <string name="wear_status_queued">スマホに送信しました</string>
+    <string name="wear_status_queued_partial">%1$d/%2$d 台のスマホに送信しました</string>
+    <string name="wear_status_action_failed">送信に失敗しました</string>
+</resources>

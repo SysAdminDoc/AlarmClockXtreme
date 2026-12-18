@@ -80,6 +80,25 @@ class WearAlarmDataTest {
         assertEquals("Sync", WearAlarmText.complicationShortText(stale))
     }
 
+    @Test
+    fun overnightScheduledAlarmStaysFreshWhileFiringUsesShortWindow() {
+        val overnightScheduled = snapshot(
+            label = "Work",
+            triggerTime = base + 60 * 60_000L,
+            updatedAt = base - 8 * 60 * 60_000L,
+            isFiring = false
+        )
+        assertEquals(false, WearAlarmText.isStale(overnightScheduled, now = base))
+
+        val staleFiring = snapshot(
+            label = "Work",
+            triggerTime = base - 6 * 60_000L,
+            updatedAt = base - WearAlarmText.FIRING_STALE_AFTER_MS - 1L,
+            isFiring = true
+        )
+        assertEquals(true, WearAlarmText.isStale(staleFiring, now = base))
+    }
+
     // --- Complication text ---
 
     @Test
