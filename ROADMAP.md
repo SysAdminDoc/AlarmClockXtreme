@@ -348,13 +348,6 @@ Cross-references, not new items:
   Acceptance: on an API 36 emulator with a swipe lock and the screen asleep, a real Spotify alarm logs a START for `com.spotify.music` and no "Background activity launch blocked!" line for it. The same with a PIN either starts Spotify or rings the backup tone within 8 seconds with the ringing screen on top (Needs live validation with a signed-in Spotify).
   Complexity: M
 
-- [ ] P3: The incident log says the ringing screen opened when Android blocked it
-  Why: `FIRING_ACTIVITY_LAUNCHED` is recorded as succeeded straight after `startActivity`, which doesn't throw when Android refuses a background launch. With another app on screen the launch is always refused and the heads-up notification is what rings, yet the log says the screen opened. `SPOTIFY_DELEGATED` has the same problem. Anyone reading a reliability report gets the wrong story.
-  Evidence: `service/AlarmService.kt:584` and `:1086-1091`. On a headless API 36 emulator, real rings at 6:00 on two days logged `FIRING_ACTIVITY_LAUNCHED` as succeeded while logcat had "Background activity launch blocked!" for the same start. `FIRING_ACTIVITY_CREATED` (`ui/alarmfiring/AlarmFiringActivity.kt:168`) and `SPOTIFY_PLAYBACK_CONFIRMED` are the real proof.
-  Touches: `service/AlarmService.kt` (record those two as requested, not succeeded), anything that counts them in diagnostics or the report export.
-  Acceptance: a ring on an emulator with another app on screen logs the launch as requested, and the diagnostics don't count it as a screen that opened. A unit test covers the status.
-  Complexity: S
-
 - [ ] P2: Calls never mute a ringing alarm on Android 12 and later
   Why: the call-state listener that mutes the alarm during a phone call needs `READ_PHONE_STATE` on Android 12 and later, and the app doesn't hold it. Registration throws, the catch logs a warning, and the alarm keeps playing over the call. The KDoc on `registerCallObserver` says no permission is needed, which was only true before Android 12.
   Evidence: `service/AlarmService.kt:2606-2638`. Headless API 36 emulator, Test now: "Call-state observer registration failed; alarm will not auto-mute on calls" with `SecurityException: listen` from `TelephonyPermissions.checkReadPhoneState`. Found while checking #65.

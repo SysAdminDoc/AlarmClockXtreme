@@ -704,9 +704,12 @@ class AlarmService : Service() {
         )
         try {
             startActivity(firingIntent)
+            // Requested, not succeeded: Android refuses a background launch
+            // without throwing. FIRING_ACTIVITY_CREATED, logged by the screen
+            // itself, is the proof that it opened.
             recordIncident(
                 type = AlarmIncidentEvent.TYPE_ACTIVITY_LAUNCH,
-                status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                status = AlarmIncidentEvent.STATUS_REQUESTED,
                 reasonCode = "FIRING_ACTIVITY_LAUNCHED",
                 source = "AlarmService"
             )
@@ -1250,9 +1253,10 @@ class AlarmService : Service() {
                     // failure and the fallback tone would land on top of it.
                     val streamsAtLaunch = otherAppPlaybackStreams()
                     updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
+                    // Requested: SPOTIFY_PLAYBACK_CONFIRMED is the proof.
                     recordIncidentAsync(
                         type = AlarmIncidentEvent.TYPE_AUDIO,
-                        status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                        status = AlarmIncidentEvent.STATUS_REQUESTED,
                         reasonCode = "SPOTIFY_DELEGATED",
                         source = "AlarmService"
                     )
