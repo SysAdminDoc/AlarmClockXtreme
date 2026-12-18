@@ -59,4 +59,25 @@ class AlarmEventDaoTest {
         assertEquals(0, dao.countForAlarmBetween(7L, 1_500L - 100L, 1_500L))
         assertEquals(2, dao.countForAlarmBetween(7L, 0L, 2_000L))
     }
+
+    @Test
+    fun aDismissWithNoFireTimeStaysOutOfTheDayAveragesAndTheStreak() = runTest {
+        val monday = 1_765_800_000_000L
+        dao.insert(
+            AlarmEvent(
+                alarmId = 7L, scheduledTime = monday, firedAt = monday,
+                action = AlarmEvent.ACTION_DISMISSED, actionAt = monday + 30_000L, dayOfWeek = 1
+            )
+        )
+        // A dismiss the service adopted before it knew when the ring began.
+        dao.insert(
+            AlarmEvent(
+                alarmId = 7L, scheduledTime = monday + 86_400_000L, firedAt = 0L,
+                action = AlarmEvent.ACTION_DISMISSED, actionAt = monday + 86_400_000L, dayOfWeek = 1
+            )
+        )
+
+        assertEquals(listOf(DayOfWeekAvg(1, 30_000L)), dao.avgResponseByDayOfWeek())
+        assertEquals(1, dao.dismissDates().size)
+    }
 }

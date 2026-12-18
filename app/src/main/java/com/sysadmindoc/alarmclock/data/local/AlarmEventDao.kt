@@ -35,8 +35,10 @@ interface AlarmEventDao {
     @Query("SELECT dayOfWeek, COUNT(*) as cnt FROM alarm_events GROUP BY dayOfWeek ORDER BY dayOfWeek")
     suspend fun countByDayOfWeek(): List<DayOfWeekCount>
 
-    // Stats: average response time per day of week
-    @Query("SELECT dayOfWeek, AVG(actionAt - firedAt) as avgMs FROM alarm_events WHERE action = 'DISMISSED' AND actionAt > 0 GROUP BY dayOfWeek ORDER BY dayOfWeek")
+    // Stats: average response time per day of week. A row with no fire time
+    // (a dismiss the service adopted before it recorded one) would read as a
+    // 56-year response and swamp the day's average.
+    @Query("SELECT dayOfWeek, AVG(actionAt - firedAt) as avgMs FROM alarm_events WHERE action = 'DISMISSED' AND actionAt > 0 AND firedAt > 0 GROUP BY dayOfWeek ORDER BY dayOfWeek")
     suspend fun avgResponseByDayOfWeek(): List<DayOfWeekAvg>
 
     // Stats: events in last N days
@@ -44,7 +46,7 @@ interface AlarmEventDao {
     suspend fun countSince(sinceMs: Long): Int
 
     // Streak: consecutive days with at least one dismissed alarm
-    @Query("SELECT DISTINCT date(firedAt / 1000, 'unixepoch', 'localtime') as d FROM alarm_events WHERE action = 'DISMISSED' ORDER BY d DESC")
+    @Query("SELECT DISTINCT date(firedAt / 1000, 'unixepoch', 'localtime') as d FROM alarm_events WHERE action = 'DISMISSED' AND firedAt > 0 ORDER BY d DESC")
     suspend fun dismissDates(): List<String>
 
     @Query("SELECT AVG(snoozeCount) FROM alarm_events WHERE alarmId = :alarmId AND action IN ('DISMISSED', 'MISSED') AND firedAt > :sinceMs")
