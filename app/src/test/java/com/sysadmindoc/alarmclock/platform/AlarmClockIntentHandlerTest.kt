@@ -275,6 +275,52 @@ class AlarmClockIntentHandlerTest {
         verify(exactly = 0) { scheduler.cancel(88L) }
     }
 
+    @Test
+    fun dismissRefusesSilentBypassForChallengeGatedRingingAlarm() = runTest {
+        val gated = Alarm(
+            id = 78L,
+            hour = 7,
+            minute = 0,
+            challengeType = "MATH_HARD",
+            nextTriggerTime = 1_000L
+        )
+        AlarmService.activeAlarm.set(AlarmService.Companion.ActiveAlarmSnapshot(78L, 1_000L, "fire-78"))
+        coEvery { repository.getEnabled() } returns listOf(gated)
+        coEvery { repository.getById(78L) } returns gated
+
+        handler.handle(Intent(AlarmClock.ACTION_DISMISS_ALARM))
+
+        val startedService = shadowOf(context as Application).nextStartedService
+        assertNull("challenge-gated alarm must not be silently dismissed", startedService)
+        val startedActivity = shadowOf(context as Application).nextStartedActivity
+        assertNotNull("firing screen should be opened for challenge-gated alarm", startedActivity)
+        assertEquals(78L, startedActivity.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L))
+    }
+
+    @Test
+    fun dismissScheduledRecurringAlarmRoutesThroughFullSchedulerPolicy() = runTest {
+        val recurring = Alarm(
+            id = 91L,
+            hour = 6,
+            minute = 30,
+            isEnabled = true,
+            repeatDays = setOf(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY),
+            nextTriggerTime = 1_700_000_000_000L
+        )
+        coEvery { repository.getEnabled() } returns listOf(recurring)
+        coEvery { repository.getById(91L) } returns recurring
+
+        handler.handle(
+            Intent(AlarmClock.ACTION_DISMISS_ALARM)
+                .putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_TIME)
+                .putExtra(AlarmClock.EXTRA_HOUR, 6)
+                .putExtra(AlarmClock.EXTRA_MINUTES, 30)
+        )
+
+        verify(exactly = 1) { scheduler.cancel(91L) }
+        coVerify(exactly = 1) { scheduler.schedule(recurring, any(), any()) }
+    }
+
     /** Issue #67: a voice or app dismiss was one more way out of a snoozed alarm's challenge. */
     @Test
     fun `a dismiss request leaves a snoozed alarm that needs a challenge alone`() = runTest {

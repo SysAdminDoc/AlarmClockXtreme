@@ -6,6 +6,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmService
@@ -131,20 +132,33 @@ class AlarmClockIntentHandler @Inject constructor(
         val active = AlarmService.activeAlarm.get()
         val resolution = resolveDismissTargets(search, active?.alarmId)
 
-        // Whatever is ringing gets silenced whether or not the rest of the
-        // request needs confirming. The person is standing over a ringing
-        // phone: there is nothing hidden about stopping it, and making them
-        // confirm through the alarm list first would be worse than useless.
+        // Whatever is ringing gets silenced unless a dismiss challenge is
+        // configured — third-party SET_ALARM callers (normal permission) must
+        // not bypass an active wake challenge. When gated, bring up the firing
+        // screen instead.
         if (resolution.ringingTarget != null && active != null) {
-            context.startService(
-                AlarmFireDismissContract.dismissServiceIntent(
-                    context = context,
-                    alarmId = active.alarmId,
-                    scheduledAt = active.scheduledAt,
-                    fireId = active.fireId,
-                    testRun = active.isTestRun
+            val ringingAlarm = repository.getById(active.alarmId)
+            if (ringingAlarm != null && SnoozeCapPolicy.hasDismissGate(ringingAlarm)) {
+                context.startActivity(
+                    AlarmFireDismissContract.firingActivityIntent(
+                        context = context,
+                        alarmId = active.alarmId,
+                        scheduledAt = active.scheduledAt,
+                        fireId = active.fireId,
+                        testRun = active.isTestRun
+                    )
                 )
-            )
+            } else {
+                context.startService(
+                    AlarmFireDismissContract.dismissServiceIntent(
+                        context = context,
+                        alarmId = active.alarmId,
+                        scheduledAt = active.scheduledAt,
+                        fireId = active.fireId,
+                        testRun = active.isTestRun
+                    )
+                )
+            }
         }
         if (resolution.needsSelectionUi) {
             return AlarmClockHandleResult.Handled(ROUTE_ALARMS)
@@ -209,10 +223,9 @@ class AlarmClockIntentHandler @Inject constructor(
         }
         val nextFromMillis = alarm.nextTriggerTime
             .coerceAtLeast(System.currentTimeMillis()) + 60_000L
-        val nextFrom = Instant.ofEpochMilli(nextFromMillis).atZone(ZoneId.systemDefault())
-        val nextTrigger = calculator.calculate(alarm, nextFrom)
-        repository.updateNextTrigger(alarm.id, nextTrigger)
-        scheduler.scheduleAt(alarm.copy(nextTriggerTime = nextTrigger), nextTrigger)
+        // Route through the full scheduling policy so vacation mode, holiday
+        // auto-skip, calendar-tag skip, and weather-early leads stay honored.
+        scheduler.schedule(alarm, notBeforeMillis = nextFromMillis)
     }
 
     private fun timerLabel(totalSeconds: Int): String = buildString {
