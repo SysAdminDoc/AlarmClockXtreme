@@ -258,13 +258,6 @@ Cross-references, not new items:
   Acceptance: with one alarm's stored time in the past and another's ahead, every next-alarm surface (upcoming notification, Skip tile, widget, Bedtime rule, list header) picks the one ahead. A ringing alarm's own screens are unchanged. A unit test covers the query choice.
   Complexity: S
 
-- [ ] P3: Two schedule calls for one alarm can cross
-  Why: `AlarmScheduler.schedule()` and `scheduleAt()` read the live arm's time, store the new one, then arm. Nothing serializes them per alarm. If an editor save and a `rescheduleAll` pass run together and the second arm fails, it can restore its stale time onto the arm the first one just set. That alarm then rings as the wrong occurrence, and the dismiss can skip one. Separately, after a failed re-arm that keeps the old arm, `cacheForDirectBoot` and `scheduleSupportingWork` still use the attempted time, so the kept ring loses its smart-wake window and Hue sunrise, and its fire watchdog moves to the attempted time.
-  Evidence: `domain/AlarmScheduler.kt` `schedule()`, `scheduleAt()`, `scheduleAlarmClock()` and `scheduleSupportingWork()`; both found while verifying the failed re-arm fix. HEAD had the same race with the attempted time in place of the kept one.
-  Touches: `domain/AlarmScheduler.kt` (a per-alarm `Mutex` around the read, store and arm, plus a decision on whether supporting work follows the kept time; the watchdog at the attempted time is what can still ring that occurrence when the arm keeps failing), `AlarmSchedulerTest`.
-  Acceptance: two overlapping schedule calls for one alarm leave the PendingIntent's extras and the stored row matching the arm AlarmManager holds. A failed re-arm leaves the smart window and Hue sunrise on the kept time and a watchdog that still covers the attempted time. Unit tests cover both.
-  Complexity: S
-
 - [ ] P3: Calendar auto-alarm misplaces a ring when the commute or weather lead moves it before the day's window
   Why: the worker decides a day is done from history rows placed by the time the ring was set for, with each day's window moved back by the base lead only. A commute-aware ring (up to 120 minutes extra) or a weather-early ring for a meeting just past midnight lands before that day's window. A skip of that ring doesn't hold, and after a dismiss the next pass can ring it again. Changing the lead between a ring and a pass does the same.
   Evidence: `worker/CalendarAutoAlarmWorker.kt` `done()` (window shifted by `minutesBefore` only), `SkipNextReceiver.kt` stamps the weather-shifted trigger, `resolveCommuteAdjustment` adds the route extra. Found while verifying the midnight fix.

@@ -26,6 +26,7 @@ import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
+import com.sysadmindoc.alarmclock.worker.FireWatchdogWorker
 import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -40,6 +41,10 @@ import io.mockk.verify
 import java.time.DayOfWeek
 import java.time.ZonedDateTime
 import kotlin.math.abs
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -939,6 +944,95 @@ class AlarmSchedulerTest {
             assertEquals(0L, armed.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, -1L))
             assertEquals(0L, stored)
         }
+    }
+
+    @Test
+    fun overlappingArmsForOneAlarmTakeTurns() = runTest {
+        val id = 71L
+        val day = 24 * 3_600_000L
+        val first = System.currentTimeMillis() + 15 * 60_000L
+        val refused = first + day
+        val edited = first + 2 * day
+        var stored = 0L
+        val gate = CompletableDeferred<Unit>()
+        coEvery { repository.updateNextTrigger(id, any()) } coAnswers {
+            if (secondArg<Long>() == refused) gate.await()
+            stored = secondArg()
+        }
+        coEvery { repository.getById(id) } answers { enabledAlarm(id).copy(nextTriggerTime = stored) }
+        // AlarmManager takes every time but the refused one and holds the last it took.
+        var held = 0L
+        val alarmManager = mockk<AlarmManager>(relaxed = true)
+        every { alarmManager.setAlarmClock(any(), any()) } answers {
+            val at = firstArg<AlarmManager.AlarmClockInfo>().triggerTime
+            if (at == refused) throw IllegalStateException("policy clamp")
+            held = at
+        }
+        every { alarmManager.setAndAllowWhileIdle(any(), any(), any<PendingIntent>()) } throws
+            IllegalStateException("fallback refused")
+        val flaky = schedulerOver(alarmManager)
+        flaky.scheduleAt(enabledAlarm(id), first, requestWidgetUpdate = false)
+
+        // The refused call reads the live arm, then stalls on its store while
+        // an editor save arms a new time. Running on afterwards, it would put
+        // the time it read back onto the editor's arm.
+        val stalled = launch { flaky.scheduleAt(enabledAlarm(id), refused, requestWidgetUpdate = false) }
+        val editor = launch { flaky.scheduleAt(enabledAlarm(id), edited, requestWidgetUpdate = false) }
+        runCurrent()
+        gate.complete(Unit)
+        joinAll(stalled, editor)
+
+        assertEquals(edited, held)
+        val armed = shadowOf(armedPendingIntent(id)).savedIntent
+        assertEquals(edited, armed.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, -1L))
+        assertEquals(edited, stored)
+    }
+
+    @Test
+    fun aFailedReArmLeavesTheLeadInOnTheKeptRing() = runTest {
+        val id = 73L
+        val first = System.currentTimeMillis() + 2 * 3_600_000L
+        val attempted = first + 24 * 3_600_000L
+        var stored = 0L
+        coEvery { repository.updateNextTrigger(id, any()) } answers { stored = secondArg() }
+        coEvery { repository.getById(id) } answers { enabledAlarm(id).copy(nextTriggerTime = stored) }
+        val watchdogs = mutableListOf<OneTimeWorkRequest>()
+        every {
+            workManager.enqueueUniqueWork(
+                FireWatchdogWorker.uniqueName(id),
+                any<ExistingWorkPolicy>(),
+                capture(watchdogs)
+            )
+        } returns mockk(relaxed = true)
+        val alarmManager = failingAlarmManager(denied = false, armsThatWork = 1)
+        val flaky = schedulerOver(alarmManager)
+        val alarm = enabledAlarm(id).copy(
+            smartAlarmEnabled = true,
+            smartAlarmWindowMinutes = 30,
+            hueEnabled = true,
+            huePreWakeMinutes = 20
+        )
+
+        flaky.scheduleAt(alarm, first, requestWidgetUpdate = false)
+        flaky.scheduleAt(alarm, attempted, requestWidgetUpdate = false)
+
+        assertEquals(first, stored)
+        // AlarmManager still rings at the first time, so the smart window,
+        // the sunrise and the Direct Boot copy stay with it.
+        for (lead in listOf(30, 20)) {
+            verify(exactly = 2) {
+                alarmManager.setExactAndAllowWhileIdle(any(), first - lead * 60_000L, any<PendingIntent>())
+            }
+            verify(exactly = 0) {
+                alarmManager.setExactAndAllowWhileIdle(any(), attempted - lead * 60_000L, any<PendingIntent>())
+            }
+        }
+        assertEquals(first, DirectBootAlarmCache.read(context)?.triggerTime)
+        // The watchdog covers the time that couldn't be armed.
+        assertEquals(
+            attempted,
+            watchdogs.last().workSpec.input.getLong(FireWatchdogWorker.KEY_SCHEDULED_AT, -1L)
+        )
     }
 
     /**

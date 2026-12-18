@@ -51,6 +51,7 @@ import kotlinx.coroutines.yield
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -68,6 +69,11 @@ class AlarmScheduler @Inject constructor(
     private val calendarRepository: CalendarRepository
 ) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+    // One arm at a time per alarm. Each reads the live arm, stores its own
+    // time, then arms, and a failed one puts back the time it read. Two that
+    // overlap could put a stale time back onto the arm the other just set.
+    private val armLocks = ConcurrentHashMap<Long, Mutex>()
 
     // Refills run one at a time so an older database read can't land after a newer one.
     private val directBootRefillLock = Mutex()
@@ -332,13 +338,7 @@ class AlarmScheduler @Inject constructor(
             }
         }
 
-        val liveTrigger = liveArmTrigger(sanitizedAlarm.id)
-        repository.updateNextTrigger(sanitizedAlarm.id, triggerTime)
-        scheduleAlarmClock(sanitizedAlarm.id, triggerTime, liveTrigger)?.let { kept ->
-            repository.updateNextTrigger(sanitizedAlarm.id, kept)
-        }
-        cacheForDirectBoot(sanitizedAlarm, triggerTime)
-        scheduleSupportingWork(sanitizedAlarm, triggerTime)
+        armOccurrence(sanitizedAlarm, triggerTime)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         syncBedtimeDndRule()
     }
@@ -568,13 +568,7 @@ class AlarmScheduler @Inject constructor(
             endSnoozeUnlessRinging(sanitizedAlarm.id)
         }
 
-        val liveTrigger = liveArmTrigger(sanitizedAlarm.id)
-        repository.updateNextTrigger(sanitizedAlarm.id, armAt)
-        scheduleAlarmClock(sanitizedAlarm.id, armAt, liveTrigger)?.let { kept ->
-            repository.updateNextTrigger(sanitizedAlarm.id, kept)
-        }
-        cacheForDirectBoot(sanitizedAlarm, armAt)
-        scheduleSupportingWork(sanitizedAlarm, armAt)
+        armOccurrence(sanitizedAlarm, armAt)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         // Recorded before the bedtime sync, which tells a snoozed ring from a
         // new morning by it. Written after, a 12 or 24 hour snooze moved
@@ -954,10 +948,33 @@ class AlarmScheduler @Inject constructor(
     }
 
     /**
+     * Reads the live arm, stores [triggerTime], arms it, and stores the kept
+     * time back when the arm fails. Calls for one alarm take turns here, so
+     * the live time a call read is still the live arm when it puts it back.
+     *
+     * The smart window, the sunrise, the weather refresh, the monthly
+     * reminders and the Direct Boot copy follow the arm AlarmManager still
+     * holds. A kept time that is unknown (0) or already behind us gives them
+     * nothing to follow, so they take [triggerTime]. The fire watchdog always
+     * takes [triggerTime]: while the arm keeps failing, it is what can still
+     * ring that occurrence.
+     */
+    private suspend fun armOccurrence(alarm: Alarm, triggerTime: Long) {
+        armLocks.getOrPut(alarm.id) { Mutex() }.withLock {
+            val liveTrigger = liveArmTrigger(alarm.id)
+            repository.updateNextTrigger(alarm.id, triggerTime)
+            val kept = scheduleAlarmClock(alarm.id, triggerTime, liveTrigger)
+            if (kept != null) repository.updateNextTrigger(alarm.id, kept)
+            val ringsAt = kept?.takeIf { it > System.currentTimeMillis() } ?: triggerTime
+            cacheForDirectBoot(alarm, ringsAt)
+            scheduleSupportingWork(alarm, ringsAt, watchdogAt = triggerTime)
+        }
+    }
+
+    /**
      * Returns the time of the arm a failed re-arm kept, which the caller
      * stores back, or null when this arm was set or there was nothing to keep.
-     * This assumes one call per alarm at a time. Two that overlap can still
-     * restore one's time onto the other's arm.
+     * Only [armOccurrence] calls it, one call per alarm at a time.
      */
     private fun scheduleAlarmClock(alarmId: Long, triggerTime: Long, liveTrigger: Long?): Long? {
         DirectBootAlarmCache.cancelScheduledFallback(context, alarmId)
@@ -1077,10 +1094,14 @@ class AlarmScheduler @Inject constructor(
         )
     }
 
-    private suspend fun scheduleSupportingWork(alarm: Alarm, triggerTime: Long) {
+    private suspend fun scheduleSupportingWork(
+        alarm: Alarm,
+        triggerTime: Long,
+        watchdogAt: Long = triggerTime
+    ) {
         scheduleSmartAlarmStart(alarm, triggerTime)
         scheduleHueSunrise(alarm, triggerTime)
-        scheduleFireWatchdog(alarm, triggerTime)
+        scheduleFireWatchdog(alarm, watchdogAt)
         scheduleWeatherPrefetch(alarm, triggerTime)
         // Monthly notice and heads-up (#66). Disarms both for anything else,
         // so turning monthly off or switching a reminder off takes them down.
