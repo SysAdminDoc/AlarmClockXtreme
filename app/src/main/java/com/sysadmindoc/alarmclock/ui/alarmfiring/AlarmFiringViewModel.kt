@@ -13,6 +13,7 @@ import com.sysadmindoc.alarmclock.domain.NfcScanStep
 import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
+import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
@@ -26,6 +27,11 @@ data class FiringUiState(
     val alarm: Alarm? = null,
     /** A "Test now" ring: the screen shows a Test marker and an End test button. */
     val isTestRun: Boolean = false,
+    /**
+     * Opened by hand on a snoozed alarm to end it early (#84): when the snooze
+     * ends. 0 for a ring. Nothing rings and nothing snoozes on this screen.
+     */
+    val earlyDismissUntil: Long = 0L,
     /**
      * False until [AlarmFiringViewModel.loadAlarm] has resolved the alarm row and
      * decided whether a challenge is required.
@@ -256,7 +262,14 @@ class AlarmFiringViewModel @Inject constructor(
     private val alarmId: Long = savedStateHandle.get<Long>(AlarmScheduler.EXTRA_ALARM_ID) ?: -1
     private val isTestRun: Boolean = savedStateHandle.get<Boolean>(AlarmTestRun.EXTRA_TEST_RUN) == true
 
-    private val _uiState = MutableStateFlow(FiringUiState(isTestRun = isTestRun))
+    private val earlyDismissUntil: Long =
+        if (!isTestRun && savedStateHandle.get<Boolean>(AlarmFireDismissContract.EXTRA_EARLY_DISMISS) == true) {
+            savedStateHandle.get<Long>(AlarmScheduler.EXTRA_SCHEDULED_AT) ?: 0L
+        } else {
+            0L
+        }
+
+    private val _uiState = MutableStateFlow(FiringUiState(isTestRun = isTestRun, earlyDismissUntil = earlyDismissUntil))
     val uiState: StateFlow<FiringUiState> = _uiState.asStateFlow()
 
     /**
@@ -467,6 +480,7 @@ class AlarmFiringViewModel @Inject constructor(
         _uiState.value = FiringUiState(
             alarm = alarm,
             isTestRun = isTestRun,
+            earlyDismissUntil = earlyDismissUntil,
             alarmLoaded = true,
             snoozesUsed = snoozesUsed,
             snoozesRemaining = SnoozeCapPolicy.snoozesRemaining(alarm, snoozesUsed),

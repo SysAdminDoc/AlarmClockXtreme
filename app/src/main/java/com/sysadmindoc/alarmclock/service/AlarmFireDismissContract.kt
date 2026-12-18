@@ -89,6 +89,38 @@ object AlarmFireDismissContract {
     }
 
     /**
+     * The ringing screen for an alarm that is snoozed, opened by hand to end
+     * it early (#84). Nothing rings: the screen shows the alarm's challenges
+     * silently, and leaving it keeps the snooze. The occurrence is the snoozed
+     * ring at [snoozedUntil], so a dismiss here ends exactly what would have
+     * rung then.
+     */
+    fun earlyDismissActivityIntent(
+        context: Context,
+        alarmId: Long,
+        snoozedUntil: Long
+    ): Intent = firingActivityIntent(context, alarmId, snoozedUntil)
+        .putExtra(EXTRA_EARLY_DISMISS, true)
+
+    /** [earlyDismissActivityIntent] for the snooze countdown's Dismiss now action. */
+    fun earlyDismissPendingIntent(
+        context: Context,
+        alarmId: Long,
+        snoozedUntil: Long
+    ): PendingIntent = PendingIntent.getActivity(
+        context,
+        EARLY_DISMISS_REQUEST_BASE + alarmId.toInt(),
+        earlyDismissActivityIntent(context, alarmId, snoozedUntil),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    fun isEarlyDismiss(intent: Intent?): Boolean =
+        intent?.getBooleanExtra(EXTRA_EARLY_DISMISS, false) == true
+
+    const val EXTRA_EARLY_DISMISS = "com.sysadmindoc.alarmclock.extra.EARLY_DISMISS"
+    private const val EARLY_DISMISS_REQUEST_BASE = 50_000
+
+    /**
      * The ringing screen as a full-screen intent. The service's placeholder
      * and its labelled notification both use this one (request code = alarm
      * id), so the labelled post updates it in place. The full-screen

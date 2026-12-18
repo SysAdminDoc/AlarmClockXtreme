@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.annotation.RequiresApi
 import android.text.format.DateFormat
@@ -15,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
+import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.LiveUpdateCountdown
 import com.sysadmindoc.alarmclock.service.PromotedOngoingNotification
 import com.sysadmindoc.alarmclock.service.SnoozeCountdownTiming
@@ -70,7 +72,7 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 appContext.getSystemService(NotificationManager::class.java)
             notificationManager?.notify(
                 NOTIFICATION_ID,
-                buildNotification(appContext, start, end, now, is24Hour)
+                buildNotification(appContext, start, end, now, is24Hour, alarmId)
             )
             scheduleNextUpdate(appContext, start, end, now)
         }
@@ -130,7 +132,7 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             createChannel(appContext)
             appContext.getSystemService(NotificationManager::class.java)?.notify(
                 NOTIFICATION_ID,
-                buildNotification(appContext, start, end, nowMillis, is24Hour)
+                buildNotification(appContext, start, end, nowMillis, is24Hour, prefs.getLong(PREF_ALARM_ID, 0L))
             )
             scheduleNextUpdate(appContext, start, end, nowMillis)
         }
@@ -218,9 +220,10 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             startAtMillis: Long,
             endAtMillis: Long,
             now: Long,
-            is24Hour: Boolean
+            is24Hour: Boolean,
+            alarmId: Long
         ): Notification = if (Build.VERSION.SDK_INT >= ANDROID_16_API) {
-            buildAndroid16Notification(context, startAtMillis, endAtMillis, now, is24Hour)
+            buildAndroid16Notification(context, startAtMillis, endAtMillis, now, is24Hour, alarmId)
         } else {
             NotificationCompat.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
                 .setSmallIcon(R.drawable.ic_alarm)
@@ -238,6 +241,15 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(openAppPendingIntent(context))
                 .setSilent(true)
+                .apply {
+                    if (alarmId > 0L) {
+                        addAction(
+                            R.drawable.ic_alarm,
+                            context.getString(R.string.early_dismiss_action),
+                            AlarmFireDismissContract.earlyDismissPendingIntent(context, alarmId, endAtMillis)
+                        )
+                    }
+                }
                 .build()
         }
 
@@ -247,7 +259,8 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             startAtMillis: Long,
             endAtMillis: Long,
             now: Long,
-            is24Hour: Boolean
+            is24Hour: Boolean,
+            alarmId: Long
         ): Notification {
             val builder = Notification.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
                 .setSmallIcon(R.drawable.ic_alarm)
@@ -271,6 +284,18 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                         trackerIcon = R.drawable.ic_alarm
                     )
                 )
+            // #84: end the alarm now with its challenge instead of waiting for
+            // it to ring again. A countdown from before the alarm id was saved
+            // has no alarm to open.
+            if (alarmId > 0L) {
+                builder.addAction(
+                    Notification.Action.Builder(
+                        Icon.createWithResource(context, R.drawable.ic_alarm),
+                        context.getString(R.string.early_dismiss_action),
+                        AlarmFireDismissContract.earlyDismissPendingIntent(context, alarmId, endAtMillis)
+                    ).build()
+                )
+            }
             PromotedOngoingNotification.request(builder)
             return builder.build()
         }
@@ -346,7 +371,8 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
                 startAtMillis,
                 endAtMillis,
                 now,
-                prefs.getBoolean(PREF_IS_24_HOUR, DateFormat.is24HourFormat(appContext))
+                prefs.getBoolean(PREF_IS_24_HOUR, DateFormat.is24HourFormat(appContext)),
+                prefs.getLong(PREF_ALARM_ID, 0L)
             )
         )
         scheduleNextUpdate(appContext, startAtMillis, endAtMillis, now)

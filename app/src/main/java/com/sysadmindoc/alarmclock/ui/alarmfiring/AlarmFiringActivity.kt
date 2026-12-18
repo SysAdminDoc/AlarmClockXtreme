@@ -36,6 +36,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
+import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmService
@@ -86,6 +87,9 @@ class AlarmFiringActivity : ComponentActivity() {
     private var scheduledAt: Long = 0L
     private var fireId: String = ""
     private var isTestRun: Boolean = false
+    // #84: opened by hand on a snoozed alarm to end it early. Nothing rings,
+    // nothing snoozes, and leaving keeps the snooze.
+    private var earlyDismiss: Boolean = false
     // A dismiss is waiting on the PIN to open the barcode link (#69).
     private var awaitingLinkUnlock = false
     private var wifiPollingJob: kotlinx.coroutines.Job? = null
@@ -161,6 +165,7 @@ class AlarmFiringActivity : ComponentActivity() {
         scheduledAt = intent?.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L) ?: 0L
         fireId = intent?.getStringExtra(AlarmScheduler.EXTRA_ALARM_FIRE_ID).orEmpty()
         isTestRun = AlarmTestRun.isTestRun(intent)
+        earlyDismiss = !isTestRun && AlarmFireDismissContract.isEarlyDismiss(intent)
         // Defensive: if launched without a valid alarm id (rare — only really
         // possible from a stale full-screen-intent or a third party), get out
         // immediately rather than rendering broken state. The user will see
@@ -172,10 +177,24 @@ class AlarmFiringActivity : ComponentActivity() {
         if (fireId.isBlank()) {
             fireId = AlarmIncidentEvent.fireIdFor(alarmId, scheduledAt)
         }
+        if (earlyDismiss) {
+            // A Dismiss now tapped after the snooze ran out, or while another
+            // alarm rings, has nothing left to end early.
+            val snoozedUntil = SnoozedEarlyDismiss.snoozedUntil(this, alarmId)
+            if (AlarmService.activeAlarmId != -1L || snoozedUntil == 0L) {
+                Toast.makeText(this, R.string.early_dismiss_not_snoozed, Toast.LENGTH_SHORT).show()
+                finish()
+                return
+            }
+            // The snoozed ring is the occurrence this ends, as saved when it
+            // was snoozed rather than as a notification last showed it.
+            scheduledAt = snoozedUntil
+            fireId = AlarmIncidentEvent.fireIdFor(alarmId, snoozedUntil)
+        }
         recordIncidentAsync(
             type = AlarmIncidentEvent.TYPE_ACTIVITY_LAUNCH,
             status = AlarmIncidentEvent.STATUS_RECEIVED,
-            reasonCode = "FIRING_ACTIVITY_CREATED"
+            reasonCode = if (earlyDismiss) "EARLY_DISMISS_SCREEN_CREATED" else "FIRING_ACTIVITY_CREATED"
         )
         val nfc = NfcAdapter.getDefaultAdapter(this)
         nfcAdapter = nfc
@@ -205,7 +224,10 @@ class AlarmFiringActivity : ComponentActivity() {
 
         // Prevent accidental dismiss via back button
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { /* Block back press during alarm */ }
+            override fun handleOnBackPressed() {
+                // Blocked while ringing. Opened early, Back leaves and the snooze stays.
+                if (earlyDismiss) finish()
+            }
         })
 
         @Suppress("DEPRECATION")
@@ -255,7 +277,7 @@ class AlarmFiringActivity : ComponentActivity() {
             }
         }
 
-        lifecycleScope.launch {
+        if (!earlyDismiss) lifecycleScope.launch {
             combine(
                 viewModel.uiState,
                 viewModel.challengeAudioDucking,
@@ -286,7 +308,7 @@ class AlarmFiringActivity : ComponentActivity() {
         //  battery and could snooze alarms for users who never opted in.)
         lifecycleScope.launch {
             viewModel.flipToSnoozeEnabled.collectLatest { enabled ->
-                if (enabled && viewModel.uiState.value.alarm != null) {
+                if (enabled && !earlyDismiss && viewModel.uiState.value.alarm != null) {
                     startFlipDetector()
                 } else {
                     stopFlipDetector()
@@ -299,7 +321,7 @@ class AlarmFiringActivity : ComponentActivity() {
         // with FlipDetector, so we don't double-register when both are active).
         lifecycleScope.launch {
             viewModel.coverToSnoozeEnabled.collectLatest { enabled ->
-                if (enabled && viewModel.uiState.value.alarm != null) {
+                if (enabled && !earlyDismiss && viewModel.uiState.value.alarm != null) {
                     startCoverDetector()
                 } else {
                     stopCoverDetector()
@@ -312,7 +334,8 @@ class AlarmFiringActivity : ComponentActivity() {
         // start-guards, but previously `collectLatest` re-evaluated on every
         // state emission and cancelled the coroutine body mid-check, which
         // thrashed the dispatcher without effect.
-        lifecycleScope.launch {
+        // Opened early nothing rings, so no screen flash or sunrise either.
+        if (!earlyDismiss) lifecycleScope.launch {
             viewModel.uiState
                 .map { it.alarm }
                 .filterNotNull()
@@ -359,6 +382,7 @@ class AlarmFiringActivity : ComponentActivity() {
                     onSnoozeUntil = { snoozeAtMillis -> snooze(snoozeAtMillis = snoozeAtMillis) },
                     onTakePhoto = { launchPhotoCapture() },
                     onEndTest = { endTest() },
+                    onLeave = { finish() },
                     viewModel = viewModel
                 )
             }
@@ -373,7 +397,7 @@ class AlarmFiringActivity : ComponentActivity() {
         // Back on the ringing screen with the camera left open somewhere else
         // (Home, then the notification): Take photo has to work again.
         photoCapture.onResume()
-        FiringScreenPresence.shown(fireId)
+        if (!earlyDismiss) FiringScreenPresence.shown(fireId)
         // Enable NFC foreground dispatch for NFC_SCAN challenge
         val challenge = viewModel.uiState.value.challenge
         if (challenge is Challenge.NfcChallenge) {
@@ -389,7 +413,7 @@ class AlarmFiringActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         photoCapture.onStop()
-        FiringScreenPresence.hidden(fireId)
+        if (!earlyDismiss) FiringScreenPresence.hidden(fireId)
     }
 
     private fun launchPhotoCapture() {
@@ -460,7 +484,9 @@ class AlarmFiringActivity : ComponentActivity() {
                 currentFireId = fireId,
                 incomingAlarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L),
                 incomingIsTest = AlarmTestRun.isTestRun(intent),
-                incomingFireId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_FIRE_ID).orEmpty()
+                incomingFireId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_FIRE_ID).orEmpty(),
+                currentIsEarlyDismiss = earlyDismiss,
+                incomingIsEarlyDismiss = AlarmFireDismissContract.isEarlyDismiss(intent)
             )
         ) {
             finish()
@@ -784,6 +810,8 @@ class AlarmFiringActivity : ComponentActivity() {
     }
 
     private fun snooze(customMinutes: Int? = null, snoozeAtMillis: Long? = null) {
+        // Already snoozed: the screen opened early has nothing to snooze.
+        if (earlyDismiss) return
         // The service refuses a snooze once a challenge alarm has spent its cap.
         // Closing the screen anyway would leave the alarm ringing with no
         // challenge on display and no way back to it.
@@ -851,13 +879,17 @@ class AlarmFiringActivity : ComponentActivity() {
             challengeSolveTimeMs = challengeSolveTimeMs,
             testRun = isTestRun
         )
+        if (earlyDismiss) intent.putExtra(AlarmFireDismissContract.EXTRA_EARLY_DISMISS, true)
         try {
-            startForegroundService(intent)
+            // Opened early the service isn't running, and a plain start from
+            // this visible screen needs no foreground notification. A
+            // foreground start would, and the dismiss never posts one.
+            if (earlyDismiss) startService(intent) else startForegroundService(intent)
             AlarmService.releaseActiveAlarm(fireId)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_REQUESTED,
-                reasonCode = "UI_DISMISS_REQUESTED"
+                reasonCode = if (earlyDismiss) "UI_EARLY_DISMISS_REQUESTED" else "UI_DISMISS_REQUESTED"
             )
         } catch (e: Exception) {
             android.util.Log.e("AlarmFiringActivity", "startForegroundService(dismiss) failed", e)
@@ -989,7 +1021,7 @@ class AlarmFiringActivity : ComponentActivity() {
     }
 
     private fun updateChallengeAudioDucking(command: ChallengeAudioDuckingCommand) {
-        if (alarmId <= 0L) return
+        if (alarmId <= 0L || earlyDismiss) return
         runCatching {
             startService(
                 Intent(this, com.sysadmindoc.alarmclock.service.AlarmService::class.java)
@@ -1130,9 +1162,15 @@ internal fun needsFreshFiringScreen(
     currentFireId: String,
     incomingAlarmId: Long,
     incomingIsTest: Boolean,
-    incomingFireId: String
+    incomingFireId: String,
+    currentIsEarlyDismiss: Boolean = false,
+    incomingIsEarlyDismiss: Boolean = false
 ): Boolean {
     if (incomingAlarmId == -1L) return false
+    // A silent early-dismiss screen never takes over one that is ringing, and
+    // a real ring always takes over a silent one, its own snooze ending included.
+    if (incomingIsEarlyDismiss && !currentIsEarlyDismiss) return false
+    if (currentIsEarlyDismiss && !incomingIsEarlyDismiss) return true
     return incomingAlarmId != currentAlarmId ||
         incomingIsTest != currentIsTest ||
         (incomingFireId.isNotBlank() && incomingFireId != currentFireId)

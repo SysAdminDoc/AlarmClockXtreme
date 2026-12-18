@@ -14,6 +14,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
@@ -646,6 +647,26 @@ class AlarmFiringViewModelTest {
     }
 
     @Test
+    fun `a snoozed alarm opened early keeps its challenge and says when it rings (#84)`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MATH_MEDIUM", earlyDismissUntil = 1_700_000_000_000L)
+        assertEquals("before the row loads", 1_700_000_000_000L, viewModel.uiState.value.earlyDismissUntil)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(1_700_000_000_000L, state.earlyDismissUntil)
+        assertTrue(state.challenge is Challenge.MathChallenge)
+        assertFalse("the challenge still has to be solved", state.canDismiss)
+    }
+
+    @Test
+    fun `a ring is never treated as opened early (#84)`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "NONE")
+        advanceUntilIdle()
+
+        assertEquals(0L, viewModel.uiState.value.earlyDismissUntil)
+    }
+
+    @Test
     fun `a real ring is not marked as a test`() = runTest(dispatcher) {
         AlarmRuntimeState.setSnoozeCount(context, 5L, 1)
         AlarmTestRun.setSnoozeCount(context, 5L, 2)
@@ -804,7 +825,8 @@ class AlarmFiringViewModelTest {
     private fun viewModelFor(
         challengeType: String,
         nfcTagId: String = "",
-        testRun: Boolean = false
+        testRun: Boolean = false,
+        earlyDismissUntil: Long = 0L
     ): AlarmFiringViewModel {
         coEvery { repository.getById(any()) } returns Alarm(
             id = 5L,
@@ -815,7 +837,7 @@ class AlarmFiringViewModelTest {
             challengeType = challengeType,
             nfcTagId = nfcTagId
         )
-        return viewModel(testRun = testRun)
+        return viewModel(testRun = testRun, earlyDismissUntil = earlyDismissUntil)
     }
 
     private fun barcodeViewModel(rounds: Int): AlarmFiringViewModel {
@@ -835,7 +857,8 @@ class AlarmFiringViewModelTest {
     private fun viewModel(
         settings: AppSettings = AppSettings(),
         testRun: Boolean = false,
-        weatherRepository: WeatherRepository = mockk(relaxed = true)
+        weatherRepository: WeatherRepository = mockk(relaxed = true),
+        earlyDismissUntil: Long = 0L
     ): AlarmFiringViewModel {
         val preferencesManager: PreferencesManager = mockk(relaxed = true)
         every { preferencesManager.settings } returns flowOf(settings)
@@ -848,6 +871,10 @@ class AlarmFiringViewModelTest {
                 buildMap<String, Any> {
                     put(AlarmScheduler.EXTRA_ALARM_ID, 5L)
                     if (testRun) put(AlarmTestRun.EXTRA_TEST_RUN, true)
+                    if (earlyDismissUntil > 0L) {
+                        put(AlarmFireDismissContract.EXTRA_EARLY_DISMISS, true)
+                        put(AlarmScheduler.EXTRA_SCHEDULED_AT, earlyDismissUntil)
+                    }
                 }
             ),
             repository = repository,

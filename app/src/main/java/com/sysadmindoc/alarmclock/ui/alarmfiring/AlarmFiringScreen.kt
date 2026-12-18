@@ -158,6 +158,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import java.time.LocalDate
 import java.time.Instant
 import java.time.LocalTime
@@ -175,6 +176,7 @@ fun AlarmFiringScreen(
     onSnoozeUntil: (Long) -> Unit = { onSnooze() },
     onTakePhoto: () -> Unit = {},
     onEndTest: () -> Unit = {},
+    onLeave: () -> Unit = {},
     viewModel: AlarmFiringViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -254,8 +256,10 @@ fun AlarmFiringScreen(
     val swipeThreshold = 200f
     val defaultSnoozeMinutes = state.alarm?.snoozeDurationMinutes ?: 10
     val holdToDismissEnabled = state.alarm?.holdToDismissEnabled == true
-    // Snooze switched off for this alarm: every snooze control and hint goes away.
-    val snoozeOff = state.alarm?.snoozeEnabled == false
+    // Snooze switched off for this alarm, or the alarm already snoozed and
+    // opened early (#84): every snooze control and hint goes away.
+    val earlyDismiss = state.earlyDismissUntil > 0L
+    val snoozeOff = state.alarm?.snoozeEnabled == false || earlyDismiss
     var customSnoozeMinutes by remember(defaultSnoozeMinutes) {
         mutableIntStateOf(defaultSnoozeMinutes.coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES))
     }
@@ -441,6 +445,30 @@ fun AlarmFiringScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (earlyDismiss) {
+                // Opened early on a snoozed alarm: say when it rings if left
+                // alone, and offer a way out that keeps the snooze.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppStatusChip(
+                        label = stringResource(
+                            R.string.early_dismiss_snoozed_until,
+                            AlarmTimeFormatter.format(state.earlyDismissUntil, is24Hour)
+                        ),
+                        icon = Icons.Default.Snooze,
+                        color = SnoozeYellow
+                    )
+                    AppTextButton(onClick = onLeave) {
+                        Text(
+                            text = stringResource(R.string.early_dismiss_not_now),
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
             if (state.isTestRun) {
                 // A test rings for real, so say plainly that it is one and
                 // offer a way out that skips the challenge.
@@ -770,7 +798,7 @@ fun AlarmFiringScreen(
                 }
 
                 // Buttons only: with swipe on, the hint under the challenge says this.
-                if (snoozeOff && !showSwipeControls) {
+                if (snoozeOff && !showSwipeControls && !earlyDismiss) {
                     val snoozeOffNote = when {
                         state.canDismiss && holdToDismissEnabled ->
                             stringResource(R.string.firing_snooze_off_hold)
@@ -1214,8 +1242,12 @@ fun AlarmFiringScreen(
                                     state.canDismiss && holdToDismissEnabled ->
                                         stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
                                     state.canDismiss -> stringResource(R.string.firing_swipe_left_dismiss)
+                                    // Opened early, snooze isn't off; the alarm is already snoozed.
+                                    locationDismissActive && state.wakeChallengeReady && earlyDismiss ->
+                                        stringResource(R.string.firing_dismiss_after_location)
                                     locationDismissActive && state.wakeChallengeReady ->
                                         stringResource(R.string.firing_snooze_off_location)
+                                    earlyDismiss -> stringResource(R.string.firing_dismiss_after_challenge)
                                     else -> stringResource(R.string.firing_snooze_off_locked)
                                 }
                             } else if (state.canDismiss) {

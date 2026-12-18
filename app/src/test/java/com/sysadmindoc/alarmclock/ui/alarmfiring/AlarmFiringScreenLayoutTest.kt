@@ -72,7 +72,8 @@ class AlarmFiringScreenLayoutTest {
     private fun showScreen(
         state: FiringUiState,
         choices: List<Int> = listOf(5, 15, 30, 60),
-        onSnoozeCustom: (Int) -> Unit = {}
+        onSnoozeCustom: (Int) -> Unit = {},
+        onLeave: () -> Unit = {}
     ) {
         val viewModel = viewModelFor(state, choices)
         composeRule.setContent {
@@ -81,6 +82,7 @@ class AlarmFiringScreenLayoutTest {
                     onDismiss = {},
                     onSnooze = {},
                     onSnoozeCustom = onSnoozeCustom,
+                    onLeave = onLeave,
                     viewModel = viewModel
                 )
             }
@@ -100,6 +102,20 @@ class AlarmFiringScreenLayoutTest {
             "\"$text\" spans $top..$bottom px on a $screenHeight px screen",
             top >= 0f && bottom <= screenHeight
         )
+    }
+
+    @Test
+    fun `a snoozed alarm opened early offers no snooze and a way out that keeps it (#84)`() {
+        var left = false
+        showScreen(unsolvedState.copy(earlyDismissUntil = System.currentTimeMillis() + 600_000L), onLeave = { left = true })
+
+        assertWhollyOnScreen(context.getString(R.string.firing_finish_challenge))
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_snooze_for_minutes, 10))
+            .assertCountEquals(0)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 30))
+            .assertCountEquals(0)
+        composeRule.onNodeWithText(context.getString(R.string.early_dismiss_not_now)).performClick()
+        assertTrue(left)
     }
 
     @Test

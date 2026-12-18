@@ -2552,6 +2552,10 @@
     <string name="settings_live_countdown">ライブカウントダウン</string>
     <string name="settings_live_countdown_description">次のアラームの通知がステータスバーのカウントダウンに切り替わるタイミングです。アラームが近づくにつれて進行状況バーが伸びます。</string>
     <plurals name="settings_hours"><item quantity="other">%1$d時間</item></plurals>
+    <string name="early_dismiss_action">今すぐ止める</string>
+    <string name="early_dismiss_snoozed_until">%1$s までスヌーズ中</string>
+    <string name="early_dismiss_not_now">あとで</string>
+    <string name="early_dismiss_not_snoozed">このアラームは今スヌーズ中ではありません。</string>
     <string name="settings_custom_phrases_only">自分のフレーズだけを使う</string>
     <string name="settings_custom_phrases_only_description">タイピングと音声のチャレンジで組み込みリストを使わず、上に入力したフレーズから選びます。</string>
     <plurals name="bedtime_countdown_remaining"><item quantity="other">就寝リマインダーまであと%1$d分</item></plurals>

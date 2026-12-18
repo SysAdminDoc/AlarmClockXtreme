@@ -11,6 +11,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The challenge volume can go all the way down to muted (#78).
 - "Snooze lengths while ringing" in Settings picks the lengths that show up as one-tap buttons under Snooze when an alarm goes off. It starts with 5, 15 and 30 minutes and an hour, and you can add anything up to a day.
 - "Live countdown" in Settings sets how long before the alarm the next-alarm notification becomes a countdown in the status bar. Pick anything from 15 minutes to a day, or Off to keep the plain notification. It starts at two hours like before, and the progress bar fills over the length you pick. This is on Android 16 and newer, where Live Updates exist (#83).
+- You can end a snoozed alarm before it rings again. Dismiss now on the snooze countdown notification, or on the alarm in the list, opens the alarm's challenge with no sound, vibration or flashing. Solve it and the alarm is done, recorded as dismissed. Leave it and the snooze keeps going, and if the snooze runs out first the alarm rings as usual (#84).
 
 ### Changed
 

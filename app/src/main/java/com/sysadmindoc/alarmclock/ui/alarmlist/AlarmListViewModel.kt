@@ -14,6 +14,7 @@ import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
+import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.VacationAlarmPolicy
 import com.sysadmindoc.alarmclock.ui.templates.AlarmTemplate
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
@@ -98,7 +99,9 @@ data class AlarmListUiState(
      */
     val pausedUntilMillis: Long = 0L,
     /** Alarm id to calendar tag, for alarms whose next ring the tag moved. */
-    val calendarSkips: Map<Long, String> = emptyMap()
+    val calendarSkips: Map<Long, String> = emptyMap(),
+    /** Alarm id to when its snooze ends, for alarms that can be ended early (#84). */
+    val snoozedUntil: Map<Long, Long> = emptyMap()
 )
 
 @HiltViewModel
@@ -188,6 +191,11 @@ class AlarmListViewModel @Inject constructor(
             pausedUntilMillis = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L,
             calendarSkips = alarms.mapNotNull { alarm ->
                 calendarSkipTagOf(alarm)?.let { tag -> alarm.id to tag }
+            }.toMap(),
+            snoozedUntil = alarms.mapNotNull { alarm ->
+                SnoozedEarlyDismiss.snoozedUntil(context, alarm.id, now)
+                    .takeIf { it > 0L }
+                    ?.let { until -> alarm.id to until }
             }.toMap()
         )
     }.stateIn(

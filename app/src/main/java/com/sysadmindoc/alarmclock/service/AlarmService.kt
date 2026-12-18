@@ -45,6 +45,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
+import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import com.sysadmindoc.alarmclock.receiver.DismissReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
@@ -552,6 +553,23 @@ class AlarmService : Service() {
                     .getLongExtra(EXTRA_CHALLENGE_SOLVE_TIME_MS, 0L)
                     .coerceAtLeast(0L)
                 val testRun = AlarmTestRun.isTestRun(intent)
+                // #84: a snoozed alarm ended early from its silent screen never
+                // stops another alarm (or a test) that is ringing meanwhile.
+                if (AlarmFireDismissContract.isEarlyDismiss(intent) &&
+                    !SnoozedEarlyDismiss.serviceMayDismiss(currentAlarmId, currentIsTest, alarmId)
+                ) {
+                    recordIncidentAsync(
+                        type = AlarmIncidentEvent.TYPE_USER_ACTION,
+                        status = AlarmIncidentEvent.STATUS_SKIPPED,
+                        reasonCode = "EARLY_DISMISS_REFUSED_OTHER_RING",
+                        source = "AlarmService",
+                        alarmId = alarmId,
+                        fireId = fireId,
+                        scheduledAt = scheduledAt,
+                        testRun = false
+                    )
+                    return START_NOT_STICKY
+                }
                 // v1.5.1: Same service-restart protection as ACTION_SNOOZE.
                 if (currentAlarmId == -1L && alarmId > 0L) {
                     currentAlarmId = alarmId

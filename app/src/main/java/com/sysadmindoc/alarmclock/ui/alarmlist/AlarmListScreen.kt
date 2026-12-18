@@ -100,6 +100,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,6 +122,7 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
@@ -647,6 +649,12 @@ fun AlarmListScreen(
                                             suppressedByVacation = suppressedByVacation,
                                             calendarSkipTag = state.calendarSkips[alarm.id],
                                             pausedUntilMillis = state.pausedUntilMillis,
+                                            snoozedUntilMillis = state.snoozedUntil[alarm.id] ?: 0L,
+                                            onDismissNow = { until ->
+                                                context.startActivity(
+                                                    AlarmFireDismissContract.earlyDismissActivityIntent(context, alarm.id, until)
+                                                )
+                                            },
                                             isActivePaneSelection = useTwoPane && selectedAlarmId == alarm.id,
                                             onToggle = { viewModel.toggleAlarm(alarm) },
                                             onForceToggle = { viewModel.forceDisableAlarm(alarm) },
@@ -1310,6 +1318,8 @@ private fun AlarmCard(
     suppressedByVacation: Boolean = false,
     calendarSkipTag: String? = null,
     pausedUntilMillis: Long = 0L,
+    snoozedUntilMillis: Long = 0L,
+    onDismissNow: (Long) -> Unit = {},
     isActivePaneSelection: Boolean = false,
     onToggle: () -> Unit,
     onForceToggle: () -> Unit = {},
@@ -1477,6 +1487,27 @@ private fun AlarmCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (snoozedUntilMillis > 0L) {
+                // #84: up before the snooze ends. Solve it now, quietly.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.early_dismiss_snoozed_until,
+                            AlarmTimeFormatter.format(snoozedUntilMillis, is24Hour)
+                        ),
+                        color = SnoozeYellow,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    TextButton(onClick = { onDismissNow(snoozedUntilMillis) }) {
+                        Text(stringResource(R.string.early_dismiss_action))
+                    }
+                }
             }
 
             val silentLabel = stringResource(R.string.alarm_edit_silent)
