@@ -1,7 +1,6 @@
 package com.sysadmindoc.alarmclock.domain
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,14 +43,6 @@ class SnoozeLengthTest {
         assertNull(SnoozeLength.wholeHours(90))
         assertNull(SnoozeLength.wholeHours(30))
         assertNull(SnoozeLength.wholeHours(0))
-    }
-
-    @Test
-    fun `the countdown names the clock time once more than an hour is left`() {
-        assertFalse(SnoozeLength.countdownShowsClockTime(10 * 60_000L))
-        assertFalse(SnoozeLength.countdownShowsClockTime(60 * 60_000L))
-        assertTrue(SnoozeLength.countdownShowsClockTime(60 * 60_000L + 1L))
-        assertTrue(SnoozeLength.countdownShowsClockTime(24 * 60 * 60_000L))
     }
 
     @Test

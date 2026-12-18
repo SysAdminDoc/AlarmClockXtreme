@@ -46,12 +46,16 @@ class SnoozeCountdownRestoreTest {
         assertTrue(text, text!!.startsWith("Rings again at "))
     }
 
+    // "Rings again in 10 minutes" stayed up until the snooze ended, since the
+    // text only refreshes at the end (or in the last two minutes on Android
+    // 16). A clock time never goes stale; the chronometer does the counting.
     @Test
-    fun `a short snooze keeps counting minutes`() {
+    fun `a short snooze names the clock time too`() {
         val now = System.currentTimeMillis()
         SnoozeCountdownReceiver.schedule(context, now, now + 10 * 60_000L)
 
-        assertEquals("Rings again in 10 minutes", countdownText())
+        val text = countdownText()
+        assertTrue(text, text!!.startsWith("Rings again at "))
     }
 
     @Test

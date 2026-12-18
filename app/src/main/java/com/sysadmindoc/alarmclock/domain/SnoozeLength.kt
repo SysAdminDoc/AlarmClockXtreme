@@ -49,7 +49,4 @@ object SnoozeLength {
 
     /** Hours when [minutes] is a whole number of them (an hour or more), else null. */
     fun wholeHours(minutes: Int): Int? = if (minutes >= 60 && minutes % 60 == 0) minutes / 60 else null
-
-    /** Past an hour the countdown names the clock time instead of counting minutes. */
-    fun countdownShowsClockTime(remainingMillis: Long): Boolean = remainingMillis > 60 * 60_000L
 }

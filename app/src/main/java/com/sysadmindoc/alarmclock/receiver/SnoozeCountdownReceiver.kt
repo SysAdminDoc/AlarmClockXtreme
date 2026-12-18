@@ -15,7 +15,6 @@ import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
-import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.LiveUpdateCountdown
 import com.sysadmindoc.alarmclock.service.PromotedOngoingNotification
@@ -313,17 +312,12 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
         }
 
         /**
-         * "Rings again in 9 minutes" for a short snooze. Past an hour a minute
-         * count stops being useful ("in 1,437 minutes"), so a long snooze names
-         * the clock time instead, with the weekday when it isn't today.
+         * "Rings again at 7:40", with the weekday when it isn't today. The
+         * chronometer counts down beside it. A minute count ("in 10 minutes")
+         * went stale, since the text only refreshes when the snooze ends (or
+         * in its last two minutes on Android 16).
          */
         private fun countdownText(context: Context, endAtMillis: Long, now: Long, is24Hour: Boolean): String {
-            if (!SnoozeLength.countdownShowsClockTime(endAtMillis - now)) {
-                return context.getString(
-                    R.string.notif_snooze_countdown_text,
-                    formatRemaining(context, endAtMillis - now)
-                )
-            }
             val zone = ZoneId.systemDefault()
             val locale = Locale.getDefault()
             val end = Instant.ofEpochMilli(endAtMillis).atZone(zone)
@@ -333,15 +327,6 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             return context.getString(
                 R.string.notif_snooze_countdown_at,
                 end.format(DateTimeFormatter.ofPattern(pattern, locale))
-            )
-        }
-
-        private fun formatRemaining(context: Context, remainingMillis: Long): String {
-            val minutes = ((remainingMillis + 59_999L) / 60_000L).coerceAtLeast(1L)
-            return context.resources.getQuantityString(
-                R.plurals.notif_snooze_countdown_minutes,
-                minutes.toInt(),
-                minutes
             )
         }
     }
