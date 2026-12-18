@@ -147,6 +147,11 @@ Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" bloc
 
 Moved from Roadmap_Blocked.md on 2026-11-14. Each was parked as "needs a device or emulator", and that doesn't hold: this machine has API 32, 36 and 37 images, tablet and foldable AVDs, and google_apis images with Play services and built-in Health Connect. Run them on a headless `-no-audio` emulator.
 
+- [ ] P2: Device pass for the December 18 drain fixes
+  Why: these shipped to `main` with Robolectric coverage but haven't run on a device yet.
+  Checks: (1) Editor: edit an alarm's time, open Photo Match's camera, `am kill` the app, take the photo and return. The editor shows the edited time and the new photo, saving keeps both, and a cancel in the same flow keeps the old photo with no "no photo" message. (2) Timer: PIN-locked API 34+ emulator, screen asleep, a timer finishes. The finished screen opens over the lock screen, Stop works without unlocking, Restart starts it again, and the screen closes when the notification's Stop is used. (3) Photo Match: register a reference of one spot, then try it later in different light and from a step to the side (passes), and against a different spot with similar colors (fails). Record the scores next to `PhotoMatcher.MATCH_THRESHOLD`. (4) Notification icons: each family shows its own glyph in the status bar. (5) Guardian on a Play build: with SMS allowed, the escalation text sends itself.
+  Touches: nothing unless a check fails.
+
 - [ ] Audit: Health Connect, YouTube engine update and NewPipe search against a live network
   Why: all three are code-traced. Each depends on a remote service answering, and two of them are play-flavor only. Jackson 2.18.11 and Guava 33.7.2-android (moved 2026-11-15, OSV clean, both releases shrink under R8) ride the YouTube and NewPipe paths, so this run is also that bump's live check.
   Needs: a google_apis emulator with Play services and network (Health Connect is built in from API 34).
@@ -257,13 +262,6 @@ Cross-references, not new items:
   Evidence: `ui/alarmfiring/challenges/ChallengeViews.kt` MathChallengeView sets `fontSize = 36.sp` on the expression with no `lineHeight`, so it keeps the smaller line height of the inherited body text style. Seen on a 720x1600 320 dpi emulator during the barcode check (#51). Other large single-size texts in the same file (30.sp, 48.sp) may share it once they wrap.
   Touches: `ui/alarmfiring/challenges/ChallengeViews.kt` (give the large texts a matching `lineHeight`, or a typography style that has one).
   Acceptance: on a 720 px wide screen at 320 dpi, and at the largest system font size, a wrapped math expression shows each line clear of the other. No large challenge text overlaps itself when it wraps.
-  Complexity: S
-
-- [ ] P2: A finished timer on a locked phone opens the app behind the lock screen
-  Why: the timer's full-screen intent opens `MainActivity`, which has no `showWhenLocked`. On a PIN-locked phone the screen wakes and the lock screen shows the "Timer finished" notification (its Stop action works), but there's no timer screen over the lock like the alarm's ringing screen.
-  Evidence: `ui/timer/TimerAlarmService.kt:146-153` (`fullScreen` targets `MainActivity`). Headless API 36 emulator, PIN set, screen asleep: "FSI allowed: device is not interactive" for id 6501, `MainActivity` started with `BAL_ALLOW_NON_APP_VISIBLE_WINDOW`, focus stayed on `NotificationShade` with `isKeyguardShowing=true`. Found while checking the ringing-screen fix.
-  Touches: `ui/timer/TimerAlarmService.kt` (point the full-screen intent at a small show-when-locked finished-timer screen with Stop and Restart), the manifest, en and ja strings.
-  Acceptance: on an API 34+ emulator with a PIN and the screen asleep, a finished timer opens a screen over the lock screen with Stop and Restart, and Stop works without unlocking.
   Complexity: S
 
 - [ ] P2: The full-screen fallback and the wake-up check prompt can still be grouped silent on Android 16

@@ -200,6 +200,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.AlarmClockXtreme" />
 
+        <!-- Finished countdown timer, over the lock screen like the alarm's -->
+        <activity
+            android:name=".ui.timer.TimerFinishedActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AlarmClockXtreme" />
+
         <activity
             android:name=".ui.onboarding.OnboardingTestAlarmActivity"
             android:exported="false"

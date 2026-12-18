@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.service.AlarmService
 import java.time.Duration
@@ -314,6 +315,67 @@ class TimerAlarmServiceTest {
         assertEquals(TimerState.FINISHED, TimerStore(context).loadRecords().single().state)
         val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
         assertNotNull(notifications.getNotification(7_003))
+        assertTrue("auto-silence closes the finished screen", TimerAlarmService.finished.value.isEmpty())
+    }
+
+    @Test
+    fun `a ringing timer opens the finished screen and a tap still opens the app`() {
+        service.onStartCommand(fireIntent(4, "Tea"), 0, 1)
+
+        val notification = service.buildNotification(hidePublicLabel = true)
+
+        assertEquals(
+            TimerFinishedActivity::class.java.name,
+            shadowOf(notification.fullScreenIntent).savedIntent.component?.className
+        )
+        assertEquals(
+            MainActivity::class.java.name,
+            shadowOf(notification.contentIntent).savedIntent.component?.className
+        )
+        assertEquals(
+            MainActivity::class.java.name,
+            shadowOf(notification.publicVersion.contentIntent).savedIntent.component?.className
+        )
+    }
+
+    @Test
+    fun `the finished screen's list follows what is ringing`() {
+        val store = TimerStore(context)
+        listOf(1 to "Tea", 2 to "Rice", 3 to "Eggs").forEach { (id, label) ->
+            store.upsert(PersistedTimerRecord(id, label, 60, 0, TimerState.FINISHED))
+        }
+        service.onStartCommand(fireIntent(1, "Tea"), 0, 1)
+        service.onStartCommand(fireIntent(2, "Rice"), 0, 2)
+        service.onStartCommand(fireIntent(3, "Eggs"), 0, 3)
+        assertEquals(listOf(1, 2, 3), TimerAlarmService.finished.value.map { it.id })
+
+        service.onStartCommand(
+            Intent(context, TimerAlarmService::class.java)
+                .setAction(TimerAlarmService.ACTION_DISMISS)
+                .putExtra(TimerAlarmService.EXTRA_TIMER_ID, 1),
+            0,
+            4
+        )
+        service.onStartCommand(restartIntent(2), 0, 5)
+        assertEquals(listOf(TimerAlert(3, "Eggs")), TimerAlarmService.finished.value)
+
+        service.onStartCommand(
+            Intent(context, TimerAlarmService::class.java).setAction(TimerAlarmService.ACTION_DISMISS_ALL),
+            0,
+            6
+        )
+        assertTrue(TimerAlarmService.finished.value.isEmpty())
+    }
+
+    @Test
+    fun `the finished text names a lone timer and counts several`() {
+        assertEquals("Timer", finishedTimersText(context, emptyList()))
+        assertEquals("Tea", finishedTimersText(context, listOf(TimerAlert(1, "Tea"))))
+        assertEquals("Timer", finishedTimersText(context, listOf(TimerAlert(1, " "))))
+        assertEquals(
+            "2 timers finished",
+            finishedTimersText(context, listOf(TimerAlert(1, "Tea"), TimerAlert(2, "Rice")))
+        )
     }
 
     private fun fireIntent(id: Int, label: String): Intent =

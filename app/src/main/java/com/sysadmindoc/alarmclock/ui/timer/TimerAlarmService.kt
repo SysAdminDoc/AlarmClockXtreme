@@ -19,8 +19,23 @@ import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 internal data class TimerAlert(val id: Int, val label: String)
+
+/** One line naming what finished: the label of a lone timer, a count for several.
+ *  The ringing notification and the finished screen both show it. */
+internal fun finishedTimersText(context: Context, alerts: List<TimerAlert>): String = when {
+    alerts.size > 1 -> context.resources.getQuantityString(
+        R.plurals.notif_timers_finished_count, alerts.size, alerts.size
+    )
+    alerts.size == 1 -> alerts.single().label.ifBlank {
+        context.getString(R.string.notif_timer_generic)
+    }
+    else -> context.getString(R.string.notif_timer_generic)
+}
 
 /** Small deterministic state holder so duplicate and simultaneous expiry
  * deliveries can be tested without constructing audio hardware. */
@@ -43,15 +58,7 @@ internal class TimerAlertBatch {
 
     fun clear(): List<TimerAlert> = snapshot().also { alerts.clear() }
 
-    fun notificationText(context: Context): String = when {
-        count > 1 -> context.resources.getQuantityString(
-            R.plurals.notif_timers_finished_count, count, count
-        )
-        count == 1 -> alerts.values.first().label.ifBlank {
-            context.getString(R.string.notif_timer_generic)
-        }
-        else -> context.getString(R.string.notif_timer_generic)
-    }
+    fun notificationText(context: Context): String = finishedTimersText(context, snapshot())
 
     fun publicNotificationText(context: Context): String = when {
         count > 1 -> context.resources.getQuantityString(
@@ -88,6 +95,7 @@ class TimerAlarmService : Service() {
                 }
                 TimerNotifications.cancelTimer(this, id)
                 alerts.add(id, label)
+                publishFinished()
                 startForegroundAlert()
                 ensureSoundPlaying()
                 scheduleAutoStop()
@@ -99,6 +107,7 @@ class TimerAlarmService : Service() {
                     runCatching { TimerStore(this).remove(id) }
                     TimerNotifications.cancelFinished(this, id)
                 }
+                publishFinished()
                 if (alerts.isEmpty) stopEverything() else refreshNotification()
             }
             ACTION_RESTART -> {
@@ -118,6 +127,7 @@ class TimerAlarmService : Service() {
                     TimerAlarmScheduler.schedule(this, restarted.id, restarted.endElapsedRealtime)
                     TimerNotifications.postRunning(this, restarted)
                 }
+                publishFinished()
                 if (alerts.isEmpty) stopEverything() else refreshNotification()
             }
             ACTION_DISMISS_ALL, null -> {
@@ -133,6 +143,11 @@ class TimerAlarmService : Service() {
             .onFailure { Log.w(TAG, "startForeground for timer alert failed", it) }
     }
 
+    /** Tells an open finished screen what is ringing now. Empty closes it. */
+    private fun publishFinished() {
+        ringing.value = alerts.snapshot()
+    }
+
     private fun refreshNotification() {
         runCatching {
             getSystemService(android.app.NotificationManager::class.java)
@@ -143,7 +158,19 @@ class TimerAlarmService : Service() {
     internal fun buildNotification(
         hidePublicLabel: Boolean = TimerNotifications.shouldHidePublicLabels(this)
     ): android.app.Notification {
+        // MainActivity can't show over the lock screen, so a locked phone woke
+        // to its own lock screen with the app behind it. The full-screen intent
+        // opens the finished screen instead; a tap on the notification still
+        // opens the app.
         val fullScreen = PendingIntent.getActivity(
+            this,
+            NOTIFICATION_ID + 2,
+            Intent(this, TimerFinishedActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val openApp = PendingIntent.getActivity(
             this,
             NOTIFICATION_ID,
             Intent(this, MainActivity::class.java).apply {
@@ -175,7 +202,7 @@ class TimerAlarmService : Service() {
             .setOngoing(true)
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreen, true)
-            .setContentIntent(fullScreen)
+            .setContentIntent(openApp)
             .addAction(R.drawable.ic_alarm, getString(R.string.notif_timer_stop_action), stop)
             .also { builder ->
                 restartAlerts.forEach { alert ->
@@ -202,7 +229,7 @@ class TimerAlarmService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setContentIntent(fullScreen)
+            .setContentIntent(openApp)
             .addAction(R.drawable.ic_alarm, getString(R.string.notif_timer_stop_action), stop)
             .also { builder ->
                 restartAlerts.singleOrNull()?.let { alert ->
@@ -298,6 +325,7 @@ class TimerAlarmService : Service() {
         mediaPlayer = null
         runCatching { vibrator?.cancel() }
         vibrator = null
+        publishFinished()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -307,6 +335,8 @@ class TimerAlarmService : Service() {
         runCatching { mediaPlayer?.release() }
         mediaPlayer = null
         runCatching { vibrator?.cancel() }
+        // Nothing rings once the service is gone, so the screen closes too.
+        ringing.value = emptyList()
         super.onDestroy()
     }
 
@@ -324,6 +354,12 @@ class TimerAlarmService : Service() {
         const val ACTION_DISMISS_ALL = "com.sysadmindoc.alarmclock.action.TIMER_ALARM_DISMISS_ALL"
         const val EXTRA_TIMER_ID = "timer_id"
         const val EXTRA_LABEL = "timer_label"
+
+        private val ringing = MutableStateFlow<List<TimerAlert>>(emptyList())
+
+        /** The timers ringing right now, oldest first. [TimerFinishedActivity]
+         *  shows them and closes when the list empties. */
+        internal val finished: StateFlow<List<TimerAlert>> = ringing.asStateFlow()
 
         fun fire(context: Context, timerId: Int, label: String) {
             val intent = Intent(context, TimerAlarmService::class.java)
