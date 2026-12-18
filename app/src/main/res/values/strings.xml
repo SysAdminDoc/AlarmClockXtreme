@@ -1255,6 +1255,8 @@
     <string name="settings_reduce_motion_description">Stops decorative loops and flashlight strobing. Android’s Remove animations setting is also honored.</string>
     <string name="settings_cover_to_snooze">Cover-to-snooze</string>
     <string name="settings_cover_to_snooze_description">Hold a hand over the proximity sensor for about 1.5 seconds during an alarm to snooze it.</string>
+    <string name="settings_pocket_guard">Ignore taps while covered</string>
+    <string name="settings_pocket_guard_description">While an alarm rings in a pocket or under a pillow, taps on the screen do nothing as long as the proximity sensor is covered. Turn this off if a case or screen protector keeps the sensor covered.</string>
     <string name="settings_repeat_missed">Repeat missed alarms</string>
     <string name="settings_repeat_missed_description">If an alarm auto-silences, ring it again briefly when you unlock or unplug within 10 minutes.</string>
     <string name="settings_cancellation_lock">Cancellation lock</string>
@@ -1545,6 +1547,7 @@
     <string name="alarm_test_now">Test now</string>
     <string name="alarm_test_marker">Test</string>
     <string name="alarm_test_end">End test</string>
+    <string name="firing_taps_paused_covered">Screen covered, taps paused</string>
     <string name="alarm_test_notification_title">Test alarm</string>
     <string name="alarm_test_snoozed_title">Test alarm snoozed</string>
     <string name="alarm_test_snoozed_text">Rings again at %1$s as a test. Your real alarm isn’t affected.</string>

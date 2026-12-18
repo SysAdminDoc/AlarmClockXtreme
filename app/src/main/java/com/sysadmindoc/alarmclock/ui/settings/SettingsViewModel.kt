@@ -352,6 +352,8 @@ class SettingsViewModel @Inject constructor(
         updateSettings { it.copy(reduceMotionAndFlashing = enabled) }
     fun toggleCoverToSnooze(enabled: Boolean) =
         updateSettings { it.copy(coverToSnoozeEnabled = enabled) }
+    fun togglePocketGuard(enabled: Boolean) =
+        updateSettings { it.copy(pocketGuardEnabled = enabled) }
     fun toggleRepeatMissed(enabled: Boolean) =
         updateSettings { it.copy(repeatMissedAlarms = enabled) }
     fun updateCancellationLockMinutes(minutes: Int) =

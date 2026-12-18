@@ -328,6 +328,20 @@ class AlarmFiringViewModel @Inject constructor(
     ) { enabled, takesSnooze -> enabled && takesSnooze }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+    /** "Ignore taps while covered": the activity drops touches while the sensor reads covered. */
+    val pocketGuardEnabled: StateFlow<Boolean> = preferencesManager.settings
+        .map { it.pocketGuardEnabled }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _screenCovered = MutableStateFlow(false)
+
+    /** True while taps are being ignored because the proximity sensor is covered. */
+    val screenCovered: StateFlow<Boolean> = _screenCovered.asStateFlow()
+
+    fun setScreenCovered(covered: Boolean) {
+        _screenCovered.value = covered
+    }
+
     val firingControlMode: StateFlow<String> = preferencesManager.settings
         .map { it.firingControlMode }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "hybrid")

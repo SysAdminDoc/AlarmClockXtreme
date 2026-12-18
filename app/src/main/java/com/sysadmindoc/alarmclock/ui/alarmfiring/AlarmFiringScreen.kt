@@ -193,6 +193,7 @@ fun AlarmFiringScreen(
     val holdDurationSeconds = holdToDismissMillis / 1000f
     val firingControlMode by viewModel.firingControlMode.collectAsStateWithLifecycle()
     val snoozeChoices by viewModel.snoozeChoices.collectAsStateWithLifecycle()
+    val screenCovered by viewModel.screenCovered.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val accessibilityManager = remember {
         context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
@@ -493,6 +494,15 @@ fun AlarmFiringScreen(
                         )
                     }
                 }
+            }
+            if (screenCovered) {
+                // Taps are being dropped by the pocket guard; say why so a
+                // dead screen doesn't look like a hang.
+                AppStatusChip(
+                    label = stringResource(R.string.firing_taps_paused_covered),
+                    icon = Icons.Default.WarningAmber,
+                    color = SnoozeYellow
+                )
             }
             AppSurfaceCard(
                 modifier = Modifier.fillMaxWidth(),

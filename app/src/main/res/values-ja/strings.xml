@@ -1211,6 +1211,8 @@
     <string name="settings_reduce_motion_description">装飾的なループと懐中電灯のストロボを停止します。Androidの「アニメーションを無効化」設定も尊重されます。</string>
     <string name="settings_cover_to_snooze">覆ってスヌーズ</string>
     <string name="settings_cover_to_snooze_description">アラーム中に近接センサーの上に手を約1.5秒間かざすとスヌーズします。</string>
+    <string name="settings_pocket_guard">覆われている間はタップを無視</string>
+    <string name="settings_pocket_guard_description">ポケットや枕の下で鳴っている間、近接センサーが覆われているとき画面のタップは反応しません。ケースや保護フィルムでセンサーが常に覆われる場合はオフにしてください。</string>
     <string name="settings_repeat_missed">未対応アラームを繰り返す</string>
     <string name="settings_repeat_missed_description">アラームが自動消音された場合は、10分以内にロック解除またはプラグを抜いたときに短時間再作動させます。</string>
     <string name="settings_cancellation_lock">キャンセルロック</string>
@@ -1493,6 +1495,7 @@
     <string name="alarm_test_now">今すぐテスト</string>
     <string name="alarm_test_marker">テスト</string>
     <string name="alarm_test_end">テストを終了</string>
+    <string name="firing_taps_paused_covered">画面が覆われているためタップを停止中</string>
     <string name="alarm_test_notification_title">テストアラーム</string>
     <string name="alarm_test_snoozed_title">テストアラームをスヌーズ中</string>
     <string name="alarm_test_snoozed_text">%1$s にテストとしてもう一度鳴ります。本来のアラームには影響しません。</string>

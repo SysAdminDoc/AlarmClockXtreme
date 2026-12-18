@@ -46,6 +46,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import com.sysadmindoc.alarmclock.util.FlipDetector
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
+import com.sysadmindoc.alarmclock.util.CoveredTouchFilter
 import com.sysadmindoc.alarmclock.util.ProximityCoverDetector
 import com.sysadmindoc.alarmclock.util.ShakeDetector
 import com.sysadmindoc.alarmclock.util.SquatDetector
@@ -81,6 +82,11 @@ class AlarmFiringActivity : ComponentActivity() {
     private var stepCounterListener: StepCounterListener? = null
     private var flipDetector: FlipDetector? = null
     private var coverDetector: ProximityCoverDetector? = null
+    private var pocketGuard: ProximityCoverDetector? = null
+    private val coveredTouchFilter = CoveredTouchFilter()
+
+    // Read on the main thread by dispatchTouchEvent; sensor callbacks arrive there too.
+    private var screenCovered = false
     private var nfcAdapter: NfcAdapter? = null
     private var nfcDispatchEnabled = false
     private var alarmId: Long = -1
@@ -327,6 +333,14 @@ class AlarmFiringActivity : ComponentActivity() {
                 } else {
                     stopCoverDetector()
                 }
+            }
+        }
+
+        // "Ignore taps while covered": its own listener, so it works with or
+        // without cover-to-snooze, whose hold still snoozes while taps are off.
+        lifecycleScope.launch {
+            viewModel.pocketGuardEnabled.collectLatest { enabled ->
+                if (enabled) startPocketGuard() else stopPocketGuard()
             }
         }
 
@@ -768,11 +782,39 @@ class AlarmFiringActivity : ComponentActivity() {
         coverDetector = null
     }
 
+    private fun startPocketGuard() {
+        if (pocketGuard != null) return
+        pocketGuard = ProximityCoverDetector(
+            context = this,
+            onCovered = {},
+            onCoverChanged = { covered ->
+                screenCovered = covered
+                viewModel.setScreenCovered(covered)
+            }
+        ).also { it.start() }
+    }
+
+    private fun stopPocketGuard() {
+        pocketGuard?.stop()
+        pocketGuard = null
+        screenCovered = false
+        viewModel.setScreenCovered(false)
+    }
+
     // #78: any touch on the ringing screen keeps a quieted alarm quiet. Moves
     // count too (drawing, mazes), at most twice a second.
     private var lastTouchNotedAt = 0L
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (coveredTouchFilter.decide(ev.actionMasked, screenCovered)) {
+            CoveredTouchFilter.Decision.PASS -> Unit
+            CoveredTouchFilter.Decision.DROP -> return true
+            CoveredTouchFilter.Decision.CANCEL_THEN_DROP -> {
+                val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
+                return true
+            }
+        }
         val isDown = ev.actionMasked == MotionEvent.ACTION_DOWN
         if (isDown || ev.eventTime - lastTouchNotedAt >= TOUCH_NOTE_INTERVAL_MS) {
             lastTouchNotedAt = ev.eventTime
@@ -1024,6 +1066,8 @@ class AlarmFiringActivity : ComponentActivity() {
         stopLocationDismissMonitoring()
         stopFlipDetector()
         stopCoverDetector()
+        pocketGuard?.stop()
+        pocketGuard = null
         super.onDestroy()
     }
 

@@ -39,13 +39,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Acceptance: a paused alarm shows its resume date on the card, does not fire before it, arms itself automatically afterwards without user action, and survives a reboot; a unit test covers the boundary at the resume instant and the reboot reschedule.
   Complexity: M
 
-- [ ] P3: Suppress touch on the firing screen while the proximity sensor is covered
-  Why: A phone ringing in a pocket or under bedding can register a dismissal from a body press, which turns a safety-critical action into an accident. Cover-to-snooze already reads the proximity sensor, so the plumbing is there.
-  Evidence: cover-to-snooze proximity handling in `ui/alarmfiring/AlarmFiringActivity.kt`; BlackyHawky/Clock #687 is the same open request.
-  Touches: `ui/alarmfiring/AlarmFiringActivity.kt`, `ui/alarmfiring/AlarmFiringScreen.kt`, a settings toggle in `data/preferences/PreferencesManager.kt` and its `SettingsBackup` counterpart.
-  Acceptance: while the proximity sensor reads covered, dismiss and snooze taps are ignored and the screen says why; uncovering restores input within one sensor callback; the setting is off by default and does not interfere with cover-to-snooze when that is enabled.
-  Complexity: S
-
 - [ ] P3: Bump Media3 to 1.11.0
   Why: 1.11.0 (2026-08-05) is the current stable and adds a 100ms grace period in the audio renderers that debounces transient underruns during active playout, plus a fixed 500ms default PCM buffer that makes behaviour less device-dependent. Both reduce spurious not-ready transitions on the alarm ring path.
   Evidence: `app/build.gradle.kts:443` pins 1.10.1; https://developer.android.com/jetpack/androidx/releases/media3

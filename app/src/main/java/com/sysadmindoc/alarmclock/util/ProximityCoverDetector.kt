@@ -23,7 +23,9 @@ import android.hardware.SensorManager
 class ProximityCoverDetector(
     context: Context,
     private val onCovered: () -> Unit,
-    private val holdMs: Long = 1500L
+    private val holdMs: Long = 1500L,
+    /** Every change between covered and clear, straight away (the touch guard). */
+    private val onCoverChanged: (Boolean) -> Unit = {}
 ) : SensorEventListener {
 
     // v1.5.4: Safe cast.
@@ -39,6 +41,7 @@ class ProximityCoverDetector(
     private val threshold: Float = computeThreshold(proximity?.maximumRange ?: DEFAULT_MAX_RANGE_CM)
     private var coveredSinceMs = 0L
     private var triggered = false
+    private var lastCovered: Boolean? = null
 
     fun start() {
         val sm = sensorManager ?: return
@@ -51,6 +54,7 @@ class ProximityCoverDetector(
         sensorManager?.unregisterListener(this)
         coveredSinceMs = 0L
         triggered = false
+        lastCovered = null
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -59,6 +63,10 @@ class ProximityCoverDetector(
 
         val isCovered = event.values[0] < threshold
         val now = System.currentTimeMillis()
+        if (isCovered != lastCovered) {
+            lastCovered = isCovered
+            onCoverChanged(isCovered)
+        }
 
         if (isCovered) {
             if (coveredSinceMs == 0L) {

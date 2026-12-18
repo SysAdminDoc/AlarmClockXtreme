@@ -224,6 +224,13 @@ internal fun PersonalizationSection(state: SettingsUiState, viewModel: SettingsV
         )
 
         SettingsToggle(
+            label = stringResource(R.string.settings_pocket_guard),
+            checked = state.settings.pocketGuardEnabled,
+            supportingText = stringResource(R.string.settings_pocket_guard_description),
+            onToggle = viewModel::togglePocketGuard
+        )
+
+        SettingsToggle(
             label = stringResource(R.string.settings_repeat_missed),
             checked = state.settings.repeatMissedAlarms,
             supportingText = stringResource(R.string.settings_repeat_missed_description),

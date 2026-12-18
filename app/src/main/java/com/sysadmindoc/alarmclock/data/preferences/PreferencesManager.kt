@@ -148,6 +148,8 @@ data class AppSettings(
     val reduceMotionAndFlashing: Boolean = false,
     // v1.4.0: Proximity-sensor "cover phone to snooze" (global toggle, pairs with flip-to-snooze)
     val coverToSnoozeEnabled: Boolean = false,
+    // Ignore taps on the ringing screen while the proximity sensor is covered (pocket, bedding).
+    val pocketGuardEnabled: Boolean = false,
     // v1.4.0: Pre-sleep bedtime checklist (newline-separated items; shown on Bedtime tab)
     val bedtimeChecklist: String = "",
     // v1.4.0: Sleep-sound auto-fade timer in minutes (0 = disabled)
@@ -445,6 +447,7 @@ class PreferencesManager @Inject constructor(
         val EXPRESSIVE_MODE = booleanPreferencesKey("expressive_mode")
         val REDUCE_MOTION_AND_FLASHING = booleanPreferencesKey("reduce_motion_and_flashing")
         val COVER_TO_SNOOZE = booleanPreferencesKey("cover_to_snooze")
+        val POCKET_GUARD = booleanPreferencesKey("pocket_guard")
         val BEDTIME_CHECKLIST = stringPreferencesKey("bedtime_checklist")
         val SLEEP_SOUND_TIMER = intPreferencesKey("sleep_sound_timer_minutes")
         val SLEEP_SOUND_FADE = intPreferencesKey("sleep_sound_fade_seconds")
@@ -610,6 +613,7 @@ class PreferencesManager @Inject constructor(
         expressiveModeEnabled = this[Keys.EXPRESSIVE_MODE] ?: false,
         reduceMotionAndFlashing = this[Keys.REDUCE_MOTION_AND_FLASHING] ?: false,
         coverToSnoozeEnabled = this[Keys.COVER_TO_SNOOZE] ?: false,
+        pocketGuardEnabled = this[Keys.POCKET_GUARD] ?: false,
         bedtimeChecklist = this[Keys.BEDTIME_CHECKLIST] ?: "",
         sleepSoundTimerMinutes = this[Keys.SLEEP_SOUND_TIMER] ?: 0,
         sleepSoundFadeSeconds = this[Keys.SLEEP_SOUND_FADE] ?: 60,
@@ -727,6 +731,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.EXPRESSIVE_MODE] = s.expressiveModeEnabled
         this[Keys.REDUCE_MOTION_AND_FLASHING] = s.reduceMotionAndFlashing
         this[Keys.COVER_TO_SNOOZE] = s.coverToSnoozeEnabled
+        this[Keys.POCKET_GUARD] = s.pocketGuardEnabled
         this[Keys.BEDTIME_CHECKLIST] = s.bedtimeChecklist
         this[Keys.SLEEP_SOUND_TIMER] = s.sleepSoundTimerMinutes
         this[Keys.SLEEP_SOUND_FADE] = s.sleepSoundFadeSeconds
