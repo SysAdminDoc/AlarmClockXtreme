@@ -63,6 +63,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Photo challenge pictures saved by older versions move into the folder Android backs up, so they come along with a restore or a phone transfer too. Alarms, saved photos and the new-alarm template keep pointing at them. This runs once, the first time the app starts after the update.
 - The alarm editor keeps your unsaved changes and a new Photo Match picture when Android closes the app behind the camera or a picker. It used to come back with the alarm as last saved, and a photo that arrived before the alarm loaded was thrown away.
 - A finished timer on a locked phone opens its own screen over the lock screen, with Stop and Restart buttons that work without unlocking. Before, the phone woke up to the lock screen with the app hidden behind it.
+- A one-time alarm that ended before its set time, like a snooze you dismissed early or a smart alarm that woke you a bit early, could still ring at that time if the phone restarted in between. The backup alarm the app sets for before you unlock kept the old time. Ending the alarm now clears that backup as well.
 
 ## [1.17.0] - 2026-12-05
 

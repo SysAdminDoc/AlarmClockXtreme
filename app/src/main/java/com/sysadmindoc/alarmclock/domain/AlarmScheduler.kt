@@ -752,6 +752,14 @@ class AlarmScheduler @Inject constructor(
             // exact alarm would fire a second time at the unmodified trigger minute.
             cancelMainScheduledAlarm(alarmId)
             repository.setEnabled(alarmId, enabled = false, nextTrigger = 0)
+            // The Direct Boot cache can still hold this alarm at a time that
+            // hasn't come yet: a snooze dismissed before it rang, or the
+            // original minute of a smart-wake early fire. Left there, a reboot
+            // before that time arms the pre-unlock fallback for an alarm that
+            // is already off, and it rings anyway.
+            if (DirectBootAlarmCache.removeIfMatches(context, alarmId)) {
+                refillDirectBootCache(excludingId = alarmId)
+            }
             AlarmRuntimeState.setLastEndedOccurrence(context, alarmId, firedScheduledAt)
             syncBedtimeDndRule()
         } else {

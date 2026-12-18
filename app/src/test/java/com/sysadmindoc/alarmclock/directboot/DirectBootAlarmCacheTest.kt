@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.directboot
 
+import android.app.PendingIntent
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -135,6 +136,31 @@ class DirectBootAlarmCacheTest {
         DirectBootAlarmCache.clear(context)
         assertNull(DirectBootAlarmCache.read(context))
     }
+
+    @Test
+    fun clearCancelsTheFallbackArmedAtLockedBoot() {
+        DirectBootAlarmCache.saveIfEarlier(context, alarm(1L), now + 600_000L, now)
+        assertTrue(DirectBootAlarmCache.scheduleCachedAlarm(context, now))
+        assertTrue(fallbackArmed(1L))
+
+        DirectBootAlarmCache.clear(context)
+
+        assertFalse(fallbackArmed(1L))
+    }
+
+    private fun fallbackArmed(alarmId: Long): Boolean = DirectBootAlarmReceiver.pendingIntent(
+        context = context.applicationContext.createDeviceProtectedStorageContext(),
+        snapshot = DirectBootAlarmSnapshot(
+            alarmId = alarmId,
+            triggerTime = 1L,
+            label = "",
+            timeLabel = "",
+            playDefaultSound = true,
+            vibrationEnabled = true,
+            updatedAt = 0L
+        ),
+        flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    ) != null
 
     @Test
     fun firedOneShotMarkerIsConsumedOnceForOneShotAlarms() {

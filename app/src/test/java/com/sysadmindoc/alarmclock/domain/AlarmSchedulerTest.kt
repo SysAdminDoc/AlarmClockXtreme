@@ -22,6 +22,8 @@ import com.sysadmindoc.alarmclock.data.repository.CalendarEvent
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
+import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmReceiver
+import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmSnapshot
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
@@ -818,6 +820,50 @@ class AlarmSchedulerTest {
     }
 
     @Test
+    fun endingAOneShotBeforeItsSnoozeRingsDropsTheSnoozeFromTheDirectBootCache() = runTest {
+        // A snooze dismissed early ends the one-shot. The cache kept the
+        // snooze time, so a reboot before it armed the pre-unlock fallback
+        // and the switched-off alarm rang anyway.
+        val now = System.currentTimeMillis()
+        val snoozeAt = now + 10 * 60_000L
+        val tomorrow = now + 86_400_000L
+        val snoozed = enabledAlarm(id = 74L).copy(repeatDays = emptySet(), nextTriggerTime = snoozeAt)
+        DirectBootAlarmCache.clear(context)
+        DirectBootAlarmCache.saveIfEarlier(context, snoozed, snoozeAt)
+        assertTrue(DirectBootAlarmCache.scheduleCachedAlarm(context))
+        coEvery { repository.getById(74L) } returns snoozed
+        coEvery { repository.getEnabled() } returns listOf(
+            enabledAlarm(id = 75L).copy(nextTriggerTime = tomorrow)
+        )
+
+        scheduler.handleAlarmFired(74L)
+
+        assertFalse(directBootFallbackArmed(74L))
+        val cached = DirectBootAlarmCache.read(context)
+        assertEquals(75L, cached?.alarmId)
+        assertEquals(tomorrow, cached?.triggerTime)
+    }
+
+    @Test
+    fun theRescheduleAfterUnlockCancelsAFallbackLeftForAnAlarmThatIsOff() = runTest {
+        // Locked boot armed the fallback from the cache. The reschedule after
+        // unlock re-arms enabled alarms only, so clearing the cache has to
+        // take that fallback down with it.
+        val snoozeAt = System.currentTimeMillis() + 10 * 60_000L
+        val off = enabledAlarm(id = 76L).copy(repeatDays = emptySet(), nextTriggerTime = snoozeAt)
+        DirectBootAlarmCache.clear(context)
+        DirectBootAlarmCache.saveIfEarlier(context, off, snoozeAt)
+        assertTrue(DirectBootAlarmCache.scheduleCachedAlarm(context))
+        assertTrue(directBootFallbackArmed(76L))
+        coEvery { repository.getEnabled() } returns emptyList()
+
+        scheduler.rescheduleAllInBatches()
+
+        assertFalse(directBootFallbackArmed(76L))
+        assertEquals(null, DirectBootAlarmCache.read(context))
+    }
+
+    @Test
     fun aFailedArmLeavesNothingThatReadsAsArmed() = runTest {
         every { calculator.calculate(any<Alarm>(), any()) } returns
             System.currentTimeMillis() + 15 * 60_000L
@@ -1061,6 +1107,21 @@ class AlarmSchedulerTest {
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
     )
+
+    private fun directBootFallbackArmed(alarmId: Long): Boolean =
+        DirectBootAlarmReceiver.pendingIntent(
+            context = context.applicationContext.createDeviceProtectedStorageContext(),
+            snapshot = DirectBootAlarmSnapshot(
+                alarmId = alarmId,
+                triggerTime = 1L,
+                label = "",
+                timeLabel = "",
+                playDefaultSound = true,
+                vibrationEnabled = true,
+                updatedAt = 0L
+            ),
+            flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
 
     private fun schedulerOver(alarmManager: AlarmManager) = AlarmScheduler(
         context = object : ContextWrapper(context) {

@@ -81,7 +81,14 @@ object DirectBootAlarmCache {
             now = now
         )
 
+    /**
+     * Forgets the cached alarm and cancels the pre-unlock fallback armed for it
+     * at locked boot, if there is one. The reschedule after unlock clears the
+     * cache and re-arms only enabled alarms, so a fallback left armed for one
+     * that went off since would still ring.
+     */
     fun clear(context: Context) {
+        read(context)?.let { cancelScheduledFallback(context, it.alarmId) }
         prefs(context).edit()
             .remove(KEY_SCHEMA_VERSION)
             .remove(KEY_ALARM_ID)
@@ -100,7 +107,6 @@ object DirectBootAlarmCache {
     fun removeIfMatches(context: Context, alarmId: Long): Boolean {
         val current = read(context)
         if (current?.alarmId != alarmId) return false
-        cancelScheduledFallback(context, alarmId)
         clear(context)
         return true
     }
