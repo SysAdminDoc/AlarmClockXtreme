@@ -46,6 +46,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import kotlin.math.abs
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
 
@@ -70,12 +71,17 @@ internal fun PreSleepTagSection(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             state.preSleepTags.forEach { tag ->
+                val tagLabel = stringResource(tag.labelRes)
                 AppFilterChip(
-                    label = tag.label,
+                    label = tagLabel,
                     selected = tag.selected,
                     onClick = { onToggle(tag.key) },
                     leadingIcon = if (tag.selected) Icons.Default.CheckCircle else Icons.Default.Add,
-                    accessibilityLabel = "${tag.label}: ${tag.helper}"
+                    accessibilityLabel = stringResource(
+                        R.string.presleep_tag_accessibility,
+                        tagLabel,
+                        stringResource(tag.helperRes)
+                    )
                 )
             }
         }
@@ -101,8 +107,8 @@ private fun PreSleepCorrelationChart(items: List<PreSleepCorrelationItem>) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChartLegend("More restless", SnoozeYellow)
-            ChartLegend("Calmer", DismissGreen)
+            ChartLegend(stringResource(R.string.presleep_chart_more_restless), SnoozeYellow)
+            ChartLegend(stringResource(R.string.presleep_chart_calmer), DismissGreen)
         }
         items.forEach { item ->
             val delta = item.deltaMinutes
@@ -119,13 +125,14 @@ private fun PreSleepCorrelationChart(items: List<PreSleepCorrelationItem>) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = item.label,
+                        text = stringResource(item.labelRes),
                         color = TextPrimary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = item.averageRestlessMinutes?.let { "${it}m avg" } ?: stringResource(R.string.bedtime_no_sleep_data),
+                        text = item.averageRestlessMinutes?.let { stringResource(R.string.presleep_chart_average_minutes, it) }
+                            ?: stringResource(R.string.bedtime_no_sleep_data),
                         color = TextMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -188,11 +195,13 @@ internal fun SonarSleepTrackingSection(
     ) {
         AppSectionTitle(
             title = stringResource(R.string.bedtime_tracking_sonar_sleep_tracking),
-            description = if (state.sonarTrackingActive) {
-                "Experimental overnight movement monitoring is running locally."
-            } else {
-                "Start a local ultrasonic movement session from Bedtime when you want extra context."
-            }
+            description = stringResource(
+                if (state.sonarTrackingActive) {
+                    R.string.bedtime_sonar_section_running
+                } else {
+                    R.string.bedtime_sonar_section_idle
+                }
+            )
         )
 
         Row(
@@ -246,11 +255,13 @@ internal fun SonarSleepTrackingSection(
                 selected = state.sonarTrackingActive,
                 onClick = onToggle,
                 selectionSemantics = false,
-                accessibilityLabel = if (state.sonarTrackingActive) {
-                    "Stop sleep-motion tracking"
-                } else {
-                    "Start sleep-motion tracking"
-                }
+                accessibilityLabel = stringResource(
+                    if (state.sonarTrackingActive) {
+                        R.string.bedtime_sonar_stop_tracking
+                    } else {
+                        R.string.bedtime_sonar_start_tracking
+                    }
+                )
             )
         }
     }
@@ -344,10 +355,10 @@ internal fun HealthConnectSleepSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SleepStageChip("Light", summary.lightStageMinutes)
-                SleepStageChip("Deep", summary.deepStageMinutes)
-                SleepStageChip("REM", summary.remStageMinutes)
-                SleepStageChip("Awake", summary.awakeStageMinutes)
+                SleepStageChip(R.string.bedtime_stage_light, summary.lightStageMinutes)
+                SleepStageChip(R.string.bedtime_stage_deep, summary.deepStageMinutes)
+                SleepStageChip(R.string.bedtime_stage_rem, summary.remStageMinutes)
+                SleepStageChip(R.string.bedtime_stage_awake, summary.awakeStageMinutes)
             }
         }
         summary.errorMessage?.let { error ->
@@ -362,21 +373,22 @@ internal fun HealthConnectSleepSection(
 }
 
 @Composable
-private fun SleepStageChip(label: String, minutes: Long) {
+private fun SleepStageChip(@StringRes labelRes: Int, minutes: Long) {
     AppStatusChip(
-        label = "$label ${formatSleepMinutes(minutes)}",
+        label = stringResource(labelRes, formatSleepMinutes(minutes)),
         icon = Icons.Default.NightsStay,
         color = if (minutes > 0) MaterialTheme.colorScheme.primary else TextMuted
     )
 }
 
+@Composable
 private fun formatSleepMinutes(minutes: Long?): String {
-    val value = minutes ?: return "0m"
-    val hours = value / 60
-    val mins = value % 60
+    val value = minutes ?: 0L
+    val hours = (value / 60).toInt()
+    val mins = (value % 60).toInt()
     return when {
-        hours > 0 && mins > 0 -> "${hours}h ${mins}m"
-        hours > 0 -> "${hours}h"
-        else -> "${mins}m"
+        hours > 0 && mins > 0 -> stringResource(R.string.bedtime_duration_hours_minutes, hours, mins)
+        hours > 0 -> stringResource(R.string.bedtime_duration_hours, hours)
+        else -> stringResource(R.string.bedtime_duration_minutes, mins)
     }
 }

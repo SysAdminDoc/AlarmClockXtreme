@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -169,9 +170,11 @@ fun BedtimeScreen(
     }
 
     val summaryLine = when {
-        state.wakeTimeFormatted.isNotBlank() -> {
-            "Plan around your ${state.wakeTimeFormatted} alarm and protect ${state.sleepDurationFormatted} of sleep."
-        }
+        state.wakeTimeFormatted.isNotBlank() -> stringResource(
+            R.string.bedtime_plan_around_alarm,
+            state.wakeTimeFormatted,
+            state.sleepDurationFormatted
+        )
         state.isEnabled -> stringResource(R.string.bedtime_your_wind_down_reminder_is_set)
         else -> stringResource(R.string.bedtime_build_a_calmer_night_routine_with)
     }
@@ -239,9 +242,14 @@ fun BedtimeScreen(
                             )
                             Text(
                                 text = if (state.isEnabled) {
-                                    "Remind me ${state.reminderMinutesBefore} minutes before ${state.bedtimeFormatted}."
+                                    pluralStringResource(
+                                        R.plurals.bedtime_remind_me_minutes_before,
+                                        state.reminderMinutesBefore,
+                                        state.reminderMinutesBefore,
+                                        state.bedtimeFormatted
+                                    )
                                 } else {
-                                    "Get a nudge before your target bedtime so nights feel less rushed."
+                                    stringResource(R.string.bedtime_reminder_nudge_hint)
                                 },
                                 color = TextSecondary,
                                 style = MaterialTheme.typography.bodyMedium

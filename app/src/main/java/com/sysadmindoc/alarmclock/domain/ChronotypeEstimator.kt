@@ -3,9 +3,10 @@ package com.sysadmindoc.alarmclock.domain
 import androidx.annotation.StringRes
 import com.sysadmindoc.alarmclock.R
 
+/** A prompt and its five answers, each a string resource id. */
 data class ChronotypeQuestion(
-    val prompt: String,
-    val options: List<String>
+    @StringRes val prompt: Int,
+    val options: List<Int>
 )
 
 enum class ChronotypeCategory {
@@ -34,24 +35,54 @@ object ChronotypeEstimator {
 
     val questions: List<ChronotypeQuestion> = listOf(
         ChronotypeQuestion(
-            prompt = "On a free day, when do you naturally wake after enough sleep?",
-            options = listOf("Before 6:30", "6:30-7:30", "7:30-8:30", "8:30-10:00", "After 10:00")
+            prompt = R.string.chronotype_q_wake,
+            options = listOf(
+                R.string.chronotype_q_wake_a1,
+                R.string.chronotype_q_wake_a2,
+                R.string.chronotype_q_wake_a3,
+                R.string.chronotype_q_wake_a4,
+                R.string.chronotype_q_wake_a5
+            )
         ),
         ChronotypeQuestion(
-            prompt = "When does focused work feel easiest?",
-            options = listOf("Early morning", "Mid-morning", "Noon", "Late afternoon", "Evening")
+            prompt = R.string.chronotype_q_focus,
+            options = listOf(
+                R.string.chronotype_q_focus_a1,
+                R.string.chronotype_q_focus_a2,
+                R.string.chronotype_q_focus_a3,
+                R.string.chronotype_q_focus_a4,
+                R.string.chronotype_q_focus_a5
+            )
         ),
         ChronotypeQuestion(
-            prompt = "If tomorrow has no obligations, when would you choose bedtime?",
-            options = listOf("Before 9:30", "9:30-10:30", "10:30-11:30", "11:30-12:30", "After 12:30")
+            prompt = R.string.chronotype_q_bedtime,
+            options = listOf(
+                R.string.chronotype_q_bedtime_a1,
+                R.string.chronotype_q_bedtime_a2,
+                R.string.chronotype_q_bedtime_a3,
+                R.string.chronotype_q_bedtime_a4,
+                R.string.chronotype_q_bedtime_a5
+            )
         ),
         ChronotypeQuestion(
-            prompt = "How do early alarms usually feel?",
-            options = listOf("Easy", "Slightly slow", "Manageable", "Hard", "Very hard")
+            prompt = R.string.chronotype_q_early_alarms,
+            options = listOf(
+                R.string.chronotype_q_early_alarms_a1,
+                R.string.chronotype_q_early_alarms_a2,
+                R.string.chronotype_q_early_alarms_a3,
+                R.string.chronotype_q_early_alarms_a4,
+                R.string.chronotype_q_early_alarms_a5
+            )
         ),
         ChronotypeQuestion(
-            prompt = "When does your energy usually peak?",
-            options = listOf("Sunrise", "Morning", "Midday", "Afternoon", "Late evening")
+            prompt = R.string.chronotype_q_energy,
+            options = listOf(
+                R.string.chronotype_q_energy_a1,
+                R.string.chronotype_q_energy_a2,
+                R.string.chronotype_q_energy_a3,
+                R.string.chronotype_q_energy_a4,
+                R.string.chronotype_q_energy_a5
+            )
         )
     )
 

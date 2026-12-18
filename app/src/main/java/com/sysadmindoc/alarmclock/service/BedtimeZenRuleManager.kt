@@ -163,7 +163,7 @@ object BedtimeZenRuleManager {
         if (!valid || parsed == null) {
             return Condition(
                 conditionId,
-                "Bedtime DND schedule unavailable",
+                context.getString(R.string.bedtime_dnd_condition_unavailable),
                 Condition.STATE_ERROR
             )
         }
@@ -171,9 +171,15 @@ object BedtimeZenRuleManager {
         val active = isWithinWindow(LocalTime.now(), parsed.start, parsed.end)
         val state = if (active) Condition.STATE_TRUE else Condition.STATE_FALSE
         val summary = if (active) {
-            "Bedtime DND active until ${formatTime(parsed.end, is24h = false)}"
+            context.getString(
+                R.string.bedtime_dnd_condition_active_until,
+                formatTime(parsed.end, is24h = false)
+            )
         } else {
-            "Bedtime DND starts at ${formatTime(parsed.start, is24h = false)}"
+            context.getString(
+                R.string.bedtime_dnd_condition_starts_at,
+                formatTime(parsed.start, is24h = false)
+            )
         }
         return Condition(conditionId, summary, state)
     }

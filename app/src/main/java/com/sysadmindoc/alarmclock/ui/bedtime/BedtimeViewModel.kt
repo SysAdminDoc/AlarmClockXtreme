@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,6 +47,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -75,7 +78,7 @@ data class BedtimeUiState(
     val bedtimeDndEnabled: Boolean = false,
     val bedtimeDndAccessGranted: Boolean = false,
     val bedtimeDndActive: Boolean = false,
-    val bedtimeDndStatus: String = "Off",
+    val bedtimeDndStatus: String = "",
     val bedtimeDndError: String? = null,
     val healthConnectEnabled: Boolean = false,
     val healthConnectSleepSummary: HealthConnectSleepSummary = HealthConnectSleepSummary(),
@@ -89,13 +92,13 @@ data class BedtimeUiState(
     val bedtimeFromNextAlarm: Boolean = false,
     val batteryPercent: Int = -1,
     val batteryLow: Boolean = false,
-    val noiseBaselineLabel: String = "No baseline",
-    val noiseBaselineHelper: String = "Checks at reminder",
+    val noiseBaselineLabel: String = "",
+    val noiseBaselineHelper: String = "",
     val chronotypeAnswers: List<Int?> = List(ChronotypeEstimator.QUESTION_COUNT) { null },
     val chronotypeAnsweredCount: Int = 0,
-    val chronotypeCategoryLabel: String = "Not set",
-    val chronotypeTimingLabel: String = "Answer 5 prompts",
-    val chronotypeHelper: String = "Private estimate",
+    val chronotypeCategoryLabel: String = "",
+    val chronotypeTimingLabel: String = "",
+    val chronotypeHelper: String = "",
     val chronotypeComplete: Boolean = false,
     val jetLagTargetWakeMinutes: Int = 8 * 60,
     val jetLagAdjustmentDays: Int = 4,
@@ -108,15 +111,15 @@ data class BedtimeUiState(
         direction = JetLagDirection.AUTO
     ),
     val sonarTrackingActive: Boolean = false,
-    val sonarTrackingStatus: String = "Ready to monitor local movement during sleep.",
+    val sonarTrackingStatus: String = "",
     val sonarLastSessionLabel: String = "",
     val snoreTimeline: List<SnoreTimelineItem> = emptyList(),
-    val preSleepTagDateLabel: String = "Tonight",
+    val preSleepTagDateLabel: String = "",
     val preSleepTags: List<PreSleepTagTile> = PreSleepTags.all.map {
         PreSleepTagTile(
             key = it.key,
-            label = it.label,
-            helper = it.helper,
+            labelRes = it.labelRes,
+            helperRes = it.helperRes,
             selected = false
         )
     },
@@ -125,14 +128,14 @@ data class BedtimeUiState(
 
 data class PreSleepTagTile(
     val key: String,
-    val label: String,
-    val helper: String,
+    @StringRes val labelRes: Int,
+    @StringRes val helperRes: Int,
     val selected: Boolean
 )
 
 data class PreSleepCorrelationItem(
     val key: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val nightsLabel: String,
     val deltaLabel: String,
     val deltaMinutes: Int?,
@@ -168,7 +171,7 @@ class BedtimeViewModel @Inject constructor(
     // F10: Sleep sound player
     private val sleepSoundPlayer = SleepSoundPlayer()
 
-    private val _uiState = MutableStateFlow(BedtimeUiState())
+    private val _uiState = MutableStateFlow(localizedDefaults())
     val uiState: StateFlow<BedtimeUiState> = _uiState.asStateFlow()
     private var sonarStartConfirmationJob: Job? = null
 
@@ -192,7 +195,7 @@ class BedtimeViewModel @Inject constructor(
                 .split("\n")
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
-            _uiState.value = BedtimeUiState(
+            _uiState.value = localizedDefaults().copy(
                 isEnabled = settings.bedtimeEnabled,
                 bedtimeHour = settings.bedtimeHour,
                 bedtimeMinute = settings.bedtimeMinute,
@@ -200,7 +203,7 @@ class BedtimeViewModel @Inject constructor(
                 sleepGoalMinutes = settings.sleepGoalMinutes,
                 reminderMinutesBefore = settings.bedtimeReminderMinutes,
                 bedtimeFormatted = formatTime(settings.bedtimeHour, settings.bedtimeMinute, settings.is24HourFormat),
-                sleepDurationFormatted = "${settings.sleepGoalHours}h ${settings.sleepGoalMinutes}m",
+                sleepDurationFormatted = formatBedtimeDuration(context, settings.sleepGoalHours, settings.sleepGoalMinutes),
                 is24HourFormat = settings.is24HourFormat,
                 sleepSoundFadeMinutes = if (settings.sleepSoundTimerMinutes > 0) settings.sleepSoundTimerMinutes else 30,
                 sleepSoundFadeSeconds = settings.sleepSoundFadeSeconds.coerceIn(5, 600),
@@ -258,7 +261,7 @@ class BedtimeViewModel @Inject constructor(
 
             _uiState.update {
                 it.copy(
-                    nextAlarmTime = "Next alarm: $wakeFormatted",
+                    nextAlarmTime = context.getString(R.string.bedtime_next_alarm_at, wakeFormatted),
                     wakeTimeFormatted = wakeFormatted,
                     suggestedBedtime = suggestedFormatted,
                     sleepCycleOptions = cycles
@@ -267,7 +270,7 @@ class BedtimeViewModel @Inject constructor(
         } else {
             _uiState.update {
                 it.copy(
-                    nextAlarmTime = "No alarm set",
+                    nextAlarmTime = context.getString(R.string.bedtime_no_alarm_set),
                     wakeTimeFormatted = "",
                     suggestedBedtime = "",
                     sleepCycleOptions = emptyList()
@@ -287,7 +290,7 @@ class BedtimeViewModel @Inject constructor(
         return (5 downTo 2).map { cycles ->
             val totalMinutes = cycles * 90 + 15
             val sleepTime = wakeTime.minusMinutes(totalMinutes.toLong())
-            "${sleepTime.format(formatter)} (${cycles * 90 / 60}h ${cycles * 90 % 60}m)"
+            bedtimeSleepCycleLabel(context, sleepTime.format(formatter), cycles * 90)
         }
     }
 
@@ -315,7 +318,7 @@ class BedtimeViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             sleepGoalHours = hours,
             sleepGoalMinutes = minutes,
-            sleepDurationFormatted = "${hours}h ${minutes}m"
+            sleepDurationFormatted = formatBedtimeDuration(context, hours, minutes)
         ).withJetLagPlan(linkedWake)
         refreshChronotypeRecommendation()
         viewModelScope.launch {
@@ -708,8 +711,8 @@ class BedtimeViewModel @Inject constructor(
                         preSleepTags = PreSleepTags.all.map { tag ->
                             PreSleepTagTile(
                                 key = tag.key,
-                                label = tag.label,
-                                helper = tag.helper,
+                                labelRes = tag.labelRes,
+                                helperRes = tag.helperRes,
                                 selected = tag.key in selected
                             )
                         }
@@ -885,10 +888,14 @@ class BedtimeViewModel @Inject constructor(
 
     private fun formatDurationMillis(durationMillis: Long): String {
         val seconds = ((durationMillis + 999L) / 1_000L).coerceAtLeast(1L)
-        if (seconds < 60L) return "${seconds}s"
-        val minutes = seconds / 60L
-        val remainder = seconds % 60L
-        return if (remainder == 0L) "${minutes}m" else "${minutes}m ${remainder}s"
+        if (seconds < 60L) return context.getString(R.string.bedtime_duration_seconds, seconds.toInt())
+        val minutes = (seconds / 60L).toInt()
+        val remainder = (seconds % 60L).toInt()
+        return if (remainder == 0) {
+            context.getString(R.string.bedtime_duration_minutes, minutes)
+        } else {
+            context.getString(R.string.bedtime_duration_minutes_seconds, minutes, remainder)
+        }
     }
 
     private suspend fun refreshPreSleepCorrelations(today: LocalDate) {
@@ -913,7 +920,7 @@ class BedtimeViewModel @Inject constructor(
         }
         return PreSleepCorrelationItem(
             key = correlation.key,
-            label = correlation.label,
+            labelRes = correlation.labelRes,
             nightsLabel = nightsLabel,
             deltaLabel = deltaLabel,
             deltaMinutes = delta,
@@ -930,7 +937,11 @@ class BedtimeViewModel @Inject constructor(
         return when (tagDate) {
             today -> context.getString(R.string.settings_tonight)
             today.minusDays(1) -> context.getString(R.string.bedtime_last_night)
-            else -> tagDate.format(DateTimeFormatter.ofPattern("MMM d"))
+            else -> tagDate.format(
+                DateTimeFormatter.ofPattern(
+                    DateFormat.getBestDateTimePattern(Locale.getDefault(), MONTH_DAY_SKELETON)
+                )
+            )
         }
     }
 
@@ -995,7 +1006,11 @@ class BedtimeViewModel @Inject constructor(
                 "${formatMinuteOfDay(estimate.idealBedtimeMinutes, is24h)} - " +
                     "${formatMinuteOfDay(estimate.idealWakeMinutes, is24h)}"
             } else {
-                "${estimate.answeredCount}/${ChronotypeEstimator.QUESTION_COUNT} answered"
+                context.getString(
+                    R.string.chronotype_answered_count,
+                    estimate.answeredCount,
+                    ChronotypeEstimator.QUESTION_COUNT
+                )
             },
             helper = when (category) {
                 null -> context.getString(R.string.bedtime_local_estimate)
@@ -1025,10 +1040,30 @@ class BedtimeViewModel @Inject constructor(
 
     private fun formatSleepGoal(hours: Int, minutes: Int): String {
         return when {
-            minutes == 0 -> "${hours}h"
-            else -> "${hours}h ${minutes}m"
+            minutes == 0 -> context.getString(R.string.bedtime_duration_hours, hours)
+            else -> formatBedtimeDuration(context, hours, minutes)
         }
     }
+
+    /**
+     * The state's copy before anything is loaded. The data class defaults are
+     * blank, so the first frame and every reset read the phone's language.
+     */
+    private fun localizedDefaults(): BedtimeUiState = BedtimeUiState(
+        sleepDurationFormatted = formatBedtimeDuration(context, 8, 0),
+        bedtimeDndStatus = context.getString(R.string.bedtime_dnd_status_off),
+        noiseBaselineLabel = context.getString(R.string.bedtime_noise_no_baseline),
+        noiseBaselineHelper = context.getString(R.string.bedtime_noise_checks_at_reminder),
+        chronotypeCategoryLabel = context.getString(R.string.bedtime_not_set),
+        chronotypeTimingLabel = context.getString(
+            R.string.chronotype_answered_count,
+            0,
+            ChronotypeEstimator.QUESTION_COUNT
+        ),
+        chronotypeHelper = context.getString(R.string.bedtime_local_estimate),
+        sonarTrackingStatus = context.getString(R.string.bedtime_sonar_ready),
+        preSleepTagDateLabel = context.getString(R.string.settings_tonight)
+    )
 
     private suspend fun syncBedtimeDndRule(nextAlarmTriggerMillis: Long? = null) {
         val settings = preferencesManager.getCurrentSettings()
@@ -1046,7 +1081,20 @@ class BedtimeViewModel @Inject constructor(
     }
 
     private companion object {
+        const val MONTH_DAY_SKELETON = "MMMd"
         const val SONAR_START_CONFIRMATION_ATTEMPTS = 12
         const val SONAR_START_CONFIRMATION_DELAY_MS = 250L
     }
 }
+
+/** "8h 0m": both parts always shown, the way the sleep goal reads. */
+internal fun formatBedtimeDuration(context: Context, hours: Int, minutes: Int): String =
+    context.getString(R.string.bedtime_duration_hours_minutes, hours, minutes)
+
+/** One sleep-cycle suggestion: the bedtime and how long that leaves to sleep. */
+internal fun bedtimeSleepCycleLabel(context: Context, bedtime: String, sleepMinutes: Int): String =
+    context.getString(
+        R.string.bedtime_sleep_cycle_option,
+        bedtime,
+        formatBedtimeDuration(context, sleepMinutes / 60, sleepMinutes % 60)
+    )

@@ -73,7 +73,7 @@ internal fun BreathingExerciseSection(
         ) {
             BreathingPattern.entries.forEach { option ->
                 AppFilterChip(
-                    label = option.displayName,
+                    label = stringResource(option.displayNameRes),
                     selected = option == pattern,
                     onClick = { onPatternSelected(option) },
                     selectionSemantics = true

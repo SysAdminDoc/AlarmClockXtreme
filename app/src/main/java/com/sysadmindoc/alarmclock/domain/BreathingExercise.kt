@@ -15,7 +15,7 @@ data class BreathingPhase(
 )
 
 enum class BreathingPattern(
-    val displayName: String,
+    @StringRes val displayNameRes: Int,
     val inhaleSeconds: Int,
     val holdAfterInhaleSeconds: Int,
     val exhaleSeconds: Int,
@@ -23,7 +23,7 @@ enum class BreathingPattern(
     val cycleCount: Int
 ) {
     FOUR_SEVEN_EIGHT(
-        displayName = "4-7-8",
+        displayNameRes = R.string.breathing_pattern_478,
         inhaleSeconds = 4,
         holdAfterInhaleSeconds = 7,
         exhaleSeconds = 8,
@@ -31,7 +31,7 @@ enum class BreathingPattern(
         cycleCount = 4
     ),
     BOX(
-        displayName = "Box",
+        displayNameRes = R.string.breathing_pattern_box,
         inhaleSeconds = 4,
         holdAfterInhaleSeconds = 4,
         exhaleSeconds = 4,

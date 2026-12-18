@@ -39,23 +39,24 @@ import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
 
 private data class SleepSound(
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
     val preset: SleepNoisePreset
 )
 
 private val SLEEP_SOUNDS = listOf(
-    SleepSound("White Noise", Icons.Default.Waves, SleepNoisePreset.WHITE),
-    SleepSound("Rain", Icons.Default.WaterDrop, SleepNoisePreset.RAIN),
-    SleepSound("Brown Noise", Icons.Default.GraphicEq, SleepNoisePreset.BROWN),
-    SleepSound("Ocean", Icons.Default.Sailing, SleepNoisePreset.OCEAN),
-    SleepSound("Fan", Icons.Default.Air, SleepNoisePreset.FAN),
-    SleepSound("Pink Noise", Icons.Default.GraphicEq, SleepNoisePreset.PINK),
-    SleepSound("Violet Noise", Icons.Default.Waves, SleepNoisePreset.VIOLET),
+    SleepSound(R.string.sleep_sound_white_noise, Icons.Default.Waves, SleepNoisePreset.WHITE),
+    SleepSound(R.string.sleep_sound_rain, Icons.Default.WaterDrop, SleepNoisePreset.RAIN),
+    SleepSound(R.string.sleep_sound_brown_noise, Icons.Default.GraphicEq, SleepNoisePreset.BROWN),
+    SleepSound(R.string.sleep_sound_ocean, Icons.Default.Sailing, SleepNoisePreset.OCEAN),
+    SleepSound(R.string.sleep_sound_fan, Icons.Default.Air, SleepNoisePreset.FAN),
+    SleepSound(R.string.sleep_sound_pink_noise, Icons.Default.GraphicEq, SleepNoisePreset.PINK),
+    SleepSound(R.string.sleep_sound_violet_noise, Icons.Default.Waves, SleepNoisePreset.VIOLET),
 )
 
 @Composable
@@ -73,6 +74,7 @@ internal fun SleepSoundsSection(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(SLEEP_SOUNDS) { _, sound ->
                 val isActive = state.activeSoundKey == sound.preset.key
+                val soundLabel = stringResource(sound.labelRes)
 
                 Card(
                     modifier = Modifier
@@ -98,13 +100,13 @@ internal fun SleepSoundsSection(
                     ) {
                         Icon(
                             imageVector = sound.icon,
-                            contentDescription = sound.label,
+                            contentDescription = soundLabel,
                             tint = if (isActive) MaterialTheme.colorScheme.primary else TextSecondary,
                             modifier = Modifier.size(24.dp)
                         )
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = sound.label,
+                                text = soundLabel,
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.titleSmall
                             )

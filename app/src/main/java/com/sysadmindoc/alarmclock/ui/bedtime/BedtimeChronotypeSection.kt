@@ -41,11 +41,13 @@ internal fun ChronotypeSection(
     ) {
         AppSectionTitle(
             title = stringResource(R.string.chronotype_chronotype_estimate),
-            description = if (state.chronotypeComplete) {
-                "Your natural timing preference is folded into the sleep target."
-            } else {
-                "Estimate your morning/evening tilt for a calmer target window."
-            }
+            description = stringResource(
+                if (state.chronotypeComplete) {
+                    R.string.chronotype_section_complete
+                } else {
+                    R.string.chronotype_section_incomplete
+                }
+            )
         )
 
         FlowRow(
@@ -85,7 +87,7 @@ internal fun ChronotypeSection(
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = question.prompt,
+                    text = stringResource(question.prompt),
                     color = TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
@@ -94,9 +96,9 @@ internal fun ChronotypeSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    question.options.forEachIndexed { answerIndex, label ->
+                    question.options.forEachIndexed { answerIndex, labelRes ->
                         AppFilterChip(
-                            label = label,
+                            label = stringResource(labelRes),
                             selected = state.chronotypeAnswers.getOrNull(questionIndex) == answerIndex,
                             onClick = { onAnswer(questionIndex, answerIndex) },
                             selectionSemantics = true
