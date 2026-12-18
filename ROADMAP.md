@@ -251,13 +251,6 @@ Cross-references, not new items:
 
 ### P3
 
-- [ ] P3: The next-alarm queries accept a time that has already passed
-  Why: `getNextAlarm()` and `observeNextAlarm()` take the enabled alarm with the smallest `nextTriggerTime > 0`, with no check against now. A stored time stays behind us while an alarm rings, while an inexact fallback delivery runs late, and after a failed re-arm whose delivery row is gone (Clear history, or the 100-row incident trim during a ring). While it does, that alarm wins over the real next one. The upcoming-alarm notification for the real next alarm never shows, the Skip tile offers to skip the stale one, widget nudges do nothing, and the Bedtime Do Not Disturb rule is built around a past time. It lasts until that alarm is rescheduled.
-  Evidence: `data/local/AlarmDao.kt:28-32`; `data/repository/AlarmRepository.kt:15` and `:19`; `ui/alarmlist/AlarmListViewModel.kt:167`; found while verifying the failed re-arm fix in `domain/AlarmScheduler.kt` (`liveArmTrigger`).
-  Touches: `AlarmDao` (a `now` argument or a Kotlin-side filter, keeping in mind a Flow query with a bound `now` doesn't move on by itself), the callers of both queries, and the ringing case, where the alarm on screen may be meant to stay "next".
-  Acceptance: with one alarm's stored time in the past and another's ahead, every next-alarm surface (upcoming notification, Skip tile, widget, Bedtime rule, list header) picks the one ahead. A ringing alarm's own screens are unchanged. A unit test covers the query choice.
-  Complexity: S
-
 - [ ] P3: Calendar auto-alarm misplaces a ring when the commute or weather lead moves it before the day's window
   Why: the worker decides a day is done from history rows placed by the time the ring was set for, with each day's window moved back by the base lead only. A commute-aware ring (up to 120 minutes extra) or a weather-early ring for a meeting just past midnight lands before that day's window. A skip of that ring doesn't hold, and after a dismiss the next pass can ring it again. Changing the lead between a ring and a pass does the same.
   Evidence: `worker/CalendarAutoAlarmWorker.kt` `done()` (window shifted by `minutesBefore` only), `SkipNextReceiver.kt` stamps the weather-shifted trigger, `resolveCommuteAdjustment` adds the route extra. Found while verifying the midnight fix.

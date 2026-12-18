@@ -22,14 +22,15 @@ interface AlarmDao {
     @Query("SELECT * FROM alarms ORDER BY sortOrder ASC, hour ASC, minute ASC, id ASC")
     suspend fun getAll(): List<Alarm>
 
-    // Only consider alarms with a real future trigger so the "next alarm" surface
-    // (notification, widget, dashboard) doesn't latch onto a stale trigger from a
-    // disabled-then-re-enabled alarm whose nextTriggerTime hasn't been recomputed yet.
-    @Query("SELECT * FROM alarms WHERE isEnabled = 1 AND nextTriggerTime > 0 ORDER BY nextTriggerTime ASC LIMIT 1")
-    suspend fun getNextAlarm(): Alarm?
+    // Every armed alarm, soonest first. The repository picks the next one with
+    // a trigger still ahead (AlarmRepository.nextOf), the same way for both, so
+    // the "next alarm" surfaces never latch onto a stored time already behind
+    // us. A query bound to "now" would never move on by itself as a Flow.
+    @Query("SELECT * FROM alarms WHERE isEnabled = 1 AND nextTriggerTime > 0 ORDER BY nextTriggerTime ASC")
+    suspend fun getArmedAlarms(): List<Alarm>
 
-    @Query("SELECT * FROM alarms WHERE isEnabled = 1 AND nextTriggerTime > 0 ORDER BY nextTriggerTime ASC LIMIT 1")
-    fun observeNextAlarm(): Flow<Alarm?>
+    @Query("SELECT * FROM alarms WHERE isEnabled = 1 AND nextTriggerTime > 0 ORDER BY nextTriggerTime ASC")
+    fun observeArmedAlarms(): Flow<List<Alarm>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(alarm: Alarm): Long

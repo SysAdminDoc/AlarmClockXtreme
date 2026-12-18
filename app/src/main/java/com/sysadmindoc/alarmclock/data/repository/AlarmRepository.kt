@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.data.repository
 import com.sysadmindoc.alarmclock.data.local.AlarmDao
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,12 +13,26 @@ class AlarmRepository @Inject constructor(
 ) {
     fun observeAll(): Flow<List<Alarm>> = dao.observeAll()
     fun observeEnabled(): Flow<List<Alarm>> = dao.observeEnabled()
-    fun observeNextAlarm(): Flow<Alarm?> = dao.observeNextAlarm()
+    /**
+     * The enabled alarm whose stored trigger is the soonest one still ahead,
+     * picked again every time the alarms change. A time already behind us
+     * (a ring in progress, a late inexact delivery, a failed re-arm) never
+     * wins over the real next one.
+     */
+    fun observeNextAlarm(): Flow<Alarm?> = dao.observeArmedAlarms()
+        .map { armed -> nextOf(armed, System.currentTimeMillis()) }
 
     suspend fun getById(id: Long): Alarm? = dao.getById(id)
     suspend fun getEnabled(): List<Alarm> = dao.getEnabled()
-    suspend fun getNextAlarm(): Alarm? = dao.getNextAlarm()
+    /** [observeNextAlarm]'s pick, read once. */
+    suspend fun getNextAlarm(): Alarm? = nextOf(dao.getArmedAlarms(), System.currentTimeMillis())
     suspend fun getAll(): List<Alarm> = dao.getAll()
+
+    internal companion object {
+        /** [armed] comes soonest first, from [AlarmDao.getArmedAlarms] or [AlarmDao.observeArmedAlarms]. */
+        fun nextOf(armed: List<Alarm>, nowMillis: Long): Alarm? =
+            armed.firstOrNull { it.nextTriggerTime > nowMillis }
+    }
 
     suspend fun save(alarm: Alarm): Long {
         val sanitized = alarm.sanitized()

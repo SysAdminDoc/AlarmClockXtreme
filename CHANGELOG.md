@@ -56,6 +56,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A quick double press of the power key while an alarm rings can't put the PIN pad over the ringing screen any more. The lock screen is cleared only when two checks a moment apart both find no PIN.
 - The smart alarm notification says it's watching for movement before your alarm, which is what it does. It used to say it was monitoring sleep quality.
 - Two changes to the same alarm at the same moment, like saving it in the editor while the app re-arms everything after a time change, can't leave it set to ring at one time while it's saved for another. And when Android refuses a new time and the old one stays set, the smart wake window, the Hue sunrise and the backup alarm for before the first unlock follow the time that will actually ring.
+- The next-alarm notification, the widget, the Skip tile, the bedtime Do Not Disturb rule and the list header skip an alarm whose saved time has already passed, like one that's ringing right now, and show the real next one.
 
 ## [1.17.0] - 2026-12-05
 
