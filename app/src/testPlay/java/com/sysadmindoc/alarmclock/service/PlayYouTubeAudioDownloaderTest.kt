@@ -55,4 +55,41 @@ class PlayYouTubeAudioDownloaderTest {
     fun nameSanitizerLowercases() {
         assertEquals("loud-bell", sanitizeName("LOUD BELL"))
     }
+
+    @Test
+    fun releaseAssetUrlValidatorAllowsOnlyTrustedHttpsHosts() {
+        assertTrue(
+            PlayYouTubeAudioDownloader.isAllowedReleaseAssetUrl(
+                "https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.01/yt-dlp"
+            )
+        )
+        assertTrue(
+            PlayYouTubeAudioDownloader.isAllowedReleaseAssetUrl(
+                "https://objects.githubusercontent.com/github-production-release-asset/yt-dlp"
+            )
+        )
+        assertFalse(
+            PlayYouTubeAudioDownloader.isAllowedReleaseAssetUrl(
+                "http://github.com/yt-dlp/yt-dlp/releases/download/2026.11.01/yt-dlp"
+            )
+        )
+        assertFalse(
+            PlayYouTubeAudioDownloader.isAllowedReleaseAssetUrl(
+                "https://evil.example/yt-dlp"
+            )
+        )
+    }
+
+    @Test
+    fun sha256ParserMatchesAssetEntryAndComputesDigest() {
+        val sample = "hello-yt-dlp".toByteArray()
+        val expected = PlayYouTubeAudioDownloader.sha256Hex(sample)
+        val sums = """
+            0000000000000000000000000000000000000000000000000000000000000000  yt-dlp.exe
+            $expected  yt-dlp
+        """.trimIndent()
+
+        assertEquals(expected, PlayYouTubeAudioDownloader.parseSha256ForAsset(sums, "yt-dlp"))
+        assertEquals(null, PlayYouTubeAudioDownloader.parseSha256ForAsset(sums, "missing"))
+    }
 }

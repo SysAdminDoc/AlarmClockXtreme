@@ -41,6 +41,12 @@ class DismissActionExecutor @Inject constructor(
     moshi: Moshi
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Match WebhookService: disallow redirects so a 307/308 cannot forward the
+    // payload or signature header to an unvalidated LAN/HTTP host.
+    private val webhookClient: OkHttpClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
     private val json = "application/json".toMediaType()
     private val payloadAdapter = moshi.adapter<Map<String, Any?>>(
         Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
@@ -67,7 +73,7 @@ class DismissActionExecutor @Inject constructor(
         }
     }
 
-    private fun executeWebhook(alarm: Alarm, url: String): DismissActionResult {
+    private suspend fun executeWebhook(alarm: Alarm, url: String): DismissActionResult {
         if (!WebhookService.isAllowedWebhookUrl(url)) {
             return DismissActionResult.Failure("WEBHOOK_URL_REJECTED")
         }
@@ -77,21 +83,32 @@ class DismissActionExecutor @Inject constructor(
             return DismissActionResult.Failure("LOCAL_NETWORK_PERMISSION_MISSING")
         }
 
-        val body = payloadAdapter.toJson(
-            linkedMapOf(
-                "schemaVersion" to 1,
-                "event" to "dismiss_action",
-                "alarmId" to alarm.id,
-                "label" to alarm.label,
-                "occurredAt" to java.time.Instant.now().toString()
-            )
-        )
-        val request = Request.Builder()
+        val settings = preferencesManager.getCurrentSettings()
+        val payloadMap = linkedMapOf<String, Any?>(
+            "schemaVersion" to 1,
+            "event" to "dismiss_action",
+            "alarmId" to alarm.id,
+            "labelIncluded" to settings.webhookIncludeLabel,
+            "occurredAt" to java.time.Instant.now().toString()
+        ).apply {
+            if (settings.webhookIncludeLabel) {
+                put("label", alarm.label)
+            }
+        }
+        val body = payloadAdapter.toJson(payloadMap)
+        val requestBuilder = Request.Builder()
             .url(url)
             .post(body.toRequestBody(json))
             .header("Content-Type", "application/json")
-            .build()
-        return executeRequest(request)
+        WebhookService.buildSignatureHeaders(
+            signingSecret = settings.webhookSigningSecret,
+            timestampEpochSeconds = System.currentTimeMillis() / 1000,
+            body = body
+        )?.let { headers ->
+            requestBuilder.header("X-ACX-Timestamp", headers.timestamp)
+            requestBuilder.header("X-ACX-Signature", headers.signature)
+        }
+        return executeRequest(requestBuilder.build(), webhookClient)
     }
 
     private fun executeBroadcast(alarm: Alarm, action: String): DismissActionResult {
@@ -206,6 +223,7 @@ class DismissActionExecutor @Inject constructor(
         internal fun isAllowedBroadcastAction(action: String): Boolean {
             val trimmed = action.trim()
             if (trimmed.length !in 1..200) return false
+            if (trimmed.startsWith("com.sysadmindoc.alarmclock.", ignoreCase = true)) return false
             return Regex("^[A-Za-z][A-Za-z0-9_.-]*$").matches(trimmed)
         }
 

@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -163,14 +165,10 @@ fun WindyRadarCard(
                                 loadWithOverviewMode = true
                                 builtInZoomControls = false
                                 displayZoomControls = false
-                                // v1.9.1: harden mixed-content policy. The Windy
-                                // embed is HTTPS-only; ALWAYS_ALLOW would let a
-                                // hostile redirect downgrade tiles to HTTP. The
-                                // COMPATIBILITY mode still permits images/fonts
-                                // over HTTP if Windy ever needed them, while
-                                // blocking active mixed content (scripts).
+                                // Strict HTTPS-only mixed-content policy so no
+                                // subresource can downgrade to cleartext HTTP.
                                 mixedContentMode =
-                                    WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                                    WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                 // Defence-in-depth: explicitly disable the file
                                 // and JS-bridge surfaces — we only ever load a
                                 // remote HTTPS URL, no app-injected JS, no local
@@ -179,7 +177,22 @@ fun WindyRadarCard(
                                 allowContentAccess = false
                                 cacheMode = WebSettings.LOAD_DEFAULT
                             }
+                            runCatching {
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                            }
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): Boolean {
+                                    val target = request?.url ?: return true
+                                    if (isAllowedWindyEmbedUri(target)) return false
+                                    if (target.scheme.equals("https", ignoreCase = true)) {
+                                        runCatching { uriHandler.openUri(target.toString()) }
+                                    }
+                                    return true
+                                }
+
                                 override fun onPageStarted(
                                     view: WebView?, url: String?, favicon: Bitmap?
                                 ) {
@@ -297,3 +310,7 @@ private fun buildWindyExternalUrl(
     val lon = longitude ?: -98.35
     return "https://www.windy.com/?radar,$lat,$lon,$zoom"
 }
+
+internal fun isAllowedWindyEmbedUri(uri: android.net.Uri): Boolean =
+    uri.scheme.equals("https", ignoreCase = true) &&
+        uri.host.equals("embed.windy.com", ignoreCase = true)

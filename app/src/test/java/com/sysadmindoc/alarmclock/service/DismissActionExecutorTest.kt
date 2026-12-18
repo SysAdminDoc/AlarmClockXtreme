@@ -83,6 +83,37 @@ class DismissActionExecutorTest {
         assertFalse(DismissActionExecutor.isAllowedBroadcastAction(""))
         assertFalse(DismissActionExecutor.isAllowedBroadcastAction("1bad.START"))
         assertFalse(DismissActionExecutor.isAllowedBroadcastAction("com.example.ALARM DISMISSED"))
+        assertFalse(DismissActionExecutor.isAllowedBroadcastAction("com.sysadmindoc.alarmclock.START_ALARM"))
+    }
+
+    @Test
+    fun webhookHonorsPrivacyLabelFlagAndSignsPayload() = runTest {
+        val requests = mutableListOf<Request>()
+        val executor = executorWith(
+            client = requestRecorder(requests),
+            settings = AppSettings(
+                webhookIncludeLabel = false,
+                webhookSigningSecret = "top-secret"
+            )
+        )
+        val result = executor.execute(
+            Alarm(
+                id = 9,
+                label = "Doctor appointment",
+                dismissActionType = "WEBHOOK",
+                dismissActionPayload = "https://example.com/hook"
+            )
+        )
+
+        assertEquals(DismissActionResult.Success, result)
+        val req = requests.single()
+        val buffer = okio.Buffer()
+        req.body!!.writeTo(buffer)
+        val bodyText = buffer.readUtf8()
+        assertFalse(bodyText.contains("Doctor appointment"))
+        assertTrue(bodyText.contains("\"labelIncluded\":false"))
+        assertTrue(req.header("X-ACX-Signature")?.startsWith("v1=") == true)
+        assertFalse(req.header("X-ACX-Timestamp").isNullOrBlank())
     }
 
     @Test

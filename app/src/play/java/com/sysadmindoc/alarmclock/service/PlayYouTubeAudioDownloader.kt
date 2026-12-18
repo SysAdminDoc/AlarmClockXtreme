@@ -13,8 +13,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -148,22 +153,31 @@ class PlayYouTubeAudioDownloader @Inject constructor(
     }
 
     override suspend fun resetEngine(): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            require(isAvailable()) { "YouTube engine is still warming up." }
-            val packagesDir = java.io.File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
-            val binaryFile = java.io.File(packagesDir, "yt-dlp")
-            if (binaryFile.exists()) binaryFile.delete()
-            YoutubeDL.getInstance().init(context)
-            val version = engineVersionName() ?: ""
-            preferencesManager.update {
-                it.copy(
-                    ytEngineActiveVersion = version,
-                    ytEngineLastUpdateMs = System.currentTimeMillis(),
-                    ytEngineLastUpdateStatus = "reset",
-                    ytEngineLastUpdateSource = "reset_to_bundled",
-                    ytEngineLastFailureReason = ""
-                )
+        if (!engineUpdateInFlight.compareAndSet(false, true)) {
+            return@withContext Result.failure(
+                IllegalStateException("Downloader engine update is already running.")
+            )
+        }
+        try {
+            runCatching {
+                require(isAvailable()) { "YouTube engine is still warming up." }
+                val packagesDir = File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
+                val binaryFile = File(packagesDir, "yt-dlp")
+                if (binaryFile.exists()) binaryFile.delete()
+                YoutubeDL.getInstance().init(context)
+                val version = engineVersionName() ?: ""
+                preferencesManager.update {
+                    it.copy(
+                        ytEngineActiveVersion = version,
+                        ytEngineLastUpdateMs = System.currentTimeMillis(),
+                        ytEngineLastUpdateStatus = "reset",
+                        ytEngineLastUpdateSource = "reset_to_bundled",
+                        ytEngineLastFailureReason = ""
+                    )
+                }
             }
+        } finally {
+            engineUpdateInFlight.set(false)
         }
     }
 
@@ -174,8 +188,9 @@ class PlayYouTubeAudioDownloader @Inject constructor(
      * surfaced as `FileNotFoundException` by Android's HttpURLConnection.
      *
      * This fallback downloads the `yt-dlp` release binary ourselves using
-     * OkHttp (which sets proper headers), writes it into the library's
-     * internal package directory, and returns [YoutubeDL.UpdateStatus.DONE].
+     * OkHttp (which sets proper headers), verifies its SHA-256 digest against
+     * the release's `SHA2-256SUMS` asset, writes it atomically into the
+     * library's internal package directory, and returns [YoutubeDL.UpdateStatus.DONE].
      */
     private fun manualUpdateViaOkHttp(): YoutubeDL.UpdateStatus {
         val apiReq = Request.Builder()
@@ -196,14 +211,31 @@ class PlayYouTubeAudioDownloader @Inject constructor(
 
         val assets = release.getJSONArray("assets")
         var downloadUrl: String? = null
+        var checksumsUrl: String? = null
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
-            if (asset.getString("name") == "yt-dlp") {
-                downloadUrl = asset.getString("browser_download_url")
-                break
+            when (asset.getString("name")) {
+                "yt-dlp" -> downloadUrl = asset.getString("browser_download_url")
+                "SHA2-256SUMS" -> checksumsUrl = asset.getString("browser_download_url")
             }
         }
-        if (downloadUrl == null) throw IllegalStateException("No yt-dlp asset found in release $remoteTag")
+        if (downloadUrl == null || !isAllowedReleaseAssetUrl(downloadUrl)) {
+            throw IllegalStateException("No verified yt-dlp asset found in release $remoteTag")
+        }
+        if (checksumsUrl == null || !isAllowedReleaseAssetUrl(checksumsUrl)) {
+            throw IllegalStateException("No SHA2-256SUMS asset found in release $remoteTag")
+        }
+
+        val sumsReq = Request.Builder()
+            .url(checksumsUrl)
+            .header("User-Agent", "AlarmClockXtreme/${com.sysadmindoc.alarmclock.BuildConfig.VERSION_NAME}")
+            .build()
+        val checksumsText = httpClient.newCall(sumsReq).execute().use { resp ->
+            if (!resp.isSuccessful) throw IllegalStateException("Checksum download failed: ${resp.code}")
+            resp.body?.string() ?: throw IllegalStateException("Empty checksum file")
+        }
+        val expectedSha256 = parseSha256ForAsset(checksumsText, "yt-dlp")
+            ?: throw IllegalStateException("SHA2-256SUMS missing yt-dlp entry for release $remoteTag")
 
         val binaryReq = Request.Builder()
             .url(downloadUrl)
@@ -211,16 +243,41 @@ class PlayYouTubeAudioDownloader @Inject constructor(
             .build()
         val binaryBytes = httpClient.newCall(binaryReq).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("Asset download failed: ${resp.code}")
-            resp.body?.bytes() ?: throw IllegalStateException("Empty asset body")
+            val body = resp.body ?: throw IllegalStateException("Empty asset body")
+            val advertised = body.contentLength()
+            if (advertised > MAX_ENGINE_BYTES) {
+                throw IllegalStateException("yt-dlp asset exceeds size limit")
+            }
+            val bytes = body.bytes()
+            if (bytes.size > MAX_ENGINE_BYTES) {
+                throw IllegalStateException("yt-dlp asset exceeds size limit")
+            }
+            bytes
         }
 
-        val packagesDir = java.io.File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
-        packagesDir.mkdirs()
-        val binaryFile = java.io.File(packagesDir, "yt-dlp")
-        binaryFile.writeBytes(binaryBytes)
-        binaryFile.setExecutable(true)
+        val actualSha256 = sha256Hex(binaryBytes)
+        if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+            throw SecurityException("yt-dlp SHA-256 verification failed for release $remoteTag")
+        }
 
-        Log.i(TAG, "Manual yt-dlp update: $currentVersion -> $remoteTag (${binaryBytes.size / 1024} KB)")
+        val packagesDir = File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
+        packagesDir.mkdirs()
+        val binaryFile = File(packagesDir, "yt-dlp")
+        val tempFile = File.createTempFile("yt-dlp-update-", ".tmp", packagesDir)
+        try {
+            tempFile.writeBytes(binaryBytes)
+            tempFile.setExecutable(true)
+            Files.move(
+                tempFile.toPath(),
+                binaryFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
+        } finally {
+            tempFile.delete()
+        }
+
+        Log.i(TAG, "Manual yt-dlp update verified: $currentVersion -> $remoteTag (${binaryBytes.size / 1024} KB)")
         return YoutubeDL.UpdateStatus.DONE
     }
 
@@ -316,7 +373,9 @@ class PlayYouTubeAudioDownloader @Inject constructor(
             // validated as a URL, options stay on this fixed allow-list, and
             // OkHttp writes the resolved stream into MediaStore.
             val request = YoutubeDLRequest(youtubeUrl).apply {
-                addOption("-f", "bestaudio")
+                // Prefer AAC-in-m4a so MediaStore's audio/mp4 MIME matches the
+                // container across every Android OEM, falling back to bestaudio.
+                addOption("-f", "bestaudio[ext=m4a]/bestaudio")
                 addOption("--get-url")
                 // Reasonable network timeout inside the python layer too.
                 addOption("--socket-timeout", "30")
@@ -434,11 +493,18 @@ class PlayYouTubeAudioDownloader @Inject constructor(
         // reasonable alarm clip needs. Defends against a hostile or
         // mis-resolved CDN URL writing endlessly.
         private const val MAX_BYTES = 60L * 1024 * 1024
+        private const val MAX_ENGINE_BYTES = 20L * 1024 * 1024
 
         // Half of YouTube's typical 6-hour signed-URL TTL.
         private const val PREVIEW_TTL_MS = 3L * 60 * 60 * 1000
         private const val GITHUB_RELEASES_LATEST =
             "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+
+        private val ALLOWED_RELEASE_HOSTS = setOf(
+            "github.com",
+            "objects.githubusercontent.com",
+            "release-assets.githubusercontent.com"
+        )
 
         private val URL_REGEX = Regex(
             "^https?://(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)/\\S+",
@@ -450,6 +516,38 @@ class PlayYouTubeAudioDownloader @Inject constructor(
         private val UNSAFE = Regex("[^A-Za-z0-9 ._\\-()]+")
 
         fun isLikelyYouTubeUrl(url: String): Boolean = URL_REGEX.matches(url.trim())
+
+        internal fun isAllowedReleaseAssetUrl(url: String): Boolean {
+            val parsed = url.trim().toHttpUrlOrNull() ?: return false
+            return parsed.isHttps && parsed.host.lowercase(Locale.US) in ALLOWED_RELEASE_HOSTS
+        }
+
+        internal fun parseSha256ForAsset(checksumsText: String, assetName: String): String? {
+            return checksumsText.lineSequence()
+                .map { it.trim() }
+                .firstNotNullOfOrNull { line ->
+                    val parts = line.split(Regex("\\s+"), limit = 2)
+                    if (parts.size != 2) return@firstNotNullOfOrNull null
+                    val hash = parts[0]
+                    val file = parts[1].removePrefix("*").removePrefix("./")
+                    if (file == assetName && Regex("^[0-9a-fA-F]{64}$").matches(hash)) {
+                        hash.lowercase(Locale.US)
+                    } else {
+                        null
+                    }
+                }
+        }
+
+        internal fun sha256Hex(bytes: ByteArray): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+            return buildString(digest.size * 2) {
+                for (b in digest) {
+                    val v = b.toInt() and 0xff
+                    append("0123456789abcdef"[v ushr 4])
+                    append("0123456789abcdef"[v and 0x0f])
+                }
+            }
+        }
 
         fun sanitizeName(raw: String): String =
             raw.trim()
