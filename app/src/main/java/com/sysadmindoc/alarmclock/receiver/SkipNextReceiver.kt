@@ -107,9 +107,9 @@ class SkipNextReceiver : BroadcastReceiver() {
 
                     if (!alarm.isRecurringSchedule) {
                         repo.setEnabled(alarm.id, enabled = false, nextTrigger = 0)
-                        scheduler.cancel(alarm.id)
+                        scheduler.cancel(alarm.id, keepFollowUps = true)
                     } else {
-                        scheduler.cancel(alarm.id)
+                        scheduler.cancel(alarm.id, keepFollowUps = true)
                         // Route through the full scheduling policy so the
                         // replacement occurrence honors holiday auto-skip,
                         // vacation mode, and weather lead adjustments instead

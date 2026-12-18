@@ -15,6 +15,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -101,7 +102,44 @@ class AlarmSchedulerExactPermissionTest {
         // The shadow's flag is static, so leaving it false would deny the
         // permission to every test that runs after this class.
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        listOf(76L, 77L).forEach { AlarmRuntimeState.clear(context, it) }
         unmockkAll()
+    }
+
+    // A snoozed alarm that needs its challenge to stop can't be switched off
+    // or deleted until it's solved. Losing exact-alarm access while it waits
+    // used to disarm it: locked and silent.
+    @Test
+    fun `saving a snooze-locked alarm without the permission keeps its snoozed ring`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val until = System.currentTimeMillis() + 9 * 60_000L
+        AlarmRuntimeState.setSnoozedUntil(context, 76L, until)
+
+        scheduler.schedule(enabledAlarm(id = 76L).copy(challengeType = "MATH_HARD"), requestWidgetUpdate = false)
+
+        val scheduled = scheduledAlarms().single()
+        assertNull("an inexact wakeup must not claim to be an alarm clock", scheduled.alarmClockInfo)
+        assertEquals(until, scheduled.triggerAtMs)
+        coVerify { repository.updateNextTrigger(76L, until) }
+        coVerify(exactly = 0) { repository.updateNextTrigger(76L, 0) }
+    }
+
+    @Test
+    fun `moving a snooze-locked alarm without the permission keeps its snoozed ring too`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val until = System.currentTimeMillis() + 9 * 60_000L
+        AlarmRuntimeState.setSnoozedUntil(context, 77L, until)
+
+        // The widget's +10 lands here, aimed at a time after the snooze.
+        val armed = scheduler.scheduleAt(
+            enabledAlarm(id = 77L).copy(challengeType = "MATH_HARD"),
+            until + 10 * 60_000L,
+            requestWidgetUpdate = false
+        )
+
+        assertTrue(armed)
+        assertEquals(until, scheduledAlarms().single().triggerAtMs)
+        coVerify(exactly = 0) { repository.updateNextTrigger(77L, 0) }
     }
 
     @Test

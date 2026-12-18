@@ -619,8 +619,8 @@ class AlarmListViewModel @Inject constructor(
                 )
             )
 
-            // Cancel current and schedule for the one after next
-            scheduler.cancel(alarm.id)
+            // Cancel current and schedule for the one after next (preserve any pending wake-up check)
+            scheduler.cancel(alarm.id, keepFollowUps = true)
             val afterSkipTime = java.time.Instant.ofEpochMilli(alarm.nextTriggerTime + 60_000)
                 .atZone(java.time.ZoneId.systemDefault())
             val afterSkip = calculator.calculate(alarm, afterSkipTime)

@@ -125,7 +125,11 @@ class AlarmScheduler @Inject constructor(
             SnoozedAlarmLock.isLocked(context, sanitizedAlarm) &&
             !isRinging(sanitizedAlarm.id)
         ) {
-            scheduleAt(sanitizedAlarm, snoozedUntil, requestWidgetUpdate)
+            if (!canScheduleExactAlarms()) {
+                scheduleSnoozeAt(sanitizedAlarm, snoozedUntil)
+            } else {
+                scheduleAt(sanitizedAlarm, snoozedUntil, requestWidgetUpdate)
+            }
             return
         }
         endSnoozeUnlessRinging(sanitizedAlarm.id)
@@ -529,6 +533,9 @@ class AlarmScheduler @Inject constructor(
         val keepsSnoozedRing = liveSnooze && SnoozedAlarmLock.isLocked(context, sanitizedAlarm, now)
         val armAt = if (keepsSnoozedRing) snoozedUntil else triggerTime
         if (!canScheduleExactAlarms()) {
+            if (keepsSnoozedRing) {
+                return scheduleSnoozeAt(sanitizedAlarm, snoozedUntil)
+            }
             disarm(sanitizedAlarm.id)
             repository.updateNextTrigger(sanitizedAlarm.id, 0)
             requestWidgetUpdateIfNeeded(requestWidgetUpdate)
