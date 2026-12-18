@@ -120,12 +120,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Why: AlarmService returns `START_REDELIVER_INTENT` while an alarm rings. With the ringing screen on top Android restarts it within a few seconds, but when the app is in the background the restart waits about twice as long as the service had been running (seen on the API 36 emulator, 2026-11-14). `START_STICKY` plus a persisted "currently ringing" alarm id read in `onStartCommand(null)` would bring it back without that backoff.
   Complexity: M
 
-- [ ] P3: Clear the swipe lock on resume only after two reads
-  Why: `AlarmFiringActivity.onResume` clears a lock that needs no PIN on one read of `isKeyguardLocked` and `isDeviceLocked`. SystemUI sets the first a moment before the second, so a quick double press of the power key (the keyguard shows at wake) could read a PIN lock as one that needs none and put the PIN pad over the ringing screen. The NFC poll in `challenges/ChallengeViews.kt` already waits for two reads in a row.
-  Touches: `ui/alarmfiring/AlarmFiringActivity.kt` (`onResume`), `LockScreenDismissTest`.
-  Acceptance: on resume, a lock is cleared only when a second read about 250 ms later still sees no PIN and the screen is still resumed; a test where `isDeviceLocked` turns true between the reads sees no dismiss.
-  Complexity: S
-
 ## Toolchain
 
 Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks these. The Android 17 follow-ons below wait on the compileSdk 37 item.

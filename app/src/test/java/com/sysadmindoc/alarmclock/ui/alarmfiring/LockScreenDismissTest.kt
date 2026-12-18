@@ -57,6 +57,42 @@ class LockScreenDismissTest {
     }
 
     @Test
+    fun `on resume a lock that needs no PIN is cleared only after a second read`() = runTest {
+        val keyguard = keyguard(showing = true, needsPin = false)
+        launch { dismissLockScreenAfterTwoReads(activity, keyguard) { true } }
+
+        advanceTimeBy(SWIPE_LOCK_RECHECK_MS - 1)
+        verify(exactly = 0) { keyguard.requestDismissKeyguard(any(), any()) }
+        advanceTimeBy(2)
+        runCurrent()
+        verify(exactly = 1) { keyguard.requestDismissKeyguard(activity, null) }
+    }
+
+    @Test
+    fun `a PIN that shows up between the two reads keeps its lock`() = runTest {
+        val keyguard = mockk<KeyguardManager>(relaxed = true)
+        every { keyguard.isKeyguardLocked } returns true
+        // SystemUI says "no PIN" for a moment while the keyguard comes back.
+        every { keyguard.isDeviceLocked } returnsMany listOf(false, true)
+
+        launch { dismissLockScreenAfterTwoReads(activity, keyguard) { true } }
+        advanceTimeBy(SWIPE_LOCK_RECHECK_MS + 1)
+        runCurrent()
+
+        verify(exactly = 0) { keyguard.requestDismissKeyguard(any(), any()) }
+    }
+
+    @Test
+    fun `a screen that left before the second read clears nothing`() = runTest {
+        val keyguard = keyguard(showing = true, needsPin = false)
+        launch { dismissLockScreenAfterTwoReads(activity, keyguard) { false } }
+        advanceTimeBy(SWIPE_LOCK_RECHECK_MS + 1)
+        runCurrent()
+
+        verify(exactly = 0) { keyguard.requestDismissKeyguard(any(), any()) }
+    }
+
+    @Test
     fun `a step that needs the phone unlocked waits for the PIN`() {
         val keyguard = keyguard(showing = true, needsPin = true)
         val callback = slot<KeyguardManager.KeyguardDismissCallback>()

@@ -93,6 +93,7 @@ class AlarmFiringActivity : ComponentActivity() {
     // A dismiss is waiting on the PIN to open the barcode link (#69).
     private var awaitingLinkUnlock = false
     private var wifiPollingJob: kotlinx.coroutines.Job? = null
+    private var swipeLockJob: kotlinx.coroutines.Job? = null
     private var walkPermissionRequestInFlight = false
     private var wifiPermissionRequestInFlight = false
     private var locationDismissPermissionRequestInFlight = false
@@ -393,7 +394,12 @@ class AlarmFiringActivity : ComponentActivity() {
         super.onResume()
         // Every time, not only on the first ring: a press of the power key
         // brings a swipe lock back over the ringing screen.
-        dismissLockScreenIfUnlocked(this, getSystemService(KeyguardManager::class.java))
+        swipeLockJob?.cancel()
+        swipeLockJob = lifecycleScope.launch {
+            dismissLockScreenAfterTwoReads(this@AlarmFiringActivity, getSystemService(KeyguardManager::class.java)) {
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            }
+        }
         // Back on the ringing screen with the camera left open somewhere else
         // (Home, then the notification): Take photo has to work again.
         photoCapture.onResume()
@@ -407,6 +413,7 @@ class AlarmFiringActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        swipeLockJob?.cancel()
         disableNfcForegroundDispatch()
     }
 
@@ -1080,6 +1087,25 @@ internal fun dismissLockScreenIfUnlocked(activity: Activity, keyguard: KeyguardM
         keyguard.requestDismissKeyguard(activity, null)
     }
 }
+
+/**
+ * [dismissLockScreenIfUnlocked] for a resume, trusting only a second read
+ * [SWIPE_LOCK_RECHECK_MS] later. SystemUI marks the lock screen as up a
+ * moment before it says whether that lock needs a PIN, so a quick double
+ * press of the power key can read a PIN lock as one that needs none, and
+ * clearing it then puts the PIN pad over the ringing screen.
+ */
+internal suspend fun dismissLockScreenAfterTwoReads(
+    activity: Activity,
+    keyguard: KeyguardManager?,
+    stillResumed: () -> Boolean
+) {
+    if (keyguard == null || !keyguard.isKeyguardLocked || keyguard.isDeviceLocked) return
+    delay(SWIPE_LOCK_RECHECK_MS)
+    if (stillResumed()) dismissLockScreenIfUnlocked(activity, keyguard)
+}
+
+internal const val SWIPE_LOCK_RECHECK_MS = 250L
 
 /**
  * Runs [action] once the lock screen is out of the way, asking for the PIN
