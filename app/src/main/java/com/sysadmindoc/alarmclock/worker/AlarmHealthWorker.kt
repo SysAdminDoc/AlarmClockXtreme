@@ -95,7 +95,7 @@ class AlarmHealthWorker @AssistedInject constructor(
         val text = sentences.joinToString(" ")
 
         val notification = NotificationCompat.Builder(applicationContext, AlarmService.CHANNEL_UPCOMING)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_notif_warning)
             .setContentTitle(applicationContext.getString(R.string.notif_alarm_health_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

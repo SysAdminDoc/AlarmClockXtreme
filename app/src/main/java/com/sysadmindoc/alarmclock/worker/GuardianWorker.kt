@@ -171,7 +171,7 @@ class GuardianWorker @AssistedInject constructor(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val notification = NotificationCompat.Builder(context, AlarmService.CHANNEL_MISSED)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_guardian)
                 .setContentTitle(context.getString(R.string.guardian_escalation_notif_title))
                 .setContentText(context.getString(R.string.guardian_escalation_notif_text, label))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

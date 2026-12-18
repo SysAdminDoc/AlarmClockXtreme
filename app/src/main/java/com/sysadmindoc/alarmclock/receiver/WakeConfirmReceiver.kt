@@ -363,7 +363,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 "Final check. Confirm within ${WakeConfirmWorker.CONFIRM_WAIT_SECONDS}s."
             }
             val notification = NotificationCompat.Builder(context, WakeConfirmWorker.CHANNEL_WAKE_CONFIRM)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_wake_check)
                 .setContentTitle(title)
                 .setContentText(contentText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

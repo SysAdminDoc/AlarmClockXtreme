@@ -139,7 +139,7 @@ class MonthlyReminderReceiver : BroadcastReceiver() {
                 NotificationCompat.PRIORITY_LOW
             }
             val builder = NotificationCompat.Builder(appContext, channel)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_monthly)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -150,7 +150,7 @@ class MonthlyReminderReceiver : BroadcastReceiver() {
                 .setSilent(tier == MonthlyReminderTier.NOTICE)
             if (hideLabel && alarm.label.isNotBlank()) {
                 val publicVersion = NotificationCompat.Builder(appContext, channel)
-                    .setSmallIcon(R.drawable.ic_alarm)
+                    .setSmallIcon(R.drawable.ic_notif_monthly)
                     .setContentTitle(fallbackTitle)
                     .setContentText(text)
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)

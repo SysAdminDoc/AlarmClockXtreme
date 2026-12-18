@@ -139,7 +139,9 @@ class WakeConfirmReceiverTest {
             testRun = false
         )
 
-        assertNotNull(Shadows.shadowOf(notificationManager).getNotification(WakeConfirmWorker.notificationId(42L)))
+        val prompt = Shadows.shadowOf(notificationManager).getNotification(WakeConfirmWorker.notificationId(42L))
+        assertNotNull(prompt)
+        assertEquals(com.sysadmindoc.alarmclock.R.drawable.ic_notif_wake_check, prompt!!.smallIcon.resId)
         val scheduled = Shadows.shadowOf(alarmManager).nextScheduledAlarm
         assertNotNull(scheduled)
         assertEquals(WakeConfirmReceiver.ACTION_REFIRE, Shadows.shadowOf(scheduled!!.operation).savedIntent.action)

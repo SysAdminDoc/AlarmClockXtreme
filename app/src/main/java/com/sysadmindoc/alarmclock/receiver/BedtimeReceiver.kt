@@ -238,7 +238,7 @@ class BedtimeReceiver : BroadcastReceiver() {
             )
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_BEDTIME)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_bedtime)
             .setContentTitle(context.getString(R.string.bedtime_reminder_title))
             .setContentText(reminderText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reminderText))
@@ -348,7 +348,7 @@ class BedtimeReceiver : BroadcastReceiver() {
         )
 
         val notification = Notification.Builder(context, CHANNEL_BEDTIME_COUNTDOWN)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_bedtime)
             .setContentTitle(context.getString(R.string.bedtime_countdown_title))
             .setContentText(formatRemaining(context, reminderTimeMillis - now))
             .setSubText(context.getString(R.string.bedtime_countdown_subtext))

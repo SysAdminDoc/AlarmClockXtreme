@@ -66,6 +66,7 @@ class BedtimeReminderBaselineTest {
         val notification = fireReminder()
 
         assertNotNull(notification)
+        assertEquals(R.drawable.ic_notif_bedtime, notification!!.smallIcon.resId)
         assertEquals(
             context.getString(R.string.bedtime_room_loud_advice),
             notification!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString()

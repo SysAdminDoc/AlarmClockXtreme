@@ -289,7 +289,9 @@ class TimerAlarmServiceTest {
             nowWallClockMillis = 1_000_000L
         )
 
-        assertNotNull(manager.getNotification(TimerNotifications.notificationId(timer.id)))
+        val running = manager.getNotification(TimerNotifications.notificationId(timer.id))
+        assertNotNull(running)
+        assertEquals(com.sysadmindoc.alarmclock.R.drawable.ic_notif_timer, running!!.smallIcon.resId)
         TimerNotifications.cancelTimer(context, timer.id)
         assertNull(manager.getNotification(TimerNotifications.notificationId(timer.id)))
     }

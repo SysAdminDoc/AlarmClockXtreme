@@ -25,6 +25,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The dismiss webhook follows "Include alarm labels", signs its request with your webhook secret like the other webhooks do, and won't follow a redirect to another address.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
 - Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
+- Each kind of notification has its own status bar icon now: the next alarm, snooze, timer, bedtime, the wake-up check, the sunrise, monthly reminders, the smart alarm, sleep sounds, Guardian Angel, updates and warnings. Before, almost all of them showed the same alarm clock.
 
 ### Fixed
 

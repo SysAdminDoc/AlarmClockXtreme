@@ -163,7 +163,7 @@ class TimerAlarmService : Service() {
         // The public version keeps Restart only for the unambiguous single case.
         val restartAlerts = alerts.snapshot().takeLast(2)
         val privateBuilder = NotificationCompat.Builder(this, AlarmService.CHANNEL_TIMER)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_timer)
             .setContentTitle(getString(R.string.notif_timer_finished_title))
             .setContentText(alerts.notificationText(this))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -194,7 +194,7 @@ class TimerAlarmService : Service() {
                 }
             }
         val publicBuilder = NotificationCompat.Builder(this, AlarmService.CHANNEL_TIMER)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_timer)
             .setContentTitle(getString(R.string.notif_timer_finished_title))
             .setContentText(alerts.publicNotificationText(this))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

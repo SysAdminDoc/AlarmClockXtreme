@@ -115,7 +115,7 @@ object TimerNotifications {
         endWallClock: Long,
         contentIntent: PendingIntent
     ): NotificationCompat.Builder = NotificationCompat.Builder(context, CHANNEL_RUNNING_TIMER)
-        .setSmallIcon(R.drawable.ic_alarm)
+        .setSmallIcon(R.drawable.ic_notif_timer)
         .setContentTitle(title)
         .setContentText(context.getString(R.string.notif_timer_running_text))
         .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -178,7 +178,7 @@ object TimerNotifications {
         contentIntent: PendingIntent,
         progress: Int
     ): Notification.Builder = Notification.Builder(context, CHANNEL_RUNNING_TIMER)
-        .setSmallIcon(R.drawable.ic_alarm)
+        .setSmallIcon(R.drawable.ic_notif_timer)
         .setContentTitle(title)
         .setContentText(context.getString(R.string.notif_timer_running_text))
         .setSubText(context.getString(R.string.notif_timer_generic))
@@ -239,7 +239,7 @@ object TimerNotifications {
         val contentIntent = openAppIntent(context, notificationId(timerId))
         val restartIntent = restartPendingIntent(context, timerId, notificationId(timerId))
         val privateBuilder = NotificationCompat.Builder(context, AlarmService.CHANNEL_TIMER)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_timer)
             .setContentTitle(context.getString(R.string.notif_timer_finished_title))
             .setContentText(label.ifBlank { context.getString(R.string.notif_timer_generic) })
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -249,7 +249,7 @@ object TimerNotifications {
             .setContentIntent(contentIntent)
             .addAction(R.drawable.ic_alarm, context.getString(R.string.timer_restart), restartIntent)
         val publicVersion = NotificationCompat.Builder(context, AlarmService.CHANNEL_TIMER)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_timer)
             .setContentTitle(context.getString(R.string.notif_timer_finished_title))
             .setContentText(context.getString(R.string.notif_timer_generic))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -291,7 +291,7 @@ object TimerNotifications {
             NotificationManagerCompat.from(context).notify(
                 TIMER_REBOOT_NOTIFICATION_ID,
                 NotificationCompat.Builder(context, AlarmService.CHANNEL_TIMER)
-                    .setSmallIcon(R.drawable.ic_alarm)
+                    .setSmallIcon(R.drawable.ic_notif_timer)
                     .setContentTitle(context.getString(R.string.notif_timers_canceled_title))
                     .setContentText(
                         context.resources.getQuantityString(

@@ -226,7 +226,7 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             buildAndroid16Notification(context, startAtMillis, endAtMillis, now, is24Hour, alarmId)
         } else {
             NotificationCompat.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_snooze)
                 .setContentTitle(context.getString(R.string.notif_snooze_countdown_title))
                 .setContentText(countdownText(context, endAtMillis, now, is24Hour))
                 .setSubText(context.getString(R.string.notif_snooze_countdown_subtext))
@@ -263,7 +263,7 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             alarmId: Long
         ): Notification {
             val builder = Notification.Builder(context, CHANNEL_SNOOZE_COUNTDOWN)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_snooze)
                 .setContentTitle(context.getString(R.string.notif_snooze_countdown_title))
                 .setContentText(countdownText(context, endAtMillis, now, is24Hour))
                 .setSubText(context.getString(R.string.notif_snooze_countdown_subtext))

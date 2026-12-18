@@ -527,7 +527,7 @@ class SonarSleepService : Service() {
 
     private fun buildNotification(): Notification =
         NotificationCompat.Builder(this, CHANNEL_SONAR)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_sleep_sound)
             .setContentTitle(getString(R.string.notif_sonar_title))
             .setContentText(getString(R.string.notif_sonar_text))
             .setOngoing(true)

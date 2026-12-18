@@ -69,7 +69,7 @@ internal object HueSunriseNotifications {
             .joinToString("\n") { context.getString(it.message) }
         createChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_sunrise)
             .setContentTitle(context.getString(R.string.notif_sunrise_problem_title))
             .setContentText(reasons)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reasons))
@@ -94,7 +94,7 @@ internal object HueSunriseNotifications {
         alarmId: Long,
         endWallClockMillis: Long
     ): Notification = NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_alarm)
+        .setSmallIcon(R.drawable.ic_notif_sunrise)
         .setContentTitle(context.getString(R.string.notif_hue_sunrise_title))
         .setContentText(context.getString(R.string.notif_hue_sunrise_text))
         .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -125,7 +125,7 @@ internal object HueSunriseNotifications {
             nowMillis = nowWallClockMillis
         )
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_sunrise)
             .setContentTitle(context.getString(R.string.notif_hue_sunrise_title))
             .setContentText(context.getString(R.string.notif_hue_sunrise_text))
             .setSubText(context.getString(R.string.notif_hue_sunrise_subtext))

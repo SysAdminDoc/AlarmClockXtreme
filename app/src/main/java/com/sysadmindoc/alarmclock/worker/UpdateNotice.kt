@@ -53,7 +53,7 @@ object UpdateNotice {
             NotificationManagerCompat.from(context).notify(
                 NOTIFICATION_ID,
                 NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_alarm)
+                    .setSmallIcon(R.drawable.ic_notif_update)
                     .setContentTitle(
                         context.getString(R.string.notif_update_title, UpdateCheckPolicy.displayVersion(tag))
                     )

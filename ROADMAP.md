@@ -16,13 +16,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Next: rerun on the S22 with the screen off (no ring involved until the refire, so stop at the prompt), compare `dumpsys notification` FSI flags for 500002 vs 1001, check `WakeConfirmActivity` for `showWhenLocked`/`turnScreenOn`, and enable SystemUI's interruption decision logging.
   Touches: `receiver/WakeConfirmReceiver.kt`, `ui/alarmfiring/WakeConfirmActivity.kt`, manifest entry.
 
-- [ ] P2: Give each notification type its own small icon
-  Why: All 27 `setSmallIcon` call sites use `R.drawable.ic_alarm`, so a firing alarm, a running timer, a bedtime reminder, a wake-confirmation, a Hue sunrise and a health warning are indistinguishable in the status bar.
-  Evidence: `grep -rho "setSmallIcon(R.drawable.[a-z_]*" app/src/main` returns 27 hits, all `ic_alarm`; `app/src/main/res/drawable/` contains only `ic_alarm.xml` and the two launcher assets; BlackyHawky/Clock #691 is the same open request against a competitor.
-  Touches: new monochrome vector drawables under `app/src/main/res/drawable/`, `service/NextAlarmNotifier.kt`, `ui/timer/TimerNotifications.kt`, `ui/timer/TimerAlarmService.kt`, `receiver/BedtimeReceiver.kt`, `worker/WakeConfirmWorker.kt`, `worker/HueSunriseNotifications.kt`, `worker/AlarmHealthWorker.kt`, `service/AlarmService.kt`.
-  Acceptance: each notification family renders a distinct status-bar glyph at 24dp in both light and dark system UI; every new drawable is a single-colour vector so Android's tinting applies; no notification loses its channel or id.
-  Complexity: S
-
 - [ ] P2: Move Guardian Angel automatic SMS out of the fdroid-only manifest
   Why: `SEND_SMS` lives only in the fdroid flavor and the comment says the play flavor degrades Guardian Angel to a prefilled composer to satisfy a Google Play restricted-permission policy. This project is never listed on any store, and the play flavor is the build the README tells users to install, so the recommended download ships a weaker emergency-escalation feature for a constraint that does not apply to it.
   Evidence: `app/src/fdroid/AndroidManifest.xml:1-9`; the README package table recommends the play APK; `worker/GuardianWorker.kt`.

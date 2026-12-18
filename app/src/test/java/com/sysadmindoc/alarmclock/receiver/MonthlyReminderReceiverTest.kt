@@ -94,6 +94,7 @@ class MonthlyReminderReceiverTest {
             shadowOf(notificationManager).getNotification(MonthlyReminderReceiver.notificationId(7L))
         )
         assertEquals(MonthlyReminderReceiver.CHANNEL_HEADS_UP, notification.channelId)
+        assertEquals(com.sysadmindoc.alarmclock.R.drawable.ic_notif_monthly, notification.smallIcon.resId)
         assertEquals("Rent", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertFalse(notification.extras.getCharSequence(Notification.EXTRA_TEXT).isNullOrBlank())
         assertNotNull(notification.contentIntent)

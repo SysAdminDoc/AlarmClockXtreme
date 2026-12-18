@@ -93,7 +93,7 @@ class SmartAlarmService : Service(), SensorEventListener {
 
     private fun buildMonitoringNotification() =
         NotificationCompat.Builder(this, CHANNEL_SMART)
-            .setSmallIcon(R.drawable.ic_alarm)
+            .setSmallIcon(R.drawable.ic_notif_movement)
             .setContentTitle(getString(R.string.notif_smart_alarm_title))
             .setContentText(getString(R.string.notif_smart_alarm_text))
             .setOngoing(true)

@@ -54,7 +54,7 @@ object DatabaseDowngradeNotice {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_alarm)
+                .setSmallIcon(R.drawable.ic_notif_warning)
                 .setContentTitle(context.getString(R.string.notif_database_downgrade_title))
                 .setContentText(context.getString(R.string.notif_database_downgrade_text))
                 .setStyle(
