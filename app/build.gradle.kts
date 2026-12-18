@@ -529,7 +529,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // DataStore for preferences
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     // Retrofit + Moshi for Open-Meteo weather API and Nager.Date holidays
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
