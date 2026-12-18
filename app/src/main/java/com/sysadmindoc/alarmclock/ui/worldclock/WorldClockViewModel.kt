@@ -48,13 +48,21 @@ class WorldClockViewModel @Inject constructor(
     // formatter allocations/second forever. Cache them and rebuild only when the
     // 12/24-hour preference actually changes.
     private var cachedIs24Hour: Boolean? = null
-    private var localTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm:ss a")
+    private var localTimeFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("hms", "h:mm:ss a"))
     private var zoneTimeFormatter: DateTimeFormatter = AlarmTimeFormatter.formatter(is24Hour = false)
-    private val zoneDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
+    private val zoneDateFormatter: DateTimeFormatter =
+        DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("EEEMMMd", "EEE, MMM d"))
 
     private fun refreshFormatters() {
         if (cachedIs24Hour == is24Hour) return
-        localTimeFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm:ss" else "h:mm:ss a")
+        localTimeFormatter = DateTimeFormatter.ofPattern(
+            if (is24Hour) {
+                AlarmTimeFormatter.bestPattern("Hms", "HH:mm:ss")
+            } else {
+                AlarmTimeFormatter.bestPattern("hms", "h:mm:ss a")
+            }
+        )
         zoneTimeFormatter = AlarmTimeFormatter.formatter(is24Hour)
         cachedIs24Hour = is24Hour
     }

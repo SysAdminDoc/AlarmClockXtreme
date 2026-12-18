@@ -713,10 +713,7 @@ internal fun skippedNextFeedback(
 ): String {
     val locale = java.util.Locale.getDefault()
     val date = backOn.format(
-        DateTimeFormatter.ofPattern(
-            android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"),
-            locale
-        )
+        DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("EEEMMMd", "EEE, MMM d", locale), locale)
     )
     val time = backOn.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.pattern(is24Hour), locale))
     return context.getString(R.string.alarmlist_feedback_skipped_next, date, time)

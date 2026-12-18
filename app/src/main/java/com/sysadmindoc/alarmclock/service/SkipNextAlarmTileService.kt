@@ -103,7 +103,7 @@ class SkipNextAlarmTileService : TileService() {
                 )
                 val timeLabel = time.format(
                     DateTimeFormatter.ofPattern(
-                        "EEE " + AlarmTimeFormatter.pattern(settings.is24HourFormat)
+                        AlarmTimeFormatter.dateTimePattern("EEE", "EEE ", settings.is24HourFormat)
                     )
                 )
                 label = getString(R.string.tile_skip, timeLabel)

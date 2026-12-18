@@ -1795,7 +1795,7 @@ internal fun incidentStatusLabel(status: String?): String = stringResource(
 internal fun formatIncidentTimestamp(eventAt: Long?, use24Hour: Boolean): String {
     if (eventAt == null || eventAt <= 0L) return stringResource(R.string.settings_time_unknown)
     val locale = LocalConfiguration.current.locales[0]
-    val pattern = "MMM d, " + AlarmTimeFormatter.pattern(use24Hour)
+    val pattern = AlarmTimeFormatter.dateTimePattern("MMMd", "MMM d, ", use24Hour, locale)
     return DateTimeFormatter.ofPattern(pattern, locale)
         .withZone(ZoneId.systemDefault())
         .format(Instant.ofEpochMilli(eventAt))

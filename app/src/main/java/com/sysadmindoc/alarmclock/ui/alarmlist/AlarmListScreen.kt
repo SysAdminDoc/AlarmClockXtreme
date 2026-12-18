@@ -1914,8 +1914,5 @@ private fun YouTubeDownloadCard(
 /** "Tue, Dec 23" ordered the way the phone's language writes a short date. */
 private fun shortDayFormatter(): DateTimeFormatter {
     val locale = java.util.Locale.getDefault()
-    return DateTimeFormatter.ofPattern(
-        android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"),
-        locale
-    )
+    return DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("EEEMMMd", "EEE, MMM d", locale), locale)
 }

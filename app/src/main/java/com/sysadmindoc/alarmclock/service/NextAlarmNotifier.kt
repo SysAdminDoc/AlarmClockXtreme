@@ -246,7 +246,7 @@ class NextAlarmNotifier @Inject constructor(
         // Format time
         val triggerInstant = Instant.ofEpochMilli(alarm.nextTriggerTime)
         val localDateTime = triggerInstant.atZone(ZoneId.systemDefault()).toLocalDateTime()
-        val timePattern = "EEE " + AlarmTimeFormatter.pattern(settings.is24HourFormat)
+        val timePattern = AlarmTimeFormatter.dateTimePattern("EEE", "EEE ", settings.is24HourFormat)
         val timeStr = localDateTime.format(DateTimeFormatter.ofPattern(timePattern))
         val remaining = calculator.formatRemaining(context, alarm.nextTriggerTime)
 

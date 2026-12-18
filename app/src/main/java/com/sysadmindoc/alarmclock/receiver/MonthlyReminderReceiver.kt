@@ -173,7 +173,7 @@ class MonthlyReminderReceiver : BroadcastReceiver() {
         private fun dueText(context: Context, alarm: Alarm, is24Hour: Boolean): String {
             val locale = Locale.getDefault()
             val due = Instant.ofEpochMilli(alarm.nextTriggerTime).atZone(ZoneId.systemDefault())
-            val datePattern = DateFormat.getBestDateTimePattern(locale, "EEEMMMd")
+            val datePattern = AlarmTimeFormatter.bestPattern("EEEMMMd", "EEE, MMM d", locale)
             val date = due.format(DateTimeFormatter.ofPattern(datePattern, locale))
             val time = due.format(AlarmTimeFormatter.formatter(is24Hour, locale))
             return context.getString(R.string.monthly_reminder_text, date, time)

@@ -1311,7 +1311,7 @@ private fun ActigraphySessionRow(session: ActigraphySession, is24Hour: Boolean) 
         Instant.ofEpochMilli(session.endedAt)
             .atZone(ZoneId.systemDefault())
             .format(
-                DateTimeFormatter.ofPattern("MMM d, " + AlarmTimeFormatter.pattern(is24Hour))
+                DateTimeFormatter.ofPattern(AlarmTimeFormatter.dateTimePattern("MMMd", "MMM d, ", is24Hour))
             )
     }
     Row(
@@ -1455,7 +1455,7 @@ private fun DayOfWeekChart(counts: Map<DayOfWeek, Int>, modifier: Modifier = Mod
 @Composable
 private fun EventRow(event: AlarmEvent, is24Hour: Boolean) {
     val timeStr = remember(event.firedAt, is24Hour) {
-        val pattern = "MMM d, " + AlarmTimeFormatter.pattern(is24Hour)
+        val pattern = AlarmTimeFormatter.dateTimePattern("MMMd", "MMM d, ", is24Hour)
         Instant.ofEpochMilli(event.firedAt)
             .atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern(pattern))

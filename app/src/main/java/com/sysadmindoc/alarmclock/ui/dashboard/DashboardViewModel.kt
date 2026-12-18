@@ -3,7 +3,6 @@ package com.sysadmindoc.alarmclock.ui.dashboard
 import com.sysadmindoc.alarmclock.R
 import android.app.Application
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
@@ -180,9 +179,7 @@ class DashboardViewModel @Inject constructor(
         val today = LocalDate.now()
         _uiState.update { it.copy(
             todayDate = today.format(
-                DateTimeFormatter.ofPattern(
-                    DateFormat.getBestDateTimePattern(Locale.getDefault(), TODAY_DATE_SKELETON)
-                )
+                DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern(TODAY_DATE_SKELETON, "EEEE, MMMM d"))
             )
         ) }
         viewModelScope.launch {
@@ -587,7 +584,7 @@ class DashboardViewModel @Inject constructor(
             firstNowAssigned = true
             HourlyForecast(
                 timeLabel = if (labelIsNow) appContext.getString(R.string.dashboard_now)
-                    else parsed.format(DateTimeFormatter.ofPattern("h a")),
+                    else parsed.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("ha", "h a"))),
                 temperature = temp,
                 icon = WeatherCodes.icon(code),
                 precipChance = if (pop >= 20) "${pop}%" else "",

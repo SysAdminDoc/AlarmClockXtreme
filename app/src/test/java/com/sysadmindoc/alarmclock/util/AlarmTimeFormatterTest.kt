@@ -33,7 +33,9 @@ class AlarmTimeFormatterTest {
         // BedtimeViewModel used to splice the literals "AM" and "PM" in, which
         // is the thing this whole helper exists to stop. French is not the
         // counter-example it looks like: CLDR gives fr-FR "AM" as well.
-        // Japanese is where a spliced literal actually shows.
+        // Japanese is where a spliced literal actually shows. This plain JVM
+        // run gets the English-order fallback; on Android the meridiem also
+        // moves to the front (LocaleOrderedPatternTest).
         assertEquals(
             "6:30 午前",
             AlarmTimeFormatter.format(6, 30, is24Hour = false, locale = Locale.JAPAN)

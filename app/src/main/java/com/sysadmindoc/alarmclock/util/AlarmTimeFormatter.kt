@@ -23,12 +23,63 @@ object AlarmTimeFormatter {
     /** 12-hour clock with the meridiem attached. */
     const val PATTERN_12H: String = "h:mm a"
 
-    fun pattern(is24Hour: Boolean): String = if (is24Hour) PATTERN_24H else PATTERN_12H
+    /**
+     * The clock time in the locale's own order: "6:30 AM" in English,
+     * "午前6:30" in Japanese, where the fixed "h:mm a" put the meridiem last.
+     */
+    fun pattern(is24Hour: Boolean, locale: Locale = Locale.getDefault()): String =
+        bestPattern(timeSkeleton(is24Hour), if (is24Hour) PATTERN_24H else PATTERN_12H, locale)
+
+    /**
+     * Date fields in front of the time, in the locale's order. [dateSkeleton]
+     * holds ICU skeleton letters ("MMMd", "EEE"), and [englishDatePart] is
+     * what goes in front of the time off-device ("MMM d, ", "EEE "). English
+     * comes out as before; Japanese gets "12月18日 7:00" instead of
+     * "12月 18, 7:00".
+     */
+    fun dateTimePattern(
+        dateSkeleton: String,
+        englishDatePart: String,
+        is24Hour: Boolean,
+        locale: Locale = Locale.getDefault()
+    ): String = bestPattern(
+        dateSkeleton + timeSkeleton(is24Hour),
+        englishDatePart + if (is24Hour) PATTERN_24H else PATTERN_12H,
+        locale
+    )
+
+    /**
+     * Android's best pattern for an ICU [skeleton] in [locale], or [fallback]
+     * where there is none: plain JVM tests return null, and a runtime without
+     * pattern data hands the skeleton back ("Hm" would print "70"). CLDR puts
+     * a narrow no-break space before the meridiem; a plain space keeps the
+     * text the same as before for English. An ICU pattern java.time can't
+     * read gets the fallback too, since ofPattern would throw on every
+     * screen that shows a time.
+     */
+    fun bestPattern(skeleton: String, fallback: String, locale: Locale = Locale.getDefault()): String =
+        bestPatterns.getOrPut("$skeleton|${locale.toLanguageTag()}") {
+            runCatching { android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton) }
+                .getOrNull()
+                ?.replace(NARROW_NO_BREAK_SPACE, ' ')
+                ?.takeIf { it.isNotBlank() && it != skeleton && readable(it, locale) }
+                .orEmpty()
+        }.ifEmpty { fallback }
+
+    private fun readable(pattern: String, locale: Locale): Boolean =
+        runCatching { DateTimeFormatter.ofPattern(pattern, locale) }.isSuccess
+
+    private fun timeSkeleton(is24Hour: Boolean): String = if (is24Hour) "Hm" else "hm"
+
+    private val NARROW_NO_BREAK_SPACE = Char(0x202F)
+
+    // Clock screens format every second; the pattern only changes with the locale.
+    private val bestPatterns = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun formatter(
         is24Hour: Boolean,
         locale: Locale = Locale.getDefault()
-    ): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern(is24Hour), locale)
+    ): DateTimeFormatter = DateTimeFormatter.ofPattern(pattern(is24Hour, locale), locale)
 
     /**
      * Formats a wall-clock hour and minute. Both are clamped rather than

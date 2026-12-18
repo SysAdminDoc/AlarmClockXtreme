@@ -322,8 +322,11 @@ class SnoozeCountdownReceiver : BroadcastReceiver() {
             val locale = Locale.getDefault()
             val end = Instant.ofEpochMilli(endAtMillis).atZone(zone)
             val sameDay = end.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            val timePattern = AlarmTimeFormatter.pattern(is24Hour)
-            val pattern = if (sameDay) timePattern else "EEE $timePattern"
+            val pattern = if (sameDay) {
+                AlarmTimeFormatter.pattern(is24Hour, locale)
+            } else {
+                AlarmTimeFormatter.dateTimePattern("EEE", "EEE ", is24Hour, locale)
+            }
             return context.getString(
                 R.string.notif_snooze_countdown_at,
                 end.format(DateTimeFormatter.ofPattern(pattern, locale))

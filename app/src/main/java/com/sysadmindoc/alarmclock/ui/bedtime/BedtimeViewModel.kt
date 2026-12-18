@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
@@ -47,7 +46,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -938,9 +936,7 @@ class BedtimeViewModel @Inject constructor(
             today -> context.getString(R.string.settings_tonight)
             today.minusDays(1) -> context.getString(R.string.bedtime_last_night)
             else -> tagDate.format(
-                DateTimeFormatter.ofPattern(
-                    DateFormat.getBestDateTimePattern(Locale.getDefault(), MONTH_DAY_SKELETON)
-                )
+                DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern(MONTH_DAY_SKELETON, "MMM d"))
             )
         }
     }

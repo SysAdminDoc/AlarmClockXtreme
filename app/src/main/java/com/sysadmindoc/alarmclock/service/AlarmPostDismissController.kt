@@ -64,7 +64,7 @@ internal object AlarmPostDismissController {
         // this one used to hand-roll 12-hour time with literal AM/PM, so a
         // 24-hour phone read "7:05 AM" above "Standup, 07:30".
         val time = AlarmTimeFormatter.format(now.hour, now.minute, is24Hour)
-        val date = today.format(DateTimeFormatter.ofPattern("EEEE, MMMM d"))
+        val date = today.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("EEEEMMMMd", "EEEE, MMMM d")))
         return MorningBriefingPayload(
             time = time,
             date = date,
