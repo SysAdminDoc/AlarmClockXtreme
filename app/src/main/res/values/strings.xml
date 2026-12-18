@@ -97,7 +97,7 @@
     <string name="notif_next_alarm_title">Next: %1$s</string>
     <string name="notif_missed_title">Missed alarm</string>
     <string name="notif_smart_alarm_title">Smart alarm active</string>
-    <string name="notif_smart_alarm_text">Monitoring sleep quality…</string>
+    <string name="notif_smart_alarm_text">Watching for movement before your alarm…</string>
     <string name="notif_timer_finished_title">Timer finished</string>
     <string name="notif_timer_generic">Timer</string>
     <string name="notif_timer_running_text">Countdown in progress</string>
@@ -2513,7 +2513,7 @@
     <string name="tile_tap_to_recheck">Tap to re-check</string>
     <string name="tile_skip">Skip %1$s</string>
     <string name="notif_smart_alarm_channel_name">Smart Alarm</string>
-    <string name="notif_smart_alarm_channel_description">Smart sleep phase detection</string>
+    <string name="notif_smart_alarm_channel_description">Shows while a smart alarm watches for movement before it rings</string>
     <string name="notif_sonar_channel_name">Sonar Sleep Tracking</string>
     <string name="notif_sonar_channel_description">Overnight sleep quality monitoring (experimental)</string>
     <string name="notif_sonar_title">Sleep tracking active</string>

@@ -54,6 +54,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The incident log says the ringing screen or Spotify was asked to open, instead of saying it opened. Android can still block either one, and the log now leaves that open.
 - When two alarms go off in the same minute, the one that gets taken over stops starting. It could still play its own sound on top, vibrate, open Spotify or send its webhook after the other alarm took over.
 - A quick double press of the power key while an alarm rings can't put the PIN pad over the ringing screen any more. The lock screen is cleared only when two checks a moment apart both find no PIN.
+- The smart alarm notification says it's watching for movement before your alarm, which is what it does. It used to say it was monitoring sleep quality.
 
 ## [1.17.0] - 2026-12-05
 

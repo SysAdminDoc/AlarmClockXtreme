@@ -68,7 +68,7 @@
     <string name="notif_next_alarm_title">次: %1$s</string>
     <string name="notif_missed_title">未対応アラーム</string>
     <string name="notif_smart_alarm_title">スマートアラーム作動中</string>
-    <string name="notif_smart_alarm_text">睡眠の質をモニタリング中…</string>
+    <string name="notif_smart_alarm_text">アラーム前の体の動きを見守っています…</string>
     <string name="notif_timer_finished_title">タイマー終了</string>
     <string name="notif_timer_generic">タイマー</string>
     <string name="notif_timer_running_text">カウントダウン中</string>
@@ -2381,7 +2381,7 @@
     <string name="tile_tap_to_recheck">タップして再チェック</string>
     <string name="tile_skip">%1$s をスキップ</string>
     <string name="notif_smart_alarm_channel_name">スマートアラーム</string>
-    <string name="notif_smart_alarm_channel_description">スマート睡眠フェーズ検出</string>
+    <string name="notif_smart_alarm_channel_description">スマートアラームが鳴る前に体の動きを見守っている間に表示されます</string>
     <string name="notif_sonar_channel_name">Sonar睡眠トラッキング</string>
     <string name="notif_sonar_channel_description">夜間の睡眠の質のモニタリング（実験的）</string>
     <string name="notif_sonar_title">睡眠トラッキング有効</string>

@@ -251,13 +251,6 @@ Cross-references, not new items:
 
 ### P3
 
-- [ ] P3: Make the smart alarm notification say what it actually does
-  Why: While the smart window is open, the ongoing notification says "Monitoring sleep quality…". The feature scores phone motion, the editor hint says so, and the README FAQ says Smart wake isn't a sleep-stage measurement. In Fino et al. 2020, three of four phone sleep app modes weren't reliable at telling sleep from wake, so the copy shouldn't promise more.
-  Evidence: `res/values/strings.xml:97` and `:612`; `res/values-ja/strings.xml:68`; `service/SmartAlarmService.kt:108`; `README.md:194-196`.
-  Touches: `notif_smart_alarm_text` in en and ja.
-  Acceptance: the notification says something like "Watching for movement before your alarm", with a matching Japanese line. Nothing else shown for the smart window mentions sleep quality.
-  Complexity: XS
-
 - [ ] P3: The next-alarm queries accept a time that has already passed
   Why: `getNextAlarm()` and `observeNextAlarm()` take the enabled alarm with the smallest `nextTriggerTime > 0`, with no check against now. A stored time stays behind us while an alarm rings, while an inexact fallback delivery runs late, and after a failed re-arm whose delivery row is gone (Clear history, or the 100-row incident trim during a ring). While it does, that alarm wins over the real next one. The upcoming-alarm notification for the real next alarm never shows, the Skip tile offers to skip the stale one, widget nudges do nothing, and the Bedtime Do Not Disturb rule is built around a past time. It lasts until that alarm is rescheduled.
   Evidence: `data/local/AlarmDao.kt:28-32`; `data/repository/AlarmRepository.kt:15` and `:19`; `ui/alarmlist/AlarmListViewModel.kt:167`; found while verifying the failed re-arm fix in `domain/AlarmScheduler.kt` (`liveArmTrigger`).
