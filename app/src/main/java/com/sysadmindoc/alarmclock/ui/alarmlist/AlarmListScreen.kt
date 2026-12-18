@@ -433,7 +433,11 @@ fun AlarmListScreen(
                                         trailingIcon = {
                                             if (searchQuery.isNotBlank()) {
                                                 IconButton(onClick = { searchQuery = "" }) {
-                                                    Icon(Icons.Default.Clear, "Clear search", tint = TextMuted)
+                                                    Icon(
+                                                        Icons.Default.Clear,
+                                                        stringResource(R.string.alarmlist_clear_search),
+                                                        tint = TextMuted
+                                                    )
                                                 }
                                             }
                                         },
@@ -863,13 +867,17 @@ private fun AlarmDetailPane(
     onBrowseTemplates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val paneDescription = if (alarm == null) {
+        stringResource(R.string.alarmlist_detail_pane)
+    } else {
+        stringResource(
+            R.string.alarmlist_detail_pane_for,
+            alarm.label.ifBlank { formatAlarmTime(alarm, is24Hour) }
+        )
+    }
     AppSurfaceCard(
         modifier = modifier.semantics {
-            contentDescription = if (alarm == null) {
-                "Alarm detail pane"
-            } else {
-                "Alarm detail pane for ${alarm.label.ifBlank { formatAlarmTime(alarm, is24Hour) }}"
-            }
+            contentDescription = paneDescription
         },
         highlighted = alarm?.isEnabled == true
     ) {
@@ -1105,7 +1113,7 @@ private fun AlarmHeader(
         ?.let { millis ->
             Instant.ofEpochMilli(millis)
                 .atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+                .format(shortDayFormatter())
         }
     AlarmClockHeroHeader(
         title = stringResource(R.string.alarm_list_title),
@@ -1565,7 +1573,11 @@ private fun SelectionActionBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onClearSelection) {
-                        Icon(Icons.Default.Close, "Clear selection", tint = TextPrimary)
+                        Icon(
+                            Icons.Default.Close,
+                            stringResource(R.string.alarmlist_clear_selection),
+                            tint = TextPrimary
+                        )
                     }
                     Column {
                         Text(stringResource(R.string.alarmlist_selected, selectedCount), color = TextPrimary, style = MaterialTheme.typography.titleSmall)
@@ -1709,14 +1721,15 @@ private fun shareAlarm(context: Context, alarm: Alarm, is24Hour: Boolean) {
     val title = alarm.label.ifBlank {
         context.getString(R.string.alarm_list_share_default_title, formatAlarmTime(alarm, is24Hour))
     }
+    val subject = context.getString(R.string.alarmlist_share_subject, title)
     val shareText = buildString {
-        appendLine("AlarmClockXtreme alarm: $title")
-        appendLine("Time: ${formatAlarmTime(alarm, is24Hour)}")
-        append("Import: $deepLink")
+        appendLine(subject)
+        appendLine(context.getString(R.string.alarmlist_share_time, formatAlarmTime(alarm, is24Hour)))
+        append(context.getString(R.string.alarmlist_share_import, deepLink))
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "AlarmClockXtreme alarm: $title")
+        putExtra(Intent.EXTRA_SUBJECT, subject)
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     runCatching {
@@ -1815,7 +1828,7 @@ private fun nextOccurrenceLabel(
         // claim the alarm needed re-enabling by hand. It does not.
         val until = Instant.ofEpochMilli(pausedUntilMillis)
             .atZone(ZoneId.systemDefault())
-            .format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+            .format(shortDayFormatter())
         return stringResource(R.string.alarm_list_all_alarms_paused_until, until)
     }
     if (!alarm.isEnabled || alarm.nextTriggerTime <= 0) {
@@ -1827,7 +1840,7 @@ private fun nextOccurrenceLabel(
     val day = when (next.toLocalDate()) {
         today -> stringResource(R.string.alarm_list_day_today)
         today.plusDays(1) -> stringResource(R.string.alarm_list_day_tomorrow)
-        else -> next.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+        else -> next.format(shortDayFormatter())
     }
     // The card already shows the alarm time in large type, so the time is
     // repeated only when the next ring lands somewhere else (snooze, shifts).
@@ -1896,4 +1909,13 @@ private fun YouTubeDownloadCard(
             )
         }
     }
+}
+
+/** "Tue, Dec 23" ordered the way the phone's language writes a short date. */
+private fun shortDayFormatter(): DateTimeFormatter {
+    val locale = java.util.Locale.getDefault()
+    return DateTimeFormatter.ofPattern(
+        android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"),
+        locale
+    )
 }

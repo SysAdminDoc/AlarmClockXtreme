@@ -230,7 +230,14 @@ class AlarmListViewModel @Inject constructor(
                 val avg = eventRepository.avgSnoozeCountForAlarm(alarm.id) ?: continue
                 if (avg >= 3.0) {
                     val label = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }
-                    emitFeedback("\"$label\" averages ${avg.toInt()} snoozes. Try moving it 15 minutes later.")
+                    emitFeedback(
+                        context.resources.getQuantityString(
+                            R.plurals.alarmlist_feedback_snooze_habit,
+                            avg.toInt(),
+                            label,
+                            avg.toInt()
+                        )
+                    )
                     prefs.edit().putString("last_suggest_day", today).apply()
                     break
                 }
@@ -260,7 +267,7 @@ class AlarmListViewModel @Inject constructor(
         _sortOrder.value = AlarmSortOrder.MANUAL
         viewModelScope.launch {
             repository.updateSortOrders(reorderedIds)
-            emitFeedback("Manual alarm order saved")
+            emitFeedback(context.getString(R.string.alarmlist_feedback_manual_order_saved))
         }
     }
 
@@ -344,11 +351,11 @@ class AlarmListViewModel @Inject constructor(
             clearSelection()
             if (enabledCount > 0) {
                 emitFeedback(
-                    if (enabledCount == 1) {
-                        "1 alarm enabled"
-                    } else {
-                        "$enabledCount alarms enabled"
-                    }
+                    context.resources.getQuantityString(
+                        R.plurals.alarmlist_feedback_alarms_enabled,
+                        enabledCount,
+                        enabledCount
+                    )
                 )
             }
         }
@@ -370,11 +377,11 @@ class AlarmListViewModel @Inject constructor(
             if (refused) refuseSnoozedChallenge()
             if (ids.isNotEmpty()) {
                 emitFeedback(
-                    if (ids.size == 1) {
-                        "1 alarm paused"
-                    } else {
-                        "${ids.size} alarms paused"
-                    }
+                    context.resources.getQuantityString(
+                        R.plurals.alarmlist_feedback_alarms_paused,
+                        ids.size,
+                        ids.size
+                    )
                 )
             }
         }
@@ -395,7 +402,9 @@ class AlarmListViewModel @Inject constructor(
                 val nextTrigger = calculator.calculate(alarm)
                 repository.setEnabled(alarm.id, enabled = true, nextTrigger = nextTrigger)
                 scheduler.schedule(alarm.copy(isEnabled = true, nextTriggerTime = nextTrigger))
-                emitFeedback("Alarm enabled for ${formatFeedbackTime(nextTrigger)}")
+                emitFeedback(
+                    context.getString(R.string.alarmlist_feedback_enabled_for, formatFeedbackTime(nextTrigger))
+                )
             } else {
                 if (SnoozedAlarmLock.isLocked(context, alarm)) {
                     refuseSnoozedChallenge()
@@ -405,7 +414,9 @@ class AlarmListViewModel @Inject constructor(
                 if (lockMinutes > 0 && alarm.nextTriggerTime > 0) {
                     val minutesUntilFire = (alarm.nextTriggerTime - System.currentTimeMillis()) / 60_000
                     if (minutesUntilFire in 0..lockMinutes) {
-                        emitFeedback("Locked. It rings in $minutesUntilFire min. Long-press the switch to override.")
+                        emitFeedback(
+                            context.getString(R.string.alarmlist_feedback_locked, minutesUntilFire.toInt())
+                        )
                         return@launch
                     }
                 }
@@ -422,7 +433,7 @@ class AlarmListViewModel @Inject constructor(
                 return@launch
             }
             disableAlarm(alarm)
-            emitFeedback("Lock overridden, alarm paused")
+            emitFeedback(context.getString(R.string.alarmlist_feedback_lock_overridden))
         }
     }
 
@@ -430,7 +441,7 @@ class AlarmListViewModel @Inject constructor(
         repository.setEnabled(alarm.id, enabled = false, nextTrigger = 0)
         scheduler.cancel(alarm.id)
         scheduler.syncBedtimeDndRule()
-        emitFeedback("Alarm paused")
+        emitFeedback(context.getString(R.string.alarmlist_feedback_alarm_paused))
     }
 
     /** False when the delete was refused, so a swiped card can settle back. */
@@ -512,9 +523,9 @@ class AlarmListViewModel @Inject constructor(
             scheduler.schedule(saved.copy(nextTriggerTime = nextTrigger))
             emitFeedback(
                 if (duplicate.label.isBlank()) {
-                    "Alarm duplicated"
+                    context.getString(R.string.alarmlist_feedback_duplicated)
                 } else {
-                    "\"${duplicate.label}\" duplicated"
+                    context.getString(R.string.alarmlist_feedback_duplicated_named, duplicate.label)
                 }
             )
         }
@@ -546,7 +557,9 @@ class AlarmListViewModel @Inject constructor(
 
             val id = repository.save(alarm)
             scheduler.scheduleAt(alarm.copy(id = id), triggerTime)
-            emitFeedback("Quick alarm set for ${formatFeedbackTime(triggerTime)}")
+            emitFeedback(
+                context.getString(R.string.alarmlist_feedback_quick_alarm_set, formatFeedbackTime(triggerTime))
+            )
         }
     }
 
@@ -654,16 +667,13 @@ class AlarmListViewModel @Inject constructor(
             repository.updateNextTrigger(alarm.id, afterSkip)
             scheduler.scheduleAt(updated, afterSkip)
 
-            val skippedDate = Instant.ofEpochMilli(afterSkip)
-                .atZone(ZoneId.systemDefault())
-                .format(
-                    DateTimeFormatter.ofPattern(
-                        "EEE, MMM d 'at' " + AlarmTimeFormatter.pattern(
-                            preferencesManager.getCachedSettings().is24HourFormat
-                        )
-                    )
+            emitFeedback(
+                skippedNextFeedback(
+                    context,
+                    Instant.ofEpochMilli(afterSkip).atZone(ZoneId.systemDefault()),
+                    preferencesManager.getCachedSettings().is24HourFormat
                 )
-            emitFeedback("Skipped the next one. Back on $skippedDate")
+            )
         }
     }
 
@@ -693,4 +703,21 @@ class AlarmListViewModel @Inject constructor(
                 )
             )
     }
+}
+
+/** "Skipped the next one. Back on Tue, Dec 23 at 7:00 AM", in the phone's language. */
+internal fun skippedNextFeedback(
+    context: android.content.Context,
+    backOn: java.time.ZonedDateTime,
+    is24Hour: Boolean
+): String {
+    val locale = java.util.Locale.getDefault()
+    val date = backOn.format(
+        DateTimeFormatter.ofPattern(
+            android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"),
+            locale
+        )
+    )
+    val time = backOn.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.pattern(is24Hour), locale))
+    return context.getString(R.string.alarmlist_feedback_skipped_next, date, time)
 }

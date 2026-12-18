@@ -2740,4 +2740,29 @@
     <string name="dashboard_aqi_detail_unhealthy">状況が良くなるまで、屋外での激しい運動は控えましょう。</string>
     <string name="dashboard_aqi_detail_very_unhealthy">屋外での運動は避け、警報に注意してください。</string>
     <string name="dashboard_aqi_detail_hazardous">できるだけ屋内で過ごし、地域の保健当局の指示に従ってください。</string>
+    <string name="alarmlist_clear_search">検索をクリア</string>
+    <string name="alarmlist_clear_selection">選択を解除</string>
+    <string name="alarmlist_detail_pane">アラームの詳細</string>
+    <string name="alarmlist_detail_pane_for">%1$s のアラームの詳細</string>
+    <string name="alarmlist_share_subject">AlarmClockXtreme のアラーム: %1$s</string>
+    <string name="alarmlist_share_time">時刻: %1$s</string>
+    <string name="alarmlist_share_import">インポート: %1$s</string>
+    <plurals name="alarmlist_feedback_snooze_habit">
+        <item quantity="other">「%1$s」は平均 %2$d 回スヌーズされています。15 分遅らせてみましょう。</item>
+    </plurals>
+    <string name="alarmlist_feedback_manual_order_saved">アラームの並び順を保存しました</string>
+    <plurals name="alarmlist_feedback_alarms_enabled">
+        <item quantity="other">%1$d 件のアラームを有効にしました</item>
+    </plurals>
+    <plurals name="alarmlist_feedback_alarms_paused">
+        <item quantity="other">%1$d 件のアラームを一時停止しました</item>
+    </plurals>
+    <string name="alarmlist_feedback_enabled_for">%1$s のアラームを有効にしました</string>
+    <string name="alarmlist_feedback_locked">ロック中です。あと %1$d 分で鳴ります。解除するにはスイッチを長押ししてください。</string>
+    <string name="alarmlist_feedback_lock_overridden">ロックを解除して、アラームを一時停止しました</string>
+    <string name="alarmlist_feedback_alarm_paused">アラームを一時停止しました</string>
+    <string name="alarmlist_feedback_duplicated">アラームを複製しました</string>
+    <string name="alarmlist_feedback_duplicated_named">「%1$s」を複製しました</string>
+    <string name="alarmlist_feedback_quick_alarm_set">%1$s にクイックアラームをセットしました</string>
+    <string name="alarmlist_feedback_skipped_next">次回をスキップしました。再開は %1$s %2$s です</string>
 </resources>
