@@ -58,12 +58,8 @@
     <string name="notif_snooze_action">%1$d分スヌーズ</string>
     <string name="notif_snooze_action_hours">%1$d時間スヌーズ</string>
     <string name="notif_snooze_countdown_title">スヌーズ中のアラーム</string>
-    <string name="notif_snooze_countdown_text">%1$s後に再び鳴ります</string>
     <string name="notif_snooze_countdown_at">%1$sに再び鳴ります</string>
     <string name="notif_snooze_countdown_subtext">スヌーズカウントダウン</string>
-    <plurals name="notif_snooze_countdown_minutes">
-        <item quantity="other">%1$d分</item>
-    </plurals>
     <string name="notif_dismiss_action">停止</string>
     <string name="notif_skip_action">このアラームをスキップ</string>
     <string name="notif_next_alarm_title">次: %1$s</string>
