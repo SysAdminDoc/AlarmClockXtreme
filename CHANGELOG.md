@@ -70,6 +70,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Memory, Simon Says and emoji memory played their pattern as soon as the alarm went off, and on a phone the board is usually below the buttons by then, so the whole show could go by unseen. If the board was off screen, the pattern now plays again from the start once you scroll to it.
 - The ringing screen's ready card told you to snooze even when Snooze was hidden or every snooze was used up. It only mentions snoozing now when there's a Snooze button to tap.
 - The backup alarm that rings before the first unlock after a restart kept saying the phone was locked, even once you'd unlocked it. After an unlock it says your regular alarms are set up again and you can stop this one.
+- With the app in Japanese, Bedtime, the dashboard, the alarm list, sharing and ringtones, Stats, the world clock, the timer, setup, the lock screen and wake-up check, Guardian Angel, the battery steps, backup and the ringing screen still had English lines here and there. They're translated now.
 
 ## [1.17.0] - 2026-12-05
 

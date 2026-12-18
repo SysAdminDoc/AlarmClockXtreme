@@ -23,13 +23,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Acceptance: source selection, watchdog arming and escalation decisions are pure functions or a class with an injected player interface, tested on the JVM without a service; `AlarmService` delegates to it; the existing audio tests still pass unchanged.
   Complexity: L
 
-- [ ] P2: Move the remaining hardcoded English into string resources
-  Why: With the app set to Japanese, about 90 lines still show in English because they are Kotlin literals in shapes `verifyLocalizedPrimaryScreens` does not catch: `if`/`else` arms assigned to a text val, data-class fields, function arguments, ViewModel state defaults and string templates. The tab bar, quotes, onboarding highlights and ringing-screen messages were moved on 2026-11-12; the rest were not.
-  Evidence: a prose-literal sweep of `app/src/main/java` on 2026-11-12. Biggest clusters: `domain/ChronotypeEstimator.kt` (questions and answers), `domain/PreSleepTagAnalytics.kt` (tag names), `ui/bedtime/` (BedtimeScreen, BedtimeViewModel defaults, BedtimeSleepTrackingSections, BedtimeChronotypeSection), `ui/dashboard/` (weather and calendar status), `ui/alarmlist/` (bulk-delete dialog, feedback toasts), `ui/permissions/PermissionHelper.kt`, `ui/ringtone/RingtonePickerSheet.kt`, `ui/share/` (import screen), `ui/stats/StatsScreen.kt`, `ui/worldclock/WorldClockScreen.kt`, `ui/components/YouTubeDownloadDialog.kt`, `util/AlarmPublicText.kt` ("Alarm", "Next alarm", "Are you awake?" in notifications), `util/ManufacturerCompat.kt` (battery steps), `MainActivity.kt` (What's new lines), `data/backup/BackupManager.kt` (excluded-field labels). Typing-challenge phrases in `ChallengeGenerator.kt` stay English on purpose until there is a way to type Japanese answers without IME conversion getting in the way.
-  Touches: those files, `values/strings.xml` and `values-ja/strings.xml` (both CRLF), and the guard in `app/build.gradle.kts` (teach it the `if`/`else` arm and data-class shapes so the gap can't reopen).
-  Acceptance: the sweep finds no user-visible English outside the typing phrases, a Robolectric `qualifiers = "ja"` test per moved cluster passes, and a walk of every tab on a phone set to Japanese shows no English lines.
-  Complexity: M
-
 ### P3
 
 - [ ] P3: App closures: say when the app was closed mid-ring
@@ -74,13 +67,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Touches: `app/build.gradle.kts:443`, `app/gradle.lockfile`, `gradle/verification-metadata.xml`.
   Acceptance: both unit suites pass, the play and fdroid release builds shrink cleanly under R8, and a manual ring of a local tone, an internet radio stream and a Spotify alarm all behave as before.
   Complexity: S
-
-- [ ] P2: Move the remaining hardcoded English in view models and dialogs into strings.xml
-  Why: With the app in Japanese, toasts, status lines and some screen-reader labels still come out in English. `verifyLocalizedPrimaryScreens` only scans composable text arguments, so strings built in view models, workers and `contentDescription` positional arguments slip past it.
-  Evidence: about 90 hits for an English sentence literal under `ui/`, among them the `emitFeedback(...)` toasts in `ui/alarmlist/AlarmListViewModel.kt`, the Bedtime defaults and sonar status in `ui/bedtime/BedtimeViewModel.kt:89-108` and `ui/bedtime/BedtimeSleepTrackingSections.kt:191-251`, the weather and calendar errors in `ui/dashboard/DashboardViewModel.kt:293-524`, the YouTube dialog status lines in `ui/components/YouTubeDownloadDialog.kt:288-296` and `:879-883`, the wake check countdown in `ui/alarmfiring/WakeConfirmActivity.kt:276-290` and `worker/WakeConfirmWorker.kt:306`, the location-challenge status in `ui/alarmfiring/AlarmFiringViewModel.kt:880-882`, the sequence and grid challenge labels in `ui/alarmfiring/challenges/ChallengeViews.kt:278-280` and `:2564-2566`, and the bulk-delete dialog and search labels in `ui/alarmlist/AlarmListScreen.kt:363-482`.
-  Touches: those files, `res/values/strings.xml`, `res/values-ja/strings.xml`; view models take an `@ApplicationContext` or return string resource IDs.
-  Acceptance: none of those lines holds an English literal; the Japanese locale shows Japanese for each toast and status; `verifyLocalizedPrimaryScreens` also flags `emitFeedback("...")` and `contentDescription` literals so new ones can't land.
-  Complexity: M
 
 - [ ] P3: Stop the Bedtime screen from opening the microphone on every visit
   Why: Each time Bedtime comes to the foreground, `refreshNoiseBaselineStatus()` records 700 ms of room audio, so Android's green microphone dot flashes whenever someone just looks at their bedtime. That reads as the app listening without being asked.
@@ -198,7 +184,6 @@ Added from the 2026-11-14 research pass in RESEARCH.md. Reported problems come f
 Cross-references, not new items:
 
 - Media3 (P3 "Bump Media3 to 1.11.0" above): aim for 1.11.1 now.
-- The two P2 hardcoded-English items above ("Move the remaining hardcoded English into string resources" and "Move the remaining hardcoded English in view models and dialogs into strings.xml") cover the same sweep. Do them as one.
 - "Confirm non-alarm (sleep) audio survives Android 17 background-audio rules" says `SleepSoundPlayer` runs under a `mediaPlayback` foreground service. It doesn't: `service/SleepSoundPlayer.kt` sets `USAGE_MEDIA`, never calls `startForeground`, and is only started from `ui/bedtime/BedtimeViewModel.kt`. The note at the top of the 2026-09-04 section has it right. The test switch is `adb shell cmd audio set-enable-hardening enable` on an API 37 emulator. `enable` also drops the waiver for alarm streams, so alarm audio failing under it is expected and not a bug (https://developer.android.com/about/versions/17/changes/bg-audio).
 - Audio focus (P2 "Request and monitor audio focus" above) should land before the targetSdk 37 bump, not after it. On an API 37 emulator (2026-11-06, AOSP `android-17.0.0_r1`), alarm-stream sound from a `MediaPlayer` in a service started in the background was muted even though the documentation says the exact alarm permission waives the rule. The waiver reads a cached permission that's refreshed by focus and volume calls, and a `MediaPlayer` plays from mediaserver, so the cache never refreshes on its own. Requesting audio focus with alarm attributes before playing fixed it. This app plays alarm audio through `MediaPlayer` at `service/AlarmService.kt:1515`, `:1606` and `:1691`, `directboot/DirectBootAlarmService.kt:140` and `ui/timer/TimerAlarmService.kt:232`, and never requests focus. Add to that item's acceptance: with a targetSdk 37 build on an API 37 emulator, an alarm fired while the app hasn't been opened since boot logs no `mutedState:opControlAudio` line (Needs live validation for this app's own paths).
 - Per-alarm pause (P3 above): FossifyOrg/Clock #13 "Disable an alarm once" has 17 thumbs up and has been open since 2024-01-12. That's more support than any other open request on the rival trackers checked.
