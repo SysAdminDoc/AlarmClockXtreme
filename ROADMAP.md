@@ -221,13 +221,6 @@ Cross-references, not new items:
   Acceptance: with the calendar row moved on to tomorrow 8:30, snoozing a re-ring of today's ring (from the wake-up check or a missed-alarm replay) and then dismissing the snooze leaves the row on and armed for tomorrow 8:30 with no calendar pass in between.
   Complexity: S
 
-- [ ] P3: Chain-only NFC, barcode, photo and Wi-Fi steps have no field for their saved value
-  Why: the NFC tag, barcode value, reference photo and Wi-Fi name fields only show when that challenge is the alarm's main type. Adding one of them only as a chain step shows a warning that its value is missing, but there's nowhere to set it, short of switching the main type over and back. Barcode's new scan button sits in the same gated block.
-  Evidence: `ui/alarmedit/AlarmEditDismissSections.kt` (each field is gated on `state.challengeType == ...`, and the chain's `missingRefs` hint names the missing values). Found while verifying the barcode scanner (#51).
-  Touches: `ui/alarmedit/AlarmEditDismissSections.kt` (show each reference field when the main type or any chain step needs it), editor tests if any cover the section.
-  Acceptance: an alarm with Math as the main type and a Barcode scan chain step shows the barcode field and its scan button. The missing-value warning goes away once the code is scanned. The same holds for NFC, photo and Wi-Fi steps.
-  Complexity: S
-
 - [ ] P2: The full-screen fallback and the wake-up check prompt can still be grouped silent on Android 16
   Why: Android 16 (first release) auto-groups an app's notifications once it has several and marks each grouped one silent, and SystemUI never launches a silent notification's full-screen intent. The ringing notifications avoid it as colorized foreground-service posts, but `AlarmFullScreenFallback` (used when the service can't start) and the wake-up check prompt post with plain `notify()`, so colour can't exempt them.
   Evidence: `service/AlarmFullScreenFallback.kt:92`, `worker/WakeConfirmWorker.kt:308-332`. Raised by the review of the ringing-screen fix. Not yet seen failing on a device.

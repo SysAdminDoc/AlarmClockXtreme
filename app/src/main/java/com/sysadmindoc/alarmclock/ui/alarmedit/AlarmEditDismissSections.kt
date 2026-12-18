@@ -304,8 +304,13 @@ internal fun LazyListScope.alarmEditDismissSections(
             }
         }
 
+        // Each setting below shows for the main challenge and for a chain step
+        // of the same type, which reads the same value and had nowhere to set it.
+        val chainTypes = state.challengeChain.toChallengeChainList()
+        fun needs(type: String) = state.challengeType == type || type in chainTypes
+
         // WALK_STEPS: step count config
-        if (state.challengeType == "WALK_STEPS") {
+        if (needs("WALK_STEPS")) {
             var showStepsMenu by remember { mutableStateOf(false) }
             SettingsRow(label = stringResource(R.string.alarm_edit_steps_required)) {
                 Box {
@@ -338,7 +343,7 @@ internal fun LazyListScope.alarmEditDismissSections(
         }
 
         // SQUAT: squat count config
-        if (state.challengeType == "SQUAT") {
+        if (needs("SQUAT")) {
             var showSquatsMenu by remember { mutableStateOf(false) }
             SettingsRow(label = stringResource(R.string.alarm_edit_squats_required)) {
                 Box {
@@ -381,10 +386,8 @@ internal fun LazyListScope.alarmEditDismissSections(
             )
         }
 
-        // #80: sizes for the memory, Simon Says and emoji memory challenges,
-        // whether they're the main challenge or a chain step.
-        val chainTypes = state.challengeChain.toChallengeChainList()
-        if (state.challengeType == "MEMORY_PATTERN" || "MEMORY_PATTERN" in chainTypes) {
+        // #80: sizes for the memory, Simon Says and emoji memory challenges.
+        if (needs("MEMORY_PATTERN")) {
             ChallengeChoiceRow(
                 label = stringResource(R.string.alarm_edit_memory_grid),
                 options = (Alarm.MIN_MEMORY_GRID..Alarm.MAX_MEMORY_GRID).toList(),
@@ -400,7 +403,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                 onPick = viewModel::updateMemoryPatternLength
             )
         }
-        if (state.challengeType == "SIMON_SAYS" || "SIMON_SAYS" in chainTypes) {
+        if (needs("SIMON_SAYS")) {
             ChallengeChoiceRow(
                 label = stringResource(R.string.alarm_edit_simon_length),
                 options = listOf(0, 3, 5, 7, 9),
@@ -411,7 +414,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                 onPick = viewModel::updateSimonSequenceLength
             )
         }
-        if (state.challengeType == "EMOJI_MEMORY" || "EMOJI_MEMORY" in chainTypes) {
+        if (needs("EMOJI_MEMORY")) {
             ChallengeChoiceRow(
                 label = stringResource(R.string.alarm_edit_emoji_pairs),
                 options = listOf(4, 6, 8, 10),
@@ -422,12 +425,12 @@ internal fun LazyListScope.alarmEditDismissSections(
         }
 
         // NFC_SCAN: the tags to scan, in order. A chain step reads the same list.
-        if (state.challengeType == "NFC_SCAN" || "NFC_SCAN" in state.challengeChain.toChallengeChainList()) {
+        if (needs("NFC_SCAN")) {
             NfcTagListEditor(state = state, viewModel = viewModel)
         }
 
         // BARCODE_SCAN: barcode value field
-        if (state.challengeType == "BARCODE_SCAN") {
+        if (needs("BARCODE_SCAN")) {
             OutlinedTextField(
                 value = state.barcodeValue,
                 onValueChange = viewModel::updateBarcodeValue,
@@ -464,7 +467,7 @@ internal fun LazyListScope.alarmEditDismissSections(
         }
 
         // WIFI_CONNECT: surface SSID field in context
-        if (state.challengeType == "WIFI_CONNECT") {
+        if (needs("WIFI_CONNECT")) {
             OutlinedTextField(
                 value = state.wifiDismissSsid,
                 onValueChange = viewModel::updateWifiDismissSsid,
@@ -484,7 +487,7 @@ internal fun LazyListScope.alarmEditDismissSections(
         }
 
         // PHOTO_MATCH: reference photo URI field
-        if (state.challengeType == "PHOTO_MATCH") {
+        if (needs("PHOTO_MATCH")) {
             SettingsRow(label = stringResource(R.string.alarm_edit_reference_photo))
             // FlowRow so the gallery button drops to its own line on a
             // narrow screen or a large font instead of cutting either label.
