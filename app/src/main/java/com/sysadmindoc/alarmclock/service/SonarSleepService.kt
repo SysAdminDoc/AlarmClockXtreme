@@ -1,7 +1,6 @@
 package com.sysadmindoc.alarmclock.service
 
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,12 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import java.util.concurrent.atomic.AtomicBoolean
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.actigraphy.ActigraphySessionSummary
 import com.sysadmindoc.alarmclock.data.repository.ActigraphyRepository
@@ -93,11 +93,13 @@ class SonarSleepService : Service() {
         private const val KEY_LAST_DEEP_MINUTES = "last_deep_minutes"
         private const val KEY_LAST_SNORE_EVENTS = "last_snore_events"
         private const val KEY_LAST_SNORE_PEAK_DB = "last_snore_peak_db"
+        private const val MAX_WAKELOCK_MS = 12 * 60 * 60 * 1000L
+        private val serviceRunning = AtomicBoolean(false)
 
         fun readSnapshot(context: Context): SonarSleepSnapshot {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val storedActive = prefs.getBoolean(KEY_ACTIVE, false)
-            val active = storedActive && isServiceRunning(context)
+            val active = storedActive && isServiceRunning()
             if (storedActive && !active) {
                 prefs.edit()
                     .putBoolean(KEY_ACTIVE, false)
@@ -117,21 +119,21 @@ class SonarSleepService : Service() {
             )
         }
 
-        private fun isServiceRunning(context: Context): Boolean {
-            val manager = context.getSystemService(ActivityManager::class.java) ?: return false
-            @Suppress("DEPRECATION")
-            return manager.getRunningServices(Int.MAX_VALUE).any { service ->
-                service.service.className == SonarSleepService::class.java.name
-            }
-        }
+        private fun isServiceRunning(): Boolean = serviceRunning.get()
     }
 
     @Inject lateinit var actigraphyRepository: ActigraphyRepository
     @Inject lateinit var snoreEventRepository: SnoreEventRepository
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val teardownScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    @Volatile
     private var audioTrack: AudioTrack? = null
+    @Volatile
     private var audioRecord: AudioRecord? = null
+    private var toneJob: Job? = null
+    private var analyzerJob: Job? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     private val sessionLock = Any()
     private var sessionStartedAt = 0L
     private var stillWindows = 0
@@ -148,8 +150,16 @@ class SonarSleepService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        serviceRunning.set(true)
         createChannel()
         startForeground(NOTIF_ID, buildNotification())
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        wakeLock = pm?.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "AlarmClockXtreme::SonarSleepWakeLock"
+        )?.apply {
+            setReferenceCounted(false)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -161,17 +171,16 @@ class SonarSleepService : Service() {
     }
 
     override fun onDestroy() {
+        serviceRunning.set(false)
         stopSonarHardware()
-        // If the OS killed us mid-session (task swipe, low memory, Doze eviction)
-        // rather than an explicit ACTION_STOP, persist what we captured so the
-        // night's sleep stages and snore timeline aren't silently discarded.
-        // recordSession is idempotent (guards on sessionRecorded), so this is a
-        // no-op when ACTION_STOP already recorded. Bounded so service teardown
-        // can't hang; Room writes here are small and local.
+        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
+        wakeLock = null
+        // Persist any in-progress session off the Main thread so teardown never
+        // blocks UI / risks an ANR while still recording captured sleep/snore data.
         if (sessionStartedAt > 0L && !sessionRecorded) {
-            runCatching {
-                runBlocking {
-                    withTimeoutOrNull(2_000L) { recordSession("SONAR_SERVICE_DESTROYED") }
+            teardownScope.launch {
+                runCatching {
+                    withTimeoutOrNull(5_000L) { recordSession("SONAR_SERVICE_DESTROYED") }
                 }
             }
         }
@@ -192,17 +201,31 @@ class SonarSleepService : Service() {
             snoreDetector = SnoreEventDetector()
             snoreEvents.clear()
         }
-        scope.launch {
+        runCatching { wakeLock?.acquire(MAX_WAKELOCK_MS) }
+        analyzerJob = scope.launch {
+            var record: AudioRecord? = null
             try {
                 startToneEmitter()
-                prepareReflectionAnalyzer()
+                record = prepareReflectionAnalyzer()
                 markActive(sessionStartedAt)
-                runReflectionAnalyzer()
+                runReflectionAnalyzer(record)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 markInactive()
                 recordSession("SONAR_START_FAILED")
                 stopSonarHardware()
                 stopSelf()
+            } finally {
+                // Release AudioRecord strictly after the read loop exits so
+                // native read() never races with release().
+                record?.let {
+                    runCatching {
+                        if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) it.stop()
+                    }
+                    runCatching { it.release() }
+                }
+                if (audioRecord === record) audioRecord = null
             }
         }
     }
@@ -220,7 +243,7 @@ class SonarSleepService : Service() {
             samples[i] = (amplitude * Math.sin(2.0 * Math.PI * TONE_HZ * i / SAMPLE_RATE)).toInt().toShort()
         }
 
-        audioTrack = AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -245,32 +268,35 @@ class SonarSleepService : Service() {
                     "Sonar tone output did not enter playback state"
                 }
             }
+        audioTrack = track
 
-        // Continuously write tone buffer in a loop. Catch any exception from
-        // write() (e.g. AudioTrack released from stopSonarHardware) instead of
-        // letting it bubble up and crash the service.
-        scope.launch {
-            while (isActive) {
-                try {
-                    val track = audioTrack ?: break
-                    val written = track.write(samples, 0, samples.size)
+        // Continuously write tone buffer in a loop. The track is released in
+        // finally so native write() never races with AudioTrack.release().
+        toneJob = scope.launch {
+            try {
+                while (isActive) {
+                    val written = runCatching { track.write(samples, 0, samples.size) }.getOrDefault(-1)
                     if (written < 0) break
-                } catch (_: Exception) {
-                    break
                 }
+            } finally {
+                runCatching {
+                    if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
+                }
+                runCatching { track.release() }
+                if (audioTrack === track) audioTrack = null
             }
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun prepareReflectionAnalyzer() {
+    private fun prepareReflectionAnalyzer(): AudioRecord {
         val bufferSize = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(4096)
 
-        audioRecord = AudioRecord(
+        val record = AudioRecord(
             MediaRecorder.AudioSource.MIC,
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -282,17 +308,26 @@ class SonarSleepService : Service() {
                 "Sonar microphone did not enter recording state"
             }
         }
+        audioRecord = record
+        return record
     }
 
-    private suspend fun CoroutineScope.runReflectionAnalyzer() {
+    private suspend fun CoroutineScope.runReflectionAnalyzer(record: AudioRecord) {
         val windowSamples = (SAMPLE_RATE * WINDOW_MS / 1000).toInt()
         val buffer = ShortArray(windowSamples)
         val recentRms = ArrayDeque<Float>(DEEP_SLEEP_WINDOWS + 1)
         var deepSleepCount = 0
 
         while (isActive) {
-            val read = audioRecord?.read(buffer, 0, windowSamples) ?: break
-            if (read <= 0) { delay(WINDOW_MS); continue }
+            // AudioRecord.read() already blocks for one full 50 ms window
+            // (2,205 samples at 44.1 kHz); adding an extra delay(WINDOW_MS)
+            // after read() dropped ~50% of audio and halved snore durations.
+            val read = runCatching { record.read(buffer, 0, windowSamples) }.getOrDefault(-1)
+            if (read <= 0) {
+                if (!isActive) break
+                delay(WINDOW_MS)
+                continue
+            }
 
             val rms = rms(buffer, read)
             recordSnoreWindow(rms)
@@ -313,8 +348,6 @@ class SonarSleepService : Service() {
                 if (deepSleepCount > 0) onMovementCallback?.invoke()
                 deepSleepCount = 0
             }
-
-            delay(WINDOW_MS)
         }
     }
 
@@ -339,23 +372,34 @@ class SonarSleepService : Service() {
     }
 
     private fun stopSonarHardware() {
-        // Note: previous code relied on `;` inside a single-expression let, which was
-        // brittle. Using explicit blocks + try/catch makes both branches obviously
-        // safe even if the underlying audio resources are already released.
-        audioTrack?.let { track ->
-            try {
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) track.stop()
-            } catch (_: Exception) {}
-            try { track.release() } catch (_: Exception) {}
+        // Stop playback/recording first so blocking native write()/read()
+        // calls return promptly; each coroutine's finally block owns release().
+        val track = audioTrack
+        val record = audioRecord
+        val tJob = toneJob
+        val aJob = analyzerJob
+        toneJob = null
+        analyzerJob = null
+        track?.let {
+            runCatching {
+                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.stop()
+            }
         }
-        audioTrack = null
-        audioRecord?.let { record ->
-            try {
-                if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop()
-            } catch (_: Exception) {}
-            try { record.release() } catch (_: Exception) {}
+        record?.let {
+            runCatching {
+                if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) it.stop()
+            }
         }
-        audioRecord = null
+        tJob?.cancel()
+        aJob?.cancel()
+        if (tJob == null && track != null) {
+            runCatching { track.release() }
+            audioTrack = null
+        }
+        if (aJob == null && record != null) {
+            runCatching { record.release() }
+            audioRecord = null
+        }
     }
 
     private fun recordSonarWindow(still: Boolean) {

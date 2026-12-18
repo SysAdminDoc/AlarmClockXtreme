@@ -16,6 +16,7 @@ import kotlin.math.max
  */
 class SleepSoundPlayer {
 
+    @Volatile
     private var audioTrack: AudioTrack? = null
     private var playbackJob: Job? = null
     private var fadeJob: Job? = null
@@ -23,6 +24,7 @@ class SleepSoundPlayer {
 
     fun play(preset: SleepNoisePreset, fadeOutMinutes: Int, fadeDurationSeconds: Int = 60) {
         stop()
+        var createdTrack: AudioTrack? = null
         try {
             val minBytes = AudioTrack.getMinBufferSize(
                 SAMPLE_RATE,
@@ -48,17 +50,33 @@ class SleepSoundPlayer {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
 
+            createdTrack = track
             audioTrack = track
             track.setVolume(1f)
             track.play()
             playbackJob = scope.launch(Dispatchers.IO) {
-                renderLoop(track, preset, bufferSamples)
+                try {
+                    renderLoop(track, preset, bufferSamples)
+                } finally {
+                    // Release strictly after renderLoop exits so track.write()
+                    // never races with native AudioTrack.release().
+                    runCatching {
+                        if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                            track.pause()
+                            track.flush()
+                        }
+                    }
+                    runCatching { track.release() }
+                }
             }
             if (fadeOutMinutes > 0) {
                 scheduleFade(fadeOutMinutes, fadeDurationSeconds.coerceIn(5, 600))
             }
         } catch (error: Exception) {
             Log.w(TAG, "Failed to start sleep sound", error)
+            if (playbackJob == null) {
+                createdTrack?.let { runCatching { it.release() } }
+            }
             stop()
         }
     }
@@ -66,18 +84,25 @@ class SleepSoundPlayer {
     fun stop() {
         fadeJob?.cancel()
         fadeJob = null
-        playbackJob?.cancel()
+        val job = playbackJob
         playbackJob = null
-        audioTrack?.let { track ->
+        val track = audioTrack
+        audioTrack = null
+        // Pause & flush first so any blocking track.write() on Dispatchers.IO
+        // returns immediately instead of hanging; renderLoop's finally block
+        // owns track.release() once write() exits.
+        track?.let {
             runCatching {
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
-                    track.flush()
+                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    it.pause()
+                    it.flush()
                 }
             }
+        }
+        job?.cancel()
+        if (job == null && track != null) {
             runCatching { track.release() }
         }
-        audioTrack = null
     }
 
     fun isPlaying() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
