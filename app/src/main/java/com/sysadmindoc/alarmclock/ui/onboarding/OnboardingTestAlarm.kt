@@ -95,9 +95,9 @@ object OnboardingTestAlarm {
 
     fun schedule(context: Context): Result<Unit> = runCatching {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
-            ?: throw IllegalStateException("Alarm scheduling is unavailable on this device.")
+            ?: throw IllegalStateException(context.getString(R.string.onboarding_test_alarm_no_scheduler))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-            throw IllegalStateException("Review exact alarm access before running the test alarm.")
+            throw IllegalStateException(context.getString(R.string.onboarding_test_alarm_needs_exact))
         }
 
         val triggerAt = System.currentTimeMillis() + DELAY_MS

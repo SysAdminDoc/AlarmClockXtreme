@@ -744,7 +744,7 @@ fun AppInlineNotice(
 fun AppLoadingCard(
     modifier: Modifier = Modifier,
     height: Dp = 148.dp,
-    label: String = "Loading content"
+    label: String = stringResource(R.string.components_loading_content)
 ) {
     val shapeTokens = LocalAppShapeTokens.current
     val alpha = if (LocalMotionEnabled.current) {

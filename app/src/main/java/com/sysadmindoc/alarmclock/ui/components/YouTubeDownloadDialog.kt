@@ -203,6 +203,8 @@ fun YouTubeDownloadDialog(
     val downloadingMessage = { title: String -> downloadingTemplate.format(title) }
     val fallbackSoundName = stringResource(R.string.youtube_fallback_sound_name)
     val stringResourceUpdatingEngine = stringResource(R.string.youtube_updating_engine)
+    val previewPlayFailed = stringResource(R.string.youtube_preview_play_failed)
+    val previewStartFailed = stringResource(R.string.youtube_preview_start_failed)
     var statusMessage by rememberSaveable { mutableStateOf("") }
     var statusIsError by rememberSaveable { mutableStateOf(false) }
     // The engine result is kept as its resource id and argument rather
@@ -285,7 +287,7 @@ fun YouTubeDownloadDialog(
                             }
                             setOnCompletionListener { stopPreview() }
                             setOnErrorListener { _, _, _ ->
-                                setStatus("That preview could not play. Try another result.", isError = true)
+                                setStatus(previewPlayFailed, isError = true)
                                 stopPreview()
                                 true
                             }
@@ -293,7 +295,7 @@ fun YouTubeDownloadDialog(
                         }
                         mediaPlayerHolder.value = player
                     } catch (_: Exception) {
-                        setStatus("That preview could not start. Try another result.", isError = true)
+                        setStatus(previewStartFailed, isError = true)
                         stopPreview()
                     }
                 },
@@ -505,7 +507,7 @@ private fun EngineUpdatePanel(
             )
             Text(
                 text = versionName
-                    ?.let { "yt-dlp $it. Update only if YouTube search or downloads stop working." }
+                    ?.let { stringResource(R.string.youtube_engine_version_hint, it) }
                     ?: stringResource(R.string.components_update_yt_dlp_only_if_youtube),
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodySmall
@@ -874,15 +876,13 @@ internal fun youTubeDialogErrorMessage(
  */
 @Composable
 private fun DownloadingHint() {
-    val phases = remember {
-        listOf(
-            "Finding the audio…",
-            "Connecting to YouTube…",
-            "Downloading audio…",
-            "Almost there…",
-            "Saving to your alarms…"
-        )
-    }
+    val phases = listOf(
+        stringResource(R.string.youtube_phase_finding),
+        stringResource(R.string.youtube_phase_connecting),
+        stringResource(R.string.youtube_phase_downloading),
+        stringResource(R.string.youtube_phase_almost_there),
+        stringResource(R.string.youtube_phase_saving)
+    )
     var progress by remember { mutableStateOf(0f) }
     var phaseIndex by remember { mutableStateOf(0) }
 

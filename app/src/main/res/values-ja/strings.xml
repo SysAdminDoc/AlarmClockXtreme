@@ -2785,4 +2785,29 @@
     <string name="ringtone_search_terms_silent">サイレント 無音</string>
     <string name="ringtone_list_unreadable_youtube">この端末のサウンドリストを読み込めませんでした。デフォルトとサイレントは引き続き使えます。YouTube から新しいサウンドを追加することもできます。</string>
     <string name="ringtone_list_unreadable">この端末のサウンドリストを読み込めませんでした。デフォルトとサイレントは引き続き使えます。</string>
+    <string name="stats_slower_after_short_sleep">睡眠が短い日は %1$s 遅い</string>
+    <string name="stats_faster_after_short_sleep">睡眠が短い日は %1$s 速い</string>
+    <string name="stats_motion_buckets_empty">スマートアラームと Sonar のセッションで記録した動きのまとめが、ここに端末内で保存されます。</string>
+    <string name="stats_motion_buckets_sonar">試験的な Sonar の記録は、マイクの反射音の解析から作られます。生の音声は保存されません。</string>
+    <string name="stats_motion_buckets_phone">スマートアラームのモニタリングで記録した、試験的なスマホの動きのまとめです。医学的な睡眠段階ではありません。</string>
+    <string name="stats_decision">判定: %1$s</string>
+    <string name="stats_action_other">アラームのイベント</string>
+    <string name="stats_streak_badge">%1$s 連続</string>
+    <string name="stats_start_streak">ストリークを始めよう</string>
+    <string name="worldclock_search_broader_hint">もっと広い都市名で試すか、Europe や America などの地域名で検索してください。</string>
+    <string name="worldclock_search_min_chars_hint">2 文字以上入力すると、利用できるタイムゾーンを検索できます。</string>
+    <plurals name="timer_active_count">
+        <item quantity="other">%1$d 件のタイマーが動作中</item>
+    </plurals>
+    <string name="youtube_preview_play_failed">この試聴を再生できませんでした。別の結果を試してください。</string>
+    <string name="youtube_preview_start_failed">この試聴を開始できませんでした。別の結果を試してください。</string>
+    <string name="youtube_engine_version_hint">yt-dlp %1$s。YouTube の検索やダウンロードが動かなくなったときだけ更新してください。</string>
+    <string name="youtube_phase_finding">音声を探しています…</string>
+    <string name="youtube_phase_connecting">YouTube に接続しています…</string>
+    <string name="youtube_phase_downloading">音声をダウンロードしています…</string>
+    <string name="youtube_phase_almost_there">もう少しです…</string>
+    <string name="youtube_phase_saving">アラームに保存しています…</string>
+    <string name="components_loading_content">コンテンツを読み込み中</string>
+    <string name="onboarding_test_alarm_no_scheduler">この端末ではアラームを予約できません。</string>
+    <string name="onboarding_test_alarm_needs_exact">テストアラームを実行する前に、正確なアラームへのアクセスを確認してください。</string>
 </resources>

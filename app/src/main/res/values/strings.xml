@@ -2889,4 +2889,30 @@
     <string name="ringtone_search_terms_silent">silent quiet</string>
     <string name="ringtone_list_unreadable_youtube">Couldn\'t read this device\'s sound list. Default and Silent are still available, and you can add a new sound from YouTube.</string>
     <string name="ringtone_list_unreadable">Couldn\'t read this device\'s sound list. Default and Silent are still available.</string>
+    <string name="stats_slower_after_short_sleep">%1$s slower after short sleep</string>
+    <string name="stats_faster_after_short_sleep">%1$s faster after short sleep</string>
+    <string name="stats_motion_buckets_empty">Smart alarm and Sonar sessions will save compact local movement buckets here.</string>
+    <string name="stats_motion_buckets_sonar">Experimental Sonar buckets come from microphone reflection analysis. No raw audio is retained.</string>
+    <string name="stats_motion_buckets_phone">Experimental phone-motion buckets from smart alarm monitoring. They are not medical sleep stages.</string>
+    <string name="stats_decision">Decision %1$s</string>
+    <string name="stats_action_other">Alarm event</string>
+    <string name="stats_streak_badge">%1$s streak</string>
+    <string name="stats_start_streak">Start streak</string>
+    <string name="worldclock_search_broader_hint">Try a broader city name, or search a region such as Europe or America.</string>
+    <string name="worldclock_search_min_chars_hint">Type at least two characters to search the available time zones.</string>
+    <plurals name="timer_active_count">
+        <item quantity="one">%1$d timer active</item>
+        <item quantity="other">%1$d timers active</item>
+    </plurals>
+    <string name="youtube_preview_play_failed">That preview could not play. Try another result.</string>
+    <string name="youtube_preview_start_failed">That preview could not start. Try another result.</string>
+    <string name="youtube_engine_version_hint">yt-dlp %1$s. Update only if YouTube search or downloads stop working.</string>
+    <string name="youtube_phase_finding">Finding the audio…</string>
+    <string name="youtube_phase_connecting">Connecting to YouTube…</string>
+    <string name="youtube_phase_downloading">Downloading audio…</string>
+    <string name="youtube_phase_almost_there">Almost there…</string>
+    <string name="youtube_phase_saving">Saving to your alarms…</string>
+    <string name="components_loading_content">Loading content</string>
+    <string name="onboarding_test_alarm_no_scheduler">Alarm scheduling is unavailable on this device.</string>
+    <string name="onboarding_test_alarm_needs_exact">Review exact alarm access before running the test alarm.</string>
 </resources>

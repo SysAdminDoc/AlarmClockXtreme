@@ -1002,9 +1002,9 @@ private fun SleepWakeAnalyticsCard(
 
         analytics.responseDeltaAfterShortSleepSec?.let { delta ->
             val label = if (delta >= 0) {
-                "${formatSignedSeconds(delta)} slower after short sleep"
+                stringResource(R.string.stats_slower_after_short_sleep, formatSignedSeconds(delta))
             } else {
-                "${formatSeconds(-delta)} faster after short sleep"
+                stringResource(R.string.stats_faster_after_short_sleep, formatSeconds(-delta))
             }
             Text(
                 text = label,
@@ -1195,13 +1195,15 @@ private fun ActigraphyBucketsCard(
     AppSurfaceCard(modifier = modifier, highlighted = latest?.firedEarly == true) {
         AppSectionTitle(
             title = stringResource(R.string.stats_sleep_motion_buckets),
-            description = if (latest == null) {
-                "Smart alarm and Sonar sessions will save compact local movement buckets here."
-            } else if (latestIsSonar) {
-                "Experimental Sonar buckets come from microphone reflection analysis. No raw audio is retained."
-            } else {
-                "Experimental phone-motion buckets from smart alarm monitoring. They are not medical sleep stages."
-            }
+            description = stringResource(
+                if (latest == null) {
+                    R.string.stats_motion_buckets_empty
+                } else if (latestIsSonar) {
+                    R.string.stats_motion_buckets_sonar
+                } else {
+                    R.string.stats_motion_buckets_phone
+                }
+            )
         )
 
         if (latest == null) {
@@ -1244,7 +1246,7 @@ private fun ActigraphyBucketsCard(
                 label = if (latestIsSonar) {
                     smartWakeDecisionLabel(latest.decisionReason)
                 } else {
-                    "Decision ${smartWakeDecisionLabel(latest.decisionReason)}"
+                    stringResource(R.string.stats_decision, smartWakeDecisionLabel(latest.decisionReason))
                 },
                 icon = Icons.Default.Search,
                 color = if (latest.firedEarly || latestIsSonar) DismissGreen else TextMuted
@@ -1460,12 +1462,12 @@ private fun EventRow(event: AlarmEvent, is24Hour: Boolean) {
     }
 
     val (actionIcon, actionColor, actionLabel) = when (event.action) {
-        AlarmEvent.ACTION_DISMISSED -> Triple(Icons.Default.CheckCircle, DismissGreen, "Dismissed")
-        AlarmEvent.ACTION_SNOOZED -> Triple(Icons.Default.Snooze, SnoozeYellow, "Snoozed")
-        AlarmEvent.ACTION_SKIPPED -> Triple(Icons.Default.SkipNext, MaterialTheme.colorScheme.primary, "Skipped")
-        AlarmEvent.ACTION_MISSED -> Triple(Icons.Default.ErrorOutline, AccentRed, "Missed")
-        else -> Triple(Icons.Default.BarChart, TextMuted, "Alarm event")
-    }
+        AlarmEvent.ACTION_DISMISSED -> Triple(Icons.Default.CheckCircle, DismissGreen, R.string.stats_action_dismissed)
+        AlarmEvent.ACTION_SNOOZED -> Triple(Icons.Default.Snooze, SnoozeYellow, R.string.stats_action_snoozed)
+        AlarmEvent.ACTION_SKIPPED -> Triple(Icons.Default.SkipNext, MaterialTheme.colorScheme.primary, R.string.stats_action_skipped)
+        AlarmEvent.ACTION_MISSED -> Triple(Icons.Default.ErrorOutline, AccentRed, R.string.stats_action_missed)
+        else -> Triple(Icons.Default.BarChart, TextMuted, R.string.stats_action_other)
+    }.let { (icon, color, labelRes) -> Triple(icon, color, stringResource(labelRes)) }
 
     Row(
         modifier = Modifier
@@ -1531,9 +1533,9 @@ private fun EventRow(event: AlarmEvent, is24Hour: Boolean) {
 @Composable
 private fun wakeStreakBadgeLabel(stats: AlarmStats): String {
     return if (stats.currentStreak > 0) {
-        "${dayCountLabel(stats.currentStreak)} streak"
+        stringResource(R.string.stats_streak_badge, dayCountLabel(stats.currentStreak))
     } else {
-        "Start streak"
+        stringResource(R.string.stats_start_streak)
     }
 }
 

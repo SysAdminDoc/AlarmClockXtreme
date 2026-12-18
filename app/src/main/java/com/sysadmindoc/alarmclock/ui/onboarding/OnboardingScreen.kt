@@ -599,7 +599,7 @@ private fun ReadinessMiniRow(
     icon: ImageVector,
     title: String,
     ready: Boolean,
-    actionLabel: String = "Review",
+    actionLabel: String = stringResource(R.string.settings_review),
     onAction: () -> Unit
 ) {
     Row(

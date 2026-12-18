@@ -99,6 +99,7 @@ import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 
@@ -165,7 +166,11 @@ fun TimerScreen(
             subtitle = if (state.activeTimers.isEmpty()) {
                 ""
             } else {
-                "${state.activeTimers.size} timer${if (state.activeTimers.size == 1) "" else "s"} active"
+                pluralStringResource(
+                    R.plurals.timer_active_count,
+                    state.activeTimers.size,
+                    state.activeTimers.size
+                )
             },
             actions = {
                 AppTextButton(onClick = onOpenStopwatch) {

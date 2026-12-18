@@ -361,11 +361,13 @@ private fun AddTimeZoneDialog(
                                 )
                             }
                             Text(
-                                text = if (showNoResults) {
-                                    "Try a broader city name, or search a region such as Europe or America."
-                                } else {
-                                    "Type at least two characters to search the available time zones."
-                                },
+                                text = stringResource(
+                                    if (showNoResults) {
+                                        R.string.worldclock_search_broader_hint
+                                    } else {
+                                        R.string.worldclock_search_min_chars_hint
+                                    }
+                                ),
                                 color = TextSecondary,
                                 style = MaterialTheme.typography.bodySmall
                             )
