@@ -320,9 +320,13 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
     // screens hold no English.
     description = "Rejects literals passed to Text(), to a known text attribute, " +
         "to a Toast or a snackbar, or returned from a branch or a return statement " +
-        "that reads like copy, anywhere in the app package except the files listed " +
-        "in unlocalizedComposeFiles."
+        "that reads like copy, plus copy-shaped literals handed to a feedback sink, " +
+        "an Icon's content description, add(), an enum constant or a prompt field, " +
+        "anywhere in the app package except the files listed in unlocalizedComposeFiles."
     inputs.files(primaryComposeScreenFiles)
+    // Taken at configuration time so doLast never reaches back into the script.
+    val screenFiles = primaryComposeScreenFiles
+    val appProjectDir = projectDir
 
     doLast {
         // Attributes that carry text a person reads. An earlier version of this
@@ -397,6 +401,42 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
             "driftPhaseX", "driftPhaseY", "label_color"
         )
         val animationLabelPattern = Regex("""\blabel\s*=\s*"([^"\r\n]*)"""")
+        // Shapes that shipped English past a green run until 2026-12-18. Each
+        // one also matches plenty of non-UI code, so they only fire on a
+        // literal that reads like copy (see readsLikeCopy below), and never on
+        // a comment line.
+        val strictCopyPatterns = listOf(
+            // emitFeedback("Alarm duplicated"): a sink that becomes a snackbar.
+            Regex("""\b(?:emitFeedback|setStatus|showFeedback|postFeedback)\s*\(\s*"([^"\r\n]*)""""),
+            // Icon(Icons.Default.Clear, "Clear search"): the second positional
+            // argument is the content description.
+            Regex("""\b(?:Icon|Image)\s*\(\s*[^,()"]*(?:\([^()]*\)[^,()"]*)?,\s*"([^"\r\n]*)""""),
+            // `} else {\n "Calmer window."\n }` and `x -> { "..." }`: an arm
+            // whose whole block is a literal, which the branch shapes above
+            // miss because of the brace.
+            Regex("""(?:\belse|->)\s*\{\s*"([^"\r\n]*)"\s*\}"""),
+            Regex("""\bif\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*\{\s*"([^"\r\n]*)"\s*\}"""),
+            // `val noiseBaselineLabel: String = "No baseline"` in a UI state class.
+            Regex(
+                """\b[A-Za-z]*(?:Status|Label|Message|Title|Hint|Summary|Caption|Helper|Error|Prompt|Description)""" +
+                    """\s*:\s*String\??\s*=\s*"([^"\r\n]*)""""
+            ),
+            Regex("""\b[A-Za-z]*(?:Helper|Error|Prompt)\s*=\s*"([^"\r\n]*)""""),
+            // buildList { add("Webhook signing secret") } feeding a preview.
+            Regex("""\badd\s*\(\s*"([^"\r\n]*)"\s*\)"""),
+            // ROCK("<emoji>", "Rock"): an enum constant's display name.
+            Regex(
+                """^[ \t]*[A-Z][A-Z0-9_]*\s*\((?:[^()"\r\n]|"[^"\r\n]*")*?,\s*"([^"\r\n]*)"\s*\)[ \t]*[,;]?[ \t]*(?://[^\r\n]*)?$""",
+                RegexOption.MULTILINE
+            ),
+            // 3 to "Limit strenuous outdoor activity.": a pair feeding a label.
+            Regex("""\bto\s+"([^"\r\n]*)""""),
+            // ChronotypeQuestion(prompt = "When does your energy peak?").
+            Regex("""\b(?:prompt|helper|displayName)\s*=\s*"([^"\r\n]*)"""")
+        )
+        val commentLead = Regex("""^\s*(?://|\*|/\*)""")
+        val anyWhitespace = Regex("""\s""")
+        val lowercaseLetter = Regex("""[a-z]""")
         // What is left once every `$x` and `${...}` is removed: only that part
         // is English a translator would have to touch.
         val interpolation = Regex("""\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*""")
@@ -424,7 +464,7 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
         val translatableRun = Regex("""[A-Za-z]{3}""")
         val violations = mutableSetOf<String>()
 
-        primaryComposeScreenFiles.forEach { sourceFile ->
+        screenFiles.forEach { sourceFile ->
             val source = sourceFile.readText()
             val report = { match: MatchResult, requireCopyShape: Boolean ->
                 val literal = match.groupValues[1]
@@ -438,7 +478,7 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
                     (!requireCopyShape || looksLikeCopy.matches(bare))
                 if (isProse) {
                     val line = source.take(match.range.first).count { it == '\n' } + 1
-                    violations += "${sourceFile.relativeTo(projectDir)}:$line: \"$literal\""
+                    violations += "${sourceFile.relativeTo(appProjectDir)}:$line: \"$literal\""
                 }
             }
             directUiLiteralPatterns.forEach { pattern ->
@@ -449,6 +489,24 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
             }
             animationLabelPattern.findAll(source).forEach { match ->
                 if (match.groupValues[1] !in nonUiComposeLabels) report(match, false)
+            }
+            // Stricter than looksLikeCopy: with every `$x` read as a word,
+            // the literal has a space or starts with a capital, and what is
+            // left of it holds a lowercase letter. That keeps ids
+            // ("alarm-$id-$at") and SQL ("${BEGIN} < ? AND ...") out.
+            strictCopyPatterns.forEach { pattern ->
+                pattern.findAll(source).forEach { match ->
+                    val literalStart = match.groups[1]?.range?.first ?: match.range.first
+                    val lineStart = source.lastIndexOf('\n', literalStart) + 1
+                    val literal = match.groupValues[1]
+                    val shape = interpolation.replace(literal, "x")
+                    val readsLikeCopy =
+                        (anyWhitespace.containsMatchIn(shape) || shape.firstOrNull()?.isUpperCase() == true) &&
+                            lowercaseLetter.containsMatchIn(interpolation.replace(literal, " "))
+                    if (!commentLead.containsMatchIn(source.substring(lineStart, literalStart)) && readsLikeCopy) {
+                        report(match, true)
+                    }
+                }
             }
         }
 
