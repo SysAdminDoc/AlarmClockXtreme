@@ -23,6 +23,7 @@ import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.AlarmFiringActivity
 import com.sysadmindoc.alarmclock.ui.components.WhatsNewDialog
 import com.sysadmindoc.alarmclock.ui.navigation.AppNavigation
+import com.sysadmindoc.alarmclock.ui.navigation.DeepLinkRequests
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import com.sysadmindoc.alarmclock.util.WhatsNewTracker
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private var lastHandledShareTokenKey: String? = null
     private var pendingSharedAlarmToken: String? = null
     private var pendingSharedAlarmDraft by mutableStateOf<Alarm?>(null)
+    private val deepLinks = DeepLinkRequests()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -44,6 +46,9 @@ class MainActivity : ComponentActivity() {
         lastHandledShareTokenKey = savedInstanceState?.getString(KEY_LAST_HANDLED_SHARE_TOKEN_KEY)
         pendingSharedAlarmToken = savedInstanceState?.getString(KEY_PENDING_SHARE_TOKEN)
         pendingSharedAlarmToken?.let { restorePendingSharedAlarm(it) } ?: handleSharedAlarmIntent(intent)
+        // After a rotation or a process restore the NavHost brings back where
+        // the user was; acting on the launch link again would pull them back.
+        if (savedInstanceState == null) deepLinks.offer(intent?.data)
         // v1.5.0: Decide once at launch whether to surface the What's-new
         // dialog; avoid re-checking during recomposition.
         val showWhatsNew = WhatsNewTracker.shouldShow(this, BuildConfig.VERSION_CODE)
@@ -63,7 +68,9 @@ class MainActivity : ComponentActivity() {
                     onSharedAlarmConsumed = {
                         pendingSharedAlarmDraft = null
                         pendingSharedAlarmToken = null
-                    }
+                    },
+                    pendingNavigationRequest = deepLinks.pending,
+                    onNavigationRequestConsumed = deepLinks::consumed
                 )
 
                 var dialogVisible by remember { mutableStateOf(showWhatsNew) }
@@ -115,6 +122,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleSharedAlarmIntent(intent)
+        deepLinks.offer(intent.data)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

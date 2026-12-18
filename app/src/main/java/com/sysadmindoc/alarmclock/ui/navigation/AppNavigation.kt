@@ -188,7 +188,9 @@ private const val ONBOARDING_DONE_KEY = "onboarding_complete_v$ONBOARDING_VERSIO
 fun AppNavigation(
     navController: NavHostController = rememberNavController(),
     sharedAlarmDraft: Alarm? = null,
-    onSharedAlarmConsumed: () -> Unit = {}
+    onSharedAlarmConsumed: () -> Unit = {},
+    pendingNavigationRequest: Pair<Long, android.net.Uri>? = null,
+    onNavigationRequestConsumed: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -241,17 +243,24 @@ fun AppNavigation(
         route in bottomNavItems.map { it.screen.route }
     } ?: false
 
-    LaunchedEffect(Unit) {
-        val data = (context as? android.app.Activity)?.intent?.data ?: return@LaunchedEffect
+    LaunchedEffect(pendingNavigationRequest) {
+        // MainActivity hands over every link, the launch one included. No
+        // falling back to the activity's intent here: that intent keeps its
+        // link after this request is consumed, so the null key would navigate
+        // a second time.
+        val (seq, data) = pendingNavigationRequest ?: return@LaunchedEffect
         if (data.scheme == "acx" && data.host == "navigate") {
-            val targetRoute = resolveDeepLinkRoute(data.pathSegments) ?: return@LaunchedEffect
-            runCatching {
-                navController.navigate(targetRoute) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
+            val targetRoute = resolveDeepLinkRoute(data.pathSegments)
+            if (targetRoute != null) {
+                runCatching {
+                    navController.navigate(targetRoute) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                    }
                 }
             }
         }
+        onNavigationRequestConsumed(seq)
     }
 
     // If the user is currently on a tab that's been hidden, bounce them to
