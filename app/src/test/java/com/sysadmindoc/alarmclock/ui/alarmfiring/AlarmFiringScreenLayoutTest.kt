@@ -3,11 +3,14 @@ package com.sysadmindoc.alarmclock.ui.alarmfiring
 import android.app.Application
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
@@ -18,6 +21,8 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ChallengeType
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import io.mockk.verifyOrder
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -79,7 +84,7 @@ class AlarmFiringScreenLayoutTest {
         choices: List<Int> = listOf(5, 15, 30, 60),
         onSnoozeCustom: (Int) -> Unit = {},
         onLeave: () -> Unit = {}
-    ) {
+    ): AlarmFiringViewModel {
         val viewModel = viewModelFor(state, choices)
         composeRule.setContent {
             AlarmClockXtremeTheme {
@@ -94,6 +99,7 @@ class AlarmFiringScreenLayoutTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.waitForIdle()
+        return viewModel
     }
 
     // assertIsDisplayed passes on a sliver peeking above the fold; this wants
@@ -177,6 +183,27 @@ class AlarmFiringScreenLayoutTest {
 
         composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 30))
             .assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `a memory board below the fold tells the alarm when it scrolls into view`() {
+        // The order plays again once the board is in view, so the screen has to
+        // say when that is (the emulator ran the whole show off screen).
+        val viewModel = showScreen(
+            unsolvedState.copy(challenge = Challenge.MemoryPatternChallenge(pattern = listOf(4, 0, 8)))
+        )
+        verify { viewModel.onWatchBoardInView(false) }
+        verify(exactly = 0) { viewModel.onWatchBoardInView(true) }
+
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
+        composeRule.waitForIdle()
+
+        verifyOrder {
+            viewModel.onWatchBoardInView(false)
+            viewModel.onWatchBoardInView(true)
+        }
     }
 
     // The lines Compose actually laid the text out on.

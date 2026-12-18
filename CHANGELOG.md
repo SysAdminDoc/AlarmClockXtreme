@@ -67,6 +67,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The snooze notification said "Rings again in 10 minutes" and kept saying it until the snooze ended. It now shows the time the alarm rings again, with the countdown still ticking beside it.
 - Giving a switched-off alarm a new time or date left it off, so a one-time alarm you moved never rang. A new time or date now turns it back on. Other edits still leave the switch where it was.
 - At the largest font sizes the ringing screen split the alarm name and the date in the middle of words, with "December" broken over two lines. When there isn't room for them beside the status chip or the clock, they now go underneath.
+- Memory, Simon Says and emoji memory played their pattern as soon as the alarm went off, and on a phone the board is usually below the buttons by then, so the whole show could go by unseen. If the board was off screen, the pattern now plays again from the start once you scroll to it.
 
 ## [1.17.0] - 2026-12-05
 

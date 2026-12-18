@@ -1093,6 +1093,7 @@ class AlarmFiringViewModel @Inject constructor(
     private var simonJob: kotlinx.coroutines.Job? = null
     private fun playSimonSequence(challenge: Challenge.SimonSaysChallenge) {
         simonJob?.cancel()
+        noteWatchShowStarted()
         simonJob = viewModelScope.launch {
             kotlinx.coroutines.delay(500)
             for (idx in challenge.sequence) {
@@ -1109,6 +1110,7 @@ class AlarmFiringViewModel @Inject constructor(
     private var emojiMemoryJob: kotlinx.coroutines.Job? = null
     private fun startEmojiReveal(challenge: Challenge.EmojiMemoryChallenge) {
         emojiMemoryJob?.cancel()
+        noteWatchShowStarted()
         emojiMemoryJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(emojiMemoryPhase = EmojiMemoryPhase.REVEALING)
             kotlinx.coroutines.delay(challenge.revealDurationMs)
@@ -1122,6 +1124,7 @@ class AlarmFiringViewModel @Inject constructor(
     fun onSimonPadTap(index: Int) {
         val challenge = _uiState.value.challenge as? Challenge.SimonSaysChallenge ?: return
         if (_uiState.value.simonPlayingIndex >= 0) return // ignore taps during playback
+        watchShowMissed = false
         val nextExpected = challenge.sequence.getOrNull(_uiState.value.simonInputIndices.size) ?: return
         if (index == nextExpected) {
             val updated = _uiState.value.simonInputIndices + index
@@ -1211,6 +1214,7 @@ class AlarmFiringViewModel @Inject constructor(
         val challenge = _uiState.value.challenge as? Challenge.EmojiMemoryChallenge ?: return
         val state = _uiState.value
         if (state.emojiMemoryPhase != EmojiMemoryPhase.INPUT) return
+        watchShowMissed = false
         if (index in state.emojiMatchedIndices || index in state.emojiFlippedIndices) return
         // Only allow flipping if fewer than 2 cards are currently face-up
         if (state.emojiFlippedIndices.size >= 2) return
@@ -1361,12 +1365,49 @@ class AlarmFiringViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(photoMatchStatus = message)
     }
 
+    // Memory, Simon Says and emoji memory play something to watch as soon as
+    // they start. Dismiss and Snooze sit above the challenge since #81, so on a
+    // phone the board is often below the fold then, and on the emulator the
+    // whole memory order ran before the board was scrolled to. The screen
+    // reports whether the board is in view, and a show that played while it
+    // wasn't plays again from the start once it is. A tap means it was seen.
+    private var watchBoardInView = true
+    private var watchShowMissed = false
+
+    fun onWatchBoardInView(inView: Boolean) {
+        if (inView == watchBoardInView) return
+        watchBoardInView = inView
+        if (!inView) {
+            if (watchShowRunning()) watchShowMissed = true
+            return
+        }
+        if (!watchShowMissed) return
+        watchShowMissed = false
+        when (val challenge = _uiState.value.challenge) {
+            is Challenge.MemoryPatternChallenge -> playMemoryPattern(challenge)
+            is Challenge.SimonSaysChallenge -> {
+                _uiState.value = _uiState.value.copy(simonInputIndices = emptyList())
+                playSimonSequence(challenge)
+            }
+            is Challenge.EmojiMemoryChallenge -> startEmojiReveal(challenge)
+            else -> Unit
+        }
+    }
+
+    private fun watchShowRunning(): Boolean =
+        memoryJob?.isActive == true || simonJob?.isActive == true || emojiMemoryJob?.isActive == true
+
+    private fun noteWatchShowStarted() {
+        watchShowMissed = !watchBoardInView
+    }
+
     // Memory pattern challenge. #79: all the tiles used to light at once while
     // taps only counted in order, so the order was trial and error. The tiles
     // now light one at a time, in the order they have to be tapped.
     private var memoryJob: kotlinx.coroutines.Job? = null
     private fun playMemoryPattern(challenge: Challenge.MemoryPatternChallenge, afterWrongTile: Boolean = false) {
         memoryJob?.cancel()
+        noteWatchShowStarted()
         memoryJob = viewModelScope.launch {
             // A wrong tile's red flash stays up for a moment first.
             if (afterWrongTile) kotlinx.coroutines.delay(MEMORY_WRONG_FLASH_MS)
@@ -1389,6 +1430,7 @@ class AlarmFiringViewModel @Inject constructor(
     fun tapMemoryTile(index: Int) {
         val challenge = _uiState.value.challenge as? Challenge.MemoryPatternChallenge ?: return
         if (_uiState.value.memoryPhase != MemoryPhase.INPUT) return
+        watchShowMissed = false
 
         val tapped = _uiState.value.memoryTappedIndices
         val nextExpectedIndex = tapped.size

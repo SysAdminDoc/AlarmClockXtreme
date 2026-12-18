@@ -95,6 +95,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -989,13 +992,15 @@ fun AlarmFiringScreen(
                         }
 
                         challenge is Challenge.MemoryPatternChallenge -> {
-                            MemoryPatternChallengeView(
-                                challenge = challenge,
-                                phase = state.memoryPhase,
-                                showingStep = state.memoryShowingStep,
-                                tappedIndices = state.memoryTappedIndices,
-                                onTapTile = viewModel::tapMemoryTile
-                            )
+                            Box(Modifier.reportsInView(viewModel::onWatchBoardInView)) {
+                                MemoryPatternChallengeView(
+                                    challenge = challenge,
+                                    phase = state.memoryPhase,
+                                    showingStep = state.memoryShowingStep,
+                                    tappedIndices = state.memoryTappedIndices,
+                                    onTapTile = viewModel::tapMemoryTile
+                                )
+                            }
                         }
 
                         challenge is Challenge.TypingChallenge -> {
@@ -1128,13 +1133,15 @@ fun AlarmFiringScreen(
                         }
 
                         challenge is Challenge.SimonSaysChallenge -> {
-                            SimonSaysChallengeView(
-                                challenge = challenge,
-                                playingIndex = state.simonPlayingIndex,
-                                inputIndices = state.simonInputIndices,
-                                errorFlash = state.simonErrorFlash,
-                                onPadTap = viewModel::onSimonPadTap
-                            )
+                            Box(Modifier.reportsInView(viewModel::onWatchBoardInView)) {
+                                SimonSaysChallengeView(
+                                    challenge = challenge,
+                                    playingIndex = state.simonPlayingIndex,
+                                    inputIndices = state.simonInputIndices,
+                                    errorFlash = state.simonErrorFlash,
+                                    onPadTap = viewModel::onSimonPadTap
+                                )
+                            }
                         }
 
                         challenge is Challenge.DateBackwardsChallenge -> {
@@ -1164,13 +1171,15 @@ fun AlarmFiringScreen(
                         }
 
                         challenge is Challenge.EmojiMemoryChallenge -> {
-                            EmojiMemoryChallengeView(
-                                challenge = challenge,
-                                phase = state.emojiMemoryPhase,
-                                flippedIndices = state.emojiFlippedIndices,
-                                matchedIndices = state.emojiMatchedIndices,
-                                onCardFlip = viewModel::onEmojiCardFlip
-                            )
+                            Box(Modifier.reportsInView(viewModel::onWatchBoardInView)) {
+                                EmojiMemoryChallengeView(
+                                    challenge = challenge,
+                                    phase = state.emojiMemoryPhase,
+                                    flippedIndices = state.emojiFlippedIndices,
+                                    matchedIndices = state.emojiMatchedIndices,
+                                    onCardFlip = viewModel::onEmojiCardFlip
+                                )
+                            }
                         }
 
                         challenge is Challenge.TypingSpeedChallenge -> {
@@ -1820,3 +1829,18 @@ private fun QuickSnoozeButton(
         )
     }
 }
+
+/**
+ * Reports whether a challenge board is on screen, for the challenges whose
+ * pattern has to be watched. Dismiss and Snooze sit above the challenge
+ * (#81), so on a phone the board starts out below the fold. A board taller
+ * than half the screen counts as in view once it fills half of it.
+ */
+private fun Modifier.reportsInView(onInView: (Boolean) -> Unit): Modifier =
+    onGloballyPositioned { coordinates ->
+        val height = coordinates.size.height
+        if (height == 0) return@onGloballyPositioned
+        val shown = coordinates.boundsInWindow().height
+        val screen = coordinates.findRootCoordinates().size.height
+        onInView(shown >= minOf(height * 0.9f, screen * 0.5f))
+    }

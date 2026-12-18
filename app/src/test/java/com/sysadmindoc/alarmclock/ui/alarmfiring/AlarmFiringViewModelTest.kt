@@ -24,6 +24,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.DigitalInkRecognitio
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.DigitalInkRecognitionResult
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.InkPoint
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.InkStroke
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.EmojiMemoryPhase
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MemoryPhase
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.memoryLitTiles
 import io.mockk.coEvery
@@ -712,6 +713,84 @@ class AlarmFiringViewModelTest {
         assertTrue(viewModel.uiState.value.challengeSolved)
     }
 
+    // Dismiss and Snooze sit above the challenge since #81, so on a phone the
+    // board can be below the fold while its show plays. On the emulator the
+    // whole memory order ran off screen before the board was scrolled to.
+    @Test
+    fun `a memory order shown while the board is off screen plays again once it's in view`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MEMORY_PATTERN")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.MemoryPatternChallenge
+        viewModel.onWatchBoardInView(false)
+        watchMemoryPlayback(viewModel, challenge)
+
+        viewModel.onWatchBoardInView(true)
+        runCurrent()
+
+        assertEquals(MemoryPhase.SHOWING, viewModel.uiState.value.memoryPhase)
+        assertEquals(challenge.pattern, watchMemoryPlayback(viewModel, challenge))
+    }
+
+    @Test
+    fun `a memory order watched in full doesn't play again when the board scrolls away and back`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MEMORY_PATTERN")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.MemoryPatternChallenge
+        watchMemoryPlayback(viewModel, challenge)
+
+        viewModel.onWatchBoardInView(false)
+        viewModel.onWatchBoardInView(true)
+        runCurrent()
+
+        assertEquals(MemoryPhase.INPUT, viewModel.uiState.value.memoryPhase)
+    }
+
+    @Test
+    fun `a memory board tapped while partly hidden doesn't start over`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MEMORY_PATTERN")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.MemoryPatternChallenge
+        viewModel.onWatchBoardInView(false)
+        watchMemoryPlayback(viewModel, challenge)
+
+        viewModel.tapMemoryTile(challenge.pattern[0])
+        viewModel.onWatchBoardInView(true)
+        runCurrent()
+
+        assertEquals(MemoryPhase.INPUT, viewModel.uiState.value.memoryPhase)
+        assertEquals(setOf(challenge.pattern[0]), viewModel.uiState.value.memoryTappedIndices)
+    }
+
+    @Test
+    fun `a Simon order played off screen plays again once the pads are in view`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "SIMON_SAYS")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.SimonSaysChallenge
+        viewModel.onWatchBoardInView(false)
+        watchSimonPlayback(viewModel, challenge)
+
+        viewModel.onWatchBoardInView(true)
+        runCurrent()
+
+        assertEquals(challenge.sequence, watchSimonPlayback(viewModel, challenge))
+    }
+
+    @Test
+    fun `emoji cards revealed off screen are shown again once they're in view`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "EMOJI_MEMORY")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.EmojiMemoryChallenge
+        viewModel.onWatchBoardInView(false)
+        advanceTimeBy(challenge.revealDurationMs + 100)
+        runCurrent()
+        assertEquals(EmojiMemoryPhase.INPUT, viewModel.uiState.value.emojiMemoryPhase)
+
+        viewModel.onWatchBoardInView(true)
+        runCurrent()
+
+        assertEquals(EmojiMemoryPhase.REVEALING, viewModel.uiState.value.emojiMemoryPhase)
+    }
+
     // #78: with a resume time set, taps and typing keep the alarm quiet, and it
     // rings again once that many seconds pass with neither.
     @Test
@@ -767,6 +846,26 @@ class AlarmFiringViewModelTest {
             advanceTimeBy(50)
             runCurrent()
             assertTrue("the pattern never finished playing", ++ticks < 2_000)
+        }
+        return shown
+    }
+
+    /** Steps the clock through one full Simon playback, returning the pads in the order they lit. */
+    private fun kotlinx.coroutines.test.TestScope.watchSimonPlayback(
+        viewModel: AlarmFiringViewModel,
+        challenge: Challenge.SimonSaysChallenge
+    ): List<Int> {
+        val shown = mutableListOf<Int>()
+        var last = -1
+        val end = 500L + challenge.sequence.size * (challenge.showDurationMs + 200L) + 200L
+        var elapsed = 0L
+        while (elapsed < end) {
+            val lit = viewModel.uiState.value.simonPlayingIndex
+            if (lit >= 0 && lit != last) shown += lit
+            last = lit
+            advanceTimeBy(25)
+            runCurrent()
+            elapsed += 25
         }
         return shown
     }
