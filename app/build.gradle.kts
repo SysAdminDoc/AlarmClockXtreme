@@ -492,13 +492,12 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.activity:activity-compose:1.13.0")
 
-    // Barcode challenge camera scan (#51). zxing-cpp 3.1.x needs Kotlin
-    // stdlib 2.3.20 or newer, which the Kotlin 2.4 build now resolves. The
-    // move off 3.0.2 is part of the dependency refresh in ROADMAP.md.
+    // Barcode challenge camera scan (#51). zxing-cpp 3.1 and later need the
+    // Kotlin 2.3.20 stdlib or newer, which the Kotlin 2.4 build resolves.
     implementation("androidx.camera:camera-camera2:1.6.2")
     implementation("androidx.camera:camera-lifecycle:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
-    implementation("io.github.zxing-cpp:android:3.0.2")
+    implementation("io.github.zxing-cpp:android:3.2.2")
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.8.5")
