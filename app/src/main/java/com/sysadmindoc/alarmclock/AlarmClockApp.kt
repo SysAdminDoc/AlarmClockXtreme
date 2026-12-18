@@ -19,6 +19,7 @@ import com.sysadmindoc.alarmclock.receiver.MissedAlarmUnlockReceiver
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.NextAlarmNotifier
 import com.sysadmindoc.alarmclock.service.YouTubeDownloadInitializer
+import com.sysadmindoc.alarmclock.util.LegacyPhotoMigration
 import com.sysadmindoc.alarmclock.util.ReliabilityDoctor
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
 import com.sysadmindoc.alarmclock.worker.AlarmHealthWorker
@@ -178,6 +179,23 @@ class AlarmClockApp : Application(), Configuration.Provider {
                     seedDefaultAlarm(entryPoint)
                     prefs.edit().putBoolean("default_alarm_seeded", true).apply()
                 } catch (_: Exception) { /* Will retry next launch */ }
+            }
+        }
+        // Photo challenge references saved before the photo_match folder sit
+        // where Auto Backup never looks. A run that fails tries again next start.
+        if (!prefs.getBoolean(LegacyPhotoMigration.DONE_KEY, false)) {
+            appScope.launch {
+                try {
+                    LegacyPhotoMigration.run(
+                        this@AlarmClockApp,
+                        entryPoint.alarmDatabase().alarmDao(),
+                        preferencesManager
+                    )
+                    prefs.edit().putBoolean(LegacyPhotoMigration.DONE_KEY, true).apply()
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    android.util.Log.w("AlarmClockApp", "Moving old reference photos failed", e)
+                }
             }
         }
     }

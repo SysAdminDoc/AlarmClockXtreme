@@ -53,6 +53,11 @@ interface AlarmDao {
     @Query("UPDATE alarms SET nextTriggerTime = :nextTrigger WHERE id = :id")
     suspend fun updateNextTrigger(id: Long, nextTrigger: Long)
 
+    // Moves a stored photo path without writing the rest of the row, so a
+    // trigger the scheduler stores meanwhile isn't put back to an older one.
+    @Query("UPDATE alarms SET photoMatchUri = :to WHERE photoMatchUri = :from")
+    suspend fun replacePhotoMatchUri(from: String, to: String): Int
+
     @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM alarms")
     suspend fun maxSortOrder(): Int
 

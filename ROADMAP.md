@@ -16,12 +16,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Next: rerun on the S22 with the screen off (no ring involved until the refire, so stop at the prompt), compare `dumpsys notification` FSI flags for 500002 vs 1001, check `WakeConfirmActivity` for `showWhenLocked`/`turnScreenOn`, and enable SystemUI's interruption decision logging.
   Touches: `receiver/WakeConfirmReceiver.kt`, `ui/alarmfiring/WakeConfirmActivity.kt`, manifest entry.
 
-- [ ] P2: Move photo-challenge references saved before the `files/photo_match/` folder into it
-  Why: Auto Backup matches exact names, so the old `photo_match_` prefix rule never backed anything up. New references go into `files/photo_match/` and are backed up now; older ones still sit in `filesDir` root with absolute paths stored in `Alarm.photoMatchUri`, the saved-photos list in DataStore and the new-alarm template, so they're lost on a restore or phone transfer.
-  Next: a one-shot startup migration that moves `photo_match_*.jpg`, `photo_ref_*.jpg` and `photo_template.jpg` into `PhotoMatcher.photoDir()`, then rewrites the three stored paths in one pass. Only rewrite a path once its file has moved; a failed move leaves both untouched (both folders are already read).
-  Recommend: run it from `AlarmClockApp.onCreate` on the app's IO scope behind a done flag in `app_prefs`, because the alarm DB and DataStore are both ready there and the backup agent can't run before it.
-  Touches: `util/PhotoMatcher.kt`, `AlarmClockApp.kt`, `data/repository/AlarmRepository.kt`, `data/preferences/PreferencesManager.kt`; Robolectric test with a legacy file and an alarm that points at it.
-
 - [ ] P2: Give each notification type its own small icon
   Why: All 27 `setSmallIcon` call sites use `R.drawable.ic_alarm`, so a firing alarm, a running timer, a bedtime reminder, a wake-confirmation, a Hue sunrise and a health warning are indistinguishable in the status bar.
   Evidence: `grep -rho "setSmallIcon(R.drawable.[a-z_]*" app/src/main` returns 27 hits, all `ic_alarm`; `app/src/main/res/drawable/` contains only `ic_alarm.xml` and the two launcher assets; BlackyHawky/Clock #691 is the same open request against a competitor.
