@@ -101,15 +101,19 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         /** Beyond this a calendar read is failing for a reason a retry cannot fix. */
         private const val MAX_RETRY_ATTEMPTS = 5
 
-        /**
-         * How long a ring that was never dismissed still holds the row, and how
-         * far ahead a snooze can be set and still count as one. A snooze count
-         * a ring left behind shouldn't freeze a row armed for another day.
-         */
+        /** How long a ring that was never dismissed still holds the row. */
         private const val RING_WINDOW_MS = 3 * 60 * 60 * 1000L
 
         @VisibleForTesting
         internal var clock: () -> Long = { System.currentTimeMillis() }
+
+        /**
+         * The row is armed for its own snooze: a count was taken and the arm is
+         * the snooze's end. A count some other ring left behind doesn't hold a
+         * row armed for another day, and a snooze set hours ahead still does.
+         */
+        internal fun snoozeHoldsRow(snoozeCount: Int, snoozedUntil: Long, armedAt: Long): Boolean =
+            snoozeCount > 0 && snoozedUntil > 0L && snoozedUntil == armedAt
 
         /** When [alarm]'s own date and time come up, or null for a row without a date. */
         internal fun dueAt(alarm: Alarm, zone: ZoneId): Long? =
@@ -126,7 +130,8 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
          * [inService] is the ringing service naming this alarm. A smart-wake or
          * bad-weather ring starts before the row's time and leaves its trigger
          * where it was, so the row alone can't show it. [snoozeTaken] covers
-         * the same early ring once it's snoozed.
+         * the same early ring once it's snoozed, however long the snooze (see
+         * [snoozeHoldsRow]).
          */
         internal fun occurrenceUnderway(
             existing: Alarm?,
@@ -141,7 +146,7 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
             val due = dueAt(existing, zone)
             val armedAt = existing.nextTriggerTime
             val snoozed = armedAt > now &&
-                ((due != null && due <= now) || (snoozeTaken && armedAt - now <= RING_WINDOW_MS))
+                ((due != null && due <= now) || snoozeTaken)
             val ringing = due != null && armedAt in 1..now && now - armedAt < RING_WINDOW_MS
             return snoozed || ringing
         }
@@ -222,7 +227,11 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         val existing = findExistingAutoAlarm()
         val inService = existing != null && AlarmService.activeAlarm.get()
             ?.let { it.alarmId == existing.id && !it.isTestRun } == true
-        val snoozeTaken = existing != null && AlarmRuntimeState.snoozeCount(context, existing.id) > 0
+        val snoozeTaken = existing != null && snoozeHoldsRow(
+            snoozeCount = AlarmRuntimeState.snoozeCount(context, existing.id),
+            snoozedUntil = AlarmRuntimeState.snoozedUntil(context, existing.id),
+            armedAt = existing.nextTriggerTime
+        )
         if (occurrenceUnderway(existing, now, zone, inService, snoozeTaken)) return Result.success()
         // However long the snooze, moving or parking it would end it without its challenge.
         if (existing != null && SnoozedAlarmLock.isLocked(context, existing)) return Result.success()

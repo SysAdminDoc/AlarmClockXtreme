@@ -168,6 +168,7 @@ class AlarmScheduler @Inject constructor(
                 repository.updateNextTrigger(sanitizedAlarm.id, 0)
             } else {
                 repository.setEnabled(sanitizedAlarm.id, enabled = false, nextTrigger = 0)
+                clearSwitchedOffOneShot(sanitizedAlarm.id)
             }
             requestWidgetUpdateIfNeeded(requestWidgetUpdate)
             return
@@ -390,6 +391,16 @@ class AlarmScheduler @Inject constructor(
     }
 
     /**
+     * A one-shot the scheduler switched off is done with its occurrence, so a
+     * snooze count left by a ring that never ended (the process died
+     * mid-snooze) must not carry into the ring after it's switched back on. A
+     * ring of it that is still going keeps its count.
+     */
+    private fun clearSwitchedOffOneShot(alarmId: Long) {
+        if (!isRinging(alarmId)) AlarmRuntimeState.clear(context, alarmId)
+    }
+
+    /**
      * Takes an alarm off AlarmManager without turning it off (a pause, a
      * skipped or suppressed occurrence, exact alarms revoked) and logs the
      * disarm the way [cancel] does. Only an alarm whose PendingIntent was
@@ -602,6 +613,7 @@ class AlarmScheduler @Inject constructor(
                 if (DirectBootAlarmCache.consumeFiredOneShotMarker(context, alarm, now)) {
                     repository.setEnabled(alarm.id, enabled = false, nextTrigger = 0)
                     disarm(alarm.id)
+                    clearSwitchedOffOneShot(alarm.id)
                     return@forEach
                 }
                 if (!forceRecalculate && alarm.nextTriggerTime > now) {

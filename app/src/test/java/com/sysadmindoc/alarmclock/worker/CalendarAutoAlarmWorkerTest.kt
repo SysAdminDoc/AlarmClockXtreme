@@ -397,9 +397,21 @@ class CalendarAutoAlarmWorkerTest {
         val snoozed = row.copy(nextTriggerTime = at(today, 7, 50))
         assertEquals(true, CalendarAutoAlarmWorker.occurrenceUnderway(snoozed, quarterTo, zone, snoozeTaken = true))
         assertEquals(false, CalendarAutoAlarmWorker.occurrenceUnderway(snoozed, quarterTo, zone))
+    }
+
+    @Test
+    fun `a snooze holds the row only when the row is armed for that snooze`() {
+        val snoozeEnd = at(today, 7, 50)
+        assertEquals(true, CalendarAutoAlarmWorker.snoozeHoldsRow(snoozeCount = 1, snoozedUntil = snoozeEnd, armedAt = snoozeEnd))
         // A count left over from some other ring doesn't hold a row armed for tomorrow.
-        val nextDay = row.copy(nextTriggerTime = at(tomorrow, 8))
-        assertEquals(false, CalendarAutoAlarmWorker.occurrenceUnderway(nextDay, quarterTo, zone, snoozeTaken = true))
+        assertEquals(false, CalendarAutoAlarmWorker.snoozeHoldsRow(snoozeCount = 2, snoozedUntil = snoozeEnd, armedAt = at(tomorrow, 8)))
+        assertEquals(false, CalendarAutoAlarmWorker.snoozeHoldsRow(snoozeCount = 2, snoozedUntil = 0L, armedAt = at(tomorrow, 8)))
+        assertEquals(false, CalendarAutoAlarmWorker.snoozeHoldsRow(snoozeCount = 0, snoozedUntil = snoozeEnd, armedAt = snoozeEnd))
+        // An early ring snoozed five hours ahead still holds it.
+        val late = at(today, 12, 45)
+        assertEquals(true, CalendarAutoAlarmWorker.snoozeHoldsRow(snoozeCount = 1, snoozedUntil = late, armedAt = late))
+        val row = auto(id = 1L).copy(hour = 8, minute = 0, specificDate = today.toString(), nextTriggerTime = late)
+        assertEquals(true, CalendarAutoAlarmWorker.occurrenceUnderway(row, at(today, 7, 45), zone, snoozeTaken = true))
     }
 
     @Test

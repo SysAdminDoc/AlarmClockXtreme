@@ -278,14 +278,6 @@ Cross-references, not new items:
   Acceptance: two overlapping schedule calls for one alarm leave the PendingIntent's extras and the stored row matching the arm AlarmManager holds. A failed re-arm leaves the smart window and Hue sunrise on the kept time and a watchdog that still covers the attempted time. Unit tests cover both.
   Complexity: S
 
-- [ ] P3: A one-shot the scheduler switches off keeps its old snooze count
-  Why: when a one-shot's trigger is already past at `schedule()` time, or `rescheduleAll` finds its fired marker after a reboot, the scheduler switches it off through `disarm()`, which leaves `AlarmRuntimeState` alone. A ring that was snoozed and never dismissed (the process died mid-snooze) leaves its count behind, and switching the alarm back on from the list goes through `schedule()`, which doesn't clear it either. The next ring starts with its snoozes already used: a capped snooze limit runs out early and a progressive snooze starts short.
-  Evidence: `domain/AlarmScheduler.kt` past-trigger branch in `schedule()` (`repository.setEnabled(..., enabled = false, ...)` after `disarm`) and the `consumeFiredOneShotMarker` branch in `rescheduleAllInBatches`; `disarm()` only cancels entries. `ui/alarmlist/AlarmListViewModel.kt` `toggleAlarm` calls `scheduler.schedule` with no runtime-state clear. Found while checking the calendar auto-alarm's snooze signal.
-  Touches: `domain/AlarmScheduler.kt` (both switch-off paths clear the alarm's runtime state when no ring for it is in progress), `AlarmSchedulerTest`.
-  Acceptance: a one-shot switched off by either path, then switched back on, rings with a snooze count of 0. A ring in progress for that alarm keeps its count.
-  Follow-up: once the count is cleared on these paths, the calendar worker's three-hour cap on a taken snooze (`RING_WINDOW_MS` in `occurrenceUnderway`) can go. Today a smart-wake or weather-early ring snoozed more than three hours ahead loses its hold and the next pass moves the row.
-  Complexity: S
-
 - [ ] P3: Calendar auto-alarm misplaces a ring when the commute or weather lead moves it before the day's window
   Why: the worker decides a day is done from history rows placed by the time the ring was set for, with each day's window moved back by the base lead only. A commute-aware ring (up to 120 minutes extra) or a weather-early ring for a meeting just past midnight lands before that day's window. A skip of that ring doesn't hold, and after a dismiss the next pass can ring it again. Changing the lead between a ring and a pass does the same.
   Evidence: `worker/CalendarAutoAlarmWorker.kt` `done()` (window shifted by `minutesBefore` only), `SkipNextReceiver.kt` stamps the weather-shifted trigger, `resolveCommuteAdjustment` adds the route extra. Found while verifying the midnight fix.

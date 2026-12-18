@@ -50,6 +50,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Dismissing or snoozing an alarm from its notification while a different alarm is ringing no longer silences the one that's ringing. The action now ends only the alarm it belongs to, and its history entry is saved at that alarm's own time.
 - The response time by weekday and the dismiss streak in Stats leave out dismissals that were saved without a ring time. Those entries made both come out wrong.
 - Undoing a delete brings back the "Skipped" badge on an alarm a calendar event had skipped, and removing that event still puts the alarm back at its usual time.
+- A one-time alarm that switches itself off because its time had passed starts fresh when you turn it back on. It used to keep the snoozes left over from an earlier ring, so a snooze limit ran out early. A calendar auto-alarm snoozed more than three hours ahead also keeps its place now instead of being moved by the next calendar check.
 
 ## [1.17.0] - 2026-12-05
 
