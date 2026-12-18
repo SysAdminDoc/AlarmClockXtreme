@@ -23,14 +23,18 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.DigitalInkRecognitio
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.DigitalInkRecognitionResult
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.InkPoint
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.InkStroke
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MemoryPhase
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.memoryLitTiles
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -652,6 +656,98 @@ class AlarmFiringViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isTestRun)
         assertEquals(1, state.snoozesUsed)
+    }
+
+    // #79: the show phase lit every tile of the pattern at once, while taps only
+    // count in the pattern's order, so the order had to be found by trial and error.
+    @Test
+    fun `the memory pattern lights its tiles one at a time in the order they have to be tapped`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MEMORY_PATTERN")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.MemoryPatternChallenge
+
+        val shown = watchMemoryPlayback(viewModel, challenge)
+
+        assertEquals(challenge.pattern, shown)
+        assertEquals(MemoryPhase.INPUT, viewModel.uiState.value.memoryPhase)
+    }
+
+    @Test
+    fun `a wrong memory tile plays the order again, and the shown order solves it`() = runTest(dispatcher) {
+        val viewModel = viewModelFor(challengeType = "MEMORY_PATTERN")
+        runCurrent()
+        val challenge = viewModel.uiState.value.challenge as Challenge.MemoryPatternChallenge
+        watchMemoryPlayback(viewModel, challenge)
+
+        val wrongTile = (0 until challenge.gridSize * challenge.gridSize).first { it != challenge.pattern[0] }
+        viewModel.tapMemoryTile(wrongTile)
+        assertEquals(MemoryPhase.WRONG, viewModel.uiState.value.memoryPhase)
+        // Taps while the order is being shown again don't count.
+        viewModel.tapMemoryTile(challenge.pattern[0])
+        assertTrue(viewModel.uiState.value.memoryTappedIndices.isEmpty())
+
+        assertEquals(challenge.pattern, watchMemoryPlayback(viewModel, challenge))
+        challenge.pattern.forEach(viewModel::tapMemoryTile)
+        assertTrue(viewModel.uiState.value.challengeSolved)
+    }
+
+    // #78: with a resume time set, taps and typing keep the alarm quiet, and it
+    // rings again once that many seconds pass with neither.
+    @Test
+    fun `challenge activity keeps the alarm quiet until the resume time passes without any`() = runTest(dispatcher) {
+        coEvery { repository.getById(any()) } returns Alarm(
+            id = 5L,
+            hour = 7,
+            minute = 0,
+            label = "Wake",
+            isEnabled = true,
+            challengeType = "TYPING"
+        )
+        val viewModel = viewModel(
+            settings = AppSettings(
+                challengeAudioDuckingEnabled = true,
+                challengeAudioIdleResumeSeconds = 10
+            )
+        )
+        runCurrent()
+        assertFalse(viewModel.challengeRecentlyTouched.value)
+
+        viewModel.noteChallengeInteraction()
+        assertTrue(viewModel.challengeRecentlyTouched.value)
+        advanceTimeBy(9_000)
+        runCurrent()
+        assertTrue(viewModel.challengeRecentlyTouched.value)
+
+        // A typed letter starts the 10 seconds over.
+        viewModel.updateTypingInput("W")
+        advanceTimeBy(9_000)
+        runCurrent()
+        assertTrue(viewModel.challengeRecentlyTouched.value)
+
+        advanceTimeBy(1_500)
+        runCurrent()
+        assertFalse(viewModel.challengeRecentlyTouched.value)
+    }
+
+    /** Steps the clock until taps are accepted, returning the tiles in the order they lit. */
+    private fun kotlinx.coroutines.test.TestScope.watchMemoryPlayback(
+        viewModel: AlarmFiringViewModel,
+        challenge: Challenge.MemoryPatternChallenge
+    ): List<Int> {
+        val shown = mutableListOf<Int>()
+        var ticks = 0
+        while (viewModel.uiState.value.memoryPhase != MemoryPhase.INPUT) {
+            val state = viewModel.uiState.value
+            val lit = memoryLitTiles(challenge, state.memoryPhase, state.memoryShowingStep, state.memoryTappedIndices)
+            if (state.memoryPhase == MemoryPhase.SHOWING) {
+                assertTrue("one tile at a time, but $lit lit together", lit.size <= 1)
+                lit.singleOrNull()?.let { if (shown.lastOrNull() != it) shown += it }
+            }
+            advanceTimeBy(50)
+            runCurrent()
+            assertTrue("the pattern never finished playing", ++ticks < 2_000)
+        }
+        return shown
     }
 
     private fun stroke() = InkStroke(

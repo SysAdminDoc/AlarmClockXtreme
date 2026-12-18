@@ -37,6 +37,7 @@ class BackupManagerSettingsDriftTest {
         // loudness when a backup moves to hardware with different speakers.
         "challengeAudioDuckingEnabled",
         "challengeAudioDuckPercent",
+        "challengeAudioIdleResumeSeconds",
         // DND policy access and on-call override state are device-local; a
         // restore must not silently change the destination device's DND mode.
         "onCallModeEnabled",

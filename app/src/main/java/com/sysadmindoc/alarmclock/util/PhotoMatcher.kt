@@ -70,21 +70,42 @@ object PhotoMatcher {
     fun savedPhotoName(id: String): String = "$SAVED_PHOTO_PREFIX$id.jpg"
 
     /**
+     * Dedicated subdirectory inside `filesDir` for all Photo Match reference
+     * photos. Android Auto Backup (`data_extraction_rules.xml` / `backup_rules.xml`)
+     * matches exact file or directory names (not filename prefixes), so keeping
+     * references inside a single directory allows `<include domain="file" path="photo_match" />`
+     * to actually back up and transfer them.
+     */
+    const val PHOTO_DIR_NAME = "photo_match"
+
+    fun photoDir(context: Context): File =
+        File(context.filesDir, PHOTO_DIR_NAME).apply { mkdirs() }
+
+    /**
      * Deletes saved-photo files nothing names any more: the Settings list,
      * the template and every alarm are passed in [inUse]. Deleting an entry
      * keeps its file so Undo can bring it back, and this clears it later.
      */
     fun pruneSavedPhotos(context: Context, inUse: Set<String>) {
         val keep = inUse.filter { it.isNotBlank() }.map { File(it).name }.toSet()
-        context.filesDir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith(SAVED_PHOTO_PREFIX) && it.name !in keep }
-            ?.forEach { it.delete() }
+        listOf(photoDir(context), context.filesDir).forEach { dir ->
+            dir.listFiles()
+                ?.filter { it.isFile && it.name.startsWith(SAVED_PHOTO_PREFIX) && it.name !in keep }
+                ?.forEach { it.delete() }
+        }
     }
 
-    /** [saveReference] for any file name in filesDir. */
+    /** Deletes the template reference photo from both the current and legacy locations. */
+    fun deleteTemplatePhoto(context: Context) {
+        File(photoDir(context), TEMPLATE_PHOTO_FILE).delete()
+        File(context.filesDir, TEMPLATE_PHOTO_FILE).delete()
+    }
+
+    /** [saveReference] for any file name in [photoDir]. */
     fun saveNamedReference(context: Context, name: String, bitmap: Bitmap): String {
-        val file = File(context.filesDir, name)
-        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", context.filesDir)
+        val dir = photoDir(context)
+        val file = File(dir, name)
+        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", dir)
         try {
             val written = FileOutputStream(temp).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out).also { if (it) out.fd.sync() }
@@ -106,16 +127,17 @@ object PhotoMatcher {
     private const val SAVED_PHOTO_PREFIX = "photo_ref_"
 
     /**
-     * Copies a reference photo in app storage to [name] in filesDir, written
+     * Copies a reference photo in app storage to [name] in [photoDir], written
      * the same safe way [saveReference] writes. Null when [source] isn't a
      * file there.
      */
     fun copyReference(context: Context, source: String, name: String): String? {
         val from = File(source)
         if (!from.isFile) return null
-        val file = File(context.filesDir, name)
+        val dir = photoDir(context)
+        val file = File(dir, name)
         if (from.canonicalPath == file.canonicalPath) return file.absolutePath
-        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", context.filesDir)
+        val temp = File.createTempFile(name.substringBeforeLast('.'), ".tmp", dir)
         try {
             from.inputStream().use { input ->
                 FileOutputStream(temp).use { out ->
@@ -142,7 +164,10 @@ object PhotoMatcher {
     fun isSharedReference(context: Context, uri: String): Boolean {
         if (uri.isBlank()) return false
         val file = File(uri)
-        if (file.parentFile?.canonicalPath != context.filesDir.canonicalPath) return false
+        val parentPath = file.parentFile?.canonicalPath ?: return false
+        val inPhotoDir = parentPath == photoDir(context).canonicalPath ||
+            parentPath == context.filesDir.canonicalPath
+        if (!inPhotoDir) return false
         return file.name == TEMPLATE_PHOTO_FILE || file.name.startsWith(SAVED_PHOTO_PREFIX)
     }
 

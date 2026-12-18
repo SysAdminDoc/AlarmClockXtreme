@@ -368,6 +368,27 @@ class AlarmDatabaseMigrationTest {
         db.close()
     }
 
+    // #80: challenge sizes start at the sizes those challenges always had.
+    @Test
+    fun migrationTwentySixToTwentySevenAddsChallengeSizeDefaults() {
+        var db = helper.createDatabase("migration-26-to-27.db", 26)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-26-to-27.db",
+            27,
+            true,
+            AlarmDatabase.MIGRATION_26_27,
+        )
+
+        assertEquals(3L, db.queryLong("SELECT memoryGridSize FROM alarms LIMIT 1"))
+        assertEquals(4L, db.queryLong("SELECT memoryPatternLength FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT simonSequenceLength FROM alarms LIMIT 1"))
+        assertEquals(8L, db.queryLong("SELECT emojiPairs FROM alarms LIMIT 1"))
+        db.close()
+    }
+
     @Test
     fun freshInstallVersionMatchesLatestExportedSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -571,6 +592,6 @@ class AlarmDatabaseMigrationTest {
     )
 
     private companion object {
-        const val LATEST_SCHEMA_VERSION = 26
+        const val LATEST_SCHEMA_VERSION = 27
     }
 }

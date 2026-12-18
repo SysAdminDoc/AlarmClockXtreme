@@ -171,7 +171,14 @@ data class Alarm(
     val monthlyHeadsUpDays: Int = 0,
     // After a dismiss the barcode step cleared, open the saved barcode value.
     // Only kept while that value is an http or https address.
-    val barcodeOpenLink: Boolean = false
+    val barcodeOpenLink: Boolean = false,
+    // #80: how big the memory, Simon Says and emoji memory challenges are.
+    // The defaults are the sizes they always had. simonSequenceLength 0 keeps
+    // the old random 4 to 6.
+    val memoryGridSize: Int = 3,
+    val memoryPatternLength: Int = 4,
+    val simonSequenceLength: Int = 0,
+    val emojiPairs: Int = 8
 ) {
     companion object {
         const val TIMEZONE_POLICY_LOCAL = "LOCAL"
@@ -179,6 +186,14 @@ data class Alarm(
         /** [monthlyDay] value for "the last day of every month". */
         const val MONTHLY_LAST_DAY = 32
         const val MAX_MONTHLY_REMINDER_DAYS = 14
+        const val MIN_MEMORY_GRID = 3
+        const val MAX_MEMORY_GRID = 5
+        const val MIN_MEMORY_PATTERN = 3
+        const val MAX_MEMORY_PATTERN = 10
+        const val MIN_SIMON_LENGTH = 3
+        const val MAX_SIMON_LENGTH = 12
+        const val MIN_EMOJI_PAIRS = 4
+        const val MAX_EMOJI_PAIRS = 10
         const val MAX_SMART_ALARM_WINDOW_MINUTES = 60
         const val MAX_CALENDAR_TAG_CHARS = 64
         const val MAX_CHALLENGE_REPEAT_COUNT = 10
@@ -434,7 +449,19 @@ data class Alarm(
             monthlyDay = normalizedMonthlyDay,
             monthlyNoticeDays = if (isMonthly) monthlyNoticeDays.coerceIn(0, MAX_MONTHLY_REMINDER_DAYS) else 0,
             monthlyHeadsUpDays = if (isMonthly) monthlyHeadsUpDays.coerceIn(0, MAX_MONTHLY_REMINDER_DAYS) else 0,
-            barcodeOpenLink = barcodeOpenLink && BarcodeLinkPolicy.openableUrl(barcodeValue) != null
+            barcodeOpenLink = barcodeOpenLink && BarcodeLinkPolicy.openableUrl(barcodeValue) != null,
+            memoryGridSize = memoryGridSize.coerceIn(MIN_MEMORY_GRID, MAX_MEMORY_GRID),
+            // Every tile in the pattern is a different one, so it can't outgrow the grid.
+            memoryPatternLength = memoryPatternLength.coerceIn(
+                MIN_MEMORY_PATTERN,
+                minOf(MAX_MEMORY_PATTERN, memoryGridSize.coerceIn(MIN_MEMORY_GRID, MAX_MEMORY_GRID).let { it * it })
+            ),
+            simonSequenceLength = if (simonSequenceLength == 0) {
+                0
+            } else {
+                simonSequenceLength.coerceIn(MIN_SIMON_LENGTH, MAX_SIMON_LENGTH)
+            },
+            emojiPairs = emojiPairs.coerceIn(MIN_EMOJI_PAIRS, MAX_EMOJI_PAIRS)
         )
     }
 }

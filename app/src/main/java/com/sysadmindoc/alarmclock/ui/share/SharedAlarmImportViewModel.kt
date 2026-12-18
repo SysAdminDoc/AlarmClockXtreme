@@ -52,7 +52,7 @@ class SharedAlarmImportViewModel @Inject constructor(
                 onSaved(id)
             } catch (_: Exception) {
                 _uiState.value = SharedAlarmImportUiState(
-                    error = "Could not save this shared alarm. Check the link and try again."
+                    error = context.getString(R.string.share_import_failed)
                 )
             }
         }

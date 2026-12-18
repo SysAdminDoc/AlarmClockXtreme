@@ -14,4 +14,5 @@ interface WearNextAlarmBridge {
     fun stop()
     fun publishAlarmFiring(alarm: Alarm)
     fun publishAlarmIdle(alarmId: Long)
+    fun publishCurrentState()
 }

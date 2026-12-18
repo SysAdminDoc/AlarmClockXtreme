@@ -185,6 +185,9 @@ data class AppSettings(
     val challengeBypassDelaySeconds: Int = 30,
     val challengeAudioDuckingEnabled: Boolean = false,
     val challengeAudioDuckPercent: Int = 35,
+    // #78: seconds without a tap before a quieted alarm rings at full volume
+    // again until the next tap. 0 keeps it quiet for the whole challenge.
+    val challengeAudioIdleResumeSeconds: Int = 0,
     // v1.14.19: YouTube engine provenance (Play flavor only; F-Droid ignores).
     val ytEngineBundledVersion: String = "",
     val ytEngineActiveVersion: String = "",
@@ -221,6 +224,14 @@ private const val SUNRISE_COOLEST_KELVIN = 6500
 
 private const val LEGACY_VIOLET_ACCENT = "#7C5CFF"
 private const val VIOLET_ACCENT = "#8F73FF"
+
+/** Challenge ducking limits, shared by Settings, the ringing screen and the alarm service. */
+object ChallengeAudioDuckLimits {
+    /** 0 mutes the alarm while a challenge is being worked on (#78). */
+    const val MIN_PERCENT = 0
+    const val MAX_PERCENT = 80
+    const val MAX_IDLE_RESUME_SECONDS = 120
+}
 
 private fun AppSettings.sanitized(): AppSettings {
     val normalizedVacationStart = vacationStartMillis.coerceAtLeast(0)
@@ -312,7 +323,14 @@ private fun AppSettings.sanitized(): AppSettings {
             it in setOf("hybrid", "buttons", "swipe")
         } ?: "hybrid",
         challengeBypassDelaySeconds = challengeBypassDelaySeconds.coerceIn(10, 120),
-        challengeAudioDuckPercent = challengeAudioDuckPercent.coerceIn(10, 80),
+        challengeAudioDuckPercent = challengeAudioDuckPercent.coerceIn(
+            ChallengeAudioDuckLimits.MIN_PERCENT,
+            ChallengeAudioDuckLimits.MAX_PERCENT
+        ),
+        challengeAudioIdleResumeSeconds = challengeAudioIdleResumeSeconds.coerceIn(
+            0,
+            ChallengeAudioDuckLimits.MAX_IDLE_RESUME_SECONDS
+        ),
         ytEngineLastFailureReason = ytEngineLastFailureReason.take(200),
         hueSunriseMaxLevel = hueSunriseMaxLevel.coerceIn(1, SUNRISE_MAX_LEVEL),
         hueSunriseEndKelvin = hueSunriseEndKelvin.coerceIn(SUNRISE_WARM_KELVIN, SUNRISE_COOLEST_KELVIN),
@@ -432,6 +450,7 @@ class PreferencesManager @Inject constructor(
         val CHALLENGE_BYPASS_DELAY = intPreferencesKey("challenge_bypass_delay_seconds")
         val CHALLENGE_AUDIO_DUCKING_ENABLED = booleanPreferencesKey("challenge_audio_ducking_enabled")
         val CHALLENGE_AUDIO_DUCK_PERCENT = intPreferencesKey("challenge_audio_duck_percent")
+        val CHALLENGE_AUDIO_IDLE_RESUME_SECONDS = intPreferencesKey("challenge_audio_idle_resume_seconds")
         val YT_ENGINE_BUNDLED_VERSION = stringPreferencesKey("yt_engine_bundled_version")
         val YT_ENGINE_ACTIVE_VERSION = stringPreferencesKey("yt_engine_active_version")
         val YT_ENGINE_LAST_UPDATE_MS = longPreferencesKey("yt_engine_last_update_ms")
@@ -495,7 +514,7 @@ class PreferencesManager @Inject constructor(
             val new = transform(old).sanitized()
             cachedSettings = new
             hasLoadedSettings = true
-            prefs.applySettings(new)
+            prefs.applySettings(new, before = old)
         }
     }
 
@@ -542,18 +561,18 @@ class PreferencesManager @Inject constructor(
         webhookEnabled = this[Keys.WEBHOOK_ENABLED] ?: false,
         webhookUrl = this[Keys.WEBHOOK_URL] ?: "",
         webhookIncludeLabel = this[Keys.WEBHOOK_INCLUDE_LABEL] ?: true,
-        webhookSigningSecret = this[Keys.WEBHOOK_SIGNING_SECRET] ?: "",
+        webhookSigningSecret = PreferenceSecretCipher.decrypt(this[Keys.WEBHOOK_SIGNING_SECRET] ?: ""),
         webhookLastDeliveryStatus = this[Keys.WEBHOOK_LAST_DELIVERY_STATUS] ?: "",
         webhookLastDeliveryAtMillis = this[Keys.WEBHOOK_LAST_DELIVERY_AT] ?: 0L,
         webhookDeliveryLog = this[Keys.WEBHOOK_DELIVERY_LOG] ?: "",
         holidayAutoSkipEnabled = this[Keys.HOLIDAY_AUTO_SKIP] ?: false,
         holidayCountryCode = this[Keys.HOLIDAY_COUNTRY_CODE] ?: "",
         hueBridgeIp = this[Keys.HUE_BRIDGE_IP] ?: "",
-        hueApiKey = this[Keys.HUE_API_KEY] ?: "",
+        hueApiKey = PreferenceSecretCipher.decrypt(this[Keys.HUE_API_KEY] ?: ""),
         hueLightIds = this[Keys.HUE_LIGHT_IDS] ?: "",
         hueBridgeCertFingerprint = this[Keys.HUE_BRIDGE_CERT_FINGERPRINT] ?: "",
         dirigeraHubIp = this[Keys.DIRIGERA_HUB_IP] ?: "",
-        dirigeraAccessToken = this[Keys.DIRIGERA_ACCESS_TOKEN] ?: "",
+        dirigeraAccessToken = PreferenceSecretCipher.decrypt(this[Keys.DIRIGERA_ACCESS_TOKEN] ?: ""),
         dirigeraLightIds = this[Keys.DIRIGERA_LIGHT_IDS] ?: "",
         dirigeraCertFingerprint = this[Keys.DIRIGERA_CERT_FINGERPRINT] ?: "",
         accentColor = this[Keys.ACCENT_COLOR] ?: "#5B9EF4",
@@ -563,7 +582,7 @@ class PreferencesManager @Inject constructor(
         calendarCommuteAwareEnabled = this[Keys.CALENDAR_COMMUTE_AWARE] ?: false,
         calendarCommuteBaselineMinutes = this[Keys.CALENDAR_COMMUTE_BASELINE_MINUTES] ?: 0,
         calendarCommuteWeatherExtraMinutes = this[Keys.CALENDAR_COMMUTE_WEATHER_EXTRA_MINUTES] ?: 15,
-        googleRoutesApiKey = this[Keys.GOOGLE_ROUTES_API_KEY] ?: "",
+        googleRoutesApiKey = PreferenceSecretCipher.decrypt(this[Keys.GOOGLE_ROUTES_API_KEY] ?: ""),
         customTypingPhrases = this[Keys.CUSTOM_TYPING_PHRASES] ?: "",
         customPhrasesOnly = this[Keys.CUSTOM_PHRASES_ONLY] ?: false,
         showMotivationalQuotes = this[Keys.SHOW_MOTIVATIONAL_QUOTES] ?: true,
@@ -591,6 +610,7 @@ class PreferencesManager @Inject constructor(
         challengeBypassDelaySeconds = this[Keys.CHALLENGE_BYPASS_DELAY] ?: 30,
         challengeAudioDuckingEnabled = this[Keys.CHALLENGE_AUDIO_DUCKING_ENABLED] ?: false,
         challengeAudioDuckPercent = this[Keys.CHALLENGE_AUDIO_DUCK_PERCENT] ?: 35,
+        challengeAudioIdleResumeSeconds = this[Keys.CHALLENGE_AUDIO_IDLE_RESUME_SECONDS] ?: 0,
         ytEngineBundledVersion = this[Keys.YT_ENGINE_BUNDLED_VERSION] ?: "",
         ytEngineActiveVersion = this[Keys.YT_ENGINE_ACTIVE_VERSION] ?: "",
         ytEngineLastUpdateMs = this[Keys.YT_ENGINE_LAST_UPDATE_MS] ?: 0L,
@@ -608,7 +628,8 @@ class PreferencesManager @Inject constructor(
         dirigeraSunriseEndKelvin = this[Keys.DIRIGERA_SUNRISE_END_KELVIN] ?: SUNRISE_NEUTRAL_KELVIN,
     )
 
-    private fun MutablePreferences.applySettings(s: AppSettings) {
+    /** [before] is what this write read back; secrets it didn't change keep their stored bytes. */
+    private fun MutablePreferences.applySettings(s: AppSettings, before: AppSettings) {
         this[Keys.IS_24_HOUR] = s.is24HourFormat
         this[Keys.DEFAULT_SNOOZE] = s.defaultSnoozeDuration
         this[Keys.DEFAULT_GRADUAL_VOLUME] = s.defaultGradualVolume
@@ -647,18 +668,24 @@ class PreferencesManager @Inject constructor(
         this[Keys.WEBHOOK_ENABLED] = s.webhookEnabled
         this[Keys.WEBHOOK_URL] = s.webhookUrl
         this[Keys.WEBHOOK_INCLUDE_LABEL] = s.webhookIncludeLabel
-        this[Keys.WEBHOOK_SIGNING_SECRET] = s.webhookSigningSecret
+        this[Keys.WEBHOOK_SIGNING_SECRET] = PreferenceSecretCipher.storedValue(
+            this[Keys.WEBHOOK_SIGNING_SECRET], before.webhookSigningSecret, s.webhookSigningSecret
+        )
         this[Keys.WEBHOOK_LAST_DELIVERY_STATUS] = s.webhookLastDeliveryStatus
         this[Keys.WEBHOOK_LAST_DELIVERY_AT] = s.webhookLastDeliveryAtMillis
         this[Keys.WEBHOOK_DELIVERY_LOG] = s.webhookDeliveryLog
         this[Keys.HOLIDAY_AUTO_SKIP] = s.holidayAutoSkipEnabled
         this[Keys.HOLIDAY_COUNTRY_CODE] = s.holidayCountryCode
         this[Keys.HUE_BRIDGE_IP] = s.hueBridgeIp
-        this[Keys.HUE_API_KEY] = s.hueApiKey
+        this[Keys.HUE_API_KEY] = PreferenceSecretCipher.storedValue(
+            this[Keys.HUE_API_KEY], before.hueApiKey, s.hueApiKey
+        )
         this[Keys.HUE_LIGHT_IDS] = s.hueLightIds
         this[Keys.HUE_BRIDGE_CERT_FINGERPRINT] = s.hueBridgeCertFingerprint
         this[Keys.DIRIGERA_HUB_IP] = s.dirigeraHubIp
-        this[Keys.DIRIGERA_ACCESS_TOKEN] = s.dirigeraAccessToken
+        this[Keys.DIRIGERA_ACCESS_TOKEN] = PreferenceSecretCipher.storedValue(
+            this[Keys.DIRIGERA_ACCESS_TOKEN], before.dirigeraAccessToken, s.dirigeraAccessToken
+        )
         this[Keys.DIRIGERA_LIGHT_IDS] = s.dirigeraLightIds
         this[Keys.DIRIGERA_CERT_FINGERPRINT] = s.dirigeraCertFingerprint
         this[Keys.ACCENT_COLOR] = s.accentColor
@@ -668,7 +695,9 @@ class PreferencesManager @Inject constructor(
         this[Keys.CALENDAR_COMMUTE_AWARE] = s.calendarCommuteAwareEnabled
         this[Keys.CALENDAR_COMMUTE_BASELINE_MINUTES] = s.calendarCommuteBaselineMinutes
         this[Keys.CALENDAR_COMMUTE_WEATHER_EXTRA_MINUTES] = s.calendarCommuteWeatherExtraMinutes
-        this[Keys.GOOGLE_ROUTES_API_KEY] = s.googleRoutesApiKey
+        this[Keys.GOOGLE_ROUTES_API_KEY] = PreferenceSecretCipher.storedValue(
+            this[Keys.GOOGLE_ROUTES_API_KEY], before.googleRoutesApiKey, s.googleRoutesApiKey
+        )
         this[Keys.CUSTOM_TYPING_PHRASES] = s.customTypingPhrases
         this[Keys.CUSTOM_PHRASES_ONLY] = s.customPhrasesOnly
         this[Keys.SHOW_MOTIVATIONAL_QUOTES] = s.showMotivationalQuotes
@@ -696,6 +725,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.CHALLENGE_BYPASS_DELAY] = s.challengeBypassDelaySeconds
         this[Keys.CHALLENGE_AUDIO_DUCKING_ENABLED] = s.challengeAudioDuckingEnabled
         this[Keys.CHALLENGE_AUDIO_DUCK_PERCENT] = s.challengeAudioDuckPercent
+        this[Keys.CHALLENGE_AUDIO_IDLE_RESUME_SECONDS] = s.challengeAudioIdleResumeSeconds
         this[Keys.YT_ENGINE_BUNDLED_VERSION] = s.ytEngineBundledVersion
         this[Keys.YT_ENGINE_ACTIVE_VERSION] = s.ytEngineActiveVersion
         this[Keys.YT_ENGINE_LAST_UPDATE_MS] = s.ytEngineLastUpdateMs

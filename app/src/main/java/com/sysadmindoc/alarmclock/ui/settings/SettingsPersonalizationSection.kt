@@ -378,7 +378,11 @@ internal fun PersonalizationSection(state: SettingsUiState, viewModel: SettingsV
         if (state.settings.challengeAudioDuckingEnabled) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.settings_challenge_volume, state.settings.challengeAudioDuckPercent),
+                    text = if (state.settings.challengeAudioDuckPercent == 0) {
+                        stringResource(R.string.settings_challenge_volume_muted)
+                    } else {
+                        stringResource(R.string.settings_challenge_volume, state.settings.challengeAudioDuckPercent)
+                    },
                     color = TextPrimary,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -386,11 +390,42 @@ internal fun PersonalizationSection(state: SettingsUiState, viewModel: SettingsV
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(20, 35, 50, 65).forEach { percent ->
+                    listOf(0, 20, 35, 50, 65).forEach { percent ->
                         AppFilterChip(
                             selected = state.settings.challengeAudioDuckPercent == percent,
                             onClick = { viewModel.updateChallengeAudioDuckPercent(percent) },
-                            label = stringResource(R.string.settings_percent, percent)
+                            label = if (percent == 0) {
+                                stringResource(R.string.settings_challenge_muted)
+                            } else {
+                                stringResource(R.string.settings_percent, percent)
+                            }
+                        )
+                    }
+                }
+                // #78: quiet only while the challenge is being worked on.
+                Text(
+                    text = stringResource(R.string.settings_challenge_idle_resume),
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = stringResource(R.string.settings_challenge_idle_resume_description),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(0, 5, 10, 20, 30).forEach { seconds ->
+                        AppFilterChip(
+                            selected = state.settings.challengeAudioIdleResumeSeconds == seconds,
+                            onClick = { viewModel.updateChallengeAudioIdleResumeSeconds(seconds) },
+                            label = if (seconds == 0) {
+                                stringResource(R.string.settings_challenge_idle_resume_never)
+                            } else {
+                                stringResource(R.string.settings_seconds_short, seconds)
+                            }
                         )
                     }
                 }

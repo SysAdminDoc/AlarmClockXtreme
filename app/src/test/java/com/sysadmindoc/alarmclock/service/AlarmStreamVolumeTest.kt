@@ -133,6 +133,38 @@ class AlarmStreamVolumeTest {
         assertEquals("the next ring starts from where the stream is", 4, volume.targetLevel)
     }
 
+    // An alarm slider left at zero is raised so the ring is heard, then put
+    // back: the ring mustn't change the user's setting for good.
+    @Test
+    fun `a ring raised from zero puts the slider back at zero when it ends`() {
+        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, 0, 0)
+        val volume = AlarmStreamVolume(audioManager)
+        volume.beginRing()
+
+        assertTrue(volume.ensureAudibleIfZero())
+        assertEquals(7, level())
+        assertEquals(7, volume.targetLevel)
+
+        assertEquals(0, volume.endRing()?.getOrNull())
+        assertEquals(0, level())
+    }
+
+    @Test
+    fun `an escalation after a raise from zero still ends back at zero`() = runTest {
+        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, 0, 0)
+        val volume = AlarmStreamVolume(audioManager)
+        volume.beginRing()
+        volume.ensureAudibleIfZero()
+
+        val rise = launch { volume.riseToMax(30_000) }
+        runCurrent()
+        assertEquals(8, level())
+        rise.cancel()
+
+        assertEquals(0, volume.endRing()?.getOrNull())
+        assertEquals(0, level())
+    }
+
     @Test
     fun `without an escalation the end of the ring changes nothing`() {
         val volume = AlarmStreamVolume(audioManager)

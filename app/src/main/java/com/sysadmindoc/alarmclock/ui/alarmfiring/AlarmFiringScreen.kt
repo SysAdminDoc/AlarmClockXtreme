@@ -1,4 +1,8 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    androidx.compose.foundation.ExperimentalFoundationApi::class
+)
 
 package com.sysadmindoc.alarmclock.ui.alarmfiring
 
@@ -40,6 +44,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -110,7 +116,6 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MathChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MazeChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MemoryPatternChallengeView
-import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.MemoryPhase
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.NfcScanChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PhotoMatchChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SequenceChallengeView
@@ -241,13 +246,6 @@ fun AlarmFiringScreen(
     val locationDismissMessage = state.locationDismissStatus.ifBlank {
         stringResource(R.string.firing_leave_area_hint)
     }
-    if (challenge is Challenge.MemoryPatternChallenge && state.memoryPhase == MemoryPhase.SHOWING) {
-        LaunchedEffect(state.memoryPhase, state.wrongAttempts, state.currentChallengeIndex) {
-            delay(challenge.showDurationMs)
-            viewModel.onMemoryShowComplete()
-        }
-    }
-
     var showSnoozeOptions by remember { mutableStateOf(false) }
     var showSnoozeUntilPicker by remember { mutableStateOf(false) }
     var swipeHint by remember { mutableStateOf("") }
@@ -259,6 +257,15 @@ fun AlarmFiringScreen(
     val snoozeOff = state.alarm?.snoozeEnabled == false
     var customSnoozeMinutes by remember(defaultSnoozeMinutes) {
         mutableIntStateOf(defaultSnoozeMinutes.coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES))
+    }
+    val exitButtonsRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(state.canDismiss) {
+        if (state.canDismiss) {
+            // The challenge card animates down to the ready banner first; after
+            // that the buttons usually fit, and this scrolls only when they don't.
+            delay(READY_LAYOUT_SETTLE_MS)
+            exitButtonsRequester.bringIntoView()
+        }
     }
     val firingBackgroundUri = state.alarm
         ?.takeIf { it.firingBackgroundImageEnabled && it.firingBackgroundImageUri.isNotBlank() }
@@ -633,73 +640,83 @@ fun AlarmFiringScreen(
                 modifier = Modifier.fillMaxWidth(),
                 highlighted = !state.canDismiss
             ) {
-                AppSectionTitle(
-                    title = if (locationDismissActive && state.wakeChallengeReady) {
-                        stringResource(R.string.firing_leave_place_title)
-                    } else {
-                        challenge.headline()
-                    },
-                    description = if (locationDismissActive && state.wakeChallengeReady) {
-                        locationDismissMessage
-                    } else {
-                        challenge.supportingText()
-                    }
-                )
-
-                // When the Wi-Fi check cannot run, the challenge is swapped for
-                // a solvable one; say why rather than leaving an unexplained
-                // maths problem on a Wi-Fi alarm.
-                val challengeNotice = when {
-                    state.challengeNotice.isNotBlank() -> state.challengeNotice
-                    state.wifiStatus.isNotBlank() && challenge !is Challenge.WifiChallenge ->
-                        state.wifiStatus
-                    else -> ""
-                }
-                if (challengeNotice.isNotBlank()) {
-                    Text(
-                        text = challengeNotice,
-                        color = SnoozeYellow,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
+                // Once dismiss unlocks, the solved challenge's title and the tall
+                // challenge area give way to a short banner, so Dismiss and
+                // Snooze fit on screen without scrolling (#81).
+                if (!state.canDismiss) {
+                    AppSectionTitle(
+                        title = if (locationDismissActive && state.wakeChallengeReady) {
+                            stringResource(R.string.firing_leave_place_title)
+                        } else {
+                            challenge.headline()
+                        },
+                        description = if (locationDismissActive && state.wakeChallengeReady) {
+                            locationDismissMessage
+                        } else {
+                            challenge.supportingText()
+                        }
                     )
+
+                    // When the Wi-Fi check cannot run, the challenge is swapped for
+                    // a solvable one; say why rather than leaving an unexplained
+                    // maths problem on a Wi-Fi alarm.
+                    val challengeNotice = when {
+                        state.challengeNotice.isNotBlank() -> state.challengeNotice
+                        state.wifiStatus.isNotBlank() && challenge !is Challenge.WifiChallenge ->
+                            state.wifiStatus
+                        else -> ""
+                    }
+                    if (challengeNotice.isNotBlank()) {
+                        Text(
+                            text = challengeNotice,
+                            color = SnoozeYellow,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 260.dp),
+                        .heightIn(min = if (state.canDismiss) 0.dp else 260.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     when {
                         state.canDismiss -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AlarmOff,
                                     contentDescription = null,
                                     tint = DismissGreen.copy(alpha = pulseAlpha),
                                     modifier = Modifier
-                                        .size(92.dp)
+                                        .size(44.dp)
                                         .scale(pulseScale)
                                 )
-                                Text(
-                                    text = stringResource(R.string.firing_ready_title),
-                                    color = TextPrimary,
-                                    style = MaterialTheme.typography.headlineSmall
-                                )
-                                Text(
-                                    text = if (holdToDismissEnabled) {
-                                        stringResource(R.string.firing_ready_hold_description)
-                                    } else {
-                                        stringResource(R.string.firing_ready_description)
-                                    },
-                                    color = TextSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    textAlign = TextAlign.Center
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.firing_ready_title),
+                                        color = TextPrimary,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    Text(
+                                        text = if (holdToDismissEnabled) {
+                                            stringResource(R.string.firing_ready_hold_description)
+                                        } else {
+                                            stringResource(R.string.firing_ready_description)
+                                        },
+                                        color = TextSecondary,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
 
@@ -758,6 +775,7 @@ fun AlarmFiringScreen(
                             MemoryPatternChallengeView(
                                 challenge = challenge,
                                 phase = state.memoryPhase,
+                                showingStep = state.memoryShowingStep,
                                 tappedIndices = state.memoryTappedIndices,
                                 onTapTile = viewModel::tapMemoryTile
                             )
@@ -1110,50 +1128,62 @@ fun AlarmFiringScreen(
                 }
 
                 if (showButtonControls) {
-                    if (holdToDismissEnabled) {
-                        HoldToDismissButton(
-                            enabled = state.canDismiss,
-                            durationMillis = holdToDismissMillis.toLong(),
-                            onDismiss = onDismiss
-                        )
-                    } else {
-                        Button(
-                            onClick = onDismiss,
-                            enabled = state.canDismiss,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = DismissGreen,
-                                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                disabledContentColor = TextMuted
-                            ),
-                            shape = AppButtonShape
-                        ) {
-                            Text(
-                                text = when {
-                                    state.canDismiss -> stringResource(R.string.dismiss_alarm)
-                                    locationDismissActive && state.wakeChallengeReady ->
-                                        stringResource(R.string.firing_leave_place_to_dismiss)
-                                    else -> stringResource(R.string.firing_finish_challenge)
-                                },
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp
+                    // Scrolled into view when dismiss unlocks, so a tall screen
+                    // of content never leaves the way out below the fold (#81).
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(exitButtonsRequester),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (holdToDismissEnabled) {
+                            HoldToDismissButton(
+                                enabled = state.canDismiss,
+                                durationMillis = holdToDismissMillis.toLong(),
+                                onDismiss = onDismiss
+                            )
+                        } else {
+                            Button(
+                                onClick = onDismiss,
+                                enabled = state.canDismiss,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DismissGreen,
+                                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                                    disabledContentColor = TextMuted
+                                ),
+                                shape = AppButtonShape
+                            ) {
+                                Text(
+                                    text = when {
+                                        state.canDismiss -> stringResource(R.string.dismiss_alarm)
+                                        locationDismissActive && state.wakeChallengeReady ->
+                                            stringResource(R.string.firing_leave_place_to_dismiss)
+                                        else -> stringResource(R.string.firing_finish_challenge)
+                                    },
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                        }
+
+                        if (!snoozeOff) {
+                            LongPressSnoozeButton(
+                                minutes = defaultSnoozeMinutes,
+                                enabled = state.snoozeAllowed,
+                                onClick = onSnooze,
+                                onLongClick = {
+                                    customSnoozeMinutes = defaultSnoozeMinutes
+                                        .coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES)
+                                    showSnoozeOptions = true
+                                }
                             )
                         }
                     }
 
                     if (!snoozeOff) {
-                        LongPressSnoozeButton(
-                            minutes = defaultSnoozeMinutes,
-                            enabled = state.snoozeAllowed,
-                            onClick = onSnooze,
-                            onLongClick = {
-                                customSnoozeMinutes = defaultSnoozeMinutes
-                                    .coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES)
-                                showSnoozeOptions = true
-                            }
-                        )
 
                         val snoozesLeft = state.snoozesRemaining
                         Text(
@@ -1458,6 +1488,8 @@ private val EaseInOutCubic = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 private const val MIN_CUSTOM_SNOOZE_MINUTES = 1
 private const val MAX_CUSTOM_SNOOZE_MINUTES = 120
 private const val HOLD_PROGRESS_FRAME_MS = 16L
+// A little longer than AppSurfaceCard's 220 ms resize animation.
+private const val READY_LAYOUT_SETTLE_MS = 260L
 
 @Composable
 private fun HoldToDismissButton(

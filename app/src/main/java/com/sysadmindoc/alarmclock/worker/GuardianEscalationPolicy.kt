@@ -62,6 +62,14 @@ internal object GuardianEscalationPolicy {
         )
     }
 
+    /**
+     * The name the alert uses for the alarm. Most alarms have no label, and
+     * the service passes that through as an empty string, which read
+     * "Guardian Alert:  was not dismissed".
+     */
+    fun alarmName(label: String?, fallback: String): String =
+        label?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+
     fun buildMessage(label: String): String =
         "AlarmClockXtreme Guardian Alert: $label was not dismissed. Please check on the user."
 

@@ -238,7 +238,7 @@ internal fun LazyListScope.alarmEditDismissSections(
         SettingsRow(label = stringResource(R.string.alarm_edit_challenge_type)) {
             Box {
                 SettingsValueButton(
-                    label = challengeOptions.find { it.first == state.challengeType }?.second
+                    label = challengeOptions.find { it.first == state.challengeType.challengePickerKey() }?.second
                         ?: stringResource(R.string.alarm_edit_none),
                     onClick = { expanded = true }
                 )
@@ -251,11 +251,15 @@ internal fun LazyListScope.alarmEditDismissSections(
                             text = {
                                 Text(
                                     label,
-                                    color = if (type == state.challengeType) MaterialTheme.colorScheme.primary else TextPrimary
+                                    color = if (type == state.challengeType.challengePickerKey()) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        TextPrimary
+                                    }
                                 )
                             },
                             onClick = {
-                                viewModel.updateChallengeType(type)
+                                viewModel.updateChallengeType(pickedChallengeType(state.challengeType, type))
                                 expanded = false
                             }
                         )
@@ -362,6 +366,57 @@ internal fun LazyListScope.alarmEditDismissSections(
                     }
                 }
             }
+        }
+
+        // Math is one picker entry; its level is chosen here (#80).
+        if (state.challengeType in MATH_CHALLENGE_TYPES) {
+            ChallengeChoiceRow(
+                label = stringResource(R.string.alarm_edit_math_difficulty),
+                options = MATH_CHALLENGE_TYPES,
+                selected = state.challengeType,
+                optionLabel = { it.mathDifficultyLabel() },
+                onPick = viewModel::updateChallengeType
+            )
+        }
+
+        // #80: sizes for the memory, Simon Says and emoji memory challenges,
+        // whether they're the main challenge or a chain step.
+        val chainTypes = state.challengeChain.toChallengeChainList()
+        if (state.challengeType == "MEMORY_PATTERN" || "MEMORY_PATTERN" in chainTypes) {
+            ChallengeChoiceRow(
+                label = stringResource(R.string.alarm_edit_memory_grid),
+                options = (Alarm.MIN_MEMORY_GRID..Alarm.MAX_MEMORY_GRID).toList(),
+                selected = state.memoryGridSize,
+                optionLabel = { stringResource(R.string.alarm_edit_grid_size, it) },
+                onPick = viewModel::updateMemoryGridSize
+            )
+            ChallengeChoiceRow(
+                label = stringResource(R.string.alarm_edit_memory_tiles),
+                options = listOf(3, 4, 5, 6, 8, 10).filter { it <= state.memoryGridSize * state.memoryGridSize },
+                selected = state.memoryPatternLength,
+                optionLabel = { it.toString() },
+                onPick = viewModel::updateMemoryPatternLength
+            )
+        }
+        if (state.challengeType == "SIMON_SAYS" || "SIMON_SAYS" in chainTypes) {
+            ChallengeChoiceRow(
+                label = stringResource(R.string.alarm_edit_simon_length),
+                options = listOf(0, 3, 5, 7, 9),
+                selected = state.simonSequenceLength,
+                optionLabel = {
+                    if (it == 0) stringResource(R.string.alarm_edit_simon_length_random) else it.toString()
+                },
+                onPick = viewModel::updateSimonSequenceLength
+            )
+        }
+        if (state.challengeType == "EMOJI_MEMORY" || "EMOJI_MEMORY" in chainTypes) {
+            ChallengeChoiceRow(
+                label = stringResource(R.string.alarm_edit_emoji_pairs),
+                options = listOf(4, 6, 8, 10),
+                selected = state.emojiPairs,
+                optionLabel = { it.toString() },
+                onPick = viewModel::updateEmojiPairs
+            )
         }
 
         // NFC_SCAN: the tags to scan, in order. A chain step reads the same list.
@@ -1077,5 +1132,45 @@ private fun snoozeLengthShortLabel(minutes: Int): String {
         stringResource(R.string.alarm_edit_hours_short, hours)
     } else {
         stringResource(R.string.alarm_edit_minutes_short, minutes)
+    }
+}
+
+// A labelled row whose value opens a short menu of choices, like the steps and
+// squats rows above.
+@Composable
+private fun <T> ChallengeChoiceRow(
+    label: String,
+    options: List<T>,
+    selected: T,
+    optionLabel: @Composable (T) -> String,
+    onPick: (T) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    SettingsRow(label = label) {
+        Box {
+            SettingsValueButton(
+                label = optionLabel(selected),
+                onClick = { expanded = true }
+            )
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                optionLabel(option),
+                                color = if (option == selected) MaterialTheme.colorScheme.primary else TextPrimary
+                            )
+                        },
+                        onClick = {
+                            onPick(option)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
     }
 }

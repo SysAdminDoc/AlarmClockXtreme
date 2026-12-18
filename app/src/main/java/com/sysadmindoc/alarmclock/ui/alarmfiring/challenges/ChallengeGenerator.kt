@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import androidx.annotation.StringRes
 import kotlin.random.Random
@@ -62,11 +63,13 @@ sealed class Challenge {
         var tappedSoFar: List<Int> = emptyList()
     ) : Challenge()
 
+    // The tiles light one at a time in [pattern] order, which is the order the
+    // taps have to come in. Each stays lit for [stepDurationMs].
     data class MemoryPatternChallenge(
         override val type: ChallengeType = ChallengeType.MEMORY_PATTERN,
         val gridSize: Int = 3,          // 3x3 grid
-        val pattern: List<Int>,         // Indices to remember (0-8)
-        val showDurationMs: Long = 2000,
+        val pattern: List<Int>,         // Tile indices, in the order to tap them
+        val stepDurationMs: Long = 700,
         var tappedSoFar: List<Int> = emptyList()
     ) : Challenge()
 
@@ -173,7 +176,7 @@ sealed class Challenge {
     // All 16 cards face-up for revealDurationMs, then face-down.
     data class EmojiMemoryChallenge(
         override val type: ChallengeType = ChallengeType.EMOJI_MEMORY,
-        val cards: List<Int>,        // 16 entries; each value 0..7 appears exactly twice
+        val cards: List<Int>,        // Each value 0 until pairs appears exactly twice
         val revealDurationMs: Long = 3000
     ) : Challenge()
 
@@ -369,7 +372,7 @@ object ChallengeGenerator {
         ChallengeType.MATH_HARD -> generateMathHard()
         ChallengeType.SHAKE -> Challenge.ShakeChallenge(requiredShakes = 30)
         ChallengeType.SEQUENCE -> generateSequence()
-        ChallengeType.MEMORY_PATTERN -> generateMemoryPattern()
+        ChallengeType.MEMORY_PATTERN -> memoryPattern()
         ChallengeType.TYPING ->
             Challenge.TypingChallenge(phrase = phrasePool(customPhrases, customPhrasesOnly).random())
         ChallengeType.VOICE_PHRASE ->
@@ -389,9 +392,7 @@ object ChallengeGenerator {
         ChallengeType.COUNT_SHEEP -> Challenge.CountSheepChallenge(
             targetCount = Random.nextInt(6, 11)
         )
-        ChallengeType.SIMON_SAYS -> Challenge.SimonSaysChallenge(
-            sequence = List(Random.nextInt(4, 7)) { Random.nextInt(0, 4) }
-        )
+        ChallengeType.SIMON_SAYS -> simonSays()
         ChallengeType.DATE_BACKWARDS -> {
             val today = java.time.LocalDate.now().toString() // YYYY-MM-DD
             Challenge.DateBackwardsChallenge(
@@ -412,7 +413,7 @@ object ChallengeGenerator {
             )
         }
         ChallengeType.ROCK_PAPER_SCISSORS -> Challenge.RockPaperScissorsChallenge()
-        ChallengeType.EMOJI_MEMORY -> generateEmojiMemory()
+        ChallengeType.EMOJI_MEMORY -> emojiMemory()
         ChallengeType.TYPING_SPEED -> Challenge.TypingSpeedChallenge(
             phrase = TYPING_SPEED_PHRASES.random()
         )
@@ -492,13 +493,25 @@ object ChallengeGenerator {
         )
     }
 
-    private fun generateMemoryPattern(): Challenge.MemoryPatternChallenge {
-        val patternLength = 4
-        val indices = (0 until 9).shuffled().take(patternLength)
+    // #80: sizes come from the alarm; the defaults are the original ones.
+    fun memoryPattern(gridSize: Int = 3, length: Int = 4): Challenge.MemoryPatternChallenge {
+        val size = gridSize.coerceIn(Alarm.MIN_MEMORY_GRID, Alarm.MAX_MEMORY_GRID)
+        val tiles = size * size
+        val count = length.coerceIn(Alarm.MIN_MEMORY_PATTERN, minOf(Alarm.MAX_MEMORY_PATTERN, tiles))
         return Challenge.MemoryPatternChallenge(
-            pattern = indices,
-            showDurationMs = 2500
+            gridSize = size,
+            pattern = (0 until tiles).shuffled().take(count)
         )
+    }
+
+    /** [length] 0 keeps the original random 4 to 6. */
+    fun simonSays(length: Int = 0): Challenge.SimonSaysChallenge {
+        val count = if (length <= 0) {
+            Random.nextInt(4, 7)
+        } else {
+            length.coerceIn(Alarm.MIN_SIMON_LENGTH, Alarm.MAX_SIMON_LENGTH)
+        }
+        return Challenge.SimonSaysChallenge(sequence = List(count) { Random.nextInt(0, 4) })
     }
 
     private fun generateMaze(): Challenge.MazeChallenge {
@@ -573,10 +586,16 @@ object ChallengeGenerator {
         return choices.shuffled()
     }
 
-    private fun generateEmojiMemory(): Challenge.EmojiMemoryChallenge {
-        val cards = (List(8) { it } + List(8) { it }).shuffled()
-        return Challenge.EmojiMemoryChallenge(cards = cards)
+    fun emojiMemory(pairs: Int = 8): Challenge.EmojiMemoryChallenge {
+        val count = pairs.coerceIn(Alarm.MIN_EMOJI_PAIRS, Alarm.MAX_EMOJI_PAIRS)
+        return Challenge.EmojiMemoryChallenge(
+            cards = (List(count) { it } + List(count) { it }).shuffled(),
+            // A bigger board gets a longer look: 3 seconds for the original 8 pairs.
+            revealDurationMs = count * EMOJI_REVEAL_MS_PER_PAIR
+        )
     }
+
+    private const val EMOJI_REVEAL_MS_PER_PAIR = 375L
 
     private fun generateSpotDifference(): Challenge.SpotDifferenceChallenge {
         val gridSize = 4

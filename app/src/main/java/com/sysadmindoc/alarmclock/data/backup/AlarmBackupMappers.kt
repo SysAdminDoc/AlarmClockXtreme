@@ -83,7 +83,11 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         monthlyDay = monthlyDay,
         monthlyNoticeDays = monthlyNoticeDays,
         monthlyHeadsUpDays = monthlyHeadsUpDays,
-        barcodeOpenLink = barcodeOpenLink
+        barcodeOpenLink = barcodeOpenLink,
+        memoryGridSize = memoryGridSize,
+        memoryPatternLength = memoryPatternLength,
+        simonSequenceLength = simonSequenceLength,
+        emojiPairs = emojiPairs
     )
 }
 
@@ -169,7 +173,11 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             monthlyDay = monthlyDay,
             monthlyNoticeDays = monthlyNoticeDays,
             monthlyHeadsUpDays = monthlyHeadsUpDays,
-            barcodeOpenLink = barcodeOpenLink
+            barcodeOpenLink = barcodeOpenLink,
+            memoryGridSize = memoryGridSize,
+            memoryPatternLength = memoryPatternLength,
+            simonSequenceLength = simonSequenceLength,
+            emojiPairs = emojiPairs
         ).sanitized()
     }.getOrNull()
 }

@@ -76,6 +76,7 @@ class AlarmClockApp : Application(), Configuration.Provider {
         fun webhookService(): com.sysadmindoc.alarmclock.service.WebhookService
         fun preferencesManager(): PreferencesManager
         fun alarmDatabase(): com.sysadmindoc.alarmclock.data.local.AlarmDatabase
+        fun wearNextAlarmBridge(): WearNextAlarmBridge
     }
 
     override fun onCreate() {
@@ -163,6 +164,14 @@ class AlarmClockApp : Application(), Configuration.Provider {
 
         // Seed default alarm on first launch
         val prefs = getSharedPreferences("app_prefs", 0)
+        if (prefs.getBoolean(RestoreAlarmAgent.KEY_PENDING_RESTORE_RESCHEDULE, false)) {
+            prefs.edit().remove(RestoreAlarmAgent.KEY_PENDING_RESTORE_RESCHEDULE).apply()
+            com.sysadmindoc.alarmclock.worker.BootRescheduleWorker.enqueue(
+                context = this,
+                sourceAction = "RESTORE_FINISHED",
+                forceRecalculate = true
+            )
+        }
         if (!prefs.getBoolean("default_alarm_seeded", false)) {
             appScope.launch {
                 try {

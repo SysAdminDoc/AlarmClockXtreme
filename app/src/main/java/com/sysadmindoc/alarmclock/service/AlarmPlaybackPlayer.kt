@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.exoplayer.ExoPlayer
+import com.sysadmindoc.alarmclock.data.preferences.ChallengeAudioDuckLimits
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
 
@@ -28,7 +29,10 @@ internal fun alarmPlaybackGain(
 ): Float {
     if (callMuted) return 0f
     val duckGain = if (challengeDuckingActive) {
-        challengeDuckPercent.coerceIn(10, 80) / 100f
+        challengeDuckPercent.coerceIn(
+            ChallengeAudioDuckLimits.MIN_PERCENT,
+            ChallengeAudioDuckLimits.MAX_PERCENT
+        ) / 100f
     } else 1f
     return (rampGain.coerceIn(0f, 1f) * duckGain).coerceIn(0f, 1f)
 }

@@ -18,7 +18,8 @@ class AlarmPlaybackGainTest {
 
     @Test
     fun `challenge percent is bounded`() {
-        assertEquals(0.1f, alarmPlaybackGain(false, true, 0, 1f), 0.0001f)
+        assertEquals(0f, alarmPlaybackGain(false, true, -10, 1f), 0.0001f)
+        assertEquals(0f, alarmPlaybackGain(false, true, 0, 1f), 0.0001f)
         assertEquals(0.8f, alarmPlaybackGain(false, true, 100, 1f), 0.0001f)
     }
 }

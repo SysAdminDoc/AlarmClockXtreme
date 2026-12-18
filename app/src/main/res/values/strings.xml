@@ -594,6 +594,18 @@
     <string name="alarm_edit_challenge_math_easy_description">Solve a simple math problem to dismiss.</string>
     <string name="alarm_edit_challenge_math_medium_description">Solve a two-operation problem before the alarm stops.</string>
     <string name="alarm_edit_challenge_math_hard_description">Use larger numbers and more focus when you need a stronger wake-up.</string>
+    <string name="alarm_edit_challenge_math">Math</string>
+    <string name="alarm_edit_challenge_math_description">Solve a math problem to dismiss. Pick how hard it is.</string>
+    <string name="alarm_edit_math_difficulty">Difficulty</string>
+    <string name="alarm_edit_difficulty_easy">Easy</string>
+    <string name="alarm_edit_difficulty_medium">Medium</string>
+    <string name="alarm_edit_difficulty_hard">Hard</string>
+    <string name="alarm_edit_memory_grid">Memory grid</string>
+    <string name="alarm_edit_grid_size">%1$d × %1$d</string>
+    <string name="alarm_edit_memory_tiles">Tiles to remember</string>
+    <string name="alarm_edit_simon_length">Simon Says steps</string>
+    <string name="alarm_edit_simon_length_random">4 to 6, random</string>
+    <string name="alarm_edit_emoji_pairs">Emoji pairs</string>
     <string name="alarm_edit_challenge_shake_description">Shake the phone repeatedly to prove you’re actually moving.</string>
     <string name="alarm_edit_challenge_sequence_description">Tap numbers in ascending order without missing a step.</string>
     <string name="alarm_edit_challenge_memory_description">Memorize and recreate a short visual pattern.</string>
@@ -614,7 +626,7 @@
     <string name="alarm_edit_challenge_date_description">Type the displayed date backwards exactly.</string>
     <string name="alarm_edit_challenge_stroop_description">Pick the ink color while ignoring the word.</string>
     <string name="alarm_edit_challenge_rps_description">Win 3 rounds of RPS against the computer to dismiss.</string>
-    <string name="alarm_edit_challenge_emoji_description">Memorize 8 pairs on a 4x4 grid, then find them all face-down.</string>
+    <string name="alarm_edit_challenge_emoji_description">Memorize the pairs, then find them all face-down.</string>
     <string name="alarm_edit_challenge_speed_description">Type a short phrase at 15+ wpm with at most 2 word errors.</string>
     <string name="alarm_edit_challenge_wordle_description">Guess a hidden 5-letter word in up to 6 tries.</string>
     <string name="alarm_edit_challenge_pvt_description">Tap a target 5 times as fast as you can. Average under 500 ms to dismiss.</string>
@@ -1256,6 +1268,11 @@
     <string name="settings_challenge_audio_ducking_description">Turns down only this alarm’s volume while you solve a dismiss challenge. Calls still mute it completely.</string>
     <string name="settings_challenge_volume">Challenge volume: %1$d%%</string>
     <string name="settings_percent">%1$d%%</string>
+    <string name="settings_challenge_volume_muted">Challenge volume: muted</string>
+    <string name="settings_challenge_muted">Muted</string>
+    <string name="settings_challenge_idle_resume">Ring again when you stop</string>
+    <string name="settings_challenge_idle_resume_description">Each tap, typed letter or rep keeps the alarm quiet. After this long with none, it rings at full volume until you carry on.</string>
+    <string name="settings_challenge_idle_resume_never">Never</string>
     <string name="settings_bedtime_checklist">Bedtime wind-down checklist</string>
     <string name="settings_bedtime_checklist_placeholder">One item per line (e.g. Dim lights, Phone on charger, Set alarm)</string>
     <string name="settings_bedtime_checklist_description">Shows in Bedtime as a short list to run through before sleep.</string>
@@ -2100,7 +2117,7 @@
     <string name="alarmfiring_shakes_remaining">%1$s shakes remaining.</string>
     <string name="alarmfiring_of_tapped">%1$s of %2$s tapped</string>
     <string name="alarmfiring_watch">Watch</string>
-    <string name="alarmfiring_memorize_the_highlighted_tiles_before_the">Memorize the highlighted tiles before the pattern disappears.</string>
+    <string name="alarmfiring_memorize_the_highlighted_tiles_before_the">Watch the order the tiles light up in.</string>
     <string name="alarmfiring_tap_the_same_tiles_in_the">Tap the same tiles in the same order.</string>
     <string name="alarmfiring_the_pattern_will_show_again_in">The pattern will show again in a moment.</string>
     <string name="alarmfiring_of_matched">%1$s of %2$s matched</string>
@@ -2714,4 +2731,10 @@
     <string name="bedtime_reminder_fix_notifications">Turn on notifications</string>
     <string name="bedtime_from_next_alarm">Set bedtime from my next alarm</string>
     <string name="bedtime_from_next_alarm_description">Bedtime follows your next alarm, minus your sleep goal.</string>
+    <string name="guardian_escalation_notif_title">Guardian alert needed</string>
+    <string name="guardian_escalation_notif_text">Tap to message or call your emergency contact for %1$s.</string>
+    <string name="guardian_escalation_action_sms">Send SMS</string>
+    <string name="guardian_escalation_action_call">Call</string>
+    <string name="briefing_weather_high_low">high %1$d, low %2$d</string>
+    <string name="briefing_weather_precip">%1$d%% precipitation</string>
 </resources>

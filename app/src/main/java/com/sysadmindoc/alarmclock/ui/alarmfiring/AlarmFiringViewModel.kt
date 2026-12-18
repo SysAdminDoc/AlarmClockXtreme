@@ -43,6 +43,8 @@ data class FiringUiState(
     val shakeCount: Int = 0,
     val sequenceTappedIndices: Set<Int> = emptySet(),
     val memoryPhase: MemoryPhase = MemoryPhase.SHOWING,
+    // While the pattern plays: the position in it whose tile is lit, or -1 between tiles.
+    val memoryShowingStep: Int = -1,
     val memoryTappedIndices: Set<Int> = emptySet(),
     val wrongAttempts: Int = 0,
     val totalWrongAttempts: Int = 0,
@@ -171,7 +173,9 @@ data class FiringUiState(
 
 data class ChallengeAudioDuckingPreference(
     val enabled: Boolean = false,
-    val volumePercent: Int = 35
+    val volumePercent: Int = 35,
+    /** #78: 0 keeps the alarm quiet for the whole challenge. */
+    val idleResumeSeconds: Int = 0
 )
 
 /**
@@ -205,6 +209,10 @@ internal fun buildChallenge(
         if (alarm.photoMatchUri.isBlank()) substituteChallenge(customPhrases)
         else Challenge.PhotoMatchChallenge(referencePhotoUri = alarm.photoMatchUri)
     ChallengeType.SQUAT -> Challenge.SquatChallenge(requiredSquats = alarm.requiredSquats)
+    ChallengeType.MEMORY_PATTERN ->
+        ChallengeGenerator.memoryPattern(alarm.memoryGridSize, alarm.memoryPatternLength)
+    ChallengeType.SIMON_SAYS -> ChallengeGenerator.simonSays(alarm.simonSequenceLength)
+    ChallengeType.EMOJI_MEMORY -> ChallengeGenerator.emojiMemory(alarm.emojiPairs)
     ChallengeType.PUSH_UP -> Challenge.PushUpChallenge(requiredPushUps = 10)
     ChallengeType.PLANK_HOLD -> Challenge.PlankHoldChallenge(requiredSeconds = 30)
     // The editor forces an SSID and stores it on the alarm, but the generator
@@ -302,7 +310,8 @@ class AlarmFiringViewModel @Inject constructor(
             .map {
                 ChallengeAudioDuckingPreference(
                     enabled = it.challengeAudioDuckingEnabled,
-                    volumePercent = it.challengeAudioDuckPercent
+                    volumePercent = it.challengeAudioDuckPercent,
+                    idleResumeSeconds = it.challengeAudioIdleResumeSeconds
                 )
             }
             .stateIn(
@@ -310,6 +319,24 @@ class AlarmFiringViewModel @Inject constructor(
                 SharingStarted.Eagerly,
                 ChallengeAudioDuckingPreference()
             )
+
+    // #78: with a resume time set, the alarm stays quiet only while someone is
+    // working on the challenge. True from a tap, a typed letter or sensor
+    // progress until that many seconds pass with none.
+    private val _challengeRecentlyTouched = MutableStateFlow(false)
+    val challengeRecentlyTouched: StateFlow<Boolean> = _challengeRecentlyTouched.asStateFlow()
+    private var challengeIdleJob: kotlinx.coroutines.Job? = null
+
+    fun noteChallengeInteraction() {
+        val seconds = challengeAudioDucking.value.idleResumeSeconds
+        if (seconds <= 0) return
+        _challengeRecentlyTouched.value = true
+        challengeIdleJob?.cancel()
+        challengeIdleJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(seconds * 1_000L)
+            _challengeRecentlyTouched.value = false
+        }
+    }
 
     // v1.2.0: Challenge chain list built from alarm config
     private var challengeChainTypes: List<ChallengeType> = emptyList()
@@ -474,6 +501,9 @@ class AlarmFiringViewModel @Inject constructor(
         if (firstChallenge is Challenge.EmojiMemoryChallenge) {
             startEmojiReveal(firstChallenge)
         }
+        if (firstChallenge is Challenge.MemoryPatternChallenge) {
+            playMemoryPattern(firstChallenge)
+        }
         if (firstChallenge != null) {
             launchChallengeBypassTimer()
         } else if (locationDismissActive) {
@@ -542,6 +572,7 @@ class AlarmFiringViewModel @Inject constructor(
             walkFallbackAllowed = false,
             sequenceTappedIndices = emptySet(),
             memoryPhase = MemoryPhase.SHOWING,
+            memoryShowingStep = -1,
             memoryTappedIndices = emptySet(),
             typingInput = "",
             voiceTranscript = "",
@@ -589,6 +620,11 @@ class AlarmFiringViewModel @Inject constructor(
         if (nextChallenge is Challenge.EmojiMemoryChallenge) {
             startEmojiReveal(nextChallenge)
         }
+        if (nextChallenge is Challenge.MemoryPatternChallenge) {
+            playMemoryPattern(nextChallenge)
+        } else {
+            memoryJob?.cancel()
+        }
     }
 
     // Math challenge - check answer. A wrong pick swaps in a new problem, so
@@ -614,6 +650,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // Shake challenge - update count from sensor
     fun updateShakeCount(count: Int) {
+        noteChallengeInteraction()
         val challenge = _uiState.value.challenge as? Challenge.ShakeChallenge ?: return
         _uiState.value = _uiState.value.copy(shakeCount = count)
         if (count >= challenge.requiredShakes) {
@@ -647,6 +684,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // F3: Typing challenge
     fun updateTypingInput(text: String) {
+        noteChallengeInteraction()
         _uiState.value = _uiState.value.copy(typingInput = text)
     }
 
@@ -768,6 +806,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // F4: Walk-steps challenge
     fun updateStepCount(steps: Int) {
+        noteChallengeInteraction()
         val challenge = _uiState.value.challenge as? Challenge.WalkChallenge ?: return
         _uiState.value = _uiState.value.copy(currentSteps = steps)
         if (steps >= challenge.requiredSteps) {
@@ -959,6 +998,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // v1.2.0: Squat challenge
     fun updateSquatCount(count: Int) {
+        noteChallengeInteraction()
         val challenge = _uiState.value.challenge as? Challenge.SquatChallenge ?: return
         _uiState.value = _uiState.value.copy(squatCount = count)
         if (count >= challenge.requiredSquats) {
@@ -968,6 +1008,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // v1.15.0: Push-up challenge
     fun updatePushUpCount(count: Int) {
+        noteChallengeInteraction()
         val challenge = _uiState.value.challenge as? Challenge.PushUpChallenge ?: return
         _uiState.value = _uiState.value.copy(pushUpCount = count)
         if (count >= challenge.requiredPushUps) {
@@ -1084,6 +1125,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // v1.5.0: Date-backwards typing
     fun updateDateBackwardsInput(input: String) {
+        noteChallengeInteraction()
         _uiState.value = _uiState.value.copy(dateBackwardsInput = input)
     }
     fun submitDateBackwards() {
@@ -1176,6 +1218,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // v1.6.0: Typing speed challenge
     fun onTypingSpeedInputChange(text: String) {
+        noteChallengeInteraction()
         val state = _uiState.value
         val newStart = if (state.typingSpeedStartTime == 0L && text.isNotEmpty()) {
             System.currentTimeMillis()
@@ -1213,6 +1256,7 @@ class AlarmFiringViewModel @Inject constructor(
 
     // v1.6.0: Wordle challenge
     fun updateWordleInput(text: String) {
+        noteChallengeInteraction()
         if (_uiState.value.wordleGameOver) return
         _uiState.value = _uiState.value.copy(
             wordleCurrentInput = text.uppercase().filter { it.isLetter() }.take(5)
@@ -1295,9 +1339,29 @@ class AlarmFiringViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(photoMatchStatus = message)
     }
 
-    // Memory pattern challenge
-    fun onMemoryShowComplete() {
-        _uiState.value = _uiState.value.copy(memoryPhase = MemoryPhase.INPUT)
+    // Memory pattern challenge. #79: all the tiles used to light at once while
+    // taps only counted in order, so the order was trial and error. The tiles
+    // now light one at a time, in the order they have to be tapped.
+    private var memoryJob: kotlinx.coroutines.Job? = null
+    private fun playMemoryPattern(challenge: Challenge.MemoryPatternChallenge, afterWrongTile: Boolean = false) {
+        memoryJob?.cancel()
+        memoryJob = viewModelScope.launch {
+            // A wrong tile's red flash stays up for a moment first.
+            if (afterWrongTile) kotlinx.coroutines.delay(MEMORY_WRONG_FLASH_MS)
+            _uiState.value = _uiState.value.copy(
+                memoryPhase = MemoryPhase.SHOWING,
+                memoryShowingStep = -1,
+                memoryTappedIndices = emptySet()
+            )
+            kotlinx.coroutines.delay(MEMORY_LEAD_IN_MS)
+            for (step in challenge.pattern.indices) {
+                _uiState.value = _uiState.value.copy(memoryShowingStep = step)
+                kotlinx.coroutines.delay(challenge.stepDurationMs)
+                _uiState.value = _uiState.value.copy(memoryShowingStep = -1)
+                kotlinx.coroutines.delay(MEMORY_STEP_GAP_MS)
+            }
+            _uiState.value = _uiState.value.copy(memoryPhase = MemoryPhase.INPUT)
+        }
     }
 
     fun tapMemoryTile(index: Int) {
@@ -1322,11 +1386,7 @@ class AlarmFiringViewModel @Inject constructor(
                 wrongAttempts = _uiState.value.wrongAttempts + 1,
                 totalWrongAttempts = _uiState.value.totalWrongAttempts + 1
             )
-            // After a delay the screen should transition back to SHOWING
-            viewModelScope.launch {
-                kotlinx.coroutines.delay(1500)
-                _uiState.value = _uiState.value.copy(memoryPhase = MemoryPhase.SHOWING)
-            }
+            playMemoryPattern(challenge, afterWrongTile = true)
         }
     }
 
@@ -1470,5 +1530,8 @@ class AlarmFiringViewModel @Inject constructor(
         private const val FIRING_WEATHER_WAIT_MILLIS = 10_000L
         private const val FIRING_WEATHER_RETRY_MILLIS = 5_000L
 
+        private const val MEMORY_LEAD_IN_MS = 400L
+        private const val MEMORY_STEP_GAP_MS = 200L
+        private const val MEMORY_WRONG_FLASH_MS = 1_500L
     }
 }

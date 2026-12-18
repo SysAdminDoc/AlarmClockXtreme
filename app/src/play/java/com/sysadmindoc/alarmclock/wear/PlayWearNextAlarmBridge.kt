@@ -84,11 +84,25 @@ class PlayWearNextAlarmBridge @Inject constructor(
         }
     }
 
+    override fun publishCurrentState() {
+        scope.launch {
+            val settings = WearPublishSettings.from(preferencesManager.getCachedSettings())
+            val activeId = firingAlarmId.get()
+            val alarm = if (activeId > 0L) {
+                repository.getById(activeId) ?: repository.getNextAlarm()
+            } else {
+                repository.getNextAlarm()
+            }
+            publish(alarm, settings)
+        }
+    }
+
     private fun publish(alarm: Alarm?, settings: WearPublishSettings) {
         if (!isWearableApiAvailable()) return
 
         val now = System.currentTimeMillis()
-        val activeAlarm = alarm?.takeIf { it.isEnabled && it.nextTriggerTime > now }
+        val currentFiringId = firingAlarmId.get()
+        val activeAlarm = resolvePublishableAlarm(alarm, currentFiringId, now)
         val request = PutDataMapRequest.create(WearAlarmData.PATH_NEXT_ALARM)
         request.dataMap.apply {
             putLong(WearAlarmData.KEY_UPDATED_AT, now)
@@ -102,6 +116,16 @@ class PlayWearNextAlarmBridge @Inject constructor(
                 putString(WearAlarmData.KEY_TIMEZONE_POLICY, Alarm.TIMEZONE_POLICY_LOCAL)
                 putString(WearAlarmData.KEY_FIXED_TIMEZONE_ID, "")
             } else {
+                val isFiring = currentFiringId == activeAlarm.id
+                val timeLabel = if (activeAlarm.nextTriggerTime > 0L) {
+                    formatTriggerTime(activeAlarm.nextTriggerTime, settings.is24HourFormat)
+                } else {
+                    com.sysadmindoc.alarmclock.util.AlarmTimeFormatter.format(
+                        activeAlarm.hour,
+                        activeAlarm.minute,
+                        settings.is24HourFormat
+                    )
+                }
                 putLong(WearAlarmData.KEY_ALARM_ID, activeAlarm.id)
                 putString(
                     WearAlarmData.KEY_LABEL,
@@ -110,15 +134,9 @@ class PlayWearNextAlarmBridge @Inject constructor(
                         hideLabel = settings.hideAlarmLabelsOnPublicSurfaces
                     )
                 )
-                putString(
-                    WearAlarmData.KEY_TIME_LABEL,
-                    formatTriggerTime(activeAlarm.nextTriggerTime, settings.is24HourFormat)
-                )
+                putString(WearAlarmData.KEY_TIME_LABEL, timeLabel)
                 putLong(WearAlarmData.KEY_TRIGGER_TIME, activeAlarm.nextTriggerTime)
-                putBoolean(
-                    WearAlarmData.KEY_IS_FIRING,
-                    firingAlarmId.get() == activeAlarm.id
-                )
+                putBoolean(WearAlarmData.KEY_IS_FIRING, isFiring)
                 putString(WearAlarmData.KEY_TIMEZONE_POLICY, activeAlarm.timezonePolicy)
                 putString(WearAlarmData.KEY_FIXED_TIMEZONE_ID, activeAlarm.fixedTimezoneId)
             }
@@ -145,6 +163,21 @@ class PlayWearNextAlarmBridge @Inject constructor(
 
     companion object {
         private const val TAG = "WearAlarmBridge"
+
+        /**
+         * A firing alarm's trigger time has already passed (`nextTriggerTime <= now`),
+         * so the ringing alarm must bypass the future-only filter; otherwise Wear OS
+         * receives `hasAlarm = false` right when the user needs Snooze/Dismiss.
+         */
+        internal fun resolvePublishableAlarm(
+            alarm: Alarm?,
+            firingAlarmId: Long,
+            nowMillis: Long
+        ): Alarm? {
+            if (alarm == null) return null
+            if (firingAlarmId > 0L && firingAlarmId == alarm.id) return alarm
+            return alarm.takeIf { it.isEnabled && it.nextTriggerTime > nowMillis }
+        }
     }
 }
 

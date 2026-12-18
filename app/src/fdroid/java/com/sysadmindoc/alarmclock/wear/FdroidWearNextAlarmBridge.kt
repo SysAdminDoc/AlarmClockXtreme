@@ -10,4 +10,5 @@ class FdroidWearNextAlarmBridge @Inject constructor() : WearNextAlarmBridge {
     override fun stop() { /* no-op */ }
     override fun publishAlarmFiring(alarm: Alarm) { /* no-op */ }
     override fun publishAlarmIdle(alarmId: Long) { /* no-op */ }
+    override fun publishCurrentState() { /* no-op */ }
 }

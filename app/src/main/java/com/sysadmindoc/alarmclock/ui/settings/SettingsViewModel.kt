@@ -28,6 +28,7 @@ import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.local.CommuteHistoryStore
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.preferences.ChallengeAudioDuckLimits
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProofStore
@@ -363,7 +364,23 @@ class SettingsViewModel @Inject constructor(
     fun updateChallengeAudioDuckingEnabled(enabled: Boolean) =
         updateSettings { it.copy(challengeAudioDuckingEnabled = enabled) }
     fun updateChallengeAudioDuckPercent(percent: Int) =
-        updateSettings { it.copy(challengeAudioDuckPercent = percent.coerceIn(10, 80)) }
+        updateSettings {
+            it.copy(
+                challengeAudioDuckPercent = percent.coerceIn(
+                    ChallengeAudioDuckLimits.MIN_PERCENT,
+                    ChallengeAudioDuckLimits.MAX_PERCENT
+                )
+            )
+        }
+    fun updateChallengeAudioIdleResumeSeconds(seconds: Int) =
+        updateSettings {
+            it.copy(
+                challengeAudioIdleResumeSeconds = seconds.coerceIn(
+                    0,
+                    ChallengeAudioDuckLimits.MAX_IDLE_RESUME_SECONDS
+                )
+            )
+        }
     fun toggleOnCallMode(enabled: Boolean) =
         updateSettings { it.copy(onCallModeEnabled = enabled) }
     fun updateBedtimeChecklist(items: String) =

@@ -146,4 +146,12 @@ class GuardianEscalationPolicyTest {
         assertTrue(message.contains("Work alarm"))
         assertTrue(message.contains("was not dismissed"))
     }
+
+    @Test
+    fun anUnlabelledAlarmIsCalledByTheFallbackName() {
+        assertEquals("Alarm", GuardianEscalationPolicy.alarmName("", "Alarm"))
+        assertEquals("Alarm", GuardianEscalationPolicy.alarmName("   ", "Alarm"))
+        assertEquals("Alarm", GuardianEscalationPolicy.alarmName(null, "Alarm"))
+        assertEquals("Work", GuardianEscalationPolicy.alarmName(" Work ", "Alarm"))
+    }
 }

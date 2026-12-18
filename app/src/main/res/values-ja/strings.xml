@@ -561,6 +561,18 @@
     <string name="alarm_edit_challenge_math_easy_description">停止するため簡単な計算問題を解きます。</string>
     <string name="alarm_edit_challenge_math_medium_description">アラームが止まる前に、2つの演算を含む問題を解きます。</string>
     <string name="alarm_edit_challenge_math_hard_description">より強力な起床が必要な場合に、より大きな数字と集中力を使用します。</string>
+    <string name="alarm_edit_challenge_math">計算</string>
+    <string name="alarm_edit_challenge_math_description">停止するには計算問題を解きます。難しさを選べます。</string>
+    <string name="alarm_edit_math_difficulty">難易度</string>
+    <string name="alarm_edit_difficulty_easy">簡単</string>
+    <string name="alarm_edit_difficulty_medium">普通</string>
+    <string name="alarm_edit_difficulty_hard">難しい</string>
+    <string name="alarm_edit_memory_grid">メモリパターンのグリッド</string>
+    <string name="alarm_edit_grid_size">%1$d × %1$d</string>
+    <string name="alarm_edit_memory_tiles">覚えるタイル数</string>
+    <string name="alarm_edit_simon_length">Simon Says のステップ数</string>
+    <string name="alarm_edit_simon_length_random">4〜6 (ランダム)</string>
+    <string name="alarm_edit_emoji_pairs">絵文字のペア数</string>
     <string name="alarm_edit_challenge_shake_description">実際に動いていることを証明するため、スマホを繰り返し振ります。</string>
     <string name="alarm_edit_challenge_sequence_description">ステップを逃さずに、数字を昇順にタップします。</string>
     <string name="alarm_edit_challenge_memory_description">短い視覚的パターンを覚えて再現します。</string>
@@ -581,7 +593,7 @@
     <string name="alarm_edit_challenge_date_description">表示された日付を正確に逆順で入力します。</string>
     <string name="alarm_edit_challenge_stroop_description">単語を無視してインクの色を選択します。</string>
     <string name="alarm_edit_challenge_rps_description">コンピューターとのじゃんけんに3回勝って停止します。</string>
-    <string name="alarm_edit_challenge_emoji_description">4x4グリッド上の8ペアを覚え、すべて裏向きで見つけます。</string>
+    <string name="alarm_edit_challenge_emoji_description">ペアを覚え、裏向きのカードからすべて見つけます。</string>
     <string name="alarm_edit_challenge_speed_description">短いフレーズを15語/分以上、単語エラー2つ以内で入力します。</string>
     <string name="alarm_edit_challenge_wordle_description">隠された5文字の単語を6回以内の試行で推測します。</string>
     <string name="alarm_edit_challenge_pvt_description">ターゲットをできるだけ速く5回タップします。停止するには平均500ms未満を目指します。</string>
@@ -1211,6 +1223,11 @@
     <string name="settings_challenge_audio_ducking_description">停止チャレンジを解いている間、このアラームの再生音量のみを下げます。通話中は完全に消音されます。</string>
     <string name="settings_challenge_volume">チャレンジ音量: %1$d%%</string>
     <string name="settings_percent">%1$d%%</string>
+    <string name="settings_challenge_volume_muted">チャレンジ音量: ミュート</string>
+    <string name="settings_challenge_muted">ミュート</string>
+    <string name="settings_challenge_idle_resume">操作が止まったら再び鳴らす</string>
+    <string name="settings_challenge_idle_resume_description">タップ、文字入力、回数のカウントがあるたびにアラームは静かなままです。この時間何もしないと、続けるまで通常の音量で鳴ります。</string>
+    <string name="settings_challenge_idle_resume_never">しない</string>
     <string name="settings_bedtime_checklist">就寝時のリラックスチェックリスト</string>
     <string name="settings_bedtime_checklist_placeholder">1行に1項目 (例: 照明を落とす、スマホを充電器に置く、アラームをセットする)</string>
     <string name="settings_bedtime_checklist_description">1日の残りが忙しく感じるときでもルーティンを一定に保てるよう、就寝時刻画面に表示されます。</string>
@@ -2007,7 +2024,7 @@
     <string name="alarmfiring_shakes_remaining">残り %1$s 回のシェイク。</string>
     <string name="alarmfiring_of_tapped">%1$s / %2$s タップ済み</string>
     <string name="alarmfiring_watch">見てください</string>
-    <string name="alarmfiring_memorize_the_highlighted_tiles_before_the">パターンが消える前にハイライトされたタイルを覚えてください。</string>
+    <string name="alarmfiring_memorize_the_highlighted_tiles_before_the">タイルが光る順番を覚えてください。</string>
     <string name="alarmfiring_tap_the_same_tiles_in_the">同じタイルを同じ順序でタップしてください。</string>
     <string name="alarmfiring_the_pattern_will_show_again_in">パターンはまもなく再び表示されます。</string>
     <string name="alarmfiring_of_matched">%1$s / %2$s 一致済み</string>
@@ -2614,4 +2631,10 @@
     <string name="bedtime_reminder_fix_notifications">通知をオンにする</string>
     <string name="bedtime_from_next_alarm">次のアラームから就寝時刻を決める</string>
     <string name="bedtime_from_next_alarm_description">就寝時刻を、次のアラームから睡眠目標を引いた時刻に合わせます。</string>
+    <string name="guardian_escalation_notif_title">緊急連絡が必要です</string>
+    <string name="guardian_escalation_notif_text">%1$s が解除されませんでした。タップして緊急連絡先に連絡してください。</string>
+    <string name="guardian_escalation_action_sms">SMSを送信</string>
+    <string name="guardian_escalation_action_call">発信</string>
+    <string name="briefing_weather_high_low">最高 %1$d、最低 %2$d</string>
+    <string name="briefing_weather_precip">降水確率 %1$d%%</string>
 </resources>

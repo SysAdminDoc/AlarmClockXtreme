@@ -527,6 +527,10 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.17")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Robolectric Compose tests: AlarmFiringScreenLayoutTest renders the firing
+    // screen at phone sizes and checks what's on screen without scrolling.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     // WorkManager test harness: drives WebhookRetryWorker.doWork() in the JVM so
     // the outcome->Result / retry-cap mapping is unit-tested without a device.
     testImplementation("androidx.work:work-testing:2.9.1")

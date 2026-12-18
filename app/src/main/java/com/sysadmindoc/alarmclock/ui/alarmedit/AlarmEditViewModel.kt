@@ -81,6 +81,11 @@ data class AlarmEditUiState(
     val walkStepsRequired: Int = 30,
     // Squat challenge
     val requiredSquats: Int = 10,
+    // #80: memory, Simon Says and emoji memory sizes
+    val memoryGridSize: Int = 3,
+    val memoryPatternLength: Int = 4,
+    val simonSequenceLength: Int = 0,
+    val emojiPairs: Int = 8,
     // F5: Wake confirmation
     val wakeConfirmEnabled: Boolean = false,
     val wakeConfirmDelayMinutes: Int = 10,
@@ -296,6 +301,10 @@ class AlarmEditViewModel @Inject constructor(
                         ttsEnabled = alarm.ttsEnabled,
                         walkStepsRequired = alarm.walkStepsRequired,
                         requiredSquats = alarm.requiredSquats,
+                        memoryGridSize = alarm.memoryGridSize,
+                        memoryPatternLength = alarm.memoryPatternLength,
+                        simonSequenceLength = alarm.simonSequenceLength,
+                        emojiPairs = alarm.emojiPairs,
                         wakeConfirmEnabled = alarm.wakeConfirmEnabled,
                         wakeConfirmDelayMinutes = alarm.wakeConfirmDelayMinutes,
                         smartAlarmEnabled = alarm.smartAlarmEnabled,
@@ -481,6 +490,27 @@ class AlarmEditViewModel @Inject constructor(
 
     fun updateRequiredSquats(count: Int) {
         _uiState.value = _uiState.value.copy(requiredSquats = count)
+    }
+
+    // A smaller grid can't hold a longer pattern, so the length follows it down.
+    fun updateMemoryGridSize(size: Int) {
+        val state = _uiState.value
+        _uiState.value = state.copy(
+            memoryGridSize = size,
+            memoryPatternLength = state.memoryPatternLength.coerceAtMost(size * size)
+        )
+    }
+
+    fun updateMemoryPatternLength(length: Int) {
+        _uiState.value = _uiState.value.copy(memoryPatternLength = length)
+    }
+
+    fun updateSimonSequenceLength(length: Int) {
+        _uiState.value = _uiState.value.copy(simonSequenceLength = length)
+    }
+
+    fun updateEmojiPairs(pairs: Int) {
+        _uiState.value = _uiState.value.copy(emojiPairs = pairs)
     }
 
     fun updateWakeConfirm(enabled: Boolean, delayMinutes: Int? = null) {
@@ -834,7 +864,7 @@ class AlarmEditViewModel @Inject constructor(
         // photo later doesn't change what new alarms start with.
         val photo = withContext(ioDispatcher) {
             if (alarm.photoMatchUri.isBlank()) {
-                File(context.filesDir, PhotoMatcher.TEMPLATE_PHOTO_FILE).delete()
+                PhotoMatcher.deleteTemplatePhoto(context)
                 ""
             } else {
                 PhotoMatcher.copyReference(context, alarm.photoMatchUri, PhotoMatcher.TEMPLATE_PHOTO_FILE)
@@ -911,6 +941,10 @@ class AlarmEditViewModel @Inject constructor(
                 ttsEnabled = s.ttsEnabled,
                 walkStepsRequired = s.walkStepsRequired,
                 requiredSquats = s.requiredSquats,
+                memoryGridSize = s.memoryGridSize,
+                memoryPatternLength = s.memoryPatternLength,
+                simonSequenceLength = s.simonSequenceLength,
+                emojiPairs = s.emojiPairs,
                 wakeConfirmEnabled = s.wakeConfirmEnabled,
                 wakeConfirmDelayMinutes = s.wakeConfirmDelayMinutes,
                 smartAlarmEnabled = s.smartAlarmEnabled,

@@ -62,7 +62,7 @@ class PhotoMatcherPickedTest {
         assertTrue(original.delete())
 
         assertTrue(File(saved).exists())
-        assertEquals(context.filesDir, File(saved).parentFile)
+        assertEquals(PhotoMatcher.photoDir(context), File(saved).parentFile)
         assertTrue(PhotoMatcher.compare(context, scene, saved) > 0.9f)
     }
 
@@ -94,7 +94,7 @@ class PhotoMatcherPickedTest {
     @Test
     fun `a move that fails leaves no temp file behind`() {
         // A non-empty folder where the photo should go: the file can't be moved over it.
-        val blocked = File(context.filesDir, "photo_match_10.jpg").apply { mkdirs() }
+        val blocked = File(PhotoMatcher.photoDir(context), "photo_match_10.jpg").apply { mkdirs() }
         File(blocked, "keep").writeText("x")
 
         val save = runCatching { PhotoMatcher.saveReference(context, 10L, halves(400, 300)) }
@@ -105,7 +105,7 @@ class PhotoMatcherPickedTest {
     }
 
     private fun leftoverTemps(alarmId: Long): List<String> =
-        context.filesDir.list().orEmpty().filter { it.startsWith("photo_match_$alarmId") && it.endsWith(".tmp") }
+        PhotoMatcher.photoDir(context).list().orEmpty().filter { it.startsWith("photo_match_$alarmId") && it.endsWith(".tmp") }
 
     @Test
     fun `a photo that can't be opened gives nothing`() {

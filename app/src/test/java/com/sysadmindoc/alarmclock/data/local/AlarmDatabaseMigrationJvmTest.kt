@@ -16,17 +16,17 @@ import java.nio.file.Files
 import java.nio.file.Paths
 
 /**
- * JVM run of the v25 to v26 step. The instrumented AlarmDatabaseMigrationTest
- * covers every step on a device; this one builds a real v25 file from the
- * committed 25.json, lets Room migrate and validate it, and reads the new
- * columns back, so the step is checked on every unit test run too.
+ * JVM runs of the newest migration steps. The instrumented AlarmDatabaseMigrationTest
+ * covers every step on a device; these build a real old file from the committed
+ * schema JSON, let Room migrate and validate it, and read the new columns back,
+ * so the newest steps are checked on every unit test run too.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class AlarmDatabaseMigration25To26Test {
+class AlarmDatabaseMigrationJvmTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val name = "migration-25-to-26-jvm.db"
+    private val name = "migration-jvm.db"
 
     @Before
     @After
@@ -35,16 +35,10 @@ class AlarmDatabaseMigration25To26Test {
     }
 
     @Test
-    fun aVersion25AlarmOpensAtVersion26WithMonthlyAndOpenLinkOff() {
-        createVersion25WithOneAlarm()
+    fun aVersion25AlarmOpensWithMonthlyAndOpenLinkOff() {
+        createWithOneAlarm(version = 25)
 
-        val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
-            .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
-            .allowMainThreadQueries()
-            .build()
-        try {
-            val db = database.openHelper.writableDatabase
-            assertEquals(26, db.version)
+        openMigrated { db ->
             db.query(
                 "SELECT hour, label, monthlyDay, monthlyNoticeDays, monthlyHeadsUpDays, barcodeOpenLink FROM alarms"
             ).use { cursor ->
@@ -57,13 +51,46 @@ class AlarmDatabaseMigration25To26Test {
                 assertEquals(0, cursor.getInt(4))
                 assertEquals(0, cursor.getInt(5))
             }
+        }
+    }
+
+    // #80: an alarm saved before the challenge sizes existed keeps the sizes
+    // those challenges always had.
+    @Test
+    fun aVersion26AlarmOpensWithTheOriginalChallengeSizes() {
+        createWithOneAlarm(version = 26)
+
+        openMigrated { db ->
+            db.query(
+                "SELECT label, memoryGridSize, memoryPatternLength, simonSequenceLength, emojiPairs FROM alarms"
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals("Migration alarm", cursor.getString(0))
+                assertEquals(3, cursor.getInt(1))
+                assertEquals(4, cursor.getInt(2))
+                assertEquals(0, cursor.getInt(3))
+                assertEquals(8, cursor.getInt(4))
+            }
+        }
+    }
+
+    private fun openMigrated(check: (androidx.sqlite.db.SupportSQLiteDatabase) -> Unit) {
+        val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
+            .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val db = database.openHelper.writableDatabase
+            assertEquals(LATEST_VERSION, db.version)
+            check(db)
         } finally {
             database.close()
         }
     }
 
-    private fun createVersion25WithOneAlarm() {
-        val schemaPath = Paths.get("schemas", "com.sysadmindoc.alarmclock.data.local.AlarmDatabase", "25.json")
+    private fun createWithOneAlarm(version: Int) {
+        val schemaPath = Paths.get("schemas", "com.sysadmindoc.alarmclock.data.local.AlarmDatabase", "$version.json")
         val schema = JSONObject(String(Files.readAllBytes(schemaPath), Charsets.UTF_8))
             .getJSONObject("database")
         val db = context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null)
@@ -107,9 +134,13 @@ class AlarmDatabaseMigration25To26Test {
                     columns.joinToString(",") { "?" } + ")",
                 values.toTypedArray()
             )
-            db.version = 25
+            db.version = version
         } finally {
             db.close()
         }
+    }
+
+    private companion object {
+        const val LATEST_VERSION = 27
     }
 }

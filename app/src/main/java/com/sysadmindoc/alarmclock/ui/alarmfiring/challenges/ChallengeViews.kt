@@ -30,6 +30,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -155,6 +156,7 @@ fun MathChallengeView(
                 text = challenge.expression,
                 color = if (wrongFlash) AccentRed else TextPrimary,
                 fontSize = 36.sp,
+                lineHeight = 44.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -339,13 +341,33 @@ fun SequenceChallengeView(
     }
 }
 
+/**
+ * The tiles lit for [phase]: while the pattern plays, only the tile at
+ * [showingStep] (none between tiles); while tapping, the tiles tapped so far;
+ * after a wrong tile, the whole pattern in red.
+ */
+internal fun memoryLitTiles(
+    challenge: Challenge.MemoryPatternChallenge,
+    phase: MemoryPhase,
+    showingStep: Int,
+    tappedIndices: Set<Int>
+): Set<Int> = when (phase) {
+    MemoryPhase.SHOWING -> setOfNotNull(challenge.pattern.getOrNull(showingStep))
+    MemoryPhase.INPUT -> tappedIndices
+    MemoryPhase.WRONG -> challenge.pattern.toSet()
+}
+
 @Composable
 fun MemoryPatternChallengeView(
     challenge: Challenge.MemoryPatternChallenge,
     phase: MemoryPhase,
+    showingStep: Int,
     tappedIndices: Set<Int>,
     onTapTile: (Int) -> Unit
 ) {
+    val lit = memoryLitTiles(challenge, phase, showingStep, tappedIndices)
+    // Tapped tiles keep their place in the order, so a tap shows which step it was.
+    val tapOrder = tappedIndices.withIndex().associate { (position, tile) -> tile to position + 1 }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -378,31 +400,51 @@ fun MemoryPatternChallengeView(
             }
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in 0 until challenge.gridSize) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (col in 0 until challenge.gridSize) {
-                        val index = row * challenge.gridSize + col
-                        val isLit = when (phase) {
-                            MemoryPhase.SHOWING -> index in challenge.pattern
-                            MemoryPhase.INPUT -> index in tappedIndices
-                            MemoryPhase.WRONG -> index in challenge.pattern
-                        }
+        // Bigger grids (#80) shrink their tiles to fit the card.
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            val tileSize = ((maxWidth - 8.dp * (challenge.gridSize - 1)) / challenge.gridSize)
+                .coerceAtMost(80.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (row in 0 until challenge.gridSize) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (col in 0 until challenge.gridSize) {
+                            val index = row * challenge.gridSize + col
+                            val isLit = index in lit
+                            val number = when {
+                                !isLit -> null
+                                phase == MemoryPhase.SHOWING -> showingStep + 1
+                                phase == MemoryPhase.INPUT -> tapOrder[index]
+                                else -> null
+                            }
 
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    when {
-                                        isLit && phase == MemoryPhase.SHOWING -> AccentBlue.copy(alpha = 0.72f)
-                                        isLit && phase == MemoryPhase.INPUT -> DismissGreen.copy(alpha = 0.48f)
-                                        isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
-                                        else -> SurfaceCard
-                                    }
-                                )
-                                .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) }
-                        )
+                            Box(
+                                modifier = Modifier
+                                    .size(tileSize)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        when {
+                                            isLit && phase == MemoryPhase.SHOWING -> AccentBlue.copy(alpha = 0.72f)
+                                            isLit && phase == MemoryPhase.INPUT -> DismissGreen.copy(alpha = 0.48f)
+                                            isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
+                                            else -> SurfaceCard
+                                        }
+                                    )
+                                    .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (number != null) {
+                                    Text(
+                                        text = number.toString(),
+                                        color = TextPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 24.sp
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -824,6 +866,7 @@ fun HandwritingChallengeView(
             Text(
                 text = challenge.targetText,
                 fontSize = 30.sp,
+                lineHeight = 38.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 textAlign = TextAlign.Center,
@@ -2034,6 +2077,7 @@ fun DateBackwardsChallengeView(
             text = challenge.targetDate,
             color = TextPrimary,
             fontSize = 30.sp,
+            lineHeight = 38.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -2099,6 +2143,7 @@ fun StroopChallengeView(
                 text = challenge.wordLabel,
                 color = palette[challenge.inkColorIndex],
                 fontSize = 48.sp,
+                lineHeight = 56.sp,
                 fontWeight = FontWeight.Black
             )
         }
@@ -2224,7 +2269,9 @@ private val EMOJI_MEMORY_SYMBOLS = listOf(
     "\uD83E\uDD8A", // fox
     "\uD83D\uDC27", // penguin
     "\uD83E\uDD81", // lion
-    "\uD83D\uDC2E"  // cow
+    "\uD83D\uDC2E", // cow
+    "\uD83D\uDC35", // monkey
+    "\uD83D\uDC3C"  // panda
 )
 
 @Composable
@@ -2265,7 +2312,8 @@ fun EmojiMemoryChallengeView(
         }
 
         val cols = 4
-        val rows = challenge.cards.size / cols
+        // A pair count that isn't a multiple of two leaves the last row short (#80).
+        val rows = (challenge.cards.size + cols - 1) / cols
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (0 until rows).forEach { row ->
                 Row(
@@ -2275,6 +2323,7 @@ fun EmojiMemoryChallengeView(
                 ) {
                     (0 until cols).forEach { col ->
                         val idx = row * cols + col
+                        if (idx >= challenge.cards.size) return@forEach
                         val isFaceUp = phase == EmojiMemoryPhase.REVEALING ||
                                 idx in matchedIndices || idx in flippedIndices
                         val isMatched = idx in matchedIndices

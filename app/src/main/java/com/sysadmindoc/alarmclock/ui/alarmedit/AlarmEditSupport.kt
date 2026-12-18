@@ -662,7 +662,7 @@ internal fun ChallengeChainPickerSheet(
             alarmChallengeOptions()
                 .filter { (type, _) -> type != "NONE" }
                 .forEach { (type, label) ->
-                    val index = draftChain.indexOf(type)
+                    val index = draftChain.indexOfFirst { it.challengePickerKey() == type }
                     val isSelected = index >= 0
 
                     AppSurfaceCard(
@@ -686,7 +686,11 @@ internal fun ChallengeChainPickerSheet(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = type.toAlarmChallengeDescription(),
+                                    text = if (type == MATH_PICKER_KEY) {
+                                        stringResource(R.string.alarm_edit_challenge_math_description)
+                                    } else {
+                                        type.toAlarmChallengeDescription()
+                                    },
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -722,7 +726,7 @@ internal fun ChallengeChainPickerSheet(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { draftChain = draftChain.filterNot { it == type } }
+                                        onClick = { draftChain = draftChain.filterNot { it.challengePickerKey() == type } }
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
@@ -734,6 +738,23 @@ internal fun ChallengeChainPickerSheet(
                             } else {
                                 AppTextButton(onClick = { draftChain = draftChain + type }) {
                                     Text(stringResource(R.string.alarm_edit_add), color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        // A math step picks its own level (#80).
+                        if (isSelected && type == MATH_PICKER_KEY) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MATH_CHALLENGE_TYPES.forEach { level ->
+                                    AppFilterChip(
+                                        selected = draftChain[index] == level,
+                                        onClick = {
+                                            draftChain = draftChain.toMutableList().also { it[index] = level }
+                                        },
+                                        label = level.mathDifficultyLabel()
+                                    )
                                 }
                             }
                         }
@@ -955,11 +976,44 @@ internal fun guardianEditHint(readiness: GuardianReadiness): String {
  * from a list that had not been updated. Reading [ChallengeType] directly means
  * a new challenge appears here the moment it is added, and taking the labels
  * from [toAlarmChallengeSummary] means the picker and the alarm card cannot
- * name the same challenge differently.
+ * name the same challenge differently. The one exception is math (#80): its
+ * three levels are one "Math" entry with a difficulty row under it.
  */
 @Composable
 internal fun alarmChallengeOptions(): List<Pair<String, String>> =
-    ChallengeType.entries.map { it.name to it.name.toAlarmChallengeSummary() }
+    challengePickerTypes().map { type ->
+        type to if (type == MATH_PICKER_KEY) {
+            stringResource(R.string.alarm_edit_challenge_math)
+        } else {
+            type.toAlarmChallengeSummary()
+        }
+    }
+
+internal val MATH_CHALLENGE_TYPES = listOf("MATH_EASY", "MATH_MEDIUM", "MATH_HARD")
+
+/** The math entry in the picker is stored under the medium level. */
+internal const val MATH_PICKER_KEY = "MATH_MEDIUM"
+
+internal fun challengePickerTypes(): List<String> = ChallengeType.entries
+    .map { it.name }
+    .filter { it == MATH_PICKER_KEY || it !in MATH_CHALLENGE_TYPES }
+
+/** The picker entry a saved challenge type sits under. */
+internal fun String.challengePickerKey(): String =
+    if (this in MATH_CHALLENGE_TYPES) MATH_PICKER_KEY else this
+
+/** Picking Math while math is already chosen keeps the level. */
+internal fun pickedChallengeType(current: String, pickerKey: String): String =
+    if (pickerKey == MATH_PICKER_KEY && current in MATH_CHALLENGE_TYPES) current else pickerKey
+
+@Composable
+internal fun String.mathDifficultyLabel(): String = stringResource(
+    when (this) {
+        "MATH_EASY" -> R.string.alarm_edit_difficulty_easy
+        "MATH_HARD" -> R.string.alarm_edit_difficulty_hard
+        else -> R.string.alarm_edit_difficulty_medium
+    }
+)
 
 internal fun String.toChallengeChainList(): List<String> = split(",")
     .map { it.trim() }

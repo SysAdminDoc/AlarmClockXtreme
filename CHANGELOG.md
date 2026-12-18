@@ -2,6 +2,45 @@
 
 All notable changes to AlarmClockXtreme will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- Each alarm can set how hard its memory challenges are. The memory grid can be 3×3, 4×4 or 5×5 with 3 to 10 tiles to remember, Simon Says can play a set number of steps instead of a random 4 to 6, and emoji memory can deal 4 to 10 pairs. The sizes come along in backups, and alarms you already have keep the sizes they had (#80).
+- "Ring again when you stop" in Settings keeps the alarm quiet while you work on a challenge. Every tap, typed letter or rep counts, and after 5 to 30 seconds with none (you pick how long) it rings at full volume until you carry on. It's off until you choose a time (#78).
+- The challenge volume can go all the way down to muted (#78).
+
+### Changed
+
+- Math is one entry in the challenge list now, with Easy, Medium or Hard picked under it. That works for a math step in a challenge chain too (#80).
+- Once the challenges are solved, the ringing screen shrinks the "ready" card to a single row and brings Dismiss and Snooze into view, so there's nothing to scroll (#81).
+- Your Hue and DIRIGERA keys, the webhook signing secret and the Google Routes key are now stored encrypted on the phone. They stay out of Google's cloud backup as before, and after moving to a new phone you'll need to pair the lights again and re-enter the secret and the key.
+- A ringing alarm asks other apps to lower their sound while it plays, so music or a podcast you fell asleep to steps down under it instead of drowning it out.
+- If the alarm volume slider is at zero, an alarm that isn't set to silent raises it so you can hear the ring, then puts it back at zero when the ring ends.
+- The dismiss webhook follows "Include alarm labels", signs its request with your webhook secret like the other webhooks do, and won't follow a redirect to another address.
+- The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
+- Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
+
+### Fixed
+
+- The memory challenge lights its tiles one at a time, in the order you have to tap them back. It used to light the whole pattern at once and then mark you wrong for tapping in a different order. A wrong tap shows the pattern and plays it again from the start (#79).
+- A snoozed alarm that needs its challenge to stop kept its lock but lost its ring if exact alarms were switched off and the alarm was saved or moved. It now rings at the snoozed time anyway, a little less precisely.
+- Skipping the next ring, from the list, the notification, the tile or the watch, no longer cancels a wake-up check that's still counting down from the ring you just dismissed.
+- Another app asking to set an alarm can't silence a ringing alarm that needs a challenge to stop. The ringing screen comes up instead.
+- Dismiss on the watch is refused for an alarm with a challenge, so it has to be stopped on the phone.
+- The watch shows Snooze and Dismiss for an alarm that's ringing. It used to say there was no alarm at that exact moment, because the alarm's time had just passed.
+- Watch controls no longer lock up overnight with "Phone sync stale". A scheduled alarm's info now counts as current for a day, and a ringing one for five minutes. Sync on the tile asks the phone for a fresh copy.
+- The watch complication works before the watch is unlocked for the first time after a restart.
+- A smart alarm that couldn't start its early wake keeps its normal ring. Before, the normal ring was cancelled first, so a failed early start meant no alarm at all.
+- After restoring a Google backup, alarms get scheduled again even when Android runs the restore before the app is fully set up. They're picked up the next time the app starts.
+- The alarm that rings before the first unlock after a restart stops cleanly, without a crash when it's started with nothing to ring.
+- The Guardian alert posts a notification with Send SMS and Call buttons, since Android blocks apps from opening the messaging app from the background. With call permission it places the call itself. An alarm with no label is called "Alarm" in the message instead of leaving a blank.
+- Sleep tracking with sonar keeps going with the screen off, and stopping it or a sleep sound can't crash the app mid-write.
+- A broken news feed can't hang the News tab any more, and a feed over 2 MB is turned away.
+- `acx://navigate` links, like the one in the alarm reliability notice, now open their screen when the app is already open. Rotating the phone afterwards no longer jumps back to that screen.
+- Reference photos for the photo challenge are saved where Android's backup can find them, so they come back with a restore or a phone transfer. This covers photos you pick from now on.
+- The morning announcement's weather, the watch tile, the share import error and the Stop button on the alarm before the first unlock follow the app language.
+
 ## [1.17.0] - 2026-12-05
 
 ### Added

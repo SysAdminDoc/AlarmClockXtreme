@@ -15,6 +15,7 @@ import android.nfc.Tag
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -255,12 +256,19 @@ class AlarmFiringActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            combine(viewModel.uiState, viewModel.challengeAudioDucking) { state, preference ->
+            combine(
+                viewModel.uiState,
+                viewModel.challengeAudioDucking,
+                viewModel.challengeRecentlyTouched
+            ) { state, preference, recentlyTouched ->
                 ChallengeAudioDuckingCommand(
                     active = shouldDuckAlarmForChallenge(
                         enabled = preference.enabled,
                         challengePresent = state.challenge != null,
-                        challengeSolved = state.challengeSolved
+                        challengeSolved = state.challengeSolved,
+                        idleResumeSeconds = preference.idleResumeSeconds,
+                        // A plank is held still on purpose, so the hold counts as activity.
+                        recentlyInteracted = recentlyTouched || state.plankHoldActive
                     ),
                     volumePercent = preference.volumePercent
                 )
@@ -727,6 +735,24 @@ class AlarmFiringActivity : ComponentActivity() {
         coverDetector = null
     }
 
+    // #78: any touch on the ringing screen keeps a quieted alarm quiet. Moves
+    // count too (drawing, mazes), at most twice a second.
+    private var lastTouchNotedAt = 0L
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val isDown = ev.actionMasked == MotionEvent.ACTION_DOWN
+        if (isDown || ev.eventTime - lastTouchNotedAt >= TOUCH_NOTE_INTERVAL_MS) {
+            lastTouchNotedAt = ev.eventTime
+            viewModel.noteChallengeInteraction()
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) viewModel.noteChallengeInteraction()
+        return super.dispatchKeyEvent(event)
+    }
+
     // v1.4.0: Per-alarm hardware-button action. Volume keys intercepted so the
     // user can snooze or dismiss without looking at the screen. NONE falls
     // through to the system's volume control.
@@ -1001,6 +1027,8 @@ class AlarmFiringActivity : ComponentActivity() {
     }
 }
 
+private const val TOUCH_NOTE_INTERVAL_MS = 500L
+
 internal data class ChallengeAudioDuckingCommand(
     val active: Boolean,
     val volumePercent: Int
@@ -1076,11 +1104,18 @@ internal fun unlockThenWhenShown(
     }
 }
 
+/**
+ * With [idleResumeSeconds] set (#78), the alarm is quieted only while someone is
+ * working on the challenge, and rings at full volume again once they stop.
+ */
 internal fun shouldDuckAlarmForChallenge(
     enabled: Boolean,
     challengePresent: Boolean,
-    challengeSolved: Boolean
-): Boolean = enabled && challengePresent && !challengeSolved
+    challengeSolved: Boolean,
+    idleResumeSeconds: Int = 0,
+    recentlyInteracted: Boolean = false
+): Boolean = enabled && challengePresent && !challengeSolved &&
+    (idleResumeSeconds <= 0 || recentlyInteracted)
 
 /**
  * Whether a launch that reached the live singleInstance ringing screen needs a

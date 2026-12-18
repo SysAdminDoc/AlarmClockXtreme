@@ -133,12 +133,18 @@ data class AlarmBackup(
     val monthlyDay: Int = 0,
     val monthlyNoticeDays: Int = 0,
     val monthlyHeadsUpDays: Int = 0,
-    val barcodeOpenLink: Boolean = false
+    val barcodeOpenLink: Boolean = false,
+    // v22: challenge sizes (#80). Older backups get the sizes those
+    // challenges always had.
+    val memoryGridSize: Int = 3,
+    val memoryPatternLength: Int = 4,
+    val simonSequenceLength: Int = 0,
+    val emojiPairs: Int = 8
 )
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 21,
+    val version: Int = 22,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -330,7 +336,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 21
+        const val MAX_SUPPORTED_BACKUP_VERSION = 22
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count

@@ -66,7 +66,7 @@ class NewAlarmTemplateBackupTest {
 
         val backup = requireNotNull(backupAdapter.fromJson(backupManager.export()))
 
-        assertEquals(21, backup.version)
+        assertEquals(22, backup.version)
         val exported = requireNotNull(backup.settings?.newAlarmTemplate)
         assertEquals("Work", exported.label)
         assertEquals(listOf("MONDAY", "TUESDAY"), exported.repeatDays)

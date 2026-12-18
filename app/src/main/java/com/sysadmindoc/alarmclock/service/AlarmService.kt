@@ -18,7 +18,6 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.*
 import android.telephony.PhoneStateListener
-import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.OptIn as AndroidXOptIn
@@ -33,6 +32,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmEvent
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.preferences.ChallengeAudioDuckLimits
 import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.data.remote.WeatherCodes
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
@@ -171,6 +171,17 @@ class AlarmService : Service() {
             if (!appOpen) setFullScreenIntent(firing, true)
         }
 
+        /**
+         * Phone calls only: ringing, screening or in progress. Not
+         * MODE_IN_COMMUNICATION, which VoIP and voice-chat apps hold for as
+         * long as a session lasts, so someone asleep on a voice call would
+         * otherwise wake to a muted alarm.
+         */
+        internal fun isCallAudioMode(mode: Int): Boolean =
+            mode == AudioManager.MODE_RINGTONE ||
+                mode == AudioManager.MODE_IN_CALL ||
+                mode == AudioManager.MODE_CALL_SCREENING
+
         /** Whether one of the app's screens is in the foreground right now. */
         internal fun appOnScreen(): Boolean =
             ActivityManager.RunningAppProcessInfo()
@@ -300,6 +311,9 @@ class AlarmService : Service() {
     private val streamVolume: AlarmStreamVolume? by lazy {
         (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmStreamVolume)
     }
+    private val audioFocus: AlarmAudioFocus? by lazy {
+        (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmAudioFocus)
+    }
     private var flashlightJob: Job? = null
     private var currentSnoozeCount: Int = 0
     private var currentWakeConfirmRefireCount: Int = 0
@@ -350,7 +364,7 @@ class AlarmService : Service() {
     private var challengeAudioDuckPercent: Int = 35
     @Volatile
     private var playbackRampGain: Float = 1f
-    private var telephonyCallback: TelephonyCallback? = null
+    private var audioModeChangedListener: AudioManager.OnModeChangedListener? = null
     @Suppress("DEPRECATION")
     private var legacyPhoneStateListener: PhoneStateListener? = null
 
@@ -386,6 +400,7 @@ class AlarmService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Wake lock acquisition failed", e)
         }
+        com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock.releaseActive()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -512,7 +527,10 @@ class AlarmService : Service() {
                     challengeAudioDuckPercent = intent.getIntExtra(
                         EXTRA_CHALLENGE_DUCK_PERCENT,
                         35
-                    ).coerceIn(10, 80)
+                    ).coerceIn(
+                        ChallengeAudioDuckLimits.MIN_PERCENT,
+                        ChallengeAudioDuckLimits.MAX_PERCENT
+                    )
                     applyPlaybackGain()
                 } else {
                     duckingOnlyStart.stopIfOrphaned(startId)
@@ -567,6 +585,7 @@ class AlarmService : Service() {
         // ringtonePool entries so a bad backup restore or buggy older-version
         // write can't crash the firing path.
         val alarm = repository.getById(alarmId)?.sanitized() ?: run {
+            if (currentFireId != fireId) return
             recordIncident(
                 type = AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
                 status = AlarmIncidentEvent.STATUS_FAILED,
@@ -580,14 +599,17 @@ class AlarmService : Service() {
             stopSelf()
             return
         }
+        if (currentFireId != fireId) return
 
         val settings = preferencesManager.getCurrentSettings()
+        if (currentFireId != fireId) return
         OnCallDndOverride.begin(this, settings.onCallModeEnabled)
 
         // v1.5.4: startForeground() was already called synchronously in
         // onStartCommand with a placeholder to satisfy Android 14+ timing.
         // Update the notification in-place with the fully-labelled version.
         val notification = buildAlarmNotification(alarm)
+        if (currentFireId != fireId) return
         outcomes.publishFiring(testRun, alarm)
         try {
             if (isForeground.compareAndSet(false, true)) {
@@ -614,11 +636,12 @@ class AlarmService : Service() {
             )
         }
 
+        if (currentFireId != fireId) return
         val firingIntent = AlarmFireDismissContract.firingActivityIntent(
             context = this,
             alarmId = alarmId,
             scheduledAt = currentScheduledAt,
-            fireId = currentFireId,
+            fireId = fireId,
             testRun = testRun
         )
         try {
@@ -1049,8 +1072,9 @@ class AlarmService : Service() {
     }
 
     private fun restoreBackupSoundVolume() {
-        // Ends the ring's hold on STREAM_ALARM. Null means the escalation
-        // never raised it, so there is nothing to put back.
+        // Ends the ring's hold on STREAM_ALARM. Null means neither the
+        // escalation nor the raise from zero moved it, so there is nothing
+        // to put back.
         val restored = streamVolume?.endRing() ?: return
         restored.onSuccess {
             recordIncidentAsync(
@@ -1105,6 +1129,17 @@ class AlarmService : Service() {
         // of the alarm. No-op on silent / haptic-only paths (we returned
         // above) and on tablets without telephony.
         registerCallObserver()
+        requestAlarmAudioFocus()
+        if (!alarm.overrideSystemVolume && alarm.volume > 0) {
+            if (streamVolume?.ensureAudibleIfZero() == true) {
+                recordIncidentAsync(
+                    type = AlarmIncidentEvent.TYPE_AUDIO,
+                    status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                    reasonCode = "STREAM_ALARM_RAISED_FROM_ZERO",
+                    source = "AlarmService"
+                )
+            }
+        }
         startVolumeLock()
 
         // v1.5.1: Re-entry guard — the internet-radio error path re-calls
@@ -2347,6 +2382,8 @@ class AlarmService : Service() {
             is24Hour = preferencesManager.getCachedSettings().is24HourFormat,
             weather = AlarmPostDismissController.cachedWeatherSummary(
                 weather = cachedWeather,
+                highLowTemplate = getString(R.string.briefing_weather_high_low),
+                precipTemplate = getString(R.string.briefing_weather_precip),
                 describeCode = { code -> getString(WeatherCodes.describeRes(code)) }
             ),
             nextEvent = AlarmPostDismissController.nextCalendarEventSummary(
@@ -2644,6 +2681,7 @@ class AlarmService : Service() {
         alarmPlayback = null
         vibrator?.cancel()
         vibrator = null
+        abandonAlarmAudioFocus()
         unregisterCallObserver()
         callMutedAudio = false
         forceBuiltInSpeakerForFallback = false
@@ -2652,33 +2690,44 @@ class AlarmService : Service() {
         playbackRampGain = 1f
     }
 
+    private fun requestAlarmAudioFocus() {
+        val result = audioFocus?.request() ?: return
+        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            recordIncidentAsync(
+                type = AlarmIncidentEvent.TYPE_AUDIO,
+                status = AlarmIncidentEvent.STATUS_SKIPPED,
+                reasonCode = "AUDIO_FOCUS_DENIED_$result",
+                source = "AlarmService"
+            )
+        }
+    }
+
+    private fun abandonAlarmAudioFocus() {
+        audioFocus?.abandon()
+    }
+
     /**
-     * v1.11.2 (roadmap N2): Register the platform-appropriate call-state
-     * observer so a ringing or in-progress phone call mutes the alarm audio
-     * without tearing down the rest of the alarm session.
+     * Watches for incoming or in-progress calls so alarm audio mutes cleanly
+     * without stopping the alarm session.
      *
-     * Permission note: `TelephonyCallback.CallStateListener` (API 31+) and
-     * `PhoneStateListener.onCallStateChanged` (pre-31) both report the bare
-     * state value with no permission needed. Only the optional incoming
-     * number argument requires `READ_PHONE_STATE`, which we never read.
-     *
-     * Failure modes (no TelephonyManager on tablets without telephony,
-     * `SecurityException` from stripped OEM builds, work-profile constraints)
-     * are swallowed — the listener is best-effort and the alarm still rings.
+     * On API 31+ uses [AudioManager.addOnModeChangedListener] which requires
+     * zero runtime permissions (unlike `TelephonyManager.registerTelephonyCallback`
+     * which requires `READ_PHONE_STATE` on Android 12+). Falls back to
+     * `PhoneStateListener` on API 26-30.
      */
     private fun registerCallObserver() {
-        val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (telephonyCallback != null) return
-                val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
-                    override fun onCallStateChanged(state: Int) {
-                        applyCallStateMute(state)
-                    }
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+                if (audioModeChangedListener != null) return
+                val listener = AudioManager.OnModeChangedListener { mode ->
+                    applyCallMute(isCallAudioMode(mode))
                 }
-                telephonyCallback = callback
-                telephony.registerTelephonyCallback(mainExecutor, callback)
+                audioModeChangedListener = listener
+                audioManager.addOnModeChangedListener(mainExecutor, listener)
+                applyCallMute(isCallAudioMode(audioManager.mode))
             } else {
+                val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
                 @Suppress("DEPRECATION")
                 if (legacyPhoneStateListener != null) return
                 @Suppress("DEPRECATION")
@@ -2695,19 +2744,20 @@ class AlarmService : Service() {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Call-state observer registration failed; alarm will not auto-mute on calls", e)
-            telephonyCallback = null
+            audioModeChangedListener = null
             legacyPhoneStateListener = null
         }
     }
 
     private fun unregisterCallObserver() {
-        val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            telephonyCallback?.let { cb ->
-                try { telephony?.unregisterTelephonyCallback(cb) } catch (_: Exception) {}
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            audioModeChangedListener?.let { listener ->
+                runCatching { audioManager?.removeOnModeChangedListener(listener) }
             }
-            telephonyCallback = null
+            audioModeChangedListener = null
         } else {
+            val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             @Suppress("DEPRECATION")
             legacyPhoneStateListener?.let { listener ->
                 try {
@@ -2730,6 +2780,10 @@ class AlarmService : Service() {
     private fun applyCallStateMute(state: Int) {
         val onCall = state == TelephonyManager.CALL_STATE_OFFHOOK ||
             state == TelephonyManager.CALL_STATE_RINGING
+        applyCallMute(onCall)
+    }
+
+    private fun applyCallMute(onCall: Boolean) {
         if (onCall && !callMutedAudio) {
             callMutedAudio = true
             applyPlaybackGain()

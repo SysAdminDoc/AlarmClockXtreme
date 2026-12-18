@@ -10,12 +10,17 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
 
 ### P2
 
-- [ ] P2: Request and monitor audio focus, and check the alarm stream is audible
-  Why: The service never requests audio focus, never learns it lost focus, and never asks whether `STREAM_ALARM` is at zero. It can therefore report an alarm as playing while producing no sound, and it cannot pause a media app the user fell asleep to.
-  Evidence: zero matches for `requestAudioFocus`, `AudioFocusRequest`, `OnAudioFocusChange`, `AUDIOFOCUS_` across `app/src/main/java`; `getStreamVolume` used only to save a restore value at `service/AlarmService.kt:583` and `:1226`; `isVolumeFixed` never called; Android 17 background-audio hardening makes focus requests fail with `AUDIOFOCUS_REQUEST_FAILED` outside a valid lifecycle.
-  Touches: `service/AlarmService.kt` audio start and teardown, `service/AlarmAudioRouting.kt`.
-  Acceptance: the service requests `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` with `USAGE_ALARM` and treats a denial as non-fatal; a stream volume of zero on an alarm that is not deliberately muted raises the stream before playing and records an incident; a test covers the denial path and the zero-volume path.
-  Complexity: M
+- [ ] P2: Wake check prompt stays in the shade instead of opening full screen over the lock screen
+  Why: v1.17.0 emulator run (API 36, forced deep idle, screen off, keyguard up): the WAKE_CONFIRM_PROMPT exact alarm fired on time and posted notification 500002 on `wake_confirm_channel` (importance 4, `USE_FULL_SCREEN_INTENT` allowed), but `WakeConfirmActivity` never started. 60 s later the refire rang the alarm and `AlarmFiringActivity` did open full screen. Someone who dozed off still gets the alarm back, but never sees the "Are you actually up?" screen while locked.
+  Evidence: logcat 2026-12-05 22:35:42 (notification posted, no START for WakeConfirmActivity) vs 22:36:44 (AlarmFiringActivity START via SystemUI, BAL_ALLOW_NON_APP_VISIBLE_WINDOW). Prompt builder `receiver/WakeConfirmReceiver.kt` ~line 340 uses `setFullScreenIntent(pi, true)` from a BroadcastReceiver; the alarm's FSI comes from the AlarmService foreground notification.
+  Next: rerun on the S22 with the screen off (no ring involved until the refire, so stop at the prompt), compare `dumpsys notification` FSI flags for 500002 vs 1001, check `WakeConfirmActivity` for `showWhenLocked`/`turnScreenOn`, and enable SystemUI's interruption decision logging.
+  Touches: `receiver/WakeConfirmReceiver.kt`, `ui/alarmfiring/WakeConfirmActivity.kt`, manifest entry.
+
+- [ ] P2: Move photo-challenge references saved before the `files/photo_match/` folder into it
+  Why: Auto Backup matches exact names, so the old `photo_match_` prefix rule never backed anything up. New references go into `files/photo_match/` and are backed up now; older ones still sit in `filesDir` root with absolute paths stored in `Alarm.photoMatchUri`, the saved-photos list in DataStore and the new-alarm template, so they're lost on a restore or phone transfer.
+  Next: a one-shot startup migration that moves `photo_match_*.jpg`, `photo_ref_*.jpg` and `photo_template.jpg` into `PhotoMatcher.photoDir()`, then rewrites the three stored paths in one pass. Only rewrite a path once its file has moved; a failed move leaves both untouched (both folders are already read).
+  Recommend: run it from `AlarmClockApp.onCreate` on the app's IO scope behind a done flag in `app_prefs`, because the alarm DB and DataStore are both ready there and the backup agent can't run before it.
+  Touches: `util/PhotoMatcher.kt`, `AlarmClockApp.kt`, `data/repository/AlarmRepository.kt`, `data/preferences/PreferencesManager.kt`; Robolectric test with a legacy file and an alarm that points at it.
 
 - [ ] P2: Give each notification type its own small icon
   Why: All 27 `setSmallIcon` call sites use `R.drawable.ic_alarm`, so a firing alarm, a running timer, a bedtime reminder, a wake-confirmation, a Hue sunrise and a health warning are indistinguishable in the status bar.

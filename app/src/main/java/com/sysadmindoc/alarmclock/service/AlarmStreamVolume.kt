@@ -66,7 +66,8 @@ internal class AlarmStreamVolume(private val audioManager: AudioManager) {
             val from = target ?: return false
             if (!escalating) {
                 escalating = true
-                levelBeforeEscalation = current()
+                // A ring raised from zero already holds the level to put back.
+                levelBeforeEscalation = levelBeforeEscalation ?: current()
             }
             val max = max()
             val next = (maxOf(current(), from) + 1).coerceAtMost(max)
@@ -109,6 +110,30 @@ internal class AlarmStreamVolume(private val audioManager: AudioManager) {
         }
     }
 
+    /**
+     * Raises `STREAM_ALARM` from 0 when a non-muted alarm does not override the
+     * system alarm volume, preventing silent alarms when the user left the
+     * alarm slider at zero. During a ring, [endRing] puts the slider back at
+     * zero afterwards, so the ring is heard without changing the setting.
+     * No-op on fixed-volume devices.
+     */
+    fun ensureAudibleIfZero(): Boolean {
+        synchronized(lock) {
+            if (audioManager.isVolumeFixed) return false
+            val before = current()
+            if (before > 0) return false
+            val maxVol = max()
+            if (maxVol <= 0) return false
+            val audibleLevel = configuredLevel(maxVol, DEFAULT_UNMUTE_PERCENT)
+            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, audibleLevel, 0)
+            if (target != null) {
+                target = audibleLevel
+                if (levelBeforeEscalation == null) levelBeforeEscalation = before
+            }
+            return true
+        }
+    }
+
     private fun current(): Int = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
 
     private fun max(): Int = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
@@ -116,6 +141,7 @@ internal class AlarmStreamVolume(private val audioManager: AudioManager) {
     companion object {
         /** How long the escalation takes to climb from the alarm's level to full volume. */
         const val ESCALATION_RISE_MILLIS = 30_000L
+        private const val DEFAULT_UNMUTE_PERCENT = 50
 
         fun configuredLevel(max: Int, percent: Int): Int =
             (max * percent / 100f).toInt().coerceIn(1, max)

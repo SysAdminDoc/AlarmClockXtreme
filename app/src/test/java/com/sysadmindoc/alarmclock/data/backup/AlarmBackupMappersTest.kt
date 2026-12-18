@@ -297,4 +297,65 @@ class AlarmBackupMappersTest {
         assertEquals(false, restored.barcodeOpenLink)
         assertEquals(setOf(DayOfWeek.MONDAY), restored.repeatDays)
     }
+
+    // #80: the challenge sizes chosen per alarm travel with a backup.
+    @Test
+    fun challengeSizesSurviveTheRoundTrip() {
+        val restored = Alarm(
+            hour = 6,
+            minute = 45,
+            challengeType = "MEMORY_PATTERN",
+            memoryGridSize = 5,
+            memoryPatternLength = 8,
+            simonSequenceLength = 9,
+            emojiPairs = 10
+        ).toAlarmBackup().toAlarmOrNull()
+
+        requireNotNull(restored)
+        assertEquals(5, restored.memoryGridSize)
+        assertEquals(8, restored.memoryPatternLength)
+        assertEquals(9, restored.simonSequenceLength)
+        assertEquals(10, restored.emojiPairs)
+    }
+
+    // #80: a file from before the sizes existed keeps the sizes those
+    // challenges always had.
+    @Test
+    fun aVersionTwentyOneFileImportsWithTheOriginalChallengeSizes() {
+        val json = """
+            {"id":8,"hour":6,"minute":0,"label":"Gym","isEnabled":true,
+             "repeatDays":[],"ringtoneUri":"","vibrationEnabled":true,
+             "vibrationIntensity":2,"volume":80,"overrideSystemVolume":false,
+             "gradualVolumeSeconds":0,"snoozeDurationMinutes":10,"maxSnoozeCount":3,
+             "showOnLockScreen":true,"challengeType":"EMOJI_MEMORY","monthlyDay":0}
+        """.trimIndent()
+        val backup = Moshi.Builder().build().adapter(AlarmBackup::class.java).fromJson(json)
+
+        val restored = requireNotNull(requireNotNull(backup).toAlarmOrNull())
+
+        assertEquals(3, restored.memoryGridSize)
+        assertEquals(4, restored.memoryPatternLength)
+        assertEquals(0, restored.simonSequenceLength)
+        assertEquals(8, restored.emojiPairs)
+    }
+
+    // #80: an edited or corrupt file can't ask for a grid the screen can't
+    // hold, or a pattern longer than its grid has tiles.
+    @Test
+    fun outOfRangeChallengeSizesAreClampedOnImport() {
+        val restored = Alarm(
+            hour = 6,
+            minute = 0,
+            memoryGridSize = 3,
+            memoryPatternLength = 40,
+            simonSequenceLength = 1,
+            emojiPairs = 99
+        ).toAlarmBackup().toAlarmOrNull()
+
+        requireNotNull(restored)
+        assertEquals(3, restored.memoryGridSize)
+        assertEquals(9, restored.memoryPatternLength)
+        assertEquals(Alarm.MIN_SIMON_LENGTH, restored.simonSequenceLength)
+        assertEquals(Alarm.MAX_EMOJI_PAIRS, restored.emojiPairs)
+    }
 }

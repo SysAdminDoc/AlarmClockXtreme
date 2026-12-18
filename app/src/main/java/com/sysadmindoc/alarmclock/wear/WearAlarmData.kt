@@ -5,6 +5,7 @@ object WearAlarmData {
     const val PATH_ACTION_SKIP = "/alarmclockxtreme/action/skip"
     const val PATH_ACTION_SNOOZE = "/alarmclockxtreme/action/snooze"
     const val PATH_ACTION_DISMISS = "/alarmclockxtreme/action/dismiss"
+    const val PATH_ACTION_SYNC = "/alarmclockxtreme/action/sync"
 
     const val KEY_HAS_ALARM = "has_alarm"
     const val KEY_ALARM_ID = "alarm_id"
