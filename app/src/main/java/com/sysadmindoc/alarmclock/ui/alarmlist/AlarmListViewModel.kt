@@ -122,6 +122,11 @@ class AlarmListViewModel @Inject constructor(
     private val _selectedGroup = MutableStateFlow<String?>(null)
     private val _selectedProfile = MutableStateFlow<String?>(null)
     private val _undoAlarms = MutableStateFlow<List<Alarm>>(emptyList())
+
+    // The trigger a calendar tag moved each pending-undo alarm off. The cancel
+    // that comes with a delete clears that mark, and Undo puts it back so the
+    // card keeps its "Skipped" badge and removing the event still restores it.
+    private val undoSkipOrigins = mutableMapOf<Long, Long>()
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _isSelectionMode = MutableStateFlow(false)
     private var lastSortCycleMillis = 0L
@@ -312,6 +317,7 @@ class AlarmListViewModel @Inject constructor(
                     refused = true
                     return@mapNotNull null
                 }
+                rememberSkipOrigin(id)
                 scheduler.cancel(id)
                 alarm?.also { repository.delete(it) }
             }
@@ -434,6 +440,7 @@ class AlarmListViewModel @Inject constructor(
             return false
         }
         viewModelScope.launch {
+            rememberSkipOrigin(alarm.id)
             scheduler.cancel(alarm.id)
             repository.delete(alarm)
             scheduler.syncBedtimeDndRule()
@@ -445,11 +452,18 @@ class AlarmListViewModel @Inject constructor(
         return true
     }
 
+    /** A second delete of the same alarm finds the mark gone and keeps the first one's. */
+    private fun rememberSkipOrigin(alarmId: Long) {
+        CalendarSkipMarks.origin(context, alarmId)?.let { undoSkipOrigins[alarmId] = it }
+    }
+
     /** Restores everything the last delete removed. A second call finds nothing to restore. */
     fun undoDelete() {
         val alarms = _undoAlarms.value
         if (alarms.isEmpty()) return
         _undoAlarms.value = emptyList()
+        val skipOrigins = undoSkipOrigins.toMap()
+        undoSkipOrigins.clear()
         viewModelScope.launch {
             alarms.forEach { alarm ->
                 // The ids are still set, so the REPLACE insert brings each alarm back under its old id.
@@ -457,6 +471,9 @@ class AlarmListViewModel @Inject constructor(
                 if (restored.isEnabled) {
                     if (restored.nextTriggerTime > System.currentTimeMillis()) {
                         scheduler.scheduleAt(restored, restored.nextTriggerTime)
+                        // The stored trigger is still the one the calendar
+                        // moved it to, so the mark of where it came from holds.
+                        skipOrigins[alarm.id]?.let { CalendarSkipMarks.set(context, restored.id, it) }
                     } else {
                         scheduler.schedule(restored)
                     }
@@ -468,6 +485,7 @@ class AlarmListViewModel @Inject constructor(
 
     fun confirmDelete() {
         _undoAlarms.value = emptyList()
+        undoSkipOrigins.clear()
     }
 
     /**

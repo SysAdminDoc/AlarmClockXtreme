@@ -264,13 +264,6 @@ Cross-references, not new items:
   Acceptance: the notification says something like "Watching for movement before your alarm", with a matching Japanese line. Nothing else shown for the smart window mentions sleep quality.
   Complexity: XS
 
-- [ ] P3: Undo of a delete loses the calendar-skip mark
-  Why: Deleting an alarm runs `AlarmScheduler.cancel`, which clears `CalendarSkipMarks` and `AlarmRuntimeState`. Undo re-arms an alarm whose stored trigger is still ahead through `scheduleAt`, which never puts the mark back. An alarm a calendar tag had moved comes back without its "Skipped" badge, and deleting the tagged event no longer restores the original ring.
-  Evidence: `domain/AlarmScheduler.kt` `cancel()` (clears the mark) and `scheduleAt()`; `ui/alarmlist/AlarmListViewModel.kt` `undoDelete()`; `calendarSkipTagOf()` in the same file needs the mark's origin to show the badge.
-  Touches: `ui/alarmlist/AlarmListViewModel.kt` (capture each deleted alarm's mark origin before `cancel`, restore it in `undoDelete`), or `AlarmScheduler` if the restore belongs there.
-  Acceptance: WHEN an alarm whose next ring a calendar tag moved is deleted and then restored with Undo, the system SHALL show the same calendar-skip badge as before the delete, and removing the tagged event SHALL bring back the original ring. A unit test covers the round trip.
-  Complexity: XS
-
 - [ ] P3: The next-alarm queries accept a time that has already passed
   Why: `getNextAlarm()` and `observeNextAlarm()` take the enabled alarm with the smallest `nextTriggerTime > 0`, with no check against now. A stored time stays behind us while an alarm rings, while an inexact fallback delivery runs late, and after a failed re-arm whose delivery row is gone (Clear history, or the 100-row incident trim during a ring). While it does, that alarm wins over the real next one. The upcoming-alarm notification for the real next alarm never shows, the Skip tile offers to skip the stale one, widget nudges do nothing, and the Bedtime Do Not Disturb rule is built around a past time. It lasts until that alarm is rescheduled.
   Evidence: `data/local/AlarmDao.kt:28-32`; `data/repository/AlarmRepository.kt:15` and `:19`; `ui/alarmlist/AlarmListViewModel.kt:167`; found while verifying the failed re-arm fix in `domain/AlarmScheduler.kt` (`liveArmTrigger`).
