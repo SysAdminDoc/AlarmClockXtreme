@@ -92,6 +92,8 @@ data class BedtimeUiState(
     val batteryLow: Boolean = false,
     val noiseBaselineLabel: String = "",
     val noiseBaselineHelper: String = "",
+    /** The room card's 700 ms sample is running. */
+    val measuringRoomNoise: Boolean = false,
     val chronotypeAnswers: List<Int?> = List(ChronotypeEstimator.QUESTION_COUNT) { null },
     val chronotypeAnsweredCount: Int = 0,
     val chronotypeCategoryLabel: String = "",
@@ -609,25 +611,37 @@ class BedtimeViewModel @Inject constructor(
     }
 
     /**
-     * Takes the room measurement, then shows it.
-     *
-     * Sampling belongs here because this is the only moment the app is in the
-     * foreground and allowed to hear anything: a broadcast receiver is handed
-     * silence from API 30. But `sampleAndPersist` opens an AudioRecord and
-     * busy-reads it against a 700 ms deadline, so it goes on the IO dispatcher.
-     * Its caller resumes on Main, and this runs on every ON_RESUME of the
-     * Bedtime screen, which is exactly where a 700 ms block is a visible freeze.
+     * Shows the last room measurement. This runs on every ON_RESUME, so it
+     * only reads: sampling here opened the microphone each time someone looked
+     * at Bedtime, and Android's green mic dot flashed with it.
      */
     private suspend fun refreshNoiseBaselineStatus() {
-        withContext(Dispatchers.IO) {
-            BedtimeNoiseBaselineSampler.sampleAndPersist(context)
-        }
-        val snapshot = BedtimeNoiseBaselineSampler.readSnapshot(context)
+        val snapshot = withContext(Dispatchers.IO) { BedtimeNoiseBaselineSampler.readSnapshot(context) }
         _uiState.update {
             it.copy(
                 noiseBaselineLabel = noiseBaselineLabel(snapshot),
                 noiseBaselineHelper = noiseBaselineHelper(snapshot, it.is24HourFormat)
             )
+        }
+    }
+
+    /**
+     * Measures the room when the user taps the card. `sampleAndPersist` opens
+     * an AudioRecord and busy-reads it against a 700 ms deadline, so it runs
+     * on the IO dispatcher. The screen is in the foreground here, which is
+     * what lets the app hear anything (a background app gets silence from
+     * API 30).
+     */
+    fun measureRoomNoise() {
+        if (_uiState.value.measuringRoomNoise) return
+        _uiState.update { it.copy(measuringRoomNoise = true) }
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { BedtimeNoiseBaselineSampler.sampleAndPersist(context) }
+            } finally {
+                _uiState.update { it.copy(measuringRoomNoise = false) }
+            }
+            refreshNoiseBaselineStatus()
         }
     }
 
@@ -953,7 +967,7 @@ class BedtimeViewModel @Inject constructor(
     ): String {
         val baseline = snapshot.baseline ?: return context.getString(
             if (hasRecordAudioPermission()) {
-                R.string.bedtime_noise_checks_at_reminder
+                R.string.bedtime_noise_tap_to_measure
             } else {
                 R.string.bedtime_noise_mic_permission_needed
             }
@@ -1049,7 +1063,7 @@ class BedtimeViewModel @Inject constructor(
         sleepDurationFormatted = formatBedtimeDuration(context, 8, 0),
         bedtimeDndStatus = context.getString(R.string.bedtime_dnd_status_off),
         noiseBaselineLabel = context.getString(R.string.bedtime_noise_no_baseline),
-        noiseBaselineHelper = context.getString(R.string.bedtime_noise_checks_at_reminder),
+        noiseBaselineHelper = context.getString(R.string.bedtime_noise_tap_to_measure),
         chronotypeCategoryLabel = context.getString(R.string.bedtime_not_set),
         chronotypeTimingLabel = context.getString(
             R.string.chronotype_answered_count,

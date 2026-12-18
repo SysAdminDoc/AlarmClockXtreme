@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.receiver
 
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -255,16 +256,29 @@ class BedtimeReceiver : BroadcastReceiver() {
         val firedFor = intent.getLongExtra(EXTRA_REMINDER_TIME_MILLIS, 0L)
         val appContext = context.applicationContext
         // Null when onReceive is called outside a real broadcast.
+        // With the app open the room can be heard, so the reminder takes a
+        // fresh measurement for the Bedtime card. Never in the background,
+        // where AudioRecord hands back silence (see above).
+        val measureRoom = appIsInForeground()
         val pending: PendingResult? = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 rearmAfterReminder(appContext, firedFor)
             } catch (e: Exception) {
                 Log.w("BedtimeReceiver", "Could not arm the next bedtime reminder", e)
+            }
+            try {
+                if (measureRoom) BedtimeNoiseBaselineSampler.sampleAndPersist(appContext)
             } finally {
                 pending?.finish()
             }
         }
+    }
+
+    private fun appIsInForeground(): Boolean {
+        val state = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(state)
+        return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private suspend fun rearmAfterReminder(context: Context, firedFor: Long) {

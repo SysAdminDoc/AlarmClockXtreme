@@ -146,6 +146,22 @@ fun BedtimeScreen(
         }
     }
 
+    val roomPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.measureRoomNoise()
+    }
+    val measureRoom = {
+        if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.measureRoomNoise()
+        } else {
+            roomPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -590,7 +606,13 @@ fun BedtimeScreen(
                                 icon = Icons.Default.Air,
                                 accent = MaterialTheme.colorScheme.primary,
                                 modifier = tileModifier,
-                                helper = state.noiseBaselineHelper
+                                helper = if (state.measuringRoomNoise) {
+                                    stringResource(R.string.bedtime_noise_measuring)
+                                } else {
+                                    state.noiseBaselineHelper
+                                },
+                                // The microphone opens only on this tap, never on a visit.
+                                onClick = measureRoom
                             )
                         }
                     )

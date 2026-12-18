@@ -61,13 +61,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Acceptance: both unit suites pass, the play and fdroid release builds shrink cleanly under R8, and a manual ring of a local tone, an internet radio stream and a Spotify alarm all behave as before.
   Complexity: S
 
-- [ ] P3: Stop the Bedtime screen from opening the microphone on every visit
-  Why: Each time Bedtime comes to the foreground, `refreshNoiseBaselineStatus()` records 700 ms of room audio, so Android's green microphone dot flashes whenever someone just looks at their bedtime. That reads as the app listening without being asked.
-  Evidence: `ui/bedtime/BedtimeViewModel.kt:600-611` calls `BedtimeNoiseBaselineSampler.sampleAndPersist(context)` from the ON_RESUME refresh.
-  Touches: `ui/bedtime/BedtimeViewModel.kt`, `ui/bedtime/BedtimeScreen.kt` (noise baseline card).
-  Acceptance: opening Bedtime records nothing; the baseline is taken when the user taps a "Measure room" action or when the bedtime reminder fires with the app in the foreground; the card says when the last sample was taken.
-  Complexity: S
-
 - [ ] P3: Restart a ringing alarm quickly after a background kill
   Why: AlarmService returns `START_REDELIVER_INTENT` while an alarm rings. With the ringing screen on top Android restarts it within a few seconds, but when the app is in the background the restart waits about twice as long as the service had been running (seen on the API 36 emulator, 2026-11-14). `START_STICKY` plus a persisted "currently ringing" alarm id read in `onStartCommand(null)` would bring it back without that backoff.
   Complexity: M

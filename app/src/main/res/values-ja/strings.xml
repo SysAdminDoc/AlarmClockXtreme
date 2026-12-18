@@ -2365,9 +2365,10 @@
     </plurals>
     <string name="bedtime_sonar_no_loud_bursts">大きな音はありませんでした。</string>
     <string name="bedtime_noise_no_baseline">ベースラインなし</string>
-    <string name="bedtime_noise_checks_at_reminder">就寝時刻画面を開いたときに測定されます</string>
+    <string name="bedtime_noise_tap_to_measure">タップして部屋の音を測定</string>
     <string name="bedtime_noise_mic_permission_needed">マイクの権限が必要です</string>
-    <string name="bedtime_noise_last_measured">最終測定 %1$s。音声は保存されません</string>
+    <string name="bedtime_noise_last_measured">%1$s に測定。音声は保存されません。タップで再測定</string>
+    <string name="bedtime_noise_measuring">測定中…</string>
     <string name="bedtime_noise_level_quiet">静か</string>
     <string name="bedtime_noise_level_moderate">普通</string>
     <string name="bedtime_noise_level_loud">うるさい</string>

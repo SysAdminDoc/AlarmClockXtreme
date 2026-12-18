@@ -2496,9 +2496,10 @@
     </plurals>
     <string name="bedtime_sonar_no_loud_bursts">No loud bursts.</string>
     <string name="bedtime_noise_no_baseline">No baseline</string>
-    <string name="bedtime_noise_checks_at_reminder">Measured when you open Bedtime</string>
+    <string name="bedtime_noise_tap_to_measure">Tap to check the room</string>
     <string name="bedtime_noise_mic_permission_needed">Mic permission needed</string>
-    <string name="bedtime_noise_last_measured">Last %1$s; no audio saved</string>
+    <string name="bedtime_noise_last_measured">Checked at %1$s, no audio kept. Tap to check again.</string>
+    <string name="bedtime_noise_measuring">Listening…</string>
     <string name="bedtime_noise_level_quiet">Quiet</string>
     <string name="bedtime_noise_level_moderate">Moderate</string>
     <string name="bedtime_noise_level_loud">Loud</string>
