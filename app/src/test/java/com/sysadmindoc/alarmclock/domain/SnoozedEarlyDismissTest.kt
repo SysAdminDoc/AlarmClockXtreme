@@ -67,14 +67,6 @@ class SnoozedEarlyDismissTest {
     }
 
     @Test
-    fun `the service never stops another alarm or a test for an early dismiss`() {
-        assertTrue(SnoozedEarlyDismiss.serviceMayDismiss(ringingAlarmId = -1L, ringingIsTest = false, alarmId = 7L))
-        assertTrue(SnoozedEarlyDismiss.serviceMayDismiss(ringingAlarmId = 7L, ringingIsTest = false, alarmId = 7L))
-        assertFalse(SnoozedEarlyDismiss.serviceMayDismiss(ringingAlarmId = 8L, ringingIsTest = false, alarmId = 7L))
-        assertFalse(SnoozedEarlyDismiss.serviceMayDismiss(ringingAlarmId = 7L, ringingIsTest = true, alarmId = 7L))
-    }
-
-    @Test
     fun `the early screen opens on the snoozed ring and is marked as early`() {
         val until = now + 600_000L
         val intent = AlarmFireDismissContract.earlyDismissActivityIntent(context, 7L, until)

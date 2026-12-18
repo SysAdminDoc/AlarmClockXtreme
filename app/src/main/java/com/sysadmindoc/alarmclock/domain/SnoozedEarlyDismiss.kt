@@ -26,13 +26,4 @@ object SnoozedEarlyDismiss {
         val until = AlarmRuntimeState.snoozedUntil(context, alarmId)
         return until.takeIf { it > nowMillis } ?: 0L
     }
-
-    /**
-     * Whether the service may act on an early dismiss of [alarmId]. Nothing
-     * ringing, or this very alarm ringing for real (its snooze ran out while
-     * the challenge was being solved), both end it. Another alarm, or a test,
-     * ringing meanwhile is left alone, and the snooze stays.
-     */
-    fun serviceMayDismiss(ringingAlarmId: Long, ringingIsTest: Boolean, alarmId: Long): Boolean =
-        ringingAlarmId == -1L || (ringingAlarmId == alarmId && !ringingIsTest)
 }

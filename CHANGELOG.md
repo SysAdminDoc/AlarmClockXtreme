@@ -47,6 +47,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - `acx://navigate` links, like the one in the alarm reliability notice, now open their screen when the app is already open. Rotating the phone afterwards no longer jumps back to that screen.
 - Reference photos for the photo challenge are saved where Android's backup can find them, so they come back with a restore or a phone transfer. This covers photos you pick from now on.
 - The morning announcement's weather, the watch tile, the share import error and the Stop button on the alarm before the first unlock follow the app language.
+- Dismissing or snoozing an alarm from its notification while a different alarm is ringing no longer silences the one that's ringing. The action now ends only the alarm it belongs to, and its history entry is saved at that alarm's own time.
 
 ## [1.17.0] - 2026-12-05
 

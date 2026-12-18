@@ -45,7 +45,6 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
-import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import com.sysadmindoc.alarmclock.receiver.DismissReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
@@ -502,6 +501,19 @@ class AlarmService : Service() {
                 val snoozeAtMillis = intent.getLongExtra(EXTRA_SNOOZE_UNTIL_MILLIS, -1L)
                     .takeIf { it > System.currentTimeMillis() }
                 val testRun = AlarmTestRun.isTestRun(intent)
+                when (RingActionRouting.target(currentAlarmId, currentIsTest, alarmId, testRun)) {
+                    // A leftover test action never snoozes a real alarm.
+                    RingActionRouting.Target.REFUSED -> return START_NOT_STICKY
+                    // Another alarm's snooze (its fallback screen or card, from
+                    // before this ring took over) snoozes that alarm only.
+                    RingActionRouting.Target.OTHER_ALARM -> {
+                        serviceScope.launch {
+                            snoozeOtherAlarm(alarmId, scheduledAt, fireId, customMinutes, snoozeAtMillis)
+                        }
+                        return START_NOT_STICKY
+                    }
+                    RingActionRouting.Target.RINGING -> Unit
+                }
                 // v1.5.1: If the service was killed+restarted between fire and
                 // snooze, currentSnoozeCount is 0 (fresh instance). Re-read the
                 // persisted count so the progressive-snooze ladder doesn't reset.
@@ -511,9 +523,12 @@ class AlarmService : Service() {
                     currentFireId = fireId
                     currentIsTest = testRun
                     currentSnoozeCount = readPersistedSnoozeCount(alarmId, testRun)
-                } else if (testRun && currentAlarmId != -1L && !currentIsTest) {
-                    // A leftover test action never snoozes a real alarm.
-                    return START_NOT_STICKY
+                    alarmFiredAt = RingActionRouting.firedAtForAction(
+                        scheduledAt = scheduledAt,
+                        nowMillis = System.currentTimeMillis(),
+                        earlyDismiss = false,
+                        challengeSolveTimeMs = 0L
+                    )
                 }
                 val runIsTest = if (currentAlarmId != -1L) currentIsTest else testRun
                 redeliveredStart.releaseHeld()
@@ -553,22 +568,41 @@ class AlarmService : Service() {
                     .getLongExtra(EXTRA_CHALLENGE_SOLVE_TIME_MS, 0L)
                     .coerceAtLeast(0L)
                 val testRun = AlarmTestRun.isTestRun(intent)
-                // #84: a snoozed alarm ended early from its silent screen never
-                // stops another alarm (or a test) that is ringing meanwhile.
-                if (AlarmFireDismissContract.isEarlyDismiss(intent) &&
-                    !SnoozedEarlyDismiss.serviceMayDismiss(currentAlarmId, currentIsTest, alarmId)
-                ) {
-                    recordIncidentAsync(
-                        type = AlarmIncidentEvent.TYPE_USER_ACTION,
-                        status = AlarmIncidentEvent.STATUS_SKIPPED,
-                        reasonCode = "EARLY_DISMISS_REFUSED_OTHER_RING",
-                        source = "AlarmService",
-                        alarmId = alarmId,
-                        fireId = fireId,
-                        scheduledAt = scheduledAt,
-                        testRun = false
-                    )
-                    return START_NOT_STICKY
+                val earlyDismiss = AlarmFireDismissContract.isEarlyDismiss(intent)
+                when (RingActionRouting.target(currentAlarmId, currentIsTest, alarmId, testRun, earlyDismiss)) {
+                    // A leftover test action never dismisses a real alarm, and
+                    // a snoozed alarm ended early (#84) never ends a test of it.
+                    RingActionRouting.Target.REFUSED -> {
+                        if (earlyDismiss) {
+                            recordIncidentAsync(
+                                type = AlarmIncidentEvent.TYPE_USER_ACTION,
+                                status = AlarmIncidentEvent.STATUS_SKIPPED,
+                                reasonCode = "EARLY_DISMISS_REFUSED_OTHER_RING",
+                                source = "AlarmService",
+                                alarmId = alarmId,
+                                fireId = fireId,
+                                scheduledAt = scheduledAt,
+                                testRun = false
+                            )
+                        }
+                        return START_NOT_STICKY
+                    }
+                    // Another alarm's dismiss ends that alarm's own occurrence
+                    // and leaves this ring alone.
+                    RingActionRouting.Target.OTHER_ALARM -> {
+                        serviceScope.launch {
+                            dismissOtherAlarm(
+                                alarmId = alarmId,
+                                scheduledAt = scheduledAt,
+                                fireId = fireId,
+                                challengeRetryCount = challengeRetryCount,
+                                challengeSolveTimeMs = challengeSolveTimeMs,
+                                earlyDismiss = earlyDismiss
+                            )
+                        }
+                        return START_NOT_STICKY
+                    }
+                    RingActionRouting.Target.RINGING -> Unit
                 }
                 // v1.5.1: Same service-restart protection as ACTION_SNOOZE.
                 if (currentAlarmId == -1L && alarmId > 0L) {
@@ -577,9 +611,14 @@ class AlarmService : Service() {
                     currentFireId = fireId
                     currentIsTest = testRun
                     currentSnoozeCount = readPersistedSnoozeCount(alarmId, testRun)
-                } else if (testRun && currentAlarmId != -1L && !currentIsTest) {
-                    // A leftover test action never dismisses a real alarm.
-                    return START_NOT_STICKY
+                    // The history counts a response time and a streak day only
+                    // for a row that says when its ring started.
+                    alarmFiredAt = RingActionRouting.firedAtForAction(
+                        scheduledAt = scheduledAt,
+                        nowMillis = System.currentTimeMillis(),
+                        earlyDismiss = earlyDismiss,
+                        challengeSolveTimeMs = challengeSolveTimeMs
+                    )
                 }
                 val runIsTest = if (currentAlarmId != -1L) currentIsTest else testRun
                 redeliveredStart.releaseHeld()
@@ -2346,6 +2385,185 @@ class AlarmService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
         stopSelf()
+    }
+
+    /**
+     * Ends [alarmId]'s own occurrence while a different alarm rings: its
+     * fallback screen or card was still up when the other ring took over, or
+     * its snooze was ended early (#84). Its rows carry its own time, and the
+     * ring on screen keeps its sound, state and service. The morning
+     * announcement and briefing wait for the ring that is still going.
+     */
+    private suspend fun dismissOtherAlarm(
+        alarmId: Long,
+        scheduledAt: Long,
+        fireId: String,
+        challengeRetryCount: Int,
+        challengeSolveTimeMs: Long,
+        earlyDismiss: Boolean
+    ) {
+        SnoozeCountdownReceiver.cancelFor(
+            this,
+            alarmId,
+            snoozedHere = AlarmRuntimeState.snoozeCount(this, alarmId) > 0
+        )
+        val now = System.currentTimeMillis()
+        val alarm = repository.getById(alarmId)?.sanitized()
+        if (alarm == null) {
+            recordIncident(
+                type = AlarmIncidentEvent.TYPE_USER_ACTION,
+                status = AlarmIncidentEvent.STATUS_FAILED,
+                reasonCode = "DISMISS_ALARM_ROW_MISSING",
+                source = "AlarmService",
+                alarmId = alarmId,
+                fireId = fireId,
+                scheduledAt = scheduledAt,
+                testRun = false
+            )
+            AlarmRuntimeState.clear(this, alarmId)
+            return
+        }
+        outcomes.recordEvent(false) {
+            AlarmFireDismissContract.alarmEvent(
+                alarm = alarm,
+                scheduledAt = scheduledAt,
+                firedAt = RingActionRouting.firedAtForAction(scheduledAt, now, earlyDismiss, challengeSolveTimeMs),
+                action = AlarmEvent.ACTION_DISMISSED,
+                actionAt = now,
+                challengeRetryCount = challengeRetryCount,
+                challengeSolveTimeMs = challengeSolveTimeMs,
+                snoozeCount = AlarmRuntimeState.snoozeCount(this, alarmId)
+            )
+        }
+        recordIncident(
+            type = AlarmIncidentEvent.TYPE_USER_ACTION,
+            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+            reasonCode = AlarmIncidentEvent.REASON_DISMISSED,
+            source = "AlarmService",
+            alarmId = alarm.id,
+            fireId = fireId,
+            scheduledAt = scheduledAt,
+            testRun = false
+        )
+        AlarmRuntimeState.clear(this, alarmId)
+        outcomes.fireWebhook(
+            testRun = false,
+            event = WebhookEvent.AlarmDismissed,
+            alarm = alarm,
+            timeFormatted = wireAlarmTime(alarm),
+            scheduledForMillis = scheduledAt.takeIf { it > 0L },
+            fireId = fireId
+        )
+        AlarmBroadcastContract.send(
+            this, AlarmBroadcastContract.ACTION_ALARM_DISMISSED,
+            alarmId = alarm.id, label = alarm.label,
+            displayTime = wireAlarmTime(alarm), fireId = fireId
+        )
+        outcomes.runDismissAction(false, alarm)
+        if (AlarmPostDismissController.shouldScheduleWakeConfirmation(alarm)) {
+            scheduleWakeConfirmation(
+                alarm = alarm,
+                fireId = fireId,
+                scheduledAt = scheduledAt,
+                refireCount = 0,
+                testRun = false
+            )
+        }
+        WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
+        outcomes.finishOccurrence(false, alarmId, scheduledAt)
+    }
+
+    /**
+     * Snoozes [alarmId]'s own occurrence while a different alarm rings, the
+     * way [dismissOtherAlarm] ends one. Its count is its own, and so are the
+     * cap, the progressive length and the countdown.
+     */
+    private suspend fun snoozeOtherAlarm(
+        alarmId: Long,
+        scheduledAt: Long,
+        fireId: String,
+        customMinutes: Int?,
+        snoozeAtMillis: Long?
+    ) {
+        val alarm = repository.getById(alarmId)?.sanitized() ?: return
+        val count = AlarmRuntimeState.snoozeCount(this, alarmId)
+        when (SnoozeCapPolicy.outcomeFor(alarm, count)) {
+            SnoozeCapOutcome.REFUSE -> {
+                recordIncident(
+                    type = AlarmIncidentEvent.TYPE_USER_ACTION,
+                    status = AlarmIncidentEvent.STATUS_SKIPPED,
+                    reasonCode = if (alarm.snoozeEnabled) "SNOOZE_CAP_REACHED" else "SNOOZE_DISABLED",
+                    source = "AlarmService",
+                    alarmId = alarm.id,
+                    fireId = fireId,
+                    scheduledAt = scheduledAt,
+                    testRun = false
+                )
+                return
+            }
+            SnoozeCapOutcome.AUTO_DISMISS -> {
+                dismissOtherAlarm(alarmId, scheduledAt, fireId, 0, 0L, earlyDismiss = false)
+                return
+            }
+            else -> Unit
+        }
+        val nextCount = count + 1
+        AlarmRuntimeState.setSnoozeCount(this, alarmId, nextCount)
+        val minutes = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
+            SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, nextCount)
+        } else {
+            customMinutes
+        } ?: alarm.snoozeDurationMinutes
+        val startedAt = System.currentTimeMillis()
+        val endAt = (snoozeAtMillis ?: (startedAt + minutes.coerceAtLeast(1) * 60_000L))
+            .coerceAtLeast(startedAt + 1_000L)
+        if (outcomes.scheduleSnooze(false, alarm, endAt) { _, _ -> false }) {
+            SnoozeCountdownReceiver.schedule(
+                context = this,
+                startAtMillis = startedAt,
+                endAtMillis = endAt,
+                alarmId = alarm.id,
+                is24Hour = preferencesManager.getCachedSettings().is24HourFormat
+            )
+        }
+        outcomes.recordEvent(false) {
+            AlarmFireDismissContract.alarmEvent(
+                alarm = alarm,
+                scheduledAt = scheduledAt,
+                firedAt = RingActionRouting.firedAtForAction(scheduledAt, startedAt, false, 0L),
+                action = AlarmEvent.ACTION_SNOOZED,
+                actionAt = startedAt,
+                challengeRetryCount = 0,
+                challengeSolveTimeMs = 0L,
+                snoozeCount = nextCount
+            )
+        }
+        recordIncident(
+            type = AlarmIncidentEvent.TYPE_USER_ACTION,
+            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+            reasonCode = "SNOOZED",
+            source = "AlarmService",
+            alarmId = alarm.id,
+            fireId = fireId,
+            scheduledAt = scheduledAt,
+            testRun = false
+        )
+        if (alarm.guardianEnabled) {
+            WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
+        }
+        outcomes.fireWebhook(
+            testRun = false,
+            event = WebhookEvent.AlarmSnoozed,
+            alarm = alarm,
+            timeFormatted = wireAlarmTime(alarm),
+            scheduledForMillis = scheduledAt.takeIf { it > 0L },
+            fireId = fireId
+        )
+        AlarmBroadcastContract.send(
+            this, AlarmBroadcastContract.ACTION_ALARM_SNOOZED,
+            alarmId = alarm.id, label = alarm.label,
+            displayTime = wireAlarmTime(alarm), fireId = fireId
+        )
     }
 
     /**
