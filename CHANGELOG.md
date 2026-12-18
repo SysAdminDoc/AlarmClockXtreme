@@ -65,6 +65,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A finished timer on a locked phone opens its own screen over the lock screen, with Stop and Restart buttons that work without unlocking. Before, the phone woke up to the lock screen with the app hidden behind it.
 - A one-time alarm that ended before its set time, like a snooze you dismissed early or a smart alarm that woke you a bit early, could still ring at that time if the phone restarted in between. The backup alarm the app sets for before you unlock kept the old time. Ending the alarm now clears that backup as well.
 - The snooze notification said "Rings again in 10 minutes" and kept saying it until the snooze ended. It now shows the time the alarm rings again, with the countdown still ticking beside it.
+- Giving a switched-off alarm a new time or date left it off, so a one-time alarm you moved never rang. A new time or date now turns it back on. Other edits still leave the switch where it was.
 
 ## [1.17.0] - 2026-12-05
 

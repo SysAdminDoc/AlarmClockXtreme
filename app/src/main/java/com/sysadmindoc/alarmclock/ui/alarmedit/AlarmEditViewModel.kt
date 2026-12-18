@@ -427,8 +427,13 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = change(_uiState.value)
     }
 
+    // A new time or date turns a switched-off alarm back on, the way other
+    // clock apps do. A one-time alarm that had rung (and so switched itself
+    // off) got a new time on the emulator and stayed off, so it never rang.
     fun updateTime(hour: Int, minute: Int) {
-        _uiState.value = _uiState.value.copy(hour = hour, minute = minute)
+        val s = _uiState.value
+        val moved = hour != s.hour || minute != s.minute
+        _uiState.value = s.copy(hour = hour, minute = minute, isEnabled = s.isEnabled || moved)
     }
 
     fun updateLabel(label: String) {
@@ -754,7 +759,12 @@ class AlarmEditViewModel @Inject constructor(
             firingBackgroundBlurEnabled = true
         )
     }
-    fun updateSpecificDate(date: String) { _uiState.value = _uiState.value.copy(specificDate = date) }
+    fun updateSpecificDate(date: String) {
+        val s = _uiState.value
+        // Typed a character at a time, so only a whole new date counts.
+        val moved = date != s.specificDate && runCatching { LocalDate.parse(date.trim()) }.isSuccess
+        _uiState.value = s.copy(specificDate = date, isEnabled = s.isEnabled || moved)
+    }
     fun updateProfileName(name: String) { _uiState.value = _uiState.value.copy(profileName = name) }
     fun updateShiftPattern(pattern: String) {
         val sanitized = ShiftPattern.normalizedKey(pattern)
