@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -16,6 +18,9 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ChallengeType
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import io.mockk.every
 import io.mockk.mockk
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -172,5 +177,32 @@ class AlarmFiringScreenLayoutTest {
 
         composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 30))
             .assertCountEquals(0)
+    }
+
+    // The lines Compose actually laid the text out on.
+    private fun laidOutLines(text: String): List<String> {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.single()
+        return (0 until layout.lineCount).map { line ->
+            text.substring(layout.getLineStart(line), layout.getLineEnd(line))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp", fontScale = 2.0f)
+    fun `at the largest font size the alarm name and date never break inside a word`() {
+        // On the emulator at font size 200% the name came out as "Har", "dM",
+        // "ath" beside the status chip and the date as "Decem", "ber" beside
+        // the clock.
+        showScreen(unsolvedState.copy(alarm = unsolvedState.alarm!!.copy(label = "HardMath")))
+
+        assertEquals(listOf("HardMath"), laidOutLines("HardMath"))
+        val dateText = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
+        val dateLines = laidOutLines(dateText)
+        dateText.split(" ").filter { it.isNotBlank() }.forEach { word ->
+            assertTrue("\"$word\" broke across $dateLines", dateLines.any { word in it })
+        }
     }
 }

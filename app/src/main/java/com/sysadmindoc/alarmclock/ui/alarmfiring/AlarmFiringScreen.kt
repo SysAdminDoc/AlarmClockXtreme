@@ -494,95 +494,97 @@ fun AlarmFiringScreen(
                 modifier = Modifier.fillMaxWidth(),
                 highlighted = true
             ) {
-                Row(
+                // The chips keep their width. Beside them the name and status
+                // line need room for their longest word and a third of the
+                // card, or they go under the chips (#81 large font, 2026-12-18).
+                BesideOrBelow(
+                    fixedFirst = false,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    // Weighted so a long status line wraps instead of
-                    // squeezing the chips into a one-letter-wide column.
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = alarmLabel,
-                            color = TextPrimary,
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                        Text(
-                            text = statusLine,
-                            color = TextSecondary,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        AppStatusChip(
-                            label = when {
-                                state.canDismiss && holdToDismissEnabled -> stringResource(R.string.firing_hold_required)
-                                state.canDismiss -> stringResource(R.string.firing_dismiss_ready)
-                                locationDismissActive && state.wakeChallengeReady ->
-                                    stringResource(R.string.firing_location_locked)
-                                else -> stringResource(R.string.firing_dismiss_locked)
-                            },
-                            icon = when {
-                                state.canDismiss -> Icons.Default.CheckCircle
-                                locationDismissActive && state.wakeChallengeReady -> Icons.Default.LocationOn
-                                else -> Icons.Default.WarningAmber
-                            },
-                            color = if (state.canDismiss) DismissGreen else SnoozeYellow
-                        )
-                        if (state.challengeBypassRemainingSeconds > 0 && !state.canDismiss) {
+                    minFlexibleFraction = 0.35f,
+                    fixed = {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             AppStatusChip(
-                                label = stringResource(
-                                    R.string.firing_bypass_in_seconds,
-                                    state.challengeBypassRemainingSeconds
-                                ),
-                                icon = Icons.Default.AccessTime,
-                                color = TextMuted
+                                label = when {
+                                    state.canDismiss && holdToDismissEnabled -> stringResource(R.string.firing_hold_required)
+                                    state.canDismiss -> stringResource(R.string.firing_dismiss_ready)
+                                    locationDismissActive && state.wakeChallengeReady ->
+                                        stringResource(R.string.firing_location_locked)
+                                    else -> stringResource(R.string.firing_dismiss_locked)
+                                },
+                                icon = when {
+                                    state.canDismiss -> Icons.Default.CheckCircle
+                                    locationDismissActive && state.wakeChallengeReady -> Icons.Default.LocationOn
+                                    else -> Icons.Default.WarningAmber
+                                },
+                                color = if (state.canDismiss) DismissGreen else SnoozeYellow
                             )
+                            if (state.challengeBypassRemainingSeconds > 0 && !state.canDismiss) {
+                                AppStatusChip(
+                                    label = stringResource(
+                                        R.string.firing_bypass_in_seconds,
+                                        state.challengeBypassRemainingSeconds
+                                    ),
+                                    icon = Icons.Default.AccessTime,
+                                    color = TextMuted
+                                )
+                            }
                         }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = timeText,
-                            color = TextPrimary.copy(alpha = pulseAlpha),
-                            style = MaterialTheme.typography.displayLarge,
-                            modifier = Modifier.scale(pulseScale)
-                        )
-                        if (amPm.isNotBlank()) {
+                    },
+                    flexible = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = amPm,
+                                text = alarmLabel,
+                                color = TextPrimary,
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+                            Text(
+                                text = statusLine,
                                 color = TextSecondary,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(start = 8.dp, bottom = 10.dp)
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
+                )
 
-                    // Takes what the clock leaves and right-aligns every line,
-                    // so a wrapped date never lands against the AM/PM marker.
-                    // The step ("Step 2 of 3") lives in the chip row below.
-                    Text(
-                        text = dateText,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 12.dp),
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.End
-                    )
-                }
+                // The date takes what the clock leaves and right-aligns every
+                // line, so a wrapped date never lands against the AM/PM marker.
+                // When that's narrower than its longest word it goes under the
+                // clock. The step ("Step 2 of 3") lives in the chip row below.
+                BesideOrBelow(
+                    fixedFirst = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    stackedGap = 2.dp,
+                    alignBottom = true,
+                    fixed = {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = timeText,
+                                color = TextPrimary.copy(alpha = pulseAlpha),
+                                style = MaterialTheme.typography.displayLarge,
+                                modifier = Modifier.scale(pulseScale)
+                            )
+                            if (amPm.isNotBlank()) {
+                                Text(
+                                    text = amPm,
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 10.dp)
+                                )
+                            }
+                        }
+                    },
+                    flexible = {
+                        Text(
+                            text = dateText,
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.titleSmall,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                )
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
