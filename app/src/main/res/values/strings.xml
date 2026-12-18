@@ -2869,4 +2869,24 @@
     <string name="alarmlist_feedback_duplicated_named">\"%1$s\" duplicated</string>
     <string name="alarmlist_feedback_quick_alarm_set">Quick alarm set for %1$s</string>
     <string name="alarmlist_feedback_skipped_next">Skipped the next one. Back on %1$s at %2$s</string>
+    <string name="share_import_strip_recommended">Recommended for alarms from other people or public links.</string>
+    <string name="share_import_keep_only_trusted">Keep only when you trust the sender and need these references.</string>
+    <string name="share_risk_custom_sound">Custom sound URI</string>
+    <string name="share_risk_spotify">Spotify URI</string>
+    <string name="share_risk_radio">Internet radio URL</string>
+    <string name="share_risk_guardian">Guardian Angel contact</string>
+    <string name="share_risk_hue">Philips Hue sunrise setting</string>
+    <string name="share_risk_nfc">NFC tag identifier</string>
+    <string name="share_risk_barcode">Barcode or QR value</string>
+    <string name="share_risk_photo">Photo match URI</string>
+    <string name="share_risk_wifi">Wi-Fi SSID</string>
+    <string name="share_risk_location">Location dismiss coordinates</string>
+    <string name="share_risk_morning_routine">Morning routine text</string>
+    <string name="share_risk_reference_challenge">Reference-backed challenge</string>
+    <string name="share_risk_challenge_chain">Challenge chain reference</string>
+    <string name="ringtone_preview_failed">Could not preview that tone. You can still select it for the alarm.</string>
+    <string name="ringtone_search_terms_default">default recommended</string>
+    <string name="ringtone_search_terms_silent">silent quiet</string>
+    <string name="ringtone_list_unreadable_youtube">Couldn\'t read this device\'s sound list. Default and Silent are still available, and you can add a new sound from YouTube.</string>
+    <string name="ringtone_list_unreadable">Couldn\'t read this device\'s sound list. Default and Silent are still available.</string>
 </resources>

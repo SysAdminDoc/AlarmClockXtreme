@@ -2765,4 +2765,24 @@
     <string name="alarmlist_feedback_duplicated_named">「%1$s」を複製しました</string>
     <string name="alarmlist_feedback_quick_alarm_set">%1$s にクイックアラームをセットしました</string>
     <string name="alarmlist_feedback_skipped_next">次回をスキップしました。再開は %1$s %2$s です</string>
+    <string name="share_import_strip_recommended">他の人から届いたアラームや公開リンクのアラームにおすすめです。</string>
+    <string name="share_import_keep_only_trusted">送信者を信頼でき、これらの参照が必要な場合にだけ残してください。</string>
+    <string name="share_risk_custom_sound">カスタムサウンドの URI</string>
+    <string name="share_risk_spotify">Spotify の URI</string>
+    <string name="share_risk_radio">インターネットラジオの URL</string>
+    <string name="share_risk_guardian">ガーディアンエンジェルの連絡先</string>
+    <string name="share_risk_hue">Philips Hue の日の出設定</string>
+    <string name="share_risk_nfc">NFC タグの識別子</string>
+    <string name="share_risk_barcode">バーコードまたは QR の値</string>
+    <string name="share_risk_photo">写真照合の URI</string>
+    <string name="share_risk_wifi">Wi-Fi の SSID</string>
+    <string name="share_risk_location">位置で解除する座標</string>
+    <string name="share_risk_morning_routine">朝のルーティンの文章</string>
+    <string name="share_risk_reference_challenge">参照データを使うチャレンジ</string>
+    <string name="share_risk_challenge_chain">チャレンジチェーンの参照</string>
+    <string name="ringtone_preview_failed">このサウンドを試聴できませんでした。アラーム音として選ぶことはできます。</string>
+    <string name="ringtone_search_terms_default">デフォルト おすすめ</string>
+    <string name="ringtone_search_terms_silent">サイレント 無音</string>
+    <string name="ringtone_list_unreadable_youtube">この端末のサウンドリストを読み込めませんでした。デフォルトとサイレントは引き続き使えます。YouTube から新しいサウンドを追加することもできます。</string>
+    <string name="ringtone_list_unreadable">この端末のサウンドリストを読み込めませんでした。デフォルトとサイレントは引き続き使えます。</string>
 </resources>

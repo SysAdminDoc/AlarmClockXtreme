@@ -78,7 +78,7 @@ fun SharedAlarmImportScreen(
     viewModel: SharedAlarmImportViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val riskyFields = remember(alarm) { alarm.sharedImportRiskLabels() }
+    val riskyFields = remember(alarm) { alarm.sharedImportRiskLabelRes() }
     var stripRiskyFields by remember(alarm) { mutableStateOf(riskyFields.isNotEmpty()) }
 
     Column(
@@ -171,9 +171,9 @@ fun SharedAlarmImportScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    riskyFields.forEach { label ->
+                    riskyFields.forEach { labelRes ->
                         AppStatusChip(
-                            label = label,
+                            label = stringResource(labelRes),
                             color = SnoozeYellow
                         )
                     }
@@ -306,11 +306,13 @@ private fun PrivateReferenceToggle(
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    text = if (checked) {
-                        "Recommended for alarms from other people or public links."
-                    } else {
-                        "Keep only when you trust the sender and need these references."
-                    },
+                    text = stringResource(
+                        if (checked) {
+                            R.string.share_import_strip_recommended
+                        } else {
+                            R.string.share_import_keep_only_trusted
+                        }
+                    ),
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -368,23 +370,24 @@ private fun Alarm.soundSummary(): String {
     }
 }
 
-private fun Alarm.sharedImportRiskLabels(): List<String> = buildList {
-    if (ringtoneUri.isNotBlank() || ringtonePool.isNotBlank()) add("Custom sound URI")
-    if (spotifyUri.isNotBlank()) add("Spotify URI")
-    if (internetRadioUrl.isNotBlank()) add("Internet radio URL")
-    if (guardianEnabled || guardianPhone.isNotBlank()) add("Guardian Angel contact")
-    if (hueEnabled) add("Philips Hue sunrise setting")
-    if (nfcTagId.isNotBlank()) add("NFC tag identifier")
-    if (barcodeValue.isNotBlank()) add("Barcode or QR value")
-    if (photoMatchUri.isNotBlank()) add("Photo match URI")
-    if (wifiDismissSsid.isNotBlank()) add("Wi-Fi SSID")
-    if (locationDismissEnabled) add("Location dismiss coordinates")
-    if (morningRoutine.isNotBlank()) add("Morning routine text")
+/** The private references a shared alarm carries, as string resource ids. */
+internal fun Alarm.sharedImportRiskLabelRes(): List<Int> = buildList {
+    if (ringtoneUri.isNotBlank() || ringtonePool.isNotBlank()) add(R.string.share_risk_custom_sound)
+    if (spotifyUri.isNotBlank()) add(R.string.share_risk_spotify)
+    if (internetRadioUrl.isNotBlank()) add(R.string.share_risk_radio)
+    if (guardianEnabled || guardianPhone.isNotBlank()) add(R.string.share_risk_guardian)
+    if (hueEnabled) add(R.string.share_risk_hue)
+    if (nfcTagId.isNotBlank()) add(R.string.share_risk_nfc)
+    if (barcodeValue.isNotBlank()) add(R.string.share_risk_barcode)
+    if (photoMatchUri.isNotBlank()) add(R.string.share_risk_photo)
+    if (wifiDismissSsid.isNotBlank()) add(R.string.share_risk_wifi)
+    if (locationDismissEnabled) add(R.string.share_risk_location)
+    if (morningRoutine.isNotBlank()) add(R.string.share_risk_morning_routine)
     if (challengeType.uppercase(Locale.US) in referenceBackedChallenges) {
-        add("Reference-backed challenge")
+        add(R.string.share_risk_reference_challenge)
     }
     if (challengeChain.split(",").any { it.trim().uppercase(Locale.US) in referenceBackedChallenges }) {
-        add("Challenge chain reference")
+        add(R.string.share_risk_challenge_chain)
     }
 }
 

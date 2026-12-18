@@ -167,7 +167,7 @@ fun RingtonePickerSheet(
             ringtones
         } else {
             ringtones.filter { ringtone ->
-                ringtoneSearchText(ringtone).contains(searchQuery.trim(), ignoreCase = true)
+                ringtoneSearchText(context, ringtone).contains(searchQuery.trim(), ignoreCase = true)
             }
         }
     }
@@ -248,15 +248,14 @@ fun RingtonePickerSheet(
             player.setOnPreparedListener { it.start() }
             player.setOnErrorListener { _, _, _ ->
                 stopPreview()
-                previewError =
-                    "Could not preview that tone. You can still select it for the alarm."
+                previewError = context.getString(R.string.ringtone_preview_failed)
                 true
             }
             player.setOnCompletionListener { stopPreview() }
             player.prepareAsync()
         } catch (_: Exception) {
             stopPreview()
-            previewError = "Could not preview that tone. You can still select it for the alarm."
+            previewError = context.getString(R.string.ringtone_preview_failed)
         }
     }
 
@@ -380,7 +379,7 @@ fun RingtonePickerSheet(
             if (ringtoneLoad.enumerationFailed) {
                 AppInlineNotice(
                     title = stringResource(R.string.ringtone_sound_list_limited),
-                    message = ringtoneEnumerationWarning(youTubeAvailable),
+                    message = ringtoneEnumerationWarning(context, youTubeAvailable),
                     icon = Icons.Default.Warning,
                     color = SnoozeYellow
                 )
@@ -572,8 +571,8 @@ private fun RingtoneRow(
     }
 }
 
-// The loader names the two built-in rows in English for search; show them
-// through resources so they follow the app language.
+// The two built-in rows carry their resource title for search; show them
+// through resources here too so a language change redraws them.
 @Composable
 private fun ringtoneTitle(ringtone: RingtoneItem): String = when {
     ringtone.isDefault -> stringResource(R.string.ringtone_default_alarm)
@@ -588,25 +587,27 @@ private fun ringtoneSubtitle(ringtone: RingtoneItem): String? = when {
     else -> null
 }
 
-private fun ringtoneSearchText(ringtone: RingtoneItem): String = buildString {
+private fun ringtoneSearchText(context: Context, ringtone: RingtoneItem): String = buildString {
     append(ringtone.title)
-    if (ringtone.isDefault) append(" default recommended")
-    if (ringtone.isSilent) append(" silent quiet")
+    if (ringtone.isDefault) append(' ').append(context.getString(R.string.ringtone_search_terms_default))
+    if (ringtone.isSilent) append(' ').append(context.getString(R.string.ringtone_search_terms_silent))
 }
 
-internal fun ringtoneEnumerationWarning(youTubeAvailable: Boolean): String =
-    if (youTubeAvailable) {
-        "Couldn't read this device's sound list. Default and Silent are still available, and you can add a new sound from YouTube."
-    } else {
-        "Couldn't read this device's sound list. Default and Silent are still available."
-    }
+internal fun ringtoneEnumerationWarning(context: Context, youTubeAvailable: Boolean): String =
+    context.getString(
+        if (youTubeAvailable) {
+            R.string.ringtone_list_unreadable_youtube
+        } else {
+            R.string.ringtone_list_unreadable
+        }
+    )
 
 private fun loadRingtones(context: Context): RingtoneLoadResult {
     val ringtones = mutableListOf<RingtoneItem>()
     var enumerationFailed = false
 
-    ringtones += RingtoneItem("Default Alarm", "", isDefault = true)
-    ringtones += RingtoneItem("Silent", "", isSilent = true)
+    ringtones += RingtoneItem(context.getString(R.string.ringtone_default_alarm), "", isDefault = true)
+    ringtones += RingtoneItem(context.getString(R.string.alarm_edit_silent), "", isSilent = true)
 
     val alarmManager = RingtoneManager(context).apply {
         setType(RingtoneManager.TYPE_ALARM)
