@@ -136,10 +136,6 @@ Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks the
   Acceptance: both modules compile against 37 with targetSdk left at 36, all three unit suites green, both release builds shrink under R8, `verifyDependencyIntegrity` passes.
   Complexity: S
 
-- [ ] P2: WorkManager 2.11 or newer
-  Why: WorkManager 2.11 broke the test mocks on the old toolchain. Kotlin 2.4 and KSP2 are in now, so what's left is the mocks. 2.12.0 is current, so check its minCompileSdk against the compileSdk 37 item first.
-  Complexity: M
-
 - [ ] P3: AGP 9.5 and KSP 2.3.14
   Why: The repo is on AGP 9.3.3 and KSP 2.3.12. AGP 9.5.1 (needs Gradle 9.6.0 or newer) is current, but Kotlin 2.4.21's compatibility table only lists AGP up to 9.3.1. KSP 2.3.13 has a concurrent-execution regression (google/ksp#3286), and 2.3.14 came out on 2026-11-13.
   Acceptance: move once a Kotlin release lists AGP 9.5 and KSP 2.3.14 is at least two weeks old, with all three unit suites green and both release builds shrinking under R8.
