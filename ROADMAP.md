@@ -95,13 +95,7 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
 
 ## Toolchain
 
-Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks these. The Android 17 follow-ons below wait on the compileSdk 37 item.
-
-- [ ] P2: Move to compileSdk 37
-  Why: The Android 17 follow-ons below need SDK 37 APIs, and androidx.hilt 1.4.0 and lifecycle 2.11.0 fail `checkAarMetadata` below compileSdk 37, so the repo holds androidx.hilt at 1.3.0. AGP 9.3.3 is in, and the `android-37.0` and `android-37.1` platforms are installed.
-  Touches: `compileSdk` in `app/build.gradle.kts` and `wear/build.gradle.kts`, androidx.hilt 1.3.0 to 1.4.0, lifecycle to 2.11.0, both lockfiles, `gradle/verification-metadata.xml`.
-  Acceptance: both modules compile against 37 with targetSdk left at 36, all three unit suites green, both release builds shrink under R8, `verifyDependencyIntegrity` passes.
-  Complexity: S
+Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks these.
 
 - [ ] P3: AGP 9.5 and KSP 2.3.14
   Why: The repo is on AGP 9.3.3 and KSP 2.3.12. AGP 9.5.1 (needs Gradle 9.6.0 or newer) is current, but Kotlin 2.4.21's compatibility table only lists AGP up to 9.3.1. KSP 2.3.13 has a concurrent-execution regression (google/ksp#3286), and 2.3.14 came out on 2026-11-13.
@@ -111,13 +105,13 @@ Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks the
 - [ ] P3: Room 3 SQLiteDriver migration runway
   Complexity: M
 
-### Android 17 follow-ons (after compileSdk 37)
+### Android 17 follow-ons
 
-Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" blocker no longer holds (android-37.0 and android-37.1 images are installed). What they really wait on is the compileSdk 37 item above.
+Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" blocker no longer holds (android-37.0 and android-37.1 images are installed). The app has compiled against SDK 37 since 2026-12-18.
 
 - [ ] P3: AdvancedProtectionManager awareness (privacy hardening)
   Why: when the device is in Advanced Protection Mode, ACX should tighten up. Gate webhook egress and unknown-source ringtone imports, to match its privacy-first stance.
-  Needs: compileSdk 37 to build against (`AdvancedProtectionManager` is an Android 17 API), then an API 37 emulator to verify. Implement as a reflective/no-op capability check when the compile SDK reaches 37.
+  Needs: an API 37 emulator to verify. `AdvancedProtectionManager` is an Android 17 API, so check `SDK_INT` before calling it.
   Where: `service/WebhookService.kt`, ringtone import path
   Complexity: S
 
@@ -132,7 +126,6 @@ Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" bloc
 - [ ] P2: Android 17 semantic notification colors for alarm urgency
   Why: `SEMANTIC_STYLE_SAFE/CAUTION/DANGER` notification spans need compileSdk 37.
   Evidence: https://developer.android.com/about/versions/17/features
-  Needs: the compileSdk 37 item.
   Complexity: S
 
 - [ ] P2: Android 17 Metric Style notification for timer countdown
@@ -214,10 +207,10 @@ Cross-references, not new items:
 ### P2
 
 - [ ] P2: Dependency refresh
-  Why: A few libraries are behind: OkHttp 5.4.0 (5.5.1 is out), NewPipeExtractor v0.26.3 (v0.26.4 fixed YouTube playlist continuations, and v0.26.5 is the last 0.26), Robolectric 4.14.1 (4.18, released 2026-11-13), DataStore 1.1.1 (1.3.0) and zxing-cpp 3.0.2 (3.1.1, which needed the Kotlin 2.3.20 stdlib the AGP 9 build now resolves).
-  Evidence: versions pinned in `app/build.gradle.kts`; https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml; https://github.com/TeamNewPipe/NewPipeExtractor/releases; https://github.com/robolectric/robolectric/releases; https://developer.android.com/jetpack/androidx/releases/datastore
+  Why: A few libraries are behind: NewPipeExtractor v0.26.3 (v0.26.4 fixed YouTube playlist continuations, and v0.26.5 is the last 0.26), Robolectric 4.14.1 (4.18, released 2026-11-13), DataStore 1.1.1 (1.3.0) and zxing-cpp 3.0.2 (3.1.1, which needed the Kotlin 2.3.20 stdlib the AGP 9 build now resolves).
+  Evidence: versions pinned in `app/build.gradle.kts`; https://github.com/TeamNewPipe/NewPipeExtractor/releases; https://github.com/robolectric/robolectric/releases; https://developer.android.com/jetpack/androidx/releases/datastore
   Touches: `app/build.gradle.kts`, both lockfiles, `gradle/verification-metadata.xml`.
-  Acceptance: each bump is its own commit with both unit suites green. A library that fails `checkAarMetadata` below compileSdk 37 moves into the compileSdk 37 item instead of being forced. NewPipe stays on 0.26.x here, since 0.27.0 raised the Java target to 17 and turned `Description` into a record, so 0.27.x needs its own API pass. A live YouTube search and an internet radio stream still play.
+  Acceptance: each bump is its own commit with both unit suites green. NewPipe stays on 0.26.x here, since 0.27.0 raised the Java target to 17 and turned `Description` into a record, so 0.27.x needs its own API pass. A live YouTube search and an internet radio stream still play.
   Complexity: S
 
 ### P3

@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.sysadmindoc.alarmclock.wear"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.sysadmindoc.alarmclock"

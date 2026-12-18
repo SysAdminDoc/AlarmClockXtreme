@@ -13,7 +13,7 @@ plugins {
 
 android {
     namespace = "com.sysadmindoc.alarmclock"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.sysadmindoc.alarmclock"
@@ -487,9 +487,9 @@ dependencies {
 
     // Core Android
     implementation("androidx.core:core-ktx:1.18.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.activity:activity-compose:1.13.0")
 
     // Barcode challenge camera scan (#51). zxing-cpp 3.1.x needs Kotlin
@@ -508,6 +508,9 @@ dependencies {
     // updated to 1.15.2. Room moved to 2.8.5 with the AGP 9 / KSP2 migration
     // (2026-11-15). WorkManager 2.12.0 (2026-12-18, #85) needs compileSdk 35 and
     // keeps the InputMerger constructors that 2.9.1 lost to R8 full mode.
+    // OkHttp 5.5.1, androidx.hilt 1.4.0 and lifecycle 2.11 refuse to build
+    // below compileSdk 37 (checkAarMetadata), so they moved with it
+    // (2026-12-18). targetSdk stays 36.
 
     // Room
     implementation("androidx.room:room-runtime:2.8.5")
@@ -517,10 +520,10 @@ dependencies {
     // Hilt
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-compiler:2.60.1")
-    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.3.0")
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0")
     // Hilt WorkManager integration (F5, F13, F15 workers)
-    implementation("androidx.hilt:hilt-work:1.3.0")
-    ksp("androidx.hilt:hilt-compiler:1.3.0")
+    implementation("androidx.hilt:hilt-work:1.4.0")
+    ksp("androidx.hilt:hilt-compiler:1.4.0")
 
     // WorkManager (F5, F6, F13, F15)
     implementation("androidx.work:work-runtime-ktx:2.12.0")
@@ -535,7 +538,7 @@ dependencies {
     ksp("com.squareup.moshi:moshi-kotlin-codegen:1.15.2")
     // OkHttp (explicit — also used by WebhookService and HueSunriseWorker).
     // 5.x adds an HTTP/2 total-header-size limit (resource-exhaustion guard).
-    implementation("com.squareup.okhttp3:okhttp:5.4.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     // Glance widget
     implementation("androidx.glance:glance-appwidget:1.1.1")
