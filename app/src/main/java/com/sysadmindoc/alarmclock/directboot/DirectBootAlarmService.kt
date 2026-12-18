@@ -20,6 +20,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmService
 
@@ -30,6 +31,7 @@ class DirectBootAlarmService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var currentAlarmId: Long = -1L
     private var currentTriggerTime: Long = 0L
+    private var isForeground: Boolean = false
 
     private val autoStop = Runnable {
         stopAlarm()
@@ -42,6 +44,7 @@ class DirectBootAlarmService : Service() {
         super.onCreate()
         createNotificationChannel()
         acquireWakeLock()
+        AlarmDeliveryWakeLock.releaseActive()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -52,6 +55,14 @@ class DirectBootAlarmService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> startDirectBootAlarm(intent)
+            else -> {
+                if (!isForeground) {
+                    startForeground(NOTIFICATION_ID, buildNotification("", ""))
+                    isForeground = true
+                }
+                stopAlarm()
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
     }
@@ -64,6 +75,11 @@ class DirectBootAlarmService : Service() {
     private fun startDirectBootAlarm(intent: Intent) {
         val alarmId = intent.getLongExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, -1L)
         if (alarmId <= 0L) {
+            if (!isForeground) {
+                startForeground(NOTIFICATION_ID, buildNotification("", ""))
+                isForeground = true
+            }
+            stopAlarm()
             stopSelf()
             return
         }
@@ -82,6 +98,7 @@ class DirectBootAlarmService : Service() {
         )
 
         startForeground(NOTIFICATION_ID, buildNotification(label, timeLabel))
+        isForeground = true
         DirectBootAlarmCache.recordFired(
             context = this,
             alarmId = alarmId,
@@ -133,7 +150,7 @@ class DirectBootAlarmService : Service() {
             .setAutoCancel(false)
             .setContentIntent(fullScreenIntent)
             .setFullScreenIntent(fullScreenIntent, true)
-            .addAction(R.drawable.ic_alarm, "Stop", stopPendingIntent)
+            .addAction(R.drawable.ic_alarm, getString(R.string.direct_boot_alarm_stop), stopPendingIntent)
         return builder.build()
     }
 
@@ -200,7 +217,10 @@ class DirectBootAlarmService : Service() {
         } catch (_: Exception) {
         }
         wakeLock = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (isForeground) {
+            isForeground = false
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     private fun acquireWakeLock() {

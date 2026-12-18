@@ -91,25 +91,35 @@ class SmartAlarmService : Service(), SensorEventListener {
         }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action != ACTION_START_SMART) return START_NOT_STICKY
-
-        alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
-        targetTimeMs = intent.getLongExtra(EXTRA_TARGET_TIME, 0L)
-
-        if (alarmId == -1L || targetTimeMs == 0L) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val notification = NotificationCompat.Builder(this, CHANNEL_SMART)
+    private fun buildMonitoringNotification() =
+        NotificationCompat.Builder(this, CHANNEL_SMART)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(getString(R.string.notif_smart_alarm_title))
             .setContentText(getString(R.string.notif_smart_alarm_text))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        startForeground(NOTIF_ID_SMART, notification)
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Always satisfy the startForegroundService() contract immediately,
+        // even if the intent is malformed or missing extras, so Android 8-16
+        // never throws ForegroundServiceDidNotStartInTimeException.
+        startForeground(NOTIF_ID_SMART, buildMonitoringNotification())
+
+        if (intent?.action != ACTION_START_SMART) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
+        targetTimeMs = intent.getLongExtra(EXTRA_TARGET_TIME, 0L)
+
+        if (alarmId == -1L || targetTimeMs == 0L) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         val now = System.currentTimeMillis()
         // v1.13.11 (roadmap A4): the UI/product cap is 60 minutes, so the
@@ -243,13 +253,6 @@ class SmartAlarmService : Service(), SensorEventListener {
     }
 
     private fun startAlarmService() {
-        // Fire early via the foreground service directly. The original exact alarm
-        // scheduled at the unmodified trigger time is still armed (this path does
-        // not consume its PendingIntent), so cancel it now to prevent a spurious
-        // second fire at the originally-scheduled minute.
-        runCatching { alarmScheduler.cancelMainScheduledAlarm(alarmId) }
-            .onFailure { android.util.Log.e("SmartAlarmService", "Failed to cancel stale alarm $alarmId", it) }
-
         val intent = Intent(this, AlarmService::class.java).apply {
             action = AlarmService.ACTION_START_ALARM
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
@@ -261,8 +264,17 @@ class SmartAlarmService : Service(), SensorEventListener {
         }
         try {
             startForegroundService(intent)
+            // Only cancel the original exact alarm AFTER the early fire service
+            // start succeeded. Cancelling beforehand would drop the user's alarm
+            // completely if startForegroundService() threw.
+            runCatching { alarmScheduler.cancelMainScheduledAlarm(alarmId) }
+                .onFailure { android.util.Log.e("SmartAlarmService", "Failed to cancel stale alarm $alarmId", it) }
         } catch (e: Exception) {
-            android.util.Log.e("SmartAlarmService", "startForegroundService failed for alarm $alarmId", e)
+            android.util.Log.e(
+                "SmartAlarmService",
+                "startForegroundService failed for alarm $alarmId; keeping scheduled alarm armed",
+                e
+            )
         }
     }
 
