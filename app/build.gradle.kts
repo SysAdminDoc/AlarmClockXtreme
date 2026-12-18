@@ -411,6 +411,12 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
         // captured by a regex that stops at the first quote, so what these
         // patterns see is a fragment, not the string. Skip the truncation.
         val truncatedByNesting = Regex("""\$\{[^}]*$""")
+        // A file name the code builds ("${stem}_$n.jpg") names a file on disk.
+        // Checked with the interpolations dropped outright, since the space
+        // they leave behind above is what made it read like copy.
+        val fileNameLiteral = Regex(
+            """^[\w.\-]*\.(?:jpe?g|png|webp|gif|json|txt|csv|log|zip|db|mp3|m4a|ogg|wav|mp4)$"""
+        )
         // A run of three letters is the shortest thing worth translating. It
         // also skips the "es"/"ies" suffix fragments some strings concatenate
         // for English plurals; those need a <plurals>, not a resource, and are
@@ -428,6 +434,7 @@ val verifyLocalizedPrimaryScreens = tasks.register("verifyLocalizedPrimaryScreen
                     !urlLiteral.containsMatchIn(bare) &&
                     !dateFormatPattern.matches(bare) &&
                     !truncatedByNesting.containsMatchIn(literal) &&
+                    !fileNameLiteral.matches(interpolation.replace(literal, "")) &&
                     (!requireCopyShape || looksLikeCopy.matches(bare))
                 if (isProse) {
                     val line = source.take(match.range.first).count { it == '\n' } + 1
