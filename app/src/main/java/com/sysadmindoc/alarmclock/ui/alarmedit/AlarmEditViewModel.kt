@@ -26,6 +26,7 @@ import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
+import com.squareup.moshi.JsonClass
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,6 +47,12 @@ import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 
+/**
+ * The editor's draft. It's written to JSON in the saved state so it outlives
+ * the process ([AlarmEditDraftSaver]); the @Transient fields are screen state
+ * that starts fresh.
+ */
+@JsonClass(generateAdapter = true)
 data class AlarmEditUiState(
     val hour: Int = 9,
     val minute: Int = 0,
@@ -69,12 +76,12 @@ data class AlarmEditUiState(
     val flashWake: Boolean = false,
     val vibrationPattern: String = "default",
     val isEditing: Boolean = false,
-    val isSaving: Boolean = false,
-    val saveError: String? = null,
+    @Transient val isSaving: Boolean = false,
+    @Transient val saveError: String? = null,
     val isEnabled: Boolean = true,
     val createdAt: Long = 0,
     val is24HourFormat: Boolean = false,
-    val notFound: Boolean = false,
+    @Transient val notFound: Boolean = false,
     // F3: TTS morning announcement
     val ttsEnabled: Boolean = false,
     // F4: Walk-steps challenge
@@ -158,8 +165,8 @@ data class AlarmEditUiState(
     val skipCalendarTag: String = "",
     val challengeRepeatCount: Int = 1,
     val snoozeEnabled: Boolean = true,
-    val forecastDates: List<ForecastEntry> = emptyList(),
-    val hasUnsavedChanges: Boolean = false
+    @Transient val forecastDates: List<ForecastEntry> = emptyList(),
+    @Transient val hasUnsavedChanges: Boolean = false
 )
 
 internal fun AlarmEditUiState.hasDraftChangesFrom(original: AlarmEditUiState): Boolean {
@@ -238,8 +245,15 @@ class AlarmEditViewModel @Inject constructor(
         return AlarmTestRun.start(context, alarmId)
     }
 
-    private var loadedDraft: AlarmEditUiState? = null
-    private val _uiState = MutableStateFlow(AlarmEditUiState())
+    private val draftSaver = AlarmEditDraftSaver(savedStateHandle)
+
+    // A draft saved before Android closed the app comes back here, before
+    // anything suspends, so a camera or picker result lands on it rather than
+    // on an empty editor that a load then writes over.
+    private val restoredDraft = draftSaver.restore()
+    private val earlyResults = mutableListOf<(AlarmEditUiState) -> AlarmEditUiState>()
+    private var loadedDraft: AlarmEditUiState? = restoredDraft?.loaded
+    private val _uiState = MutableStateFlow(restoredDraft?.draft ?: AlarmEditUiState())
     val uiState: StateFlow<AlarmEditUiState> = _uiState
         .map { state ->
             state.copy(
@@ -261,6 +275,15 @@ class AlarmEditViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
+        // Every edit after the load goes into the saved state, so it outlives
+        // the process the way the editor's screen state does.
+        viewModelScope.launch {
+            _uiState.collect { state -> loadedDraft?.let { draftSaver.save(state, it) } }
+        }
+        if (restoredDraft == null) loadAlarm()
+    }
+
+    private fun loadAlarm() {
         viewModelScope.launch {
             val settings = preferencesManager.getCurrentSettings()
             val is24h = settings.is24HourFormat
@@ -361,7 +384,7 @@ class AlarmEditViewModel @Inject constructor(
                         monthlyHeadsUpDays = alarm.monthlyHeadsUpDays,
                         barcodeOpenLink = alarm.barcodeOpenLink
                     )
-                    loadedDraft = _uiState.value
+                    finishLoad(_uiState.value)
                 } else {
                     _uiState.value = _uiState.value.copy(notFound = true, is24HourFormat = is24h)
                 }
@@ -376,9 +399,32 @@ class AlarmEditViewModel @Inject constructor(
                     snoozeDurationMinutes = settings.defaultSnoozeDuration,
                     gradualVolumeSeconds = settings.defaultGradualVolume
                 )
-                loadedDraft = _uiState.value
+                finishLoad(_uiState.value)
             }
         }
+    }
+
+    /**
+     * Makes [loaded] the baseline for "unsaved changes", replays the results
+     * that came back before it, and saves the draft so a process death from
+     * here on brings it back.
+     */
+    private fun finishLoad(loaded: AlarmEditUiState) {
+        loadedDraft = loaded
+        _uiState.value = earlyResults.fold(loaded) { state, change -> change(state) }
+        earlyResults.clear()
+        draftSaver.save(_uiState.value, loaded)
+    }
+
+    /**
+     * For what comes back from another screen: the camera, the photo picker,
+     * the document picker and a location fix. After Android closes the app
+     * behind one of those, the result can land before the alarm has loaded,
+     * and the load used to write over it.
+     */
+    private fun applyResult(change: (AlarmEditUiState) -> AlarmEditUiState) {
+        if (loadedDraft == null) earlyResults += change
+        _uiState.value = change(_uiState.value)
     }
 
     fun updateTime(hour: Int, minute: Int) {
@@ -651,7 +697,7 @@ class AlarmEditViewModel @Inject constructor(
     }
 
     fun updatePhotoMatchUri(uri: String) {
-        _uiState.value = _uiState.value.copy(photoMatchUri = uri)
+        applyResult { it.copy(photoMatchUri = uri) }
     }
 
     /**
@@ -686,10 +732,12 @@ class AlarmEditViewModel @Inject constructor(
     }
     fun updateFiringBackgroundImage(uri: String) {
         val trimmed = uri.trim()
-        _uiState.value = _uiState.value.copy(
-            firingBackgroundImageUri = trimmed,
-            firingBackgroundImageEnabled = trimmed.isNotBlank()
-        )
+        applyResult {
+            it.copy(
+                firingBackgroundImageUri = trimmed,
+                firingBackgroundImageEnabled = trimmed.isNotBlank()
+            )
+        }
     }
     fun updateFiringBackgroundImageEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(
@@ -750,11 +798,13 @@ class AlarmEditViewModel @Inject constructor(
     fun updateLocationDismiss(enabled: Boolean) { _uiState.value = _uiState.value.copy(locationDismissEnabled = enabled) }
     fun updateLocationDismissTarget(latitude: Double, longitude: Double) {
         if (!LocationDismissPolicy.hasTarget(latitude, longitude)) return
-        _uiState.value = _uiState.value.copy(
-            locationDismissEnabled = true,
-            locationDismissLat = latitude,
-            locationDismissLng = longitude
-        )
+        applyResult {
+            it.copy(
+                locationDismissEnabled = true,
+                locationDismissLat = latitude,
+                locationDismissLng = longitude
+            )
+        }
     }
     fun updateLocationDismissRadius(radiusMeters: Int) {
         _uiState.value = _uiState.value.copy(

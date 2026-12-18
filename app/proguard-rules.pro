@@ -22,6 +22,7 @@
 -keep class com.sysadmindoc.alarmclock.data.backup.AlarmBackup { *; }
 -keep class com.sysadmindoc.alarmclock.data.backup.BackupData { *; }
 -keep class com.sysadmindoc.alarmclock.data.backup.SettingsBackup { *; }
+-keep class com.sysadmindoc.alarmclock.ui.alarmedit.AlarmEditUiState { *; }
 # Keep generated JsonAdapter classes
 -keep class **JsonAdapter { *; }
 -keepclassmembers class * {

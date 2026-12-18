@@ -43,8 +43,11 @@ internal class AlarmEditViewModelFixture(
         }
     }
 
-    fun editor(alarmId: Long = -1L): AlarmEditViewModel = AlarmEditViewModel(
-        savedStateHandle = SavedStateHandle(mapOf("alarmId" to alarmId)),
+    fun editor(
+        alarmId: Long = -1L,
+        savedState: SavedStateHandle = SavedStateHandle(mapOf("alarmId" to alarmId))
+    ): AlarmEditViewModel = AlarmEditViewModel(
+        savedStateHandle = savedState,
         context = context,
         repository = repository,
         scheduler = scheduler,
