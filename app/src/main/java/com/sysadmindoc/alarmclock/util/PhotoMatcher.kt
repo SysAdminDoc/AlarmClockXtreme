@@ -10,18 +10,42 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.round
 
 /**
- * F16: Simple photo similarity comparison using pixel histogram matching.
- *
- * Both bitmaps are scaled to 64x64 and compared per-channel histogram.
- * Returns a score from 0.0 (completely different) to 1.0 (identical).
- * No external library required.
+ * F16: Photo Match. Both pictures are scaled to 64x64 and scored 0.0 to 1.0 on
+ * layout (where the picture gets lighter or darker) and on color (the hue
+ * mix), so passing means standing at that spot, not finding something the same
+ * color. Comparing color histograms alone let a beige wall pass for a beige
+ * kitchen and failed the right spot in dimmer light.
  */
 object PhotoMatcher {
 
+    /** The ringing screen accepts a capture scoring at least this. */
+    const val MATCH_THRESHOLD = 0.65f
+
     private const val THUMB_SIZE = 64
-    private const val HISTOGRAM_BINS = 16
+
+    // Layout and color settings. Tuned on synthetic rooms (PhotoMatcherTest)
+    // and on the Windows stock wallpapers: 124 of 126 copies lit at half and a
+    // third, warmer, shifted 4 and 8 percent or turned 3 degrees still passed,
+    // and 1 of 153 pairs of different pictures did (two abstract wallpapers
+    // with the same composition). The color-histogram score it replaced passed
+    // 26 of those 153 pairs.
+    private const val LAYOUT_WEIGHT = 0.6f
+    private const val LAYOUT_GRID = 7
+    private val LAYOUT_SCALES = doubleArrayOf(0.9, 1.0)
+    private const val LAYOUT_MAX_SHIFT = 8
+    private const val LAYOUT_SHIFT_STEP = 2
+    private const val LAYOUT_CHANCE = 0.5
+    private const val STEP_DEADBAND_SHARE = 0.5
+    private const val MIN_STEP_DEADBAND = 1.5
+    private const val HUE_BINS = 10
+    private const val DARK_SUM = 24
+    private const val MIN_LIT_SHARE = 0.05
 
     /**
      * A picked photo's long side is decoded between this and twice this, or
@@ -42,9 +66,7 @@ object PhotoMatcher {
         val refThumb = Bitmap.createScaledBitmap(refBitmap, THUMB_SIZE, THUMB_SIZE, true)
 
         val score = try {
-            val capturedHist = buildHistogram(capturedThumb)
-            val refHist = buildHistogram(refThumb)
-            histogramIntersection(capturedHist, refHist)
+            similarity(pixelsOf(capturedThumb), pixelsOf(refThumb))
         } finally {
             // Free the intermediate thumbs and the loaded reference promptly so
             // a sequence of failed photo-match attempts doesn't accumulate large
@@ -237,34 +259,136 @@ object PhotoMatcher {
         }
     }
 
-    private fun buildHistogram(bitmap: Bitmap): FloatArray {
-        // 3 channels × HISTOGRAM_BINS bins each
-        val hist = FloatArray(3 * HISTOGRAM_BINS)
-        val pixels = IntArray(bitmap.width * bitmap.height)
-        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        val total = pixels.size.toFloat()
-
-        for (pixel in pixels) {
-            val r = (pixel shr 16 and 0xFF) * HISTOGRAM_BINS / 256
-            val g = (pixel shr 8 and 0xFF) * HISTOGRAM_BINS / 256
-            val b = (pixel and 0xFF) * HISTOGRAM_BINS / 256
-            hist[r]++
-            hist[HISTOGRAM_BINS + g]++
-            hist[2 * HISTOGRAM_BINS + b]++
+    private fun pixelsOf(bitmap: Bitmap): IntArray =
+        IntArray(bitmap.width * bitmap.height).also {
+            bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         }
 
-        // Normalize
-        for (i in hist.indices) hist[i] /= total
-        return hist
+    /**
+     * How alike two [THUMB_SIZE] square thumbnails (ARGB, row by row) are,
+     * 0 to 1. Mostly layout, so a different spot with the same mix of colors
+     * fails, and partly color. Neither part minds the light: layout compares
+     * brightness steps against the picture's own contrast, and color uses
+     * each pixel's hue mix, not its brightness.
+     */
+    internal fun similarity(captured: IntArray, reference: IntArray): Float {
+        val layout = layoutSimilarity(captured, reference)
+        val color = colorSimilarity(captured, reference)
+        return (LAYOUT_WEIGHT * layout + (1f - LAYOUT_WEIGHT) * color).coerceIn(0f, 1f)
     }
 
-    /** Histogram intersection similarity: sum of min(a,b) per bin, normalized to [0,1] */
-    private fun histogramIntersection(a: FloatArray, b: FloatArray): Float {
-        var intersection = 0f
-        for (i in a.indices) {
-            intersection += minOf(a[i], b[i])
+    /**
+     * Compares where the picture gets brighter or darker between neighboring
+     * cells of a [LAYOUT_GRID] grid. The capture is tried at small shifts and
+     * a slight zoom, since nobody holds the phone exactly where they did.
+     * Scaled so a chance match reads 0.
+     */
+    internal fun layoutSimilarity(captured: IntArray, reference: IntArray): Float {
+        val referenceSteps = brightnessSteps(luminance(reference), 0, 0, 1.0)
+        val capturedLuma = luminance(captured)
+        var best = 0.0
+        for (scale in LAYOUT_SCALES) {
+            for (dy in -LAYOUT_MAX_SHIFT..LAYOUT_MAX_SHIFT step LAYOUT_SHIFT_STEP) {
+                for (dx in -LAYOUT_MAX_SHIFT..LAYOUT_MAX_SHIFT step LAYOUT_SHIFT_STEP) {
+                    val agreement = stepAgreement(brightnessSteps(capturedLuma, dx, dy, scale), referenceSteps)
+                    if (agreement > best) best = agreement
+                }
+            }
         }
-        // Each channel sums to 1.0 when normalized, so 3 channels → max intersection = 3.0
-        return (intersection / 3f).coerceIn(0f, 1f)
+        return ((best - LAYOUT_CHANCE) / (1.0 - LAYOUT_CHANCE)).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    private fun luminance(pixels: IntArray): DoubleArray = DoubleArray(pixels.size) { i ->
+        val p = pixels[i]
+        0.299 * (p shr 16 and 0xFF) + 0.587 * (p shr 8 and 0xFF) + 0.114 * (p and 0xFF)
+    }
+
+    /**
+     * +1, -1 or 0 for each step to the right and each step down between grid
+     * cells, read from [luma] moved by [dx], [dy] and zoomed by [scale] about
+     * the center. A step smaller than half the picture's average step is 0,
+     * so flat areas and sensor noise say nothing.
+     */
+    private fun brightnessSteps(luma: DoubleArray, dx: Int, dy: Int, scale: Double): IntArray {
+        val side = THUMB_SIZE
+        val center = (side - 1) / 2.0
+        val source = IntArray(side) { i -> round(center + (i - center) * scale).toInt() }
+        val cells = DoubleArray(LAYOUT_GRID * LAYOUT_GRID)
+        for (gy in 0 until LAYOUT_GRID) {
+            val y0 = gy * side / LAYOUT_GRID
+            val y1 = (gy + 1) * side / LAYOUT_GRID
+            for (gx in 0 until LAYOUT_GRID) {
+                val x0 = gx * side / LAYOUT_GRID
+                val x1 = (gx + 1) * side / LAYOUT_GRID
+                var sum = 0.0
+                for (y in y0 until y1) {
+                    val sy = (source[y] + dy).coerceIn(0, side - 1)
+                    for (x in x0 until x1) {
+                        sum += luma[sy * side + (source[x] + dx).coerceIn(0, side - 1)]
+                    }
+                }
+                cells[gy * LAYOUT_GRID + gx] = sum / ((y1 - y0) * (x1 - x0))
+            }
+        }
+        val steps = DoubleArray(2 * LAYOUT_GRID * (LAYOUT_GRID - 1))
+        var k = 0
+        for (y in 0 until LAYOUT_GRID) for (x in 0 until LAYOUT_GRID - 1) {
+            steps[k++] = cells[y * LAYOUT_GRID + x + 1] - cells[y * LAYOUT_GRID + x]
+        }
+        for (y in 0 until LAYOUT_GRID - 1) for (x in 0 until LAYOUT_GRID) {
+            steps[k++] = cells[(y + 1) * LAYOUT_GRID + x] - cells[y * LAYOUT_GRID + x]
+        }
+        val band = max(steps.sumOf { abs(it) } / steps.size * STEP_DEADBAND_SHARE, MIN_STEP_DEADBAND)
+        return IntArray(steps.size) { i ->
+            when {
+                steps[i] > band -> 1
+                steps[i] < -band -> -1
+                else -> 0
+            }
+        }
+    }
+
+    /** Share of the steps either picture has that both agree on; 1 when both are flat. */
+    private fun stepAgreement(a: IntArray, b: IntArray): Double {
+        var counted = 0
+        var agree = 0
+        for (i in a.indices) {
+            if (a[i] == 0 && b[i] == 0) continue
+            counted++
+            if (a[i] == b[i]) agree++
+        }
+        return if (counted == 0) 1.0 else agree.toDouble() / counted
+    }
+
+    /**
+     * Overlap of the two pictures' hue mixes: each pixel's share of red and
+     * green in r+g+b, so dimming changes nothing. Near-black pixels have no
+     * reliable hue and are left out; a picture that's nearly all black
+     * scores a neutral 0.5.
+     */
+    internal fun colorSimilarity(captured: IntArray, reference: IntArray): Float {
+        val a = hueMix(captured) ?: return 0.5f
+        val b = hueMix(reference) ?: return 0.5f
+        var overlap = 0.0
+        for (i in a.indices) overlap += min(a[i], b[i])
+        return overlap.toFloat().coerceIn(0f, 1f)
+    }
+
+    private fun hueMix(pixels: IntArray): DoubleArray? {
+        val bins = DoubleArray(HUE_BINS * HUE_BINS)
+        var counted = 0
+        for (p in pixels) {
+            val r = p shr 16 and 0xFF
+            val g = p shr 8 and 0xFF
+            val sum = r + g + (p and 0xFF)
+            if (sum < DARK_SUM) continue
+            val rc = min(HUE_BINS - 1, r * HUE_BINS / sum)
+            val gc = min(HUE_BINS - 1, g * HUE_BINS / sum)
+            bins[rc * HUE_BINS + gc]++
+            counted++
+        }
+        if (counted < pixels.size * MIN_LIT_SHARE) return null
+        for (i in bins.indices) bins[i] /= counted.toDouble()
+        return bins
     }
 }

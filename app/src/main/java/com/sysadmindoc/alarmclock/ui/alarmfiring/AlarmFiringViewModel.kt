@@ -17,6 +17,7 @@ import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
+import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -1340,8 +1341,8 @@ class AlarmFiringViewModel @Inject constructor(
 
     // F16: Photo match challenge
     fun onPhotoTaken(similarityScore: Float) {
-        // Score 0.0–1.0; fire solved if >= 0.65
-        if (similarityScore >= 0.65f) {
+        // Score 0.0–1.0; solved at PhotoMatcher.MATCH_THRESHOLD or above.
+        if (similarityScore >= PhotoMatcher.MATCH_THRESHOLD) {
             proceedToNextChallenge()
         } else {
             _uiState.value = _uiState.value.copy(

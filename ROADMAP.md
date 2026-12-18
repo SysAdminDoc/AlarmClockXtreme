@@ -213,13 +213,6 @@ Cross-references, not new items:
 
 ### P2
 
-- [ ] P2: Make Photo Match compare layout as well as color
-  Why: `PhotoMatcher` scales both pictures to 64x64 and compares per-channel color histograms, and the ringing screen accepts a score of 0.65 or more. A histogram knows nothing about layout, so any photo with a similar mix of colors can pass (a beige wall for a beige kitchen), while the right spot in different light can fail. A difference hash (dHash) on a grayscale thumbnail captures layout, and combining the two makes the challenge mean "be at that spot".
-  Evidence: `util/PhotoMatcher.kt:12`, `:18`, `:74` (`buildHistogram`), `:96` (`histogramIntersection`); `ui/alarmfiring/AlarmFiringViewModel.kt:1235-1237` (the 0.65 cut-off); no `PhotoMatcher` test exists under `app/src/test`.
-  Touches: `util/PhotoMatcher.kt`, `ui/alarmfiring/AlarmFiringViewModel.kt:1235-1245`, a new `PhotoMatcherTest` with fixture images.
-  Acceptance: fixture tests show a match for one scene under two light levels and a small shift, and no match for a different scene with a similar color mix. The threshold comes from a handful of real morning photos and is recorded in the test (Needs live validation). The score still reaches the UI as 0 to 100 so the "no match" message keeps working.
-  Complexity: M
-
 - [ ] P2: Dependency refresh
   Why: A few libraries are behind: OkHttp 5.4.0 (5.5.1 is out), NewPipeExtractor v0.26.3 (v0.26.4 fixed YouTube playlist continuations, and v0.26.5 is the last 0.26), Robolectric 4.14.1 (4.18, released 2026-11-13), DataStore 1.1.1 (1.3.0) and zxing-cpp 3.0.2 (3.1.1, which needed the Kotlin 2.3.20 stdlib the AGP 9 build now resolves).
   Evidence: versions pinned in `app/build.gradle.kts`; https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml; https://github.com/TeamNewPipe/NewPipeExtractor/releases; https://github.com/robolectric/robolectric/releases; https://developer.android.com/jetpack/androidx/releases/datastore

@@ -27,6 +27,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
 - Each kind of notification has its own status bar icon now: the next alarm, snooze, timer, bedtime, the wake-up check, the sunrise, monthly reminders, the smart alarm, sleep sounds, Guardian Angel, updates and warnings. Before, almost all of them showed the same alarm clock.
 - Guardian Angel can send its emergency text by itself in every build once you allow texts, not only in the F-Droid one. Until you allow it, or on a tablet that can't send texts, it opens a prefilled message like before.
+- Photo Match checks that you're at the same spot, not just looking at something the same color. It compares where the picture gets lighter and darker as well as its colors, so the right spot in dimmer or warmer light passes, and a different wall in the same beige no longer does.
 
 ### Fixed
 
