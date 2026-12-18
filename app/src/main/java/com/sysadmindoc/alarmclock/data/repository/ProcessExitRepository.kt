@@ -38,7 +38,9 @@ enum class ExitAlarmOutcome {
     RANG,
     NO_RING_RECORDED,
     /** The alarm armed at the exit was moved, skipped or turned off before it came up. */
-    CHANGED
+    CHANGED,
+    /** The process died while an alarm was ringing. */
+    RINGING
 }
 
 /** One past death of the app's process, as Android recorded it. Read live, never stored. */
@@ -103,6 +105,15 @@ internal object ProcessExitReports {
 
     /** Only the ringing service's own rows prove a ring started. */
     private const val RING_SOURCE = "AlarmService"
+
+    /** A dismiss or snooze that found the alarm row gone still ends the ring. */
+    private const val ROW_MISSING = "_ROW_MISSING"
+
+    /**
+     * Past this a ring with no end on record is a gap in the log, not a ring
+     * still going. Auto-silence tops out at 4 hours and logs its own row.
+     */
+    private const val MAX_RING_MS = 5 * 60 * 60 * 1000L
 
     /** An alarm's state rows in time order. An edit writes a cancel and a new arm in the same millisecond, so on a tie the arm wins. */
     private val STATE_ORDER = compareBy<AlarmIncidentEvent>(
@@ -201,6 +212,24 @@ internal object ProcessExitReports {
         }
         fun backed(armed: AlarmIncidentEvent) = armed.alarmId in enabledAlarms || rang(armed) ||
             states.any { it.alarmId == armed.alarmId && it.eventAt > exitAt }
+        fun endsRing(row: AlarmIncidentEvent) = row.type == AlarmIncidentEvent.TYPE_AUTO_SILENCE ||
+            row.type == AlarmIncidentEvent.TYPE_USER_ACTION &&
+            (row.status == AlarmIncidentEvent.STATUS_SUCCEEDED || row.reasonCode.endsWith(ROW_MISSING))
+
+        // The worst case first: the newest ring start before the exit, with no
+        // dismiss, snooze or auto-silence after it. Its arm row is already in
+        // the past and it isn't re-armed until it ends, so the checks below
+        // would call it "no alarm was set". A newer start (a takeover) ends
+        // the older ring, so only the newest one can still be going.
+        incidents
+            .filter { serviceRow(it, AlarmIncidentEvent.STATUS_RECEIVED) && it.eventAt <= exitAt }
+            .maxByOrNull { it.eventAt }
+            ?.takeIf { start ->
+                exitAt - start.eventAt <= MAX_RING_MS && rang(start) && incidents.none {
+                    it.alarmId == start.alarmId && it.eventAt in start.eventAt..exitAt && endsRing(it)
+                }
+            }
+            ?.let { return ExitAlarmOutcome.RINGING to it.scheduledAt }
 
         val armedAtExit = states
             .filter { it.eventAt <= exitAt }

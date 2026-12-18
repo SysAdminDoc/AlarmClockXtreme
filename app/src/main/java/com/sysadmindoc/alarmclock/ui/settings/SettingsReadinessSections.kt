@@ -193,6 +193,7 @@ internal fun ProcessExitSection(exits: List<ProcessExit>, use24Hour: Boolean) {
                     ExitAlarmOutcome.RANG -> stringResource(R.string.settings_process_exit_rang, alarmTime)
                     ExitAlarmOutcome.NO_RING_RECORDED -> stringResource(R.string.settings_process_exit_no_ring, alarmTime)
                     ExitAlarmOutcome.CHANGED -> stringResource(R.string.settings_process_exit_changed, alarmTime)
+                    ExitAlarmOutcome.RINGING -> stringResource(R.string.settings_process_exit_ringing, alarmTime)
                 }
                 SettingsInfo(
                     label = stringResource(processExitCauseLabel(exit.cause)),

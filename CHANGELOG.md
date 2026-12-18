@@ -76,6 +76,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - At the largest font sizes, labels in the alarm editor like "Challenge type" were cut off after two lines with the value button squeezing them. When a label doesn't fit beside its value, the value now goes underneath.
 - In Japanese, a few buttons read wrong because they borrowed text from another screen. Pause on the stopwatch and the breathing exercise said 停止 (stop), the memory challenge's Repeat read as a noun, and the welcome screen's Enable button read as "enabled". Each screen has its own text now.
 - Opening Bedtime recorded 700 ms of room sound every time, so the green microphone dot flashed whenever you just looked at it. The room card now measures only when you tap it, or when the bedtime reminder goes off while the app is open, and it still says when the last check ran.
+- App closures said "No alarm was set" when Android closed the app while an alarm was ringing, which is the worst time for it. It now says which alarm was ringing.
 
 ## [1.17.0] - 2026-12-05
 

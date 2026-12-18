@@ -222,9 +222,17 @@ class ProcessExitReportsTest {
     @Test
     fun `nothing armed across the exit means no alarm was set`() {
         val incidents = listOf(
-            // Rang before the exit, so it wasn't pending when the process died.
+            // Rang and was dismissed before the exit, so it wasn't pending
+            // (or ringing) when the process died.
             armed(eventAt = exitAt - 90_000L, scheduledAt = exitAt - 30_000L),
-            serviceStart(scheduledAt = exitAt - 30_000L)
+            serviceStart(scheduledAt = exitAt - 30_000L),
+            incident(
+                AlarmIncidentEvent.TYPE_USER_ACTION,
+                eventAt = exitAt - 10_000L,
+                scheduledAt = exitAt - 30_000L,
+                reasonCode = AlarmIncidentEvent.REASON_DISMISSED,
+                source = "AlarmService"
+            )
         )
         assertEquals(
             ExitAlarmOutcome.NO_ALARM_SET to 0L,
@@ -399,6 +407,115 @@ class ProcessExitReportsTest {
         assertEquals(
             ExitAlarmOutcome.NO_ALARM_SET to 0L,
             outcome(incidents, now = alarmAt, enabled = mapOf(8L to exitAt + 5_000L))
+        )
+    }
+
+    /** An alarm due two minutes before the exit, armed a minute before that, whose ring started. */
+    private val ringAt = exitAt - 120_000L
+    private fun ringStarted(alarmId: Long = 7L, scheduledAt: Long = ringAt) = listOf(
+        armed(eventAt = scheduledAt - 60_000L, scheduledAt = scheduledAt, alarmId = alarmId),
+        serviceStart(scheduledAt = scheduledAt, alarmId = alarmId)
+    )
+
+    private fun userAction(status: String, reasonCode: String, alarmId: Long = 7L) = incident(
+        AlarmIncidentEvent.TYPE_USER_ACTION,
+        eventAt = ringAt + 30_000L,
+        scheduledAt = ringAt,
+        alarmId = alarmId,
+        status = status,
+        reasonCode = reasonCode,
+        source = "AlarmService"
+    )
+
+    @Test
+    fun `an alarm still ringing when the app closed is reported as ringing`() {
+        // Its arm row is in the past and nothing re-arms it until the ring
+        // ends, so this used to read as "no alarm was set".
+        assertEquals(
+            ExitAlarmOutcome.RINGING to ringAt,
+            outcome(ringStarted(), now = exitAt + 60_000L)
+        )
+    }
+
+    @Test
+    fun `a ring that was dismissed, snoozed or silenced before the exit was not ringing`() {
+        val endings = listOf(
+            userAction(AlarmIncidentEvent.STATUS_SUCCEEDED, AlarmIncidentEvent.REASON_DISMISSED),
+            userAction(AlarmIncidentEvent.STATUS_SUCCEEDED, "SNOOZED"),
+            userAction(AlarmIncidentEvent.STATUS_SUCCEEDED, AlarmIncidentEvent.REASON_MAX_SNOOZE_DISMISSED),
+            userAction(AlarmIncidentEvent.STATUS_FAILED, "DISMISS_ALARM_ROW_MISSING"),
+            incident(
+                AlarmIncidentEvent.TYPE_AUTO_SILENCE,
+                eventAt = ringAt + 30_000L,
+                scheduledAt = ringAt,
+                reasonCode = "AUTO_SILENCED_AFTER_10_MINUTES",
+                source = "AlarmService"
+            )
+        )
+        endings.forEach { end ->
+            assertEquals(
+                end.reasonCode,
+                ExitAlarmOutcome.NO_ALARM_SET to 0L,
+                outcome(ringStarted() + end, now = exitAt + 60_000L)
+            )
+        }
+    }
+
+    @Test
+    fun `a refused dismiss or snooze leaves the ring going`() {
+        listOf("EARLY_DISMISS_REFUSED_OTHER_RING", "SNOOZE_CAP_REACHED", "SNOOZE_DISABLED").forEach { reason ->
+            assertEquals(
+                reason,
+                ExitAlarmOutcome.RINGING to ringAt,
+                outcome(ringStarted() + userAction(AlarmIncidentEvent.STATUS_SKIPPED, reason), now = exitAt + 60_000L)
+            )
+        }
+    }
+
+    @Test
+    fun `a ring that ended after the exit was still going when the app closed`() {
+        val lateDismiss = userAction(AlarmIncidentEvent.STATUS_SUCCEEDED, AlarmIncidentEvent.REASON_DISMISSED)
+            .copy(eventAt = exitAt + 10_000L)
+        assertEquals(
+            ExitAlarmOutcome.RINGING to ringAt,
+            outcome(ringStarted() + lateDismiss, now = exitAt + 60_000L)
+        )
+    }
+
+    @Test
+    fun `only the newest ring start can still be going`() {
+        // Alarm 8 rang first and alarm 7 took over a minute later.
+        val earlier = ringStarted(alarmId = 8L, scheduledAt = ringAt - 60_000L)
+        assertEquals(
+            ExitAlarmOutcome.RINGING to ringAt,
+            outcome(earlier + ringStarted(), now = exitAt + 60_000L, enabled = mapOf(7L to 0L, 8L to 0L))
+        )
+    }
+
+    @Test
+    fun `a start with no alarm row behind it is not a ring in progress`() {
+        val missing = incident(
+            AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+            eventAt = ringAt + 400L,
+            scheduledAt = ringAt,
+            status = AlarmIncidentEvent.STATUS_FAILED,
+            reasonCode = "ALARM_ROW_MISSING",
+            source = "AlarmService"
+        )
+        assertEquals(
+            ExitAlarmOutcome.NO_ALARM_SET to 0L,
+            outcome(ringStarted() + missing, now = exitAt + 60_000L)
+        )
+    }
+
+    @Test
+    fun `a ring start more than five hours before the exit is not still ringing`() {
+        // Auto-silence stops a ring after four hours at most, so an older
+        // start with no end row lost its end row rather than rang on.
+        val lateExit = exitAt + 6 * 3_600_000L
+        assertEquals(
+            ExitAlarmOutcome.NO_ALARM_SET to 0L,
+            ProcessExitReports.alarmOutcome(lateExit, ringStarted(), mapOf(7L to 0L), lateExit + 60_000L)
         )
     }
 }
