@@ -33,6 +33,7 @@ import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -396,6 +397,82 @@ class AlarmSchedulerTest {
 
         assertEquals(1, alarmManager.scheduledAlarms.size)
         coVerify(exactly = 1) { repository.setEnabled(61L, any(), any()) }
+    }
+
+    @Test
+    fun snoozingAReRingOfAMovedCalendarRowPutsTheNextMeetingBackWhenTheSnoozeEnds() = runTest {
+        // The row moved on to tomorrow's meeting, the wake-up check rang
+        // today's ended ring again, and it was snoozed. The snooze takes the
+        // row's arm. Ending it used to switch the row off and leave the next
+        // meeting without an alarm until a calendar pass ran.
+        val endedRing = System.currentTimeMillis() - 30 * 60_000L
+        val nextArm = System.currentTimeMillis() + 20 * 3_600_000L
+        val moved = enabledAlarm(id = 64L).copy(
+            repeatDays = emptySet(),
+            nextTriggerTime = nextArm,
+            profileName = CalendarAutoAlarmWorker.AUTO_PROFILE
+        )
+        every { calculator.calculate(any<Alarm>(), any()) } returns nextArm
+        coEvery { repository.getById(64L) } returns moved
+        scheduler.schedule(moved, requestWidgetUpdate = false)
+
+        scheduler.holdNextArmForSnooze(moved, endedRing, wakeCheckRefire = true)
+        val snoozeEnd = System.currentTimeMillis() + 10 * 60_000L
+        assertTrue(scheduler.scheduleSnoozeAt(moved, snoozeEnd))
+        coEvery { repository.getById(64L) } returns moved.copy(nextTriggerTime = snoozeEnd)
+
+        // The snooze rings and is dismissed: the service clears its state, then ends the ring.
+        AlarmRuntimeState.clear(context, 64L)
+        scheduler.handleAlarmFired(64L, firedScheduledAt = snoozeEnd)
+
+        coVerify(exactly = 0) { repository.setEnabled(64L, false, any()) }
+        coVerifyOrder {
+            repository.updateNextTrigger(64L, snoozeEnd)
+            repository.updateNextTrigger(64L, nextArm)
+        }
+        val alarmManager = shadowOf(context.getSystemService(AlarmManager::class.java))
+        assertEquals(1, alarmManager.scheduledAlarms.size)
+        assertEquals(0L, AlarmRuntimeState.takeResumeAt(context, 64L))
+    }
+
+    @Test
+    fun snoozingACalendarRowsOwnRingStillEndsTheRow() = runTest {
+        // Its own ring, not an ended one ringing again: nothing is held, and
+        // ending the snooze switches the one-shot off as before.
+        val ringAt = System.currentTimeMillis() - 2 * 60_000L
+        val calendarRow = enabledAlarm(id = 65L).copy(
+            repeatDays = emptySet(),
+            nextTriggerTime = ringAt,
+            profileName = CalendarAutoAlarmWorker.AUTO_PROFILE
+        )
+        every { calculator.calculate(any<Alarm>(), any()) } returns ringAt
+        coEvery { repository.getById(65L) } returns calendarRow
+
+        scheduler.holdNextArmForSnooze(calendarRow, ringAt, wakeCheckRefire = false)
+        val snoozeEnd = System.currentTimeMillis() + 10 * 60_000L
+        assertTrue(scheduler.scheduleSnoozeAt(calendarRow, snoozeEnd))
+        coEvery { repository.getById(65L) } returns calendarRow.copy(nextTriggerTime = snoozeEnd)
+        AlarmRuntimeState.clear(context, 65L)
+        scheduler.handleAlarmFired(65L, firedScheduledAt = snoozeEnd)
+
+        coVerify(exactly = 1) { repository.setEnabled(65L, false, 0L) }
+    }
+
+    @Test
+    fun aHeldNextMeetingAlreadyInThePastIsNotPutBack() = runTest {
+        val ringAt = System.currentTimeMillis() - 2 * 60_000L
+        val calendarRow = enabledAlarm(id = 66L).copy(
+            repeatDays = emptySet(),
+            nextTriggerTime = ringAt,
+            profileName = CalendarAutoAlarmWorker.AUTO_PROFILE
+        )
+        coEvery { repository.getById(66L) } returns calendarRow
+        AlarmRuntimeState.setResumeAt(context, 66L, System.currentTimeMillis() - 60_000L)
+
+        scheduler.handleAlarmFired(66L, firedScheduledAt = ringAt)
+
+        coVerify(exactly = 1) { repository.setEnabled(66L, false, 0L) }
+        assertEquals(0L, AlarmRuntimeState.takeResumeAt(context, 66L))
     }
 
     @Test

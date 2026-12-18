@@ -32,6 +32,29 @@ object AlarmRuntimeState {
 
     private fun endedFirstRingKey(alarmId: Long) = "ended_first_ring_$alarmId"
 
+    private fun resumeAtKey(alarmId: Long) = "resume_at_$alarmId"
+
+    /**
+     * The next meeting a snooze took a calendar row's arm from (see
+     * AlarmScheduler.holdNextArmForSnooze). Kept past clear(), since the ring's
+     * end clears the runtime state before the scheduler puts the arm back.
+     */
+    @SuppressLint("ApplySharedPref")
+    fun setResumeAt(context: Context, alarmId: Long, atMillis: Long) {
+        if (alarmId <= 0L || atMillis <= 0L) return
+        prefs(context).edit().putLong(resumeAtKey(alarmId), atMillis).commit()
+    }
+
+    /** Reads and forgets the time [setResumeAt] kept, or 0. */
+    @SuppressLint("ApplySharedPref")
+    fun takeResumeAt(context: Context, alarmId: Long): Long {
+        if (alarmId <= 0L) return 0L
+        val prefs = prefs(context)
+        val at = prefs.getLong(resumeAtKey(alarmId), 0L)
+        if (at != 0L) prefs.edit().remove(resumeAtKey(alarmId)).commit()
+        return at
+    }
+
     /** The time [alarmId]'s last ended ring was set for, or 0. */
     fun lastEndedOccurrence(context: Context, alarmId: Long): Long {
         if (alarmId <= 0L) return 0L

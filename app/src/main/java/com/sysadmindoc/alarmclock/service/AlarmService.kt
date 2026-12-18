@@ -2217,7 +2217,10 @@ class AlarmService : Service() {
                 outcomes.finishOccurrence(testRun, alarmId, currentScheduledAt, currentWakeConfirmRefireCount > 0)
                 webhookEvent = WebhookEvent.AlarmDismissed
             } else {
-                if (!testRun) AlarmRuntimeState.rememberOccurrence(this, alarmId, currentScheduledAt)
+                if (!testRun) {
+                    AlarmRuntimeState.rememberOccurrence(this, alarmId, currentScheduledAt)
+                    alarmScheduler.holdNextArmForSnooze(alarm, currentScheduledAt, currentWakeConfirmRefireCount > 0)
+                }
                 currentSnoozeCount = nextSnoozeCount
                 persistSnoozeCount(alarmId, currentSnoozeCount, testRun)
                 val effectiveSnooze = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
@@ -2519,6 +2522,7 @@ class AlarmService : Service() {
         }
         val nextCount = count + 1
         AlarmRuntimeState.rememberOccurrence(this, alarmId, scheduledAt)
+        alarmScheduler.holdNextArmForSnooze(alarm, scheduledAt, wakeCheckRefire = false)
         AlarmRuntimeState.setSnoozeCount(this, alarmId, nextCount)
         val minutes = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
             SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, nextCount)

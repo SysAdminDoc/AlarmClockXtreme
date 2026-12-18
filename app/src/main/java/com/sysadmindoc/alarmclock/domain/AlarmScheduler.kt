@@ -720,28 +720,19 @@ class AlarmScheduler @Inject constructor(
      */
     suspend fun handleAlarmFired(alarmId: Long, firedScheduledAt: Long = 0L, wakeCheckRefire: Boolean = false) {
         val alarm = repository.getById(alarmId) ?: return
-        // A ring of an occurrence that already ended once, from the wake-up
-        // check or a missed-alarm replay. The service ending it may be a fresh
-        // one that never got the wake-up check's flag, so the occurrence that
-        // ended last is kept on disk. A replay marks its own time before it
-        // starts. The mark is saved once the row is updated, so if the process
-        // dies before that, handling the same ring again still treats it as
-        // the first.
-        val reRing = wakeCheckRefire || (firedScheduledAt > 0L &&
-            AlarmRuntimeState.lastEndedOccurrence(context, alarmId) == firedScheduledAt)
 
         if (!alarm.isRecurringSchedule) {
-            // The calendar auto-alarm keeps a ring's wake-up check when it moves
-            // its row on to the next meeting, and may re-arm a row whose ring
-            // was missed. When the old occurrence rings again, the row already
-            // holds a newer arm past it, which isn't the one that rang. Only
-            // that case qualifies. A reschedule pass (time or zone change, app
-            // update) also moves a one-shot past its ring while it rings,
-            // calendar row included, and that ring still ends the row here.
-            if (reRing && firedScheduledAt > 0L && alarm.isEnabled &&
-                alarm.profileName == CalendarAutoAlarmWorker.AUTO_PROFILE &&
-                alarm.nextTriggerTime > firedScheduledAt
+            if (movedPastEndedRing(alarm, firedScheduledAt, wakeCheckRefire)) {
+                AlarmRuntimeState.setLastEndedOccurrence(context, alarmId, firedScheduledAt)
+                return
+            }
+            // A snooze of such a ring took the row's arm (holdNextArmForSnooze),
+            // so the snooze's end puts the next meeting back.
+            val resumeAt = AlarmRuntimeState.takeResumeAt(context, alarmId)
+            if (resumeAt > maxOf(firedScheduledAt, System.currentTimeMillis()) && alarm.isEnabled &&
+                alarm.profileName == CalendarAutoAlarmWorker.AUTO_PROFILE
             ) {
+                scheduleAt(alarm, resumeAt)
                 AlarmRuntimeState.setLastEndedOccurrence(context, alarmId, firedScheduledAt)
                 return
             }
@@ -770,6 +761,44 @@ class AlarmScheduler @Inject constructor(
                 notBeforeMillis = if (firedScheduledAt > 0L) firedScheduledAt + 60_000L else 0L
             )
             AlarmRuntimeState.setLastEndedOccurrence(context, alarmId, firedScheduledAt)
+        }
+    }
+
+    /**
+     * The calendar auto-alarm keeps a ring's wake-up check when it moves its
+     * row on to the next meeting, and may re-arm a row whose ring was missed.
+     * When the old occurrence rings again, the row already holds a newer arm
+     * past it, which isn't the one that rang. Only that case qualifies. A
+     * reschedule pass (time or zone change, app update) also moves a one-shot
+     * past its ring while it rings, calendar row included, and that ring
+     * still ends the row.
+     *
+     * A ring of an occurrence that already ended once comes from the wake-up
+     * check or a missed-alarm replay. The service ending it may be a fresh
+     * one that never got the wake-up check's flag, so the occurrence that
+     * ended last is kept on disk. A replay marks its own time before it
+     * starts. The mark is saved once the row is updated, so if the process
+     * dies before that, handling the same ring again still treats it as the
+     * first.
+     */
+    private fun movedPastEndedRing(alarm: Alarm, firedScheduledAt: Long, wakeCheckRefire: Boolean): Boolean {
+        val reRing = wakeCheckRefire || (firedScheduledAt > 0L &&
+            AlarmRuntimeState.lastEndedOccurrence(context, alarm.id) == firedScheduledAt)
+        return reRing && firedScheduledAt > 0L && !alarm.isRecurringSchedule && alarm.isEnabled &&
+            alarm.profileName == CalendarAutoAlarmWorker.AUTO_PROFILE &&
+            alarm.nextTriggerTime > firedScheduledAt
+    }
+
+    /**
+     * Called before a ring is snoozed. A snooze arms the row at the snooze
+     * time under the row's own PendingIntent, so snoozing an ended ring of a
+     * calendar row that already moved on to the next meeting would replace
+     * that meeting's arm, and ending the snooze would then switch the row off.
+     * The next meeting's time is kept so [handleAlarmFired] puts it back.
+     */
+    fun holdNextArmForSnooze(alarm: Alarm, ringScheduledAt: Long, wakeCheckRefire: Boolean) {
+        if (movedPastEndedRing(alarm, ringScheduledAt, wakeCheckRefire)) {
+            AlarmRuntimeState.setResumeAt(context, alarm.id, alarm.nextTriggerTime)
         }
     }
 
