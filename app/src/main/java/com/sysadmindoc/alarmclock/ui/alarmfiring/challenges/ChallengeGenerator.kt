@@ -161,7 +161,7 @@ sealed class Challenge {
     // cognitive-interference task.
     data class StroopChallenge(
         override val type: ChallengeType = ChallengeType.STROOP,
-        val wordLabel: String,       // e.g. "RED"
+        val wordIndex: Int,          // 0..3, the color the word names (shown in the user's language)
         val inkColorIndex: Int,      // 0..3 (index into a four-color palette)
         val choices: List<Int>       // Shuffled list of the four palette indices
     ) : Challenge()
@@ -405,9 +405,8 @@ object ChallengeGenerator {
             val inkIndex = Random.nextInt(0, 4)
             // Pick a DIFFERENT word so the interference actually exists.
             val wordIndex = ((inkIndex + Random.nextInt(1, 4)) % 4)
-            val labels = listOf("RED", "GREEN", "BLUE", "YELLOW")
             Challenge.StroopChallenge(
-                wordLabel = labels[wordIndex],
+                wordIndex = wordIndex,
                 inkColorIndex = inkIndex,
                 choices = listOf(0, 1, 2, 3).shuffled()
             )

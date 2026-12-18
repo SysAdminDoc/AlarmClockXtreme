@@ -293,9 +293,9 @@ fun SequenceChallengeView(
     ) {
         ChallengeSupportText(
             if (nextExpected != null) {
-                "Tap the numbers from lowest to highest. Next target: $nextExpected."
+                stringResource(R.string.challenge_sequence_next_target, nextExpected)
             } else {
-                "Sequence complete."
+                stringResource(R.string.challenge_sequence_complete)
             }
         )
 
@@ -465,11 +465,19 @@ enum class MemoryPhase { SHOWING, INPUT, WRONG }
 enum class EmojiMemoryPhase { REVEALING, INPUT }
 
 // v1.6.0: Rock-paper-scissors support types
-enum class RpsChoice(val emoji: String, val label: String) {
-    ROCK("\uD83E\uDEA8", "Rock"),
-    PAPER("\uD83D\uDCC4", "Paper"),
-    SCISSORS("\u2702\uFE0F", "Scissors")
+enum class RpsChoice(val emoji: String, @StringRes val labelRes: Int) {
+    ROCK("\uD83E\uDEA8", R.string.challenge_rps_rock),
+    PAPER("\uD83D\uDCC4", R.string.challenge_rps_paper),
+    SCISSORS("\u2702\uFE0F", R.string.challenge_rps_scissors)
 }
+
+/** Names of the four challenge pad colors, in palette order: red, green, blue, yellow. */
+internal val challengeColorNameRes = listOf(
+    R.string.challenge_color_red,
+    R.string.challenge_color_green,
+    R.string.challenge_color_blue,
+    R.string.challenge_color_yellow
+)
 
 enum class RpsOutcome { WIN, LOSE, DRAW }
 
@@ -2010,7 +2018,7 @@ fun SimonSaysChallengeView(
         AccentBlue,
         SnoozeYellow
     )
-    val names = listOf("Red", "Green", "Blue", "Yellow")
+    val names = challengeColorNameRes.map { stringResource(it) }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2122,7 +2130,7 @@ fun StroopChallengeView(
         AccentBlue,
         SnoozeYellow
     )
-    val names = listOf("Red", "Green", "Blue", "Yellow")
+    val names = challengeColorNameRes.map { stringResource(it) }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2140,7 +2148,7 @@ fun StroopChallengeView(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = challenge.wordLabel,
+                text = names[challenge.wordIndex].uppercase(),
                 color = palette[challenge.inkColorIndex],
                 fontSize = 48.sp,
                 lineHeight = 56.sp,
@@ -2246,7 +2254,7 @@ fun RockPaperScissorsChallengeView(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = choice.emoji, fontSize = 24.sp)
                         Text(
-                            text = choice.label,
+                            text = stringResource(choice.labelRes),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -2752,6 +2760,10 @@ private fun DifferenceGrid(
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     row.forEachIndexed { columnIndex, tile ->
                         val index = rowIndex * gridSize + columnIndex
+                        val tileDescription = stringResource(
+                            if (enabled) R.string.challenge_grid_tile_changed else R.string.challenge_grid_tile_original,
+                            index + 1
+                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -2759,13 +2771,7 @@ private fun DifferenceGrid(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(palette[tile % palette.size].copy(alpha = 0.9f))
                                 .clickable(enabled = enabled) { onPick(index) }
-                                .semantics {
-                                    contentDescription = if (enabled) {
-                                        "Changed grid tile ${index + 1}"
-                                    } else {
-                                        "Original grid tile ${index + 1}"
-                                    }
-                                }
+                                .semantics { contentDescription = tileDescription }
                         )
                     }
                 }

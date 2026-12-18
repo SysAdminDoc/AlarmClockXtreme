@@ -2968,4 +2968,17 @@
     <string name="backup_private_contact_details">Wi-Fi, location, or guardian contact details</string>
     <string name="backup_private_challenge_values">NFC or barcode challenge values</string>
     <string name="backup_fossify_import_group">Imported</string>
+    <string name="alarmfiring_location_confirmed">Location confirmed: %1$d m from the saved place. Dismiss is unlocked.</string>
+    <string name="alarmfiring_location_still_inside">Still inside the saved area: %1$d m away. Move about %2$d m farther to unlock dismiss.</string>
+    <string name="challenge_sequence_next_target">Tap the numbers from lowest to highest. Next target: %1$d.</string>
+    <string name="challenge_sequence_complete">Sequence complete.</string>
+    <string name="challenge_rps_rock">Rock</string>
+    <string name="challenge_rps_paper">Paper</string>
+    <string name="challenge_rps_scissors">Scissors</string>
+    <string name="challenge_color_red">Red</string>
+    <string name="challenge_color_green">Green</string>
+    <string name="challenge_color_blue">Blue</string>
+    <string name="challenge_color_yellow">Yellow</string>
+    <string name="challenge_grid_tile_changed">Changed grid tile %1$d</string>
+    <string name="challenge_grid_tile_original">Original grid tile %1$d</string>
 </resources>

@@ -248,6 +248,18 @@ internal fun challengeReferenceMissing(type: ChallengeType, alarm: Alarm): Boole
     else -> false
 }
 
+/** The line under a location-dismiss alarm that says how far the user still has to go. */
+internal fun locationDismissStatusText(
+    context: android.content.Context,
+    outsideFence: Boolean,
+    distanceMeters: Int,
+    remainingMeters: Int
+): String = if (outsideFence) {
+    context.getString(R.string.alarmfiring_location_confirmed, distanceMeters)
+} else {
+    context.getString(R.string.alarmfiring_location_still_inside, distanceMeters, remainingMeters)
+}
+
 @HiltViewModel
 class AlarmFiringViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext
@@ -978,11 +990,12 @@ class AlarmFiringViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             locationDismissReady = result.outsideFence,
             locationDismissDistanceMeters = result.distanceMeters,
-            locationDismissStatus = if (result.outsideFence) {
-                "Location confirmed: ${distance} m from the saved place. Dismiss is unlocked."
-            } else {
-                "Still inside the saved area: ${distance} m away. Move about ${remaining} m farther to unlock dismiss."
-            }
+            locationDismissStatus = locationDismissStatusText(
+                appContext,
+                outsideFence = result.outsideFence,
+                distanceMeters = distance,
+                remainingMeters = remaining
+            )
         )
     }
 

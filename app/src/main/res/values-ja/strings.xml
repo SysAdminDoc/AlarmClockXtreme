@@ -2862,4 +2862,17 @@
     <string name="backup_private_contact_details">Wi-Fi、位置情報、ガーディアン連絡先の情報</string>
     <string name="backup_private_challenge_values">NFC やバーコードのチャレンジの値</string>
     <string name="backup_fossify_import_group">インポート済み</string>
+    <string name="alarmfiring_location_confirmed">位置を確認しました。保存した場所から %1$d m 離れています。アラームを止められます。</string>
+    <string name="alarmfiring_location_still_inside">まだ保存したエリアの中です（%1$d m）。あと約 %2$d m 離れるとアラームを止められます。</string>
+    <string name="challenge_sequence_next_target">小さい数字から順にタップしてください。次は %1$d です。</string>
+    <string name="challenge_sequence_complete">すべてタップしました。</string>
+    <string name="challenge_rps_rock">グー</string>
+    <string name="challenge_rps_paper">パー</string>
+    <string name="challenge_rps_scissors">チョキ</string>
+    <string name="challenge_color_red">赤</string>
+    <string name="challenge_color_green">緑</string>
+    <string name="challenge_color_blue">青</string>
+    <string name="challenge_color_yellow">黄</string>
+    <string name="challenge_grid_tile_changed">変化したグリッドのタイル %1$d</string>
+    <string name="challenge_grid_tile_original">元のグリッドのタイル %1$d</string>
 </resources>
