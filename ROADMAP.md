@@ -243,13 +243,6 @@ Cross-references, not new items:
   Acceptance: an alarm with Math as the main type and a Barcode scan chain step shows the barcode field and its scan button. The missing-value warning goes away once the code is scanned. The same holds for NFC, photo and Wi-Fi steps.
   Complexity: S
 
-- [ ] P2: The math problem's lines draw on top of each other when it wraps
-  Why: on a narrow screen (or with a larger font size) a longer expression like "47 + (8 x 4) = ?" wraps to two lines, and the second line ("= ?") is drawn over the first, so the problem is hard to read while the alarm is ringing. The barcode camera fallback hands out exactly this kind of problem.
-  Evidence: `ui/alarmfiring/challenges/ChallengeViews.kt` MathChallengeView sets `fontSize = 36.sp` on the expression with no `lineHeight`, so it keeps the smaller line height of the inherited body text style. Seen on a 720x1600 320 dpi emulator during the barcode check (#51). Other large single-size texts in the same file (30.sp, 48.sp) may share it once they wrap.
-  Touches: `ui/alarmfiring/challenges/ChallengeViews.kt` (give the large texts a matching `lineHeight`, or a typography style that has one).
-  Acceptance: on a 720 px wide screen at 320 dpi, and at the largest system font size, a wrapped math expression shows each line clear of the other. No large challenge text overlaps itself when it wraps.
-  Complexity: S
-
 - [ ] P2: The full-screen fallback and the wake-up check prompt can still be grouped silent on Android 16
   Why: Android 16 (first release) auto-groups an app's notifications once it has several and marks each grouped one silent, and SystemUI never launches a silent notification's full-screen intent. The ringing notifications avoid it as colorized foreground-service posts, but `AlarmFullScreenFallback` (used when the service can't start) and the wake-up check prompt post with plain `notify()`, so colour can't exempt them.
   Evidence: `service/AlarmFullScreenFallback.kt:92`, `worker/WakeConfirmWorker.kt:308-332`. Raised by the review of the ringing-screen fix. Not yet seen failing on a device.
@@ -262,20 +255,6 @@ Cross-references, not new items:
   Evidence: `ui/alarmedit/AlarmEditSupport.kt:483-509` (`maxLines = 2`, `TextOverflow.Ellipsis`, trailing button at full size). Seen on a 720x1600 320 dpi emulator while checking the Photo Match buttons (#52).
   Touches: `ui/alarmedit/AlarmEditSupport.kt` (`SettingsRow`: drop the line cap, or put the value under the label when the label can't fit).
   Acceptance: at font scale 2.0 on a 720 px wide screen, every `SettingsRow` label in the editor reads in full.
-  Complexity: S
-
-- [ ] P2: A Spotify alarm never plays Spotify when it rings on a locked or sleeping phone
-  Why: the service opens Spotify at the start of the ring, before the ringing screen is up. Android refuses that launch without an error, so Spotify never starts and the backup tone takes over 8 seconds later. A Spotify alarm only gets to Spotify when the phone is already in use, which is the least common way an alarm rings.
-  Evidence: `service/AlarmService.kt:1084` (`startActivity(spotifyIntent)` from `startAudioInternal`). Headless API 36 emulator, swipe lock, screen asleep, a real 6:00 ring: "Background activity launch blocked!" for the `spotify:` VIEW at 06:00:00.228, the full-screen intent opened the ringing screen at 06:00:00.433, and the incident log has `SPOTIFY_DELEGATED` and then `SPOTIFY_FALLBACK` 8 seconds later. Spotify was signed out there, so playback itself wasn't tested. Found while closing the Spotify fallback screen check.
-  Touches: `service/AlarmService.kt` (hold the Spotify launch until `FiringScreenPresence` reports the ringing screen up, with a short cap, so the launch counts as coming from a visible app), the watchdog's start time. On a PIN-locked phone Spotify's own screen opens under the lock screen, so check it starts playing from there or keep the ringing screen on top.
-  Acceptance: on an API 36 emulator with a swipe lock and the screen asleep, a real Spotify alarm logs a START for `com.spotify.music` and no "Background activity launch blocked!" line for it. The same with a PIN either starts Spotify or rings the backup tone within 8 seconds with the ringing screen on top (Needs live validation with a signed-in Spotify).
-  Complexity: M
-
-- [ ] P2: Calls never mute a ringing alarm on Android 12 and later
-  Why: the call-state listener that mutes the alarm during a phone call needs `READ_PHONE_STATE` on Android 12 and later, and the app doesn't hold it. Registration throws, the catch logs a warning, and the alarm keeps playing over the call. The KDoc on `registerCallObserver` says no permission is needed, which was only true before Android 12.
-  Evidence: `service/AlarmService.kt:2606-2638`. Headless API 36 emulator, Test now: "Call-state observer registration failed; alarm will not auto-mute on calls" with `SecurityException: listen` from `TelephonyPermissions.checkReadPhoneState`. Found while checking #65.
-  Touches: `service/AlarmService.kt`. Check the docs for a route that needs no permission (`AudioManager.addOnModeChangedListener`, API 31, reports `MODE_RINGTONE` and `MODE_IN_CALL`) before adding a permission and a prompt.
-  Acceptance: on an API 31+ emulator, a ringing alarm goes quiet when a call comes in (`adb emu gsm call`) and comes back when it ends, and logcat has no registration warning. A unit test covers the mode-to-mute mapping.
   Complexity: S
 
 - [ ] P2: A ring that another alarm takes over while it's still starting keeps starting
