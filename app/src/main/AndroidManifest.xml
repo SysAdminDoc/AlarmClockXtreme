@@ -82,10 +82,13 @@
     <!-- Sonar sleep tracking microphone service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
-    <!-- v1.2.0: Guardian Angel — CALL_PHONE is optional and falls back to
-         ACTION_DIAL when missing. SEND_SMS is declared only by the F-Droid
-         flavor; the Play flavor opens a prefilled SMS composer instead. -->
+    <!-- v1.2.0: Guardian Angel. CALL_PHONE is optional and falls back to
+         ACTION_DIAL when missing. SEND_SMS lets it send its alert text itself
+         once the user allows it; without the grant, or on a device with no
+         telephony, it opens a prefilled SMS composer instead. The telephony
+         feature below keeps both optional. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <!-- v1.2.0: Wi-Fi dismiss challenge needs to read the connected SSID -->

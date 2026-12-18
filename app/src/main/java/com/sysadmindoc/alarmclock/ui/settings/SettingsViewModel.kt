@@ -289,7 +289,7 @@ class SettingsViewModel @Inject constructor(
             hasLocalNetworkPermission = wakeReadiness.hasLocalNetworkPermission,
             alarmMutedByDnd = wakeReadiness.alarmMutedByDnd,
             guardianReadiness = GuardianEscalationPolicy.readiness(
-                flavor = BuildConfig.FLAVOR,
+                canText = GuardianEscalationPolicy.canText(appContext),
                 enabledAlarmCount = auxiliary.guardianAlarmCount,
                 hasSendSmsPermission = wakeReadiness.hasSendSmsPermission,
                 hasCallPhonePermission = wakeReadiness.hasCallPhonePermission

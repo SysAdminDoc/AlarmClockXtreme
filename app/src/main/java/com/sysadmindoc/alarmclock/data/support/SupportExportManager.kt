@@ -91,7 +91,7 @@ class SupportExportManager @Inject constructor(
         val processExits = processExitRepository.recentExits()
         val crashLogs = CrashLogger.getLogFiles(context).take(MAX_CRASH_LOGS)
         val guardianReadiness = GuardianEscalationPolicy.readiness(
-            flavor = BuildConfig.FLAVOR,
+            canText = GuardianEscalationPolicy.canText(context),
             enabledAlarmCount = alarms.count { it.enabled && it.guardianEnabled },
             hasSendSmsPermission = hasPermission(Manifest.permission.SEND_SMS),
             hasCallPhonePermission = hasPermission(Manifest.permission.CALL_PHONE)

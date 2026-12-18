@@ -150,7 +150,7 @@ AlarmClockXtreme asks only when a feature needs access.
 | Microphone, camera, NFC, and activity recognition | Optional voice, Sonar, photo, barcode, tag, walking, and exercise challenges |
 | Do Not Disturb | Optional bedtime and on-call alarm rules |
 | Health Connect | Optional Play-build sleep summaries |
-| SMS or phone | Optional guardian escalation, with behavior that differs by flavor |
+| SMS (`SEND_SMS`) and phone (`CALL_PHONE`) | Optional Guardian Angel escalation. Once you allow them it texts and calls your contact itself, otherwise it opens a prefilled text and the dialer |
 
 Basic alarms, local challenges, timers, and backups work without enabling the optional network or sensor features.
 

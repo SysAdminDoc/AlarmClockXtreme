@@ -1,6 +1,8 @@
 package com.sysadmindoc.alarmclock.worker
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 
 enum class GuardianSmsPath {
     INACTIVE,
@@ -36,13 +38,19 @@ data class GuardianReadiness(
 }
 
 internal object GuardianEscalationPolicy {
-    const val FDROID_FLAVOR = "fdroid"
+    /**
+     * Every build can send the alert text itself once SEND_SMS is granted.
+     * A tablet with no SMS hardware only gets the prefilled composer, so it
+     * is never asked for a permission it can't use.
+     */
+    fun canText(context: Context): Boolean =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
-    fun canSendDirectSms(flavor: String, hasSendSmsPermission: Boolean): Boolean =
-        flavor == FDROID_FLAVOR && hasSendSmsPermission
+    fun canSendDirectSms(canText: Boolean, hasSendSmsPermission: Boolean): Boolean =
+        canText && hasSendSmsPermission
 
     fun readiness(
-        flavor: String,
+        canText: Boolean,
         enabledAlarmCount: Int,
         hasSendSmsPermission: Boolean,
         hasCallPhonePermission: Boolean
@@ -50,8 +58,8 @@ internal object GuardianEscalationPolicy {
         val count = enabledAlarmCount.coerceAtLeast(0)
         val smsPath = when {
             count == 0 -> GuardianSmsPath.INACTIVE
-            canSendDirectSms(flavor, hasSendSmsPermission) -> GuardianSmsPath.DIRECT_SMS
-            flavor == FDROID_FLAVOR -> GuardianSmsPath.NEEDS_SEND_SMS_PERMISSION
+            canSendDirectSms(canText, hasSendSmsPermission) -> GuardianSmsPath.DIRECT_SMS
+            canText -> GuardianSmsPath.NEEDS_SEND_SMS_PERMISSION
             else -> GuardianSmsPath.SMS_COMPOSER
         }
         return GuardianReadiness(

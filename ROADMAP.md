@@ -16,13 +16,6 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Next: rerun on the S22 with the screen off (no ring involved until the refire, so stop at the prompt), compare `dumpsys notification` FSI flags for 500002 vs 1001, check `WakeConfirmActivity` for `showWhenLocked`/`turnScreenOn`, and enable SystemUI's interruption decision logging.
   Touches: `receiver/WakeConfirmReceiver.kt`, `ui/alarmfiring/WakeConfirmActivity.kt`, manifest entry.
 
-- [ ] P2: Move Guardian Angel automatic SMS out of the fdroid-only manifest
-  Why: `SEND_SMS` lives only in the fdroid flavor and the comment says the play flavor degrades Guardian Angel to a prefilled composer to satisfy a Google Play restricted-permission policy. This project is never listed on any store, and the play flavor is the build the README tells users to install, so the recommended download ships a weaker emergency-escalation feature for a constraint that does not apply to it.
-  Evidence: `app/src/fdroid/AndroidManifest.xml:1-9`; the README package table recommends the play APK; `worker/GuardianWorker.kt`.
-  Touches: `app/src/main/AndroidManifest.xml` or `app/src/play/AndroidManifest.xml`, `worker/GuardianWorker.kt` flavor branch, `worker/GuardianEscalationPolicy.kt`, README permissions table.
-  Acceptance: both flavors can auto-send the Guardian SMS after explicit in-app opt-in and a runtime grant; the README permission table lists `SEND_SMS` with its reason; the manifest-permission-to-README lint still passes.
-  Complexity: S
-
 - [ ] P2: Extract the alarm audio cluster out of AlarmService
   Why: `service/AlarmService.kt` is 2400 lines and every residual audio defect in this research pass lives in one 470-line region of it: source selection, two watchdogs, escalation and volume management are interleaved with service lifecycle, so none of it can be tested without Robolectric standing up a service.
   Evidence: `service/AlarmService.kt:841-1310`; the seam-extraction pattern already worked on `SettingsScreen.kt` (4129 to 1744) and on `AlarmHapticController` / `AlarmFlashlightController` / `AlarmPostDismissController`.

@@ -57,7 +57,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
@@ -331,7 +330,7 @@ internal fun LazyListScope.alarmEditIntegrationSections(
             }
             val guardianReadiness = remember(guardianPermissionCheck) {
                 GuardianEscalationPolicy.readiness(
-                    flavor = BuildConfig.FLAVOR,
+                    canText = GuardianEscalationPolicy.canText(context),
                     enabledAlarmCount = 1,
                     hasSendSmsPermission = ContextCompat.checkSelfPermission(
                         context,

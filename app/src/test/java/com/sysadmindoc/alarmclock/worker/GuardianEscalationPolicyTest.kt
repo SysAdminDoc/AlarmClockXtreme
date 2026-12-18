@@ -9,39 +9,24 @@ import org.junit.Test
 
 class GuardianEscalationPolicyTest {
     @Test
-    fun fdroidWithPermissionCanSendDirectSms() {
-        assertTrue(
-            GuardianEscalationPolicy.canSendDirectSms(
-                flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
-                hasSendSmsPermission = true
-            )
-        )
+    fun withPermissionAPhoneSendsTheTextItself() {
+        assertTrue(GuardianEscalationPolicy.canSendDirectSms(canText = true, hasSendSmsPermission = true))
     }
 
     @Test
-    fun playNeverUsesDirectSmsEvenIfPermissionGranted() {
-        assertFalse(
-            GuardianEscalationPolicy.canSendDirectSms(
-                flavor = "play",
-                hasSendSmsPermission = true
-            )
-        )
+    fun aDeviceThatCantTextNeverSendsDirectly() {
+        assertFalse(GuardianEscalationPolicy.canSendDirectSms(canText = false, hasSendSmsPermission = true))
     }
 
     @Test
     fun missingPermissionUsesComposerPath() {
-        assertFalse(
-            GuardianEscalationPolicy.canSendDirectSms(
-                flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
-                hasSendSmsPermission = false
-            )
-        )
+        assertFalse(GuardianEscalationPolicy.canSendDirectSms(canText = true, hasSendSmsPermission = false))
     }
 
     @Test
-    fun readinessMarksFdroidMissingSmsAsActionable() {
+    fun readinessMarksMissingSmsAsActionableInEveryBuild() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
+            canText = true,
             enabledAlarmCount = 2,
             hasSendSmsPermission = false,
             hasCallPhonePermission = false
@@ -56,9 +41,22 @@ class GuardianEscalationPolicyTest {
     }
 
     @Test
-    fun readinessMarksPlayAsComposerOnly() {
+    fun readinessWithTheGrantSendsDirectly() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = "play",
+            canText = true,
+            enabledAlarmCount = 1,
+            hasSendSmsPermission = true,
+            hasCallPhonePermission = true
+        )
+
+        assertEquals(GuardianSmsPath.DIRECT_SMS, readiness.smsPath)
+        assertFalse(readiness.needsUserAction)
+    }
+
+    @Test
+    fun readinessOnADeviceThatCantTextIsComposerOnly() {
+        val readiness = GuardianEscalationPolicy.readiness(
+            canText = false,
             enabledAlarmCount = 1,
             hasSendSmsPermission = false,
             hasCallPhonePermission = true
@@ -74,7 +72,7 @@ class GuardianEscalationPolicyTest {
     @Test
     fun readinessIsInactiveWithoutGuardianAlarms() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
+            canText = true,
             enabledAlarmCount = 0,
             hasSendSmsPermission = true,
             hasCallPhonePermission = true
@@ -87,9 +85,9 @@ class GuardianEscalationPolicyTest {
     }
 
     @Test
-    fun fdroidWithoutGrantsAsksForTextsThenCalls() {
+    fun withoutGrantsItAsksForTextsThenCalls() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
+            canText = true,
             enabledAlarmCount = 1,
             hasSendSmsPermission = false,
             hasCallPhonePermission = false
@@ -102,9 +100,9 @@ class GuardianEscalationPolicyTest {
     }
 
     @Test
-    fun playNeverAsksForTexts() {
+    fun aDeviceThatCantTextNeverAsksForTexts() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = "play",
+            canText = false,
             enabledAlarmCount = 1,
             hasSendSmsPermission = false,
             hasCallPhonePermission = false
@@ -116,7 +114,7 @@ class GuardianEscalationPolicyTest {
     @Test
     fun nothingToAskForOnceBothAreGranted() {
         val readiness = GuardianEscalationPolicy.readiness(
-            flavor = GuardianEscalationPolicy.FDROID_FLAVOR,
+            canText = true,
             enabledAlarmCount = 1,
             hasSendSmsPermission = true,
             hasCallPhonePermission = true

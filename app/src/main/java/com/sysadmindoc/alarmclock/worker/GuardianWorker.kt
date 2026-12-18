@@ -17,7 +17,6 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.service.AlarmService
 import dagger.assisted.Assisted
@@ -48,7 +47,7 @@ class GuardianWorker @AssistedInject constructor(
         )
         val message = GuardianEscalationPolicy.buildMessage(label)
         val canSendDirectSms = GuardianEscalationPolicy.canSendDirectSms(
-            flavor = BuildConfig.FLAVOR,
+            canText = GuardianEscalationPolicy.canText(context),
             hasSendSmsPermission = hasPermission(Manifest.permission.SEND_SMS)
         )
 
