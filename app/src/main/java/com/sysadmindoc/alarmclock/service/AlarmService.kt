@@ -2217,6 +2217,7 @@ class AlarmService : Service() {
                 outcomes.finishOccurrence(testRun, alarmId, currentScheduledAt, currentWakeConfirmRefireCount > 0)
                 webhookEvent = WebhookEvent.AlarmDismissed
             } else {
+                if (!testRun) AlarmRuntimeState.rememberOccurrence(this, alarmId, currentScheduledAt)
                 currentSnoozeCount = nextSnoozeCount
                 persistSnoozeCount(alarmId, currentSnoozeCount, testRun)
                 val effectiveSnooze = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
@@ -2435,7 +2436,7 @@ class AlarmService : Service() {
         outcomes.recordEvent(false) {
             AlarmFireDismissContract.alarmEvent(
                 alarm = alarm,
-                scheduledAt = scheduledAt,
+                scheduledAt = AlarmRuntimeState.occurrenceTime(this, alarmId, scheduledAt),
                 firedAt = RingActionRouting.firedAtForAction(scheduledAt, now, earlyDismiss, challengeSolveTimeMs),
                 action = AlarmEvent.ACTION_DISMISSED,
                 actionAt = now,
@@ -2517,6 +2518,7 @@ class AlarmService : Service() {
             else -> Unit
         }
         val nextCount = count + 1
+        AlarmRuntimeState.rememberOccurrence(this, alarmId, scheduledAt)
         AlarmRuntimeState.setSnoozeCount(this, alarmId, nextCount)
         val minutes = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
             SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, nextCount)
@@ -2538,7 +2540,7 @@ class AlarmService : Service() {
         outcomes.recordEvent(false) {
             AlarmFireDismissContract.alarmEvent(
                 alarm = alarm,
-                scheduledAt = scheduledAt,
+                scheduledAt = AlarmRuntimeState.occurrenceTime(this, alarmId, scheduledAt),
                 firedAt = RingActionRouting.firedAtForAction(scheduledAt, startedAt, false, 0L),
                 action = AlarmEvent.ACTION_SNOOZED,
                 actionAt = startedAt,
@@ -2761,7 +2763,7 @@ class AlarmService : Service() {
                 eventRepository.record(
                     AlarmFireDismissContract.alarmEvent(
                         alarm = alarm,
-                        scheduledAt = scheduledAt,
+                        scheduledAt = AlarmRuntimeState.occurrenceTime(this, alarmId, scheduledAt),
                         firedAt = firedAt,
                         action = AlarmEvent.ACTION_MISSED,
                         actionAt = System.currentTimeMillis(),
@@ -2797,7 +2799,12 @@ class AlarmService : Service() {
         outcomes.recordEvent(testRun) {
             AlarmFireDismissContract.alarmEvent(
                 alarm = alarm,
-                scheduledAt = currentScheduledAt,
+                // A snoozed ring's rows go at its first ring, not the last snooze.
+                scheduledAt = if (testRun) {
+                    currentScheduledAt
+                } else {
+                    AlarmRuntimeState.occurrenceTime(this, alarm.id, currentScheduledAt)
+                },
                 firedAt = alarmFiredAt,
                 action = action,
                 actionAt = System.currentTimeMillis(),

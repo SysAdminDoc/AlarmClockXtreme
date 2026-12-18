@@ -26,6 +26,12 @@ object AlarmRuntimeState {
 
     private fun snoozedUntilKey(alarmId: Long) = "snoozed_until_$alarmId"
 
+    private fun occurrenceKey(alarmId: Long) = "occurrence_at_$alarmId"
+
+    private fun endedSnoozeKey(alarmId: Long) = "ended_snooze_at_$alarmId"
+
+    private fun endedFirstRingKey(alarmId: Long) = "ended_first_ring_$alarmId"
+
     /** The time [alarmId]'s last ended ring was set for, or 0. */
     fun lastEndedOccurrence(context: Context, alarmId: Long): Long {
         if (alarmId <= 0L) return 0L
@@ -75,12 +81,70 @@ object AlarmRuntimeState {
             .commit()
     }
 
+    /**
+     * The time the ring at [scheduledAt] belongs to. A snooze re-arms the
+     * alarm at the snooze time and its re-ring carries that time, so without
+     * this a snoozed ring's history rows land at the last snooze. The calendar
+     * auto-alarm reads those rows by time, and a late ring snoozed past
+     * midnight marked the next day as done.
+     */
+    fun occurrenceTime(context: Context, alarmId: Long, scheduledAt: Long): Long {
+        if (alarmId <= 0L) return scheduledAt
+        val prefs = prefs(context)
+        return occurrenceTimeFor(
+            scheduledAt = scheduledAt,
+            snoozeCount = snoozeCount(context, alarmId),
+            firstRingAt = prefs.getLong(occurrenceKey(alarmId), 0L),
+            endedSnoozeAt = prefs.getLong(endedSnoozeKey(alarmId), 0L),
+            endedFirstRingAt = prefs.getLong(endedFirstRingKey(alarmId), 0L)
+        )
+    }
+
+    /**
+     * A snoozed ring keeps its first ring's time. So does a ring again of a
+     * snoozed occurrence that already ended (the wake-up check, a missed-alarm
+     * replay), which carries the last snooze's time. Anything else keeps its own.
+     */
+    internal fun occurrenceTimeFor(
+        scheduledAt: Long,
+        snoozeCount: Int,
+        firstRingAt: Long,
+        endedSnoozeAt: Long = 0L,
+        endedFirstRingAt: Long = 0L
+    ): Long = when {
+        snoozeCount > 0 && firstRingAt in 1..scheduledAt -> firstRingAt
+        snoozeCount == 0 && scheduledAt > 0L && scheduledAt == endedSnoozeAt &&
+            endedFirstRingAt in 1..scheduledAt -> endedFirstRingAt
+        else -> scheduledAt
+    }
+
+    /** Called at each snooze, so every later row of the occurrence finds its first ring. */
+    @SuppressLint("ApplySharedPref")
+    fun rememberOccurrence(context: Context, alarmId: Long, scheduledAt: Long) {
+        if (alarmId <= 0L || scheduledAt <= 0L) return
+        prefs(context).edit()
+            .putLong(occurrenceKey(alarmId), occurrenceTime(context, alarmId, scheduledAt))
+            .commit()
+    }
+
+    // A snoozed occurrence that ends leaves its last snooze time and first
+    // ring behind (kept past clear(), like the ended occurrence), so a ring of
+    // it again after the end still finds its first ring. The pair only ever
+    // matches a ring set for that exact snooze time.
     @SuppressLint("ApplySharedPref")
     fun clear(context: Context, alarmId: Long) {
         if (alarmId <= 0L) return
-        prefs(context).edit()
-            .remove(snoozeCountKey(alarmId))
+        val prefs = prefs(context)
+        val edit = prefs.edit()
+        val firstRingAt = prefs.getLong(occurrenceKey(alarmId), 0L)
+        val snoozedUntil = prefs.getLong(snoozedUntilKey(alarmId), 0L)
+        if (snoozeCount(context, alarmId) > 0 && firstRingAt > 0L && snoozedUntil > 0L) {
+            edit.putLong(endedSnoozeKey(alarmId), snoozedUntil)
+                .putLong(endedFirstRingKey(alarmId), firstRingAt)
+        }
+        edit.remove(snoozeCountKey(alarmId))
             .remove(snoozedUntilKey(alarmId))
+            .remove(occurrenceKey(alarmId))
             .commit()
     }
 }

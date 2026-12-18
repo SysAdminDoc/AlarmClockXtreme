@@ -78,6 +78,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Opening Bedtime recorded 700 ms of room sound every time, so the green microphone dot flashed whenever you just looked at it. The room card now measures only when you tap it, or when the bedtime reminder goes off while the app is open, and it still says when the last check ran.
 - App closures said "No alarm was set" when Android closed the app while an alarm was ringing, which is the worst time for it. It now says which alarm was ringing.
 - On a phone whose default alarm sound points at nothing, a ring whose own tone failed tried that same missing default and then went silent. Alarms, the backup alarm that rings before the first unlock, and timers now fall back to a short bell tone built into the app.
+- A snoozed alarm's history was filed under the last snooze instead of the time the alarm was set for. A late calendar alarm snoozed past midnight then counted as the next day's, and that day's meeting got no alarm. Every row of a snoozed ring now carries the original time, the wake-up check after it included.
 
 ## [1.17.0] - 2026-12-05
 
