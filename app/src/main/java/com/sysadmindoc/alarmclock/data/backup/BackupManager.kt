@@ -431,37 +431,38 @@ class BackupManager @Inject constructor(
          * concretely in the import preview so "settings" is not a blank cheque.
          */
         fun riskyImportValues(
+            context: Context,
             settings: SettingsBackup?,
             alarms: List<Alarm> = emptyList()
         ): List<String> {
             return buildList {
                 alarms.mapNotNull { it.guardianPhone.trim().takeIf { p -> p.isNotBlank() } }
                     .distinct()
-                    .forEach { add("Guardian contact on an alarm: $it") }
+                    .forEach { add(context.getString(R.string.backup_risky_guardian_alarm, it)) }
                 if (settings == null) return@buildList
                 settings.newAlarmTemplate?.guardianPhone?.trim()
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { add("Guardian contact on the template for new alarms: $it") }
+                    ?.let { add(context.getString(R.string.backup_risky_guardian_template, it)) }
                 if (settings.webhookUrl.isNotBlank()) {
-                    add("Webhook endpoint ${hostOf(settings.webhookUrl)}")
+                    add(context.getString(R.string.backup_risky_webhook_endpoint, hostOf(settings.webhookUrl)))
                 }
                 if (settings.webhookSigningSecret.isNotBlank()) {
-                    add("Webhook signing secret")
+                    add(context.getString(R.string.backup_private_webhook_secret))
                 }
                 if (settings.hueBridgeIp.isNotBlank()) {
-                    add("Philips Hue bridge ${settings.hueBridgeIp}")
+                    add(context.getString(R.string.backup_risky_hue_bridge, settings.hueBridgeIp))
                 }
                 if (settings.hueApiKey.isNotBlank()) {
-                    add("Philips Hue API key")
+                    add(context.getString(R.string.backup_risky_hue_api_key))
                 }
                 if (settings.dirigeraHubIp.isNotBlank()) {
-                    add("IKEA DIRIGERA hub ${settings.dirigeraHubIp}")
+                    add(context.getString(R.string.backup_risky_dirigera_hub, settings.dirigeraHubIp))
                 }
                 if (settings.googleRoutesApiKey.isNotBlank()) {
-                    add("Google Routes API key")
+                    add(context.getString(R.string.backup_private_google_routes_key))
                 }
                 if (settings.newsFeedUrl.isCustomFeedUrl()) {
-                    add("News feed ${hostOf(settings.newsFeedUrl)}")
+                    add(context.getString(R.string.backup_risky_news_feed, hostOf(settings.newsFeedUrl)))
                 }
             }
         }
@@ -511,6 +512,7 @@ class BackupManager @Inject constructor(
             )
 
         fun assessExportWarning(
+            context: Context,
             settings: AppSettings,
             alarms: List<Alarm>
         ): BackupExportWarning {
@@ -520,26 +522,26 @@ class BackupManager @Inject constructor(
             val saved = SavedReferences.decode(settings.savedChallengeReferences)
             val categories = buildList {
                 if (settings.webhookUrl.isNotBlank()) {
-                    add("Webhook endpoint URL")
+                    add(context.getString(R.string.backup_private_webhook_url))
                 }
                 if (settings.webhookSigningSecret.isNotBlank()) {
-                    add("Webhook signing secret")
+                    add(context.getString(R.string.backup_private_webhook_secret))
                 }
                 if (
                     settings.hueBridgeIp.isNotBlank() ||
                     settings.hueApiKey.isNotBlank() ||
                     settings.hueLightIds.isNotBlank()
                 ) {
-                    add("Philips Hue bridge details and API key")
+                    add(context.getString(R.string.backup_private_hue))
                 }
                 if (settings.dirigeraHubIp.isNotBlank() || settings.dirigeraLightIds.isNotBlank()) {
-                    add("IKEA DIRIGERA hub address and lights")
+                    add(context.getString(R.string.backup_private_dirigera))
                 }
                 if (settings.newsFeedUrl.isCustomFeedUrl()) {
-                    add("Custom news feed URL")
+                    add(context.getString(R.string.backup_private_news_feed))
                 }
                 if (settings.googleRoutesApiKey.isNotBlank()) {
-                    add("Google Routes API key")
+                    add(context.getString(R.string.backup_private_google_routes_key))
                 }
                 // Backup v9+ carries the saved weather location; surface it the
                 // same way the per-alarm location-dismiss coordinates are.
@@ -547,25 +549,25 @@ class BackupManager @Inject constructor(
                     settings.lastKnownLatitude != 0.0 ||
                     settings.lastKnownLongitude != 0.0
                 ) {
-                    add("Saved weather location")
+                    add(context.getString(R.string.backup_private_weather_location))
                 }
                 if (alarmsAndTemplate.any { it.internetRadioUrl.isNotBlank() }) {
-                    add("Internet radio stream URLs")
+                    add(context.getString(R.string.backup_private_radio_urls))
                 }
                 if (alarmsAndTemplate.any { it.hasDeviceLocalUris() } ||
                     saved.any { it.type == SavedReferenceType.PHOTO.name && it.value.hasDeviceLocalUriScheme() }
                 ) {
-                    add("Device-local ringtone or image URIs")
+                    add(context.getString(R.string.backup_private_local_uris))
                 }
                 if (alarmsAndTemplate.any { it.hasPrivateAlarmDetails() } ||
                     saved.any { it.type == SavedReferenceType.WIFI.name }
                 ) {
-                    add("Wi-Fi, location, or guardian contact details")
+                    add(context.getString(R.string.backup_private_contact_details))
                 }
                 if (alarmsAndTemplate.any { it.nfcTagId.isNotBlank() || it.barcodeValue.isNotBlank() } ||
                     saved.any { it.type == SavedReferenceType.NFC.name || it.type == SavedReferenceType.BARCODE.name }
                 ) {
-                    add("NFC or barcode challenge values")
+                    add(context.getString(R.string.backup_private_challenge_values))
                 }
             }
             return BackupExportWarning(categories)
@@ -605,7 +607,7 @@ class BackupManager @Inject constructor(
     suspend fun inspectExportWarning(): BackupExportWarning {
         val alarms = repository.getAll()
         val settings = preferencesManager.getCurrentSettings()
-        return assessExportWarning(settings, alarms)
+        return assessExportWarning(context, settings, alarms)
     }
 
     suspend fun export(): String {
@@ -841,7 +843,7 @@ class BackupManager @Inject constructor(
     private fun buildImportPreview(backup: BackupData): BackupImportPreview {
         val importedAlarms = backup.alarms.mapNotNull { it.toAlarmOrNull() }
         val settings = backup.settings?.let { AppSettings().applyBackup(it) } ?: AppSettings()
-        val privateCategories = assessExportWarning(settings, importedAlarms).categories
+        val privateCategories = assessExportWarning(context, settings, importedAlarms).categories
         val canImport = backup.version in 1..MAX_SUPPORTED_BACKUP_VERSION
         val compatibility = when {
             backup.version < 1 ->
@@ -864,7 +866,7 @@ class BackupManager @Inject constructor(
             invalidAlarmCount = backup.alarms.size - importedAlarms.size,
             settingsIncluded = backup.settings != null,
             privateDataCategories = privateCategories,
-            riskyImportValues = riskyImportValues(backup.settings, importedAlarms),
+            riskyImportValues = riskyImportValues(context, backup.settings, importedAlarms),
             unusableMedia = unportableMediaWarnings(importedAlarms),
             compatibilityStatus = compatibility,
             canImport = canImport

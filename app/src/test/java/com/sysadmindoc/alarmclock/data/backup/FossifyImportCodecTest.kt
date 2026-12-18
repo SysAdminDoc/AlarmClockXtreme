@@ -68,7 +68,7 @@ class FossifyImportCodecTest {
             soundUri = "file:///private/ringtone.mp3"
         )
 
-        val alarm = FossifyImportMapper.toAlarm(candidate, readableRingtoneUri = "")
+        val alarm = FossifyImportMapper.toAlarm(candidate, readableRingtoneUri = "", group = "Imported")
 
         assertFalse(alarm.isEnabled)
         assertEquals(0L, alarm.nextTriggerTime)

@@ -1,15 +1,26 @@
 package com.sysadmindoc.alarmclock.data.backup
 
+import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30], application = Application::class)
 class BackupExportWarningTest {
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
     @Test
     fun `default settings and alarms do not warn`() {
         val warning = BackupManager.assessExportWarning(
+            context = context,
             settings = AppSettings(),
             alarms = listOf(Alarm())
         )
@@ -21,6 +32,7 @@ class BackupExportWarningTest {
     @Test
     fun `settings secrets and custom feeds are disclosed before export`() {
         val warning = BackupManager.assessExportWarning(
+            context = context,
             settings = AppSettings(
                 webhookUrl = "https://example.com/hook?token=abc",
                 webhookSigningSecret = "hmac-secret",
@@ -42,6 +54,7 @@ class BackupExportWarningTest {
     @Test
     fun `saved weather location is disclosed before export`() {
         val warning = BackupManager.assessExportWarning(
+            context = context,
             settings = AppSettings(
                 locationName = "Dallas, Texas, United States",
                 lastKnownLatitude = 32.78,
@@ -57,6 +70,7 @@ class BackupExportWarningTest {
     @Test
     fun `alarm local references and challenge secrets are disclosed before export`() {
         val warning = BackupManager.assessExportWarning(
+            context = context,
             settings = AppSettings(),
             alarms = listOf(
                 Alarm(

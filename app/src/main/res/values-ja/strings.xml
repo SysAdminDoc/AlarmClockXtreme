@@ -2843,4 +2843,23 @@
     <string name="oem_vivo_step_background_power">設定 &gt; バッテリー &gt; バックグラウンドでの電力消費 を開く</string>
     <string name="oem_vivo_step_allow_high_power">AlarmClockXtreme を探して、バックグラウンドでの高い電力消費を許可する</string>
     <string name="oem_vivo_step_auto_start">設定 &gt; アプリ &gt; 自動起動 を開き、AlarmClockXtreme をオンにする</string>
+    <string name="backup_risky_guardian_alarm">アラームのガーディアン連絡先: %1$s</string>
+    <string name="backup_risky_guardian_template">新しいアラーム用テンプレートのガーディアン連絡先: %1$s</string>
+    <string name="backup_risky_webhook_endpoint">Webhook の送信先 %1$s</string>
+    <string name="backup_risky_hue_bridge">Philips Hue ブリッジ %1$s</string>
+    <string name="backup_risky_hue_api_key">Philips Hue API キー</string>
+    <string name="backup_risky_dirigera_hub">IKEA DIRIGERA ハブ %1$s</string>
+    <string name="backup_risky_news_feed">ニュースフィード %1$s</string>
+    <string name="backup_private_webhook_url">Webhook の送信先 URL</string>
+    <string name="backup_private_webhook_secret">Webhook の署名シークレット</string>
+    <string name="backup_private_hue">Philips Hue ブリッジの情報と API キー</string>
+    <string name="backup_private_dirigera">IKEA DIRIGERA ハブのアドレスと照明</string>
+    <string name="backup_private_news_feed">カスタムニュースフィードの URL</string>
+    <string name="backup_private_google_routes_key">Google Routes API キー</string>
+    <string name="backup_private_weather_location">保存した天気の地点</string>
+    <string name="backup_private_radio_urls">インターネットラジオのストリーム URL</string>
+    <string name="backup_private_local_uris">この端末内の着信音や画像の URI</string>
+    <string name="backup_private_contact_details">Wi-Fi、位置情報、ガーディアン連絡先の情報</string>
+    <string name="backup_private_challenge_values">NFC やバーコードのチャレンジの値</string>
+    <string name="backup_fossify_import_group">インポート済み</string>
 </resources>

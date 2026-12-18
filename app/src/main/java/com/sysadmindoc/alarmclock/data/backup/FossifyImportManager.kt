@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.squareup.moshi.Moshi
+import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,7 +71,8 @@ internal data class ParsedFossifyImport(
 )
 
 internal object FossifyImportMapper {
-    fun toAlarm(candidate: FossifyAlarmCandidate, readableRingtoneUri: String): Alarm = Alarm(
+    /** [group] is the user's word for "Imported", so the list's group chip reads in their language. */
+    fun toAlarm(candidate: FossifyAlarmCandidate, readableRingtoneUri: String, group: String): Alarm = Alarm(
         hour = candidate.hour,
         minute = candidate.minute,
         label = candidate.label,
@@ -78,7 +80,7 @@ internal object FossifyImportMapper {
         repeatDays = candidate.repeatDays,
         ringtoneUri = readableRingtoneUri,
         vibrationEnabled = candidate.vibrationEnabled,
-        group = "Imported",
+        group = group,
         profileName = "Fossify"
     )
 }
@@ -169,10 +171,12 @@ class FossifyImportManager @Inject constructor(
         if (parsed.alarms.isEmpty()) {
             throw FossifyImportException(FossifyImportErrorKind.NO_ALARMS)
         }
+        val group = context.getString(R.string.backup_fossify_import_group)
         val alarms = parsed.alarms.map { candidate ->
             FossifyImportMapper.toAlarm(
                 candidate,
-                candidate.soundUri.takeIf(::isReadableRingtone).orEmpty()
+                candidate.soundUri.takeIf(::isReadableRingtone).orEmpty(),
+                group
             )
         }
         repository.importDisabledAtomically(alarms).size

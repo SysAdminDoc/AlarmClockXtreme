@@ -2949,4 +2949,23 @@
     <string name="oem_vivo_step_background_power">Open Settings &gt; Battery &gt; Background power consumption</string>
     <string name="oem_vivo_step_allow_high_power">Find AlarmClockXtreme and allow high background power</string>
     <string name="oem_vivo_step_auto_start">Open Settings &gt; Apps &gt; Auto-start and enable AlarmClockXtreme</string>
+    <string name="backup_risky_guardian_alarm">Guardian contact on an alarm: %1$s</string>
+    <string name="backup_risky_guardian_template">Guardian contact on the template for new alarms: %1$s</string>
+    <string name="backup_risky_webhook_endpoint">Webhook endpoint %1$s</string>
+    <string name="backup_risky_hue_bridge">Philips Hue bridge %1$s</string>
+    <string name="backup_risky_hue_api_key">Philips Hue API key</string>
+    <string name="backup_risky_dirigera_hub">IKEA DIRIGERA hub %1$s</string>
+    <string name="backup_risky_news_feed">News feed %1$s</string>
+    <string name="backup_private_webhook_url">Webhook endpoint URL</string>
+    <string name="backup_private_webhook_secret">Webhook signing secret</string>
+    <string name="backup_private_hue">Philips Hue bridge details and API key</string>
+    <string name="backup_private_dirigera">IKEA DIRIGERA hub address and lights</string>
+    <string name="backup_private_news_feed">Custom news feed URL</string>
+    <string name="backup_private_google_routes_key">Google Routes API key</string>
+    <string name="backup_private_weather_location">Saved weather location</string>
+    <string name="backup_private_radio_urls">Internet radio stream URLs</string>
+    <string name="backup_private_local_uris">Device-local ringtone or image URIs</string>
+    <string name="backup_private_contact_details">Wi-Fi, location, or guardian contact details</string>
+    <string name="backup_private_challenge_values">NFC or barcode challenge values</string>
+    <string name="backup_fossify_import_group">Imported</string>
 </resources>
