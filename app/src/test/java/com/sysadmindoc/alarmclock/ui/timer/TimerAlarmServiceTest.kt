@@ -6,7 +6,10 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Looper
+import org.robolectric.shadows.ShadowPowerManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
@@ -376,6 +379,30 @@ class TimerAlarmServiceTest {
             "2 timers finished",
             finishedTimersText(context, listOf(TimerAlert(1, "Tea"), TimerAlert(2, "Rice")))
         )
+    }
+
+    @Test
+    fun `ringing timer requests alarm audio focus, holds wake lock, and releases both on dismiss`() {
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        val shadowAudio = shadowOf(audioManager)
+
+        service.onStartCommand(fireIntent(11, "Bread"), 0, 1)
+
+        val focusReq = shadowAudio.lastAudioFocusRequest?.audioFocusRequest
+        assertNotNull("TimerAlarmService must request alarm audio focus", focusReq)
+        assertEquals(AudioAttributes.USAGE_ALARM, focusReq!!.audioAttributes.usage)
+        val wakeLock = ShadowPowerManager.getLatestWakeLock()
+        assertNotNull("TimerAlarmService must acquire a partial wake lock while ringing", wakeLock)
+        assertTrue("Wake lock must be held while timer rings", wakeLock!!.isHeld)
+
+        service.onStartCommand(
+            Intent(context, TimerAlarmService::class.java).setAction(TimerAlarmService.ACTION_DISMISS_ALL),
+            0,
+            2
+        )
+
+        assertEquals(focusReq, shadowAudio.lastAbandonedAudioFocusRequest)
+        assertTrue("Wake lock must be released once timer stops", !wakeLock.isHeld)
     }
 
     private fun fireIntent(id: Int, label: String): Intent =

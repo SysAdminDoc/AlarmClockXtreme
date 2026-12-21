@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 
 class TimerExpiryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,6 +18,9 @@ class TimerExpiryReceiver : BroadcastReceiver() {
             Log.d("TimerExpiryReceiver", "Timer $timerId expiry was already claimed or canceled")
             return
         }
-        TimerAlarmService.fire(appContext, finished.id, finished.label)
+        val deliveryWakeLock = AlarmDeliveryWakeLock.acquire(appContext)
+        if (!TimerAlarmService.fire(appContext, finished.id, finished.label)) {
+            AlarmDeliveryWakeLock.release(deliveryWakeLock)
+        }
     }
 }

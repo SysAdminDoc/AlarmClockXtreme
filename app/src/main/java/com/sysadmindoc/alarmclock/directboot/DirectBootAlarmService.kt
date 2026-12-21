@@ -7,11 +7,13 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -20,12 +22,16 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
+import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 
 class DirectBootAlarmService : Service() {
     private val handler = Handler(Looper.getMainLooper())
+    private val audioFocus: AlarmAudioFocus? by lazy {
+        (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmAudioFocus)
+    }
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -155,6 +161,7 @@ class DirectBootAlarmService : Service() {
     }
 
     private fun startDefaultAlarmSound() {
+        audioFocus?.request()
         mediaPlayer = AlarmToneFallback.startDefaultLooping(applicationContext) { reasonCode ->
             Log.w(TAG, "Direct-boot alarm sound did not start: $reasonCode")
         }
@@ -175,13 +182,21 @@ class DirectBootAlarmService : Service() {
             intArrayOf(0, 255, 0, 255, 0),
             0
         )
-        val attributes = AlarmAudioRouting.alarmSonificationAttributes()
-        @Suppress("DEPRECATION")
-        vibrator?.vibrate(effect, attributes)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator?.vibrate(
+                effect,
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
+            )
+        } else {
+            val attributes = AlarmAudioRouting.alarmSonificationAttributes()
+            @Suppress("DEPRECATION")
+            vibrator?.vibrate(effect, attributes)
+        }
     }
 
     private fun stopAlarm() {
         handler.removeCallbacks(autoStop)
+        audioFocus?.abandon()
         try {
             mediaPlayer?.stop()
         } catch (_: Exception) {

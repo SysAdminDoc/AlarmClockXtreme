@@ -3,6 +3,8 @@ package com.sysadmindoc.alarmclock.directboot
 import android.app.Application
 import android.app.Notification
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.service.AlarmService
 import org.junit.After
@@ -50,5 +52,30 @@ class DirectBootAlarmServiceTest {
         assertNotNull(notification.fullScreenIntent)
         assertTrue(notification.extras.getBoolean(Notification.EXTRA_COLORIZED))
         assertEquals(AlarmService.ALARM_NOTIFICATION_COLOR, notification.color)
+    }
+
+    @Test
+    fun `direct boot alarm requests alarm audio focus and abandons it on stop`() {
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        val shadowAudio = shadowOf(audioManager)
+        val start = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_START)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, 6L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 1_700_000_000_000L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL, "7:05 AM")
+            .putExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, true)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_VIBRATION_ENABLED, false)
+
+        controller.get().onStartCommand(start, 0, 1)
+
+        val focusReq = shadowAudio.lastAudioFocusRequest?.audioFocusRequest
+        assertNotNull(focusReq)
+        assertEquals(AudioAttributes.USAGE_ALARM, focusReq!!.audioAttributes.usage)
+
+        val stop = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_STOP)
+        controller.get().onStartCommand(stop, 0, 2)
+
+        assertEquals(focusReq, shadowAudio.lastAbandonedAudioFocusRequest)
     }
 }

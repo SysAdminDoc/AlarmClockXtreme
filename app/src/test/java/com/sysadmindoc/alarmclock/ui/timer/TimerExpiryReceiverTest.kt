@@ -5,13 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowPowerManager
 
 /**
  * The persisted RUNNING -> FINISHED transition is the single-delivery claim.
@@ -46,6 +49,7 @@ class TimerExpiryReceiverTest {
 
     @After
     fun tearDown() {
+        AlarmDeliveryWakeLock.releaseActive()
         TimerStore(context).replace(emptyList())
     }
 
@@ -58,6 +62,8 @@ class TimerExpiryReceiverTest {
         val started = shadowOf(context as Application).nextStartedService
         assertEquals(TimerAlarmService::class.java.name, started?.component?.className)
         assertEquals(TimerAlarmService.ACTION_FIRED, started?.action)
+        val deliveryLock = ShadowPowerManager.getLatestWakeLock()
+        assertTrue("TimerExpiryReceiver must acquire delivery wake lock for FGS handoff", deliveryLock?.isHeld == true)
     }
 
     @Test

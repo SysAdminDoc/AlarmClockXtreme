@@ -4,11 +4,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -16,6 +19,9 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
+import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
+import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,13 +81,22 @@ internal class TimerAlertBatch {
  */
 class TimerAlarmService : Service() {
 
+    private val audioFocus: AlarmAudioFocus? by lazy {
+        (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmAudioFocus)
+    }
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     private val alerts = TimerAlertBatch()
     private val handler = Handler(Looper.getMainLooper())
     private val autoStop = Runnable { autoSilenceAndStop() }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        AlarmDeliveryWakeLock.releaseActive()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -250,7 +265,9 @@ class TimerAlarmService : Service() {
     }
 
     private fun ensureSoundPlaying() {
+        acquireOrRefreshWakeLock()
         if (mediaPlayer != null) return
+        audioFocus?.request()
         mediaPlayer = AlarmToneFallback.startDefaultLooping(this) { reasonCode ->
             Log.w(TAG, "Timer alert sound did not start: $reasonCode")
         }
@@ -261,10 +278,47 @@ class TimerAlarmService : Service() {
                 @Suppress("DEPRECATION")
                 getSystemService(Vibrator::class.java)
             }
+            val effect = VibrationEffect.createWaveform(longArrayOf(0, 500, 500, 500, 500), 0)
             runCatching {
-                vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500, 500, 500), 0))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    vibrator?.vibrate(
+                        effect,
+                        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(effect, AlarmAudioRouting.alarmSonificationAttributes())
+                }
             }
         }
+    }
+
+    private fun acquireOrRefreshWakeLock() {
+        runCatching {
+            val existing = wakeLock
+            if (existing != null) {
+                existing.acquire(AUTO_STOP_MS)
+                return
+            }
+            val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            wakeLock = pm.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "AlarmClockXtreme::TimerAlarmWakeLock"
+            ).apply {
+                setReferenceCounted(false)
+                acquire(AUTO_STOP_MS)
+            }
+        }.onFailure { error ->
+            Log.w(TAG, "Timer wake lock acquisition failed", error)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching {
+            wakeLock?.takeIf { it.isHeld }?.release()
+        }
+        wakeLock = null
+        AlarmDeliveryWakeLock.releaseActive()
     }
 
     private fun scheduleAutoStop() {
@@ -299,12 +353,14 @@ class TimerAlarmService : Service() {
 
     private fun stopEverything() {
         handler.removeCallbacks(autoStop)
+        audioFocus?.abandon()
         runCatching {
             mediaPlayer?.let { if (it.isPlaying) it.stop(); it.release() }
         }
         mediaPlayer = null
         runCatching { vibrator?.cancel() }
         vibrator = null
+        releaseWakeLock()
         publishFinished()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -312,9 +368,11 @@ class TimerAlarmService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
+        audioFocus?.abandon()
         runCatching { mediaPlayer?.release() }
         mediaPlayer = null
         runCatching { vibrator?.cancel() }
+        releaseWakeLock()
         // Nothing rings once the service is gone, so the screen closes too.
         ringing.value = emptyList()
         super.onDestroy()
@@ -341,13 +399,17 @@ class TimerAlarmService : Service() {
          *  shows them and closes when the list empties. */
         internal val finished: StateFlow<List<TimerAlert>> = ringing.asStateFlow()
 
-        fun fire(context: Context, timerId: Int, label: String) {
+        fun fire(context: Context, timerId: Int, label: String): Boolean {
             val intent = Intent(context, TimerAlarmService::class.java)
                 .setAction(ACTION_FIRED)
                 .putExtra(EXTRA_TIMER_ID, timerId)
                 .putExtra(EXTRA_LABEL, label)
-            runCatching { context.startForegroundService(intent) }
-                .onFailure { Log.w(TAG, "Could not start timer alert service", it) }
+            return runCatching {
+                context.startForegroundService(intent)
+                true
+            }.onFailure {
+                Log.w(TAG, "Could not start timer alert service", it)
+            }.getOrDefault(false)
         }
 
         /** Called from the UI when the user dismisses a finished timer, so a

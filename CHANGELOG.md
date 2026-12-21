@@ -23,6 +23,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The default snooze in Settings offers the same lengths as the alarm editor, up to 24 hours.
 - Your Hue and DIRIGERA keys, the webhook signing secret and the Google Routes key are now stored encrypted on the phone. They stay out of Google's cloud backup as before, and after moving to a new phone you'll need to pair the lights again and re-enter the secret and the key.
 - A ringing alarm asks other apps to lower their sound while it plays, so music or a podcast you fell asleep to steps down under it instead of drowning it out.
+- Finished countdown timers and pre-unlock backup alarms now request alarm audio focus, keep the CPU awake while ringing, and use alarm-usage vibration so Do Not Disturb or silent mode does not mute timer vibration.
 - If the alarm volume slider is at zero, an alarm that isn't set to silent raises it so you can hear the ring, then puts it back at zero when the ring ends.
 - The dismiss webhook follows "Include alarm labels", signs its request with your webhook secret like the other webhooks do, and won't follow a redirect to another address.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
