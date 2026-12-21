@@ -75,6 +75,22 @@ class AlarmDatabaseMigrationJvmTest {
         }
     }
 
+    // An alarm saved before "pause until a date" existed isn't paused.
+    @Test
+    fun aVersion27AlarmOpensUnpaused() {
+        createWithOneAlarm(version = 27)
+
+        openMigrated { db ->
+            db.query("SELECT hour, label, pausedUntilMillis FROM alarms").use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals(6, cursor.getInt(0))
+                assertEquals("Migration alarm", cursor.getString(1))
+                assertEquals(0L, cursor.getLong(2))
+            }
+        }
+    }
+
     private fun openMigrated(check: (androidx.sqlite.db.SupportSQLiteDatabase) -> Unit) {
         val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
             .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
@@ -141,6 +157,6 @@ class AlarmDatabaseMigrationJvmTest {
     }
 
     private companion object {
-        const val LATEST_VERSION = 27
+        const val LATEST_VERSION = 28
     }
 }

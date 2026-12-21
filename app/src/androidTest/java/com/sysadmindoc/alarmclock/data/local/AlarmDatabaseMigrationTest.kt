@@ -389,6 +389,24 @@ class AlarmDatabaseMigrationTest {
         db.close()
     }
 
+    // An alarm from before "pause until a date" comes through unpaused.
+    @Test
+    fun migrationTwentySevenToTwentyEightLeavesAlarmsUnpaused() {
+        var db = helper.createDatabase("migration-27-to-28.db", 27)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-27-to-28.db",
+            28,
+            true,
+            AlarmDatabase.MIGRATION_27_28,
+        )
+
+        assertEquals(0L, db.queryLong("SELECT pausedUntilMillis FROM alarms LIMIT 1"))
+        db.close()
+    }
+
     @Test
     fun freshInstallVersionMatchesLatestExportedSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -592,6 +610,6 @@ class AlarmDatabaseMigrationTest {
     )
 
     private companion object {
-        const val LATEST_SCHEMA_VERSION = 27
+        const val LATEST_SCHEMA_VERSION = 28
     }
 }

@@ -140,12 +140,15 @@ data class AlarmBackup(
     val memoryGridSize: Int = 3,
     val memoryPatternLength: Int = 4,
     val simonSequenceLength: Int = 0,
-    val emojiPairs: Int = 8
+    val emojiPairs: Int = 8,
+    // v23: "pause until a date". Older backups come back unpaused, and
+    // shares and the new-alarm template never carry it.
+    val pausedUntilMillis: Long = 0L
 )
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 22,
+    val version: Int = 23,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -344,7 +347,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 22
+        const val MAX_SUPPORTED_BACKUP_VERSION = 23
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count

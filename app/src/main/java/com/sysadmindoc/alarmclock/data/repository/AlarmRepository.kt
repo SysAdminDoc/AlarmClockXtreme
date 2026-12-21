@@ -60,6 +60,9 @@ class AlarmRepository @Inject constructor(
     suspend fun updateNextTrigger(id: Long, nextTrigger: Long) =
         dao.updateNextTrigger(id, nextTrigger)
 
+    suspend fun updatePausedUntil(id: Long, pausedUntil: Long) =
+        dao.updatePausedUntil(id, pausedUntil.coerceAtLeast(0L))
+
     suspend fun nextSortOrder(): Int = dao.maxSortOrder() + AlarmDao.SORT_ORDER_STEP
 
     suspend fun updateSortOrders(idsInOrder: List<Long>) =

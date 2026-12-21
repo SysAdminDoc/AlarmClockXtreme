@@ -13,6 +13,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - "Live countdown" in Settings sets how long before the alarm the next-alarm notification becomes a countdown in the status bar. Pick anything from 15 minutes to a day, or Off to keep the plain notification. It starts at two hours like before, and the progress bar fills over the length you pick. This is on Android 16 and newer, where Live Updates exist (#83).
 - You can end a snoozed alarm before it rings again. Dismiss now on the snooze countdown notification, or on the alarm in the list, opens the alarm's challenge with no sound, vibration or flashing. Solve it and the alarm is done, recorded as dismissed. Leave it and the snooze keeps going, and if the snooze runs out first the alarm rings as usual (#84).
 - "Ignore taps while covered" in Settings keeps a ringing alarm from being dismissed or snoozed by a pocket or a pillow. While the proximity sensor is covered, taps on the ringing screen do nothing and a note at the top says why. They work again the moment it's uncovered. It's off unless you turn it on, and cover-to-snooze still works alongside it.
+- Pause a single repeating alarm until a date. Pick "Pause until a date" from the alarm's menu and choose the day it should ring again. The card shows its next ring while it waits, it comes back by itself once that day starts (a restart in between keeps it paused), and "End pause" brings it back early. Shared alarms and the template for new alarms don't carry a pause.
 
 ### Changed
 
@@ -82,6 +83,8 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A snoozed alarm's history was filed under the last snooze instead of the time the alarm was set for. A late calendar alarm snoozed past midnight then counted as the next day's, and that day's meeting got no alarm. Every row of a snoozed ring now carries the original time, the wake-up check after it included.
 - Snoozing the wake-up check of a calendar alarm that had already moved on to the next meeting switched the alarm off once the snooze ended, so that meeting had no alarm until the next calendar check. The next meeting's alarm now comes back when the snooze ends.
 - A calendar alarm moved hours early by a long commute or bad weather could count for the wrong day. Skipping the alarm for a meeting just after midnight didn't stick, a dismissed one could ring again when a later check saw a shorter route, and changing the lead could leave the next morning's meeting without an alarm. Each ring now remembers which meeting day it was set for.
+- Alarms come back on their own after "Pause alarms" runs out. They used to stay off past the end of the pause until the phone restarted or a setting changed, and the card said to turn them back on by hand. Now each alarm is already set for its first ring after the pause, so a restart in the middle keeps it too. A quick alarm made during a pause says when it'll first ring instead of claiming it's set for twenty minutes from now.
+- Editing an alarm no longer moves it to the top of the list when you sort it by hand. The editor saved every alarm without its list position, so an alarm you edited jumped back to the start.
 
 ## [1.17.0] - 2026-12-05
 

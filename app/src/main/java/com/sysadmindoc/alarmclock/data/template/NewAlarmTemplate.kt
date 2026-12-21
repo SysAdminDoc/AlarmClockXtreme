@@ -12,8 +12,8 @@ import java.io.IOException
  * so it carries every alarm field and reads back the way a shared alarm does.
  *
  * A template is a setup, not an alarm. It never carries an id, an on or off
- * state, a next ring time, a one-off date, a place in the list or a creation
- * time, whichever alarm it was saved from. It never carries the calendar
+ * state, a next ring time, a one-off date, a place in the list, a creation
+ * time or a pause, whichever alarm it was saved from. It never carries the calendar
  * auto-alarm's profile either: that name marks the one row the calendar
  * worker owns, and it deletes every extra row that has it.
  */
@@ -26,6 +26,7 @@ object NewAlarmTemplate {
         sortOrder = 0,
         specificDate = "",
         createdAt = 0,
+        pausedUntilMillis = 0L,
         profileName = alarm.profileName.takeUnless { it == CalendarAutoAlarmWorker.AUTO_PROFILE }.orEmpty()
     )
 

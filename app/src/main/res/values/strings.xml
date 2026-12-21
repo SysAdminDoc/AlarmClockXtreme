@@ -1561,6 +1561,9 @@
     <string name="alarm_list_power_nap">Power nap</string>
     <string name="alarm_list_edit">Edit</string>
     <string name="alarm_list_skip_next">Skip next</string>
+    <string name="alarm_list_pause_until_date">Pause until a date</string>
+    <string name="alarm_list_end_pause">End pause</string>
+    <string name="alarm_list_pause_picker_title">Ring again starting on</string>
     <string name="alarm_list_select_visible">Select visible</string>
     <string name="alarm_list_enable">Enable</string>
     <string name="onboarding_enable">Enable</string>
@@ -2489,6 +2492,7 @@
     <string name="alarm_list_all_alarms_paused_until">All alarms paused until %1$s</string>
     <string name="alarm_list_paused_until_reenabled">Paused until you re-enable this alarm</string>
     <string name="alarm_list_next_occurrence">Rings %1$s</string>
+    <string name="alarm_list_paused_next_ring">Paused, rings %1$s</string>
     <string name="alarm_list_day_today">today</string>
     <string name="alarm_list_day_tomorrow">tomorrow</string>
     <string name="bedtime_delayed_until">Delayed until %1$s</string>
@@ -2907,6 +2911,10 @@
     <string name="alarmlist_feedback_duplicated_named">\"%1$s\" duplicated</string>
     <string name="alarmlist_feedback_quick_alarm_set">Quick alarm set for %1$s</string>
     <string name="alarmlist_feedback_skipped_next">Skipped the next one. Back on %1$s at %2$s</string>
+    <string name="alarmlist_feedback_waits_for_pause">Alarms are paused, so this one first rings %1$s at %2$s</string>
+    <string name="alarmlist_feedback_paused_until_date">Paused. It rings again %1$s at %2$s</string>
+    <string name="alarmlist_feedback_pause_ended">Pause ended. It rings %1$s at %2$s</string>
+    <string name="alarmlist_feedback_pause_ended_plain">Pause ended</string>
     <string name="share_import_strip_recommended">Recommended for alarms from other people or public links.</string>
     <string name="share_import_keep_only_trusted">Keep only when you trust the sender and need these references.</string>
     <string name="share_risk_custom_sound">Custom sound URI</string>

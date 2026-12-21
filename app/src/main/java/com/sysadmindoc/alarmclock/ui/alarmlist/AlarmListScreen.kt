@@ -64,12 +64,14 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -83,6 +85,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -93,6 +98,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -101,6 +107,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,6 +165,7 @@ import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
@@ -180,6 +188,20 @@ fun AlarmListScreen(
     // started carried on in the ViewModel.
     var showYouTubeDialog by rememberSaveable { mutableStateOf(false) }
     val youTubeAvailable = com.sysadmindoc.alarmclock.ui.components.isYouTubeDownloaderAvailable()
+
+    // "Pause until a date": the alarm whose picker is open. Its id survives a
+    // rotation, and the alarm itself is read back from the list.
+    var pauseAlarmId by rememberSaveable { mutableStateOf<Long?>(null) }
+    state.alarms.firstOrNull { it.id == pauseAlarmId }?.let { pausing ->
+        AlarmPauseDatePicker(
+            alarm = pausing,
+            onPick = { date ->
+                viewModel.pauseAlarmUntil(pausing, date)
+                pauseAlarmId = null
+            },
+            onDismiss = { pauseAlarmId = null }
+        )
+    }
 
     var statsAlarmLabel by remember { mutableStateOf<String?>(null) }
     val alarmStats by viewModel.alarmStats.collectAsStateWithLifecycle()
@@ -671,6 +693,8 @@ fun AlarmListScreen(
                                             },
                                             onDelete = { viewModel.deleteAlarm(alarm) },
                                             onSkipNext = { viewModel.skipNextOccurrence(alarm) },
+                                            onPauseUntil = { pauseAlarmId = alarm.id },
+                                            onEndPause = { viewModel.endAlarmPause(alarm) },
                                             onDuplicate = { viewModel.duplicateAlarm(alarm) },
                                             onShare = { shareAlarm(context, alarm, state.is24HourFormat) },
                                             onTestNow = { testNow(alarm) },
@@ -764,6 +788,8 @@ fun AlarmListScreen(
                             onForceToggle = { alarm -> viewModel.forceDisableAlarm(alarm) },
                             onDelete = { alarm -> viewModel.deleteAlarm(alarm) },
                             onSkipNext = { alarm -> viewModel.skipNextOccurrence(alarm) },
+                            onPauseUntil = { alarm -> pauseAlarmId = alarm.id },
+                            onEndPause = { alarm -> viewModel.endAlarmPause(alarm) },
                             onDuplicate = { alarm -> viewModel.duplicateAlarm(alarm) },
                             onShare = { alarm -> shareAlarm(context, alarm, state.is24HourFormat) },
                             onTestNow = testNow,
@@ -859,6 +885,8 @@ private fun AlarmDetailPane(
     onForceToggle: (Alarm) -> Unit,
     onDelete: (Alarm) -> Unit,
     onSkipNext: (Alarm) -> Unit,
+    onPauseUntil: (Alarm) -> Unit,
+    onEndPause: (Alarm) -> Unit,
     onDuplicate: (Alarm) -> Unit,
     onShare: (Alarm) -> Unit,
     onTestNow: (Alarm) -> Unit,
@@ -1081,6 +1109,26 @@ private fun AlarmDetailPane(
                         Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.alarm_list_skip_next_occurrence))
+                    }
+                    OutlinedButton(
+                        onClick = { onPauseUntil(alarm) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppButtonShape
+                    ) {
+                        Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.alarm_list_pause_until_date))
+                    }
+                }
+                if (alarm.isPausedAt()) {
+                    OutlinedButton(
+                        onClick = { onEndPause(alarm) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppButtonShape
+                    ) {
+                        Icon(Icons.Default.EventAvailable, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.alarm_list_end_pause))
                     }
                 }
                 OutlinedButton(
@@ -1334,6 +1382,8 @@ private fun AlarmCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
     onSkipNext: () -> Unit,
+    onPauseUntil: () -> Unit,
+    onEndPause: () -> Unit,
     onDuplicate: () -> Unit,
     onShare: () -> Unit,
     onTestNow: () -> Unit = {},
@@ -1460,6 +1510,18 @@ private fun AlarmCard(
                                     text = { Text(stringResource(R.string.alarm_list_skip_next)) },
                                     leadingIcon = { Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(18.dp)) },
                                     onClick = { showMenu = false; onSkipNext() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.alarm_list_pause_until_date)) },
+                                    leadingIcon = { Icon(Icons.Default.Pause, null, modifier = Modifier.size(18.dp)) },
+                                    onClick = { showMenu = false; onPauseUntil() }
+                                )
+                            }
+                            if (alarm.isPausedAt()) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.alarm_list_end_pause)) },
+                                    leadingIcon = { Icon(Icons.Default.EventAvailable, null, modifier = Modifier.size(18.dp)) },
+                                    onClick = { showMenu = false; onEndPause() }
                                 )
                             }
                             DropdownMenuItem(
@@ -1849,7 +1911,66 @@ private fun nextOccurrenceLabel(
     } else {
         day + " · " + next.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.pattern(is24Hour)))
     }
-    return stringResource(R.string.alarm_list_next_occurrence, formatted)
+    // Its own pause: the stored ring is already the first one after it.
+    val resId = if (alarm.isPausedAt()) R.string.alarm_list_paused_next_ring else R.string.alarm_list_next_occurrence
+    return stringResource(resId, formatted)
+}
+
+/** Picks the day an alarm's own pause ends, from tomorrow on. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlarmPauseDatePicker(
+    alarm: Alarm,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // The picker speaks UTC midnight millis, so dates go through UTC both
+    // ways. Today isn't offered: a pause ending today would end at once.
+    val tomorrow = LocalDate.now().plusDays(1)
+    val firstDay = tomorrow.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val shown = if (alarm.isPausedAt()) {
+        Instant.ofEpochMilli(alarm.pausedUntilMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    } else {
+        LocalDate.now().plusWeeks(1)
+    }
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = shown.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= firstDay
+            override fun isSelectableYear(year: Int): Boolean = year >= tomorrow.year
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            AppTextButton(
+                onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        onPick(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
+                    }
+                },
+                enabled = pickerState.selectedDateMillis != null
+            ) {
+                Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.primary)
+            }
+        },
+        dismissButton = {
+            AppTextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = TextSecondary)
+            }
+        },
+        colors = DatePickerDefaults.colors(containerColor = SurfaceDark)
+    ) {
+        DatePicker(
+            state = pickerState,
+            title = {
+                Text(
+                    stringResource(R.string.alarm_list_pause_picker_title),
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            }
+        )
+    }
 }
 
 @Composable

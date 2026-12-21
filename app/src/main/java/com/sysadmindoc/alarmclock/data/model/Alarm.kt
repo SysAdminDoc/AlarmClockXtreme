@@ -178,8 +178,15 @@ data class Alarm(
     val memoryGridSize: Int = 3,
     val memoryPatternLength: Int = 4,
     val simonSequenceLength: Int = 0,
-    val emojiPairs: Int = 8
+    val emojiPairs: Int = 8,
+    // "Pause until a date": held back until this instant (the start of the
+    // day picked), then rings at its first occurrence from then on. 0 = not
+    // paused. A pause that has run out stays here and holds nothing.
+    val pausedUntilMillis: Long = 0L
 ) {
+    /** Its own pause still holds at [now]. */
+    fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now
+
     companion object {
         const val TIMEZONE_POLICY_LOCAL = "LOCAL"
         const val TIMEZONE_POLICY_FIXED = "FIXED"
@@ -461,7 +468,8 @@ data class Alarm(
             } else {
                 simonSequenceLength.coerceIn(MIN_SIMON_LENGTH, MAX_SIMON_LENGTH)
             },
-            emojiPairs = emojiPairs.coerceIn(MIN_EMOJI_PAIRS, MAX_EMOJI_PAIRS)
+            emojiPairs = emojiPairs.coerceIn(MIN_EMOJI_PAIRS, MAX_EMOJI_PAIRS),
+            pausedUntilMillis = pausedUntilMillis.coerceAtLeast(0L)
         )
     }
 }

@@ -33,7 +33,8 @@ class NewAlarmTemplateTest {
         createdAt = 1_700_000_000_000L,
         nextTriggerTime = 1_700_000_500_000L,
         sortOrder = 3_000,
-        specificDate = "2026-12-24"
+        specificDate = "2026-12-24",
+        pausedUntilMillis = 1_900_000_000_000L
     )
 
     @Test
@@ -59,6 +60,7 @@ class NewAlarmTemplateTest {
         assertEquals(0L, template.nextTriggerTime)
         assertEquals(0, template.sortOrder)
         assertEquals("", template.specificDate)
+        assertEquals(0L, template.pausedUntilMillis)
         assertFalse(
             "the source alarm's creation time must not travel",
             template.createdAt == workday.createdAt

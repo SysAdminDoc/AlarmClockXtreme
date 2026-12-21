@@ -17,7 +17,8 @@ class BackupVersionStampTest {
 
     private companion object {
         /** Bump with [BackupData.version] whenever these change. */
-        // 82 alarm fields since v22 added memoryGridSize, memoryPatternLength,
+        // 83 alarm fields since v23 added pausedUntilMillis. v22 added
+        // memoryGridSize, memoryPatternLength,
         // simonSequenceLength and emojiPairs (v21 added monthlyDay,
         // monthlyNoticeDays, monthlyHeadsUpDays and barcodeOpenLink); 82 settings since v20 added
         // the next-alarm lead time, only-my-phrases, the DIRIGERA hub address
@@ -26,9 +27,9 @@ class BackupVersionStampTest {
         // the template for new alarms, the saved tags and codes, and the top
         // brightness and end color of the sunrise on Hue and on DIRIGERA lamps;
         // 92 since v22 added the ringing screen's snooze choices; 93 with the
-        // live countdown length.
-        const val ALARM_BACKUP_FIELDS = 82
-        const val SETTINGS_BACKUP_FIELDS = 93
+        // live countdown length; 94 with pocket guard (ignoreTapsWhileCovered).
+        const val ALARM_BACKUP_FIELDS = 83
+        const val SETTINGS_BACKUP_FIELDS = 94
     }
 
     @Test

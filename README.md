@@ -56,6 +56,7 @@ AlarmClockXtreme uses Android's exact alarm path, restores schedules after reboo
 - Wake confirmation rings again if you dismiss an alarm and fall back asleep.
 - Rotating shifts support DDNNO, 4-on-4-off, Panama, DuPont, and Pitman cycles.
 - Vacation mode and public-holiday skips pause the right alarms without deleting them.
+- Any repeating alarm can sit out until a date you pick, then come back on its own.
 
 ### Thirty ways to prove you are awake
 

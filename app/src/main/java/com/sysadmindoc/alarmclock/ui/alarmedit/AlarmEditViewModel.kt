@@ -1084,9 +1084,14 @@ class AlarmEditViewModel @Inject constructor(
                     return@launch
                 }
                 // A photo picked from the template is shared; this alarm gets its own copy.
+                // The save replaces the stored row, so what the editor doesn't
+                // show comes from that row: the list place under Manual sort
+                // and a "pause until a date".
                 val toSave = withContext(ioDispatcher) {
                     alarm.copy(
-                        photoMatchUri = PhotoMatcher.adoptForAlarm(context, alarm.photoMatchUri, alarm.createdAt)
+                        photoMatchUri = PhotoMatcher.adoptForAlarm(context, alarm.photoMatchUri, alarm.createdAt),
+                        sortOrder = stored?.sortOrder ?: 0,
+                        pausedUntilMillis = stored?.pausedUntilMillis ?: 0L
                     )
                 }
                 val savedId = repository.save(toSave)

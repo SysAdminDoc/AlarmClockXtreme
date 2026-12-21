@@ -1509,6 +1509,9 @@
     <string name="alarm_list_power_nap">パワーナップ</string>
     <string name="alarm_list_edit">編集</string>
     <string name="alarm_list_skip_next">次をスキップ</string>
+    <string name="alarm_list_pause_until_date">日付まで一時停止</string>
+    <string name="alarm_list_end_pause">一時停止を解除</string>
+    <string name="alarm_list_pause_picker_title">再び鳴らし始める日</string>
     <string name="alarm_list_select_visible">表示中を選択</string>
     <string name="alarm_list_enable">有効</string>
     <string name="onboarding_enable">有効にする</string>
@@ -2359,6 +2362,7 @@
     <string name="alarm_list_all_alarms_paused_until">すべてのアラームは %1$s まで一時停止中です</string>
     <string name="alarm_list_paused_until_reenabled">再び有効にするまで一時停止中です</string>
     <string name="alarm_list_next_occurrence">次回：%1$s</string>
+    <string name="alarm_list_paused_next_ring">一時停止中・次回：%1$s</string>
     <string name="alarm_list_day_today">今日</string>
     <string name="alarm_list_day_tomorrow">明日</string>
     <string name="bedtime_delayed_until">%1$s まで遅延中</string>
@@ -2804,6 +2808,10 @@
     <string name="alarmlist_feedback_duplicated_named">「%1$s」を複製しました</string>
     <string name="alarmlist_feedback_quick_alarm_set">%1$s にクイックアラームをセットしました</string>
     <string name="alarmlist_feedback_skipped_next">次回をスキップしました。再開は %1$s %2$s です</string>
+    <string name="alarmlist_feedback_waits_for_pause">アラームは一時停止中のため、最初に鳴るのは %1$s %2$s です</string>
+    <string name="alarmlist_feedback_paused_until_date">一時停止しました。次に鳴るのは %1$s %2$s です</string>
+    <string name="alarmlist_feedback_pause_ended">一時停止を解除しました。次に鳴るのは %1$s %2$s です</string>
+    <string name="alarmlist_feedback_pause_ended_plain">一時停止を解除しました</string>
     <string name="share_import_strip_recommended">他の人から届いたアラームや公開リンクのアラームにおすすめです。</string>
     <string name="share_import_keep_only_trusted">送信者を信頼でき、これらの参照が必要な場合にだけ残してください。</string>
     <string name="share_risk_custom_sound">カスタムサウンドの URI</string>

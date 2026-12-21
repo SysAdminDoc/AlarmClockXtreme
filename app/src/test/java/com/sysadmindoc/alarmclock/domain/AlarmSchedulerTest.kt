@@ -274,41 +274,75 @@ class AlarmSchedulerTest {
         }
     }
 
-    @Test
-    fun pausingAnArmedAlarmLogsTheDisarmOnce() = runTest {
-        val alarm = enabledAlarm(id = 46L)
-        every { calculator.calculate(any<Alarm>(), any()) } returns
-            System.currentTimeMillis() + 15 * 60_000L
-        scheduler.schedule(alarm, requestWidgetUpdate = false)
-
-        coEvery { preferencesManager.getCurrentSettings() } returns
-            AppSettings(pauseUntilMillis = System.currentTimeMillis() + 86_400_000L)
-        scheduler.schedule(alarm, requestWidgetUpdate = false)
-        // Every later reschedule pass during the pause finds it already off.
-        scheduler.schedule(alarm, requestWidgetUpdate = false)
-
-        assertEquals(
-            0,
-            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size
-        )
-        verify(exactly = 1) {
-            incidentRepository.recordAsync(
-                alarmId = 46L,
-                fireId = any(),
-                scheduledAt = 0L,
-                eventAt = any(),
-                type = AlarmIncidentEvent.TYPE_SCHEDULE,
-                status = AlarmIncidentEvent.STATUS_SUCCEEDED,
-                reasonCode = AlarmIncidentEvent.REASON_CANCELLED,
-                source = "AlarmScheduler"
-            )
+    /**
+     * Stubs the calculator like the real one: the next ring strictly after
+     * the time it's asked from. [duringPause] before [pauseEnd], [afterPause]
+     * from it on.
+     */
+    private fun ringsAroundPause(pauseEnd: Long, duringPause: Long, afterPause: Long) {
+        every { calculator.calculate(any<Alarm>(), any()) } answers {
+            if (secondArg<ZonedDateTime>().toInstant().toEpochMilli() >= pauseEnd) afterPause else duringPause
         }
     }
 
     @Test
+    fun pausingAnArmedAlarmMovesItsArmToTheFirstRingAfterThePause() = runTest {
+        val now = System.currentTimeMillis()
+        val pauseEnd = now + 2 * 86_400_000L
+        val duringPause = now + 15 * 60_000L
+        val afterPause = pauseEnd + 7 * 3_600_000L
+        ringsAroundPause(pauseEnd, duringPause, afterPause)
+        val alarm = enabledAlarm(id = 46L)
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+
+        coEvery { preferencesManager.getCurrentSettings() } returns AppSettings(pauseUntilMillis = pauseEnd)
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+
+        // Nothing runs when the pause is up, so the alarm has to be armed
+        // for its comeback already. A disarmed one stayed silent.
+        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(1, armed.size)
+        assertEquals(afterPause, armed.single().triggerAtMs)
+        coVerify { repository.updateNextTrigger(46L, afterPause) }
+        coVerify(exactly = 0) { repository.updateNextTrigger(46L, 0L) }
+    }
+
+    @Test
+    fun aQuickTimeInsideThePauseWaitsForTheFirstRingAfterIt() = runTest {
+        val now = System.currentTimeMillis()
+        val pauseEnd = now + 86_400_000L
+        val afterPause = pauseEnd + 3_600_000L
+        ringsAroundPause(pauseEnd, duringPause = now + 20 * 60_000L, afterPause = afterPause)
+        coEvery { preferencesManager.getCurrentSettings() } returns AppSettings(pauseUntilMillis = pauseEnd)
+
+        val armedAsAsked = scheduler.scheduleAt(enabledAlarm(id = 49L), now + 20 * 60_000L, requestWidgetUpdate = false)
+
+        assertEquals(false, armedAsAsked)
+        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(afterPause, armed.single().triggerAtMs)
+        coVerify { repository.updateNextTrigger(49L, afterPause) }
+    }
+
+    @Test
+    fun aTimeAfterThePauseIsArmedAsAsked() = runTest {
+        val now = System.currentTimeMillis()
+        val pauseEnd = now + 86_400_000L
+        coEvery { preferencesManager.getCurrentSettings() } returns AppSettings(pauseUntilMillis = pauseEnd)
+
+        val armedAsAsked = scheduler.scheduleAt(enabledAlarm(id = 50L), pauseEnd + 60_000L, requestWidgetUpdate = false)
+
+        assertEquals(true, armedAsAsked)
+        assertEquals(
+            pauseEnd + 60_000L,
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtMs
+        )
+    }
+
+    @Test
     fun aPauseOverAnAlarmThatWasNeverArmedLogsNothing() = runTest {
-        coEvery { preferencesManager.getCurrentSettings() } returns
-            AppSettings(pauseUntilMillis = System.currentTimeMillis() + 86_400_000L)
+        val pauseEnd = System.currentTimeMillis() + 86_400_000L
+        coEvery { preferencesManager.getCurrentSettings() } returns AppSettings(pauseUntilMillis = pauseEnd)
+        every { calculator.calculate(any<Alarm>(), any()) } returns pauseEnd + 3_600_000L
 
         scheduler.schedule(enabledAlarm(id = 47L), requestWidgetUpdate = false)
 
@@ -324,6 +358,80 @@ class AlarmSchedulerTest {
                 source = any()
             )
         }
+    }
+
+    /** A daily alarm whose rings fall on [anchor] plus or minus whole days. */
+    private fun ringsDailyThrough(anchor: Long) {
+        every { calculator.calculate(any<Alarm>(), any()) } answers {
+            val from = secondArg<ZonedDateTime>().toInstant().toEpochMilli()
+            // The first ring strictly after [from], like the real calculator.
+            anchor + Math.floorDiv(from - anchor, DAY_MS) * DAY_MS + DAY_MS
+        }
+    }
+
+    @Test
+    fun anAlarmPausedUntilADateRingsAtTheResumeInstant() = runTest {
+        // Midnight alarms ring on the stroke of the day the pause ends.
+        val resumeAt = System.currentTimeMillis() + 3 * DAY_MS
+        ringsDailyThrough(resumeAt)
+        val paused = enabledAlarm(id = 71L).copy(pausedUntilMillis = resumeAt)
+
+        scheduler.schedule(paused, requestWidgetUpdate = false)
+
+        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(resumeAt, armed.single().triggerAtMs)
+        coVerify { repository.updateNextTrigger(71L, resumeAt) }
+    }
+
+    @Test
+    fun anAlarmPausedUntilADateSkipsARingAMinuteBeforeIt() = runTest {
+        val resumeAt = System.currentTimeMillis() + 3 * DAY_MS
+        ringsDailyThrough(resumeAt - 60_000L)
+        val paused = enabledAlarm(id = 72L).copy(pausedUntilMillis = resumeAt)
+
+        scheduler.schedule(paused, requestWidgetUpdate = false)
+
+        val firstRing = resumeAt - 60_000L + DAY_MS
+        assertEquals(
+            firstRing,
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtMs
+        )
+        coVerify(exactly = 0) { repository.updateNextTrigger(72L, 0L) }
+    }
+
+    @Test
+    fun aRebootInsideAnAlarmsOwnPauseArmsItsFirstRingAfterThePause() = runTest {
+        // A reboot keeps a stored future trigger. One left inside the pause
+        // gives way to the first ring after it, and the stored one is kept.
+        val now = System.currentTimeMillis()
+        val resumeAt = now + 2 * DAY_MS
+        ringsDailyThrough(resumeAt + 7 * 3_600_000L)
+        val insidePause = enabledAlarm(id = 73L).copy(pausedUntilMillis = resumeAt, nextTriggerTime = now + 3_600_000L)
+        val afterPause = enabledAlarm(id = 74L).copy(pausedUntilMillis = resumeAt, nextTriggerTime = resumeAt + 7 * 3_600_000L)
+        coEvery { repository.getEnabled() } returns listOf(insidePause, afterPause)
+
+        scheduler.rescheduleAllInBatches(forceRecalculate = false)
+
+        val firstRing = resumeAt + 7 * 3_600_000L
+        coVerify { repository.updateNextTrigger(73L, firstRing) }
+        coVerify { repository.updateNextTrigger(74L, firstRing) }
+        coVerify(exactly = 0) { repository.updateNextTrigger(73L, now + 3_600_000L) }
+        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+        assertEquals(listOf(firstRing, firstRing), armed.map { it.triggerAtMs })
+    }
+
+    @Test
+    fun aPauseThatHasRunOutHoldsNothing() = runTest {
+        val now = System.currentTimeMillis()
+        ringsDailyThrough(now + 3_600_000L)
+        val unpaused = enabledAlarm(id = 75L).copy(pausedUntilMillis = now - 60_000L)
+
+        scheduler.schedule(unpaused, requestWidgetUpdate = false)
+
+        assertEquals(
+            now + 3_600_000L,
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtMs
+        )
     }
 
     @Test
@@ -1279,4 +1387,8 @@ class AlarmSchedulerTest {
         isEnabled = true,
         repeatDays = setOf(DayOfWeek.MONDAY)
     )
+
+    private companion object {
+        const val DAY_MS = 86_400_000L
+    }
 }

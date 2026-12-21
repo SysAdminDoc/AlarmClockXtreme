@@ -514,7 +514,8 @@ class AlarmListViewModel @Inject constructor(
                 isEnabled = true,
                 createdAt = System.currentTimeMillis(),
                 nextTriggerTime = 0,
-                sortOrder = 0
+                sortOrder = 0,
+                pausedUntilMillis = 0L
             )
             val id = repository.save(duplicate)
             val saved = duplicate.copy(id = id)
@@ -556,9 +557,10 @@ class AlarmListViewModel @Inject constructor(
             )
 
             val id = repository.save(alarm)
-            scheduler.scheduleAt(alarm.copy(id = id), triggerTime)
+            val armed = scheduler.scheduleAt(alarm.copy(id = id), triggerTime)
             emitFeedback(
-                context.getString(R.string.alarmlist_feedback_quick_alarm_set, formatFeedbackTime(triggerTime))
+                waitsForPauseFeedback(armed, id)
+                    ?: context.getString(R.string.alarmlist_feedback_quick_alarm_set, formatFeedbackTime(triggerTime))
             )
         }
     }
@@ -608,13 +610,14 @@ class AlarmListViewModel @Inject constructor(
 
             val id = repository.save(alarm)
             val saved = alarm.copy(id = id)
-            if (isRelative) {
+            val armed = if (isRelative) {
                 scheduler.scheduleAt(saved, saved.nextTriggerTime)
             } else {
                 scheduler.schedule(saved)
+                true
             }
             emitFeedback(
-                if (isRelative) {
+                waitsForPauseFeedback(armed, id) ?: if (isRelative) {
                     context.resources.getQuantityString(
                         R.plurals.alarmlist_template_starts_in,
                         template.minute,
@@ -677,6 +680,55 @@ class AlarmListViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Holds one repeating alarm back until [resumeOn]: it rings again at its
+     * first occurrence from the start of that day. Replaces a pause it had.
+     */
+    fun pauseAlarmUntil(alarm: Alarm, resumeOn: java.time.LocalDate) {
+        if (!alarm.isRecurringSchedule) return
+        val resumeAt = resumeOn.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (resumeAt <= System.currentTimeMillis()) return
+        if (SnoozedAlarmLock.isLocked(context, alarm)) {
+            refuseSnoozedChallenge()
+            return
+        }
+        viewModelScope.launch {
+            repository.updatePausedUntil(alarm.id, resumeAt)
+            scheduler.schedule(alarm.copy(pausedUntilMillis = resumeAt))
+            emitFeedback(
+                nextRingFeedback(alarm.id, R.string.alarmlist_feedback_paused_until_date, R.string.alarmlist_paused)
+            )
+        }
+    }
+
+    /** Ends an alarm's own pause, so it rings at its next occurrence again. */
+    fun endAlarmPause(alarm: Alarm) {
+        if (!alarm.isPausedAt()) return
+        viewModelScope.launch {
+            repository.updatePausedUntil(alarm.id, 0L)
+            scheduler.schedule(alarm.copy(pausedUntilMillis = 0L))
+            emitFeedback(
+                nextRingFeedback(alarm.id, R.string.alarmlist_feedback_pause_ended, R.string.alarmlist_feedback_pause_ended_plain)
+            )
+        }
+    }
+
+    /** [resId] filled with the alarm's stored next ring, or [withoutRingResId] when none is set. */
+    private suspend fun nextRingFeedback(
+        alarmId: Long,
+        @androidx.annotation.StringRes resId: Int,
+        @androidx.annotation.StringRes withoutRingResId: Int
+    ): String {
+        val nextRing = repository.getById(alarmId)?.nextTriggerTime ?: 0L
+        if (nextRing <= 0L) return context.getString(withoutRingResId)
+        return dateTimeFeedback(
+            context,
+            resId,
+            Instant.ofEpochMilli(nextRing).atZone(ZoneId.systemDefault()),
+            preferencesManager.getCachedSettings().is24HourFormat
+        )
+    }
+
     /** A snoozed alarm that needs a challenge only stops through it (#67). */
     private fun refuseSnoozedChallenge() {
         emitFeedback(context.getString(R.string.snoozed_challenge_refused))
@@ -684,6 +736,23 @@ class AlarmListViewModel @Inject constructor(
 
     private fun emitFeedback(message: String) {
         _feedback.tryEmit(message)
+    }
+
+    /**
+     * "Pause alarms" holds a new quick alarm back too, and it rings at its
+     * clock time on the first day after the pause. Says so, or null when the
+     * alarm was armed for the time asked.
+     */
+    private suspend fun waitsForPauseFeedback(armed: Boolean, alarmId: Long): String? {
+        if (armed || !preferencesManager.getCurrentSettings().isPaused()) return null
+        val firstRing = repository.getById(alarmId)?.nextTriggerTime ?: 0L
+        if (firstRing <= 0L) return null
+        return dateTimeFeedback(
+            context,
+            R.string.alarmlist_feedback_waits_for_pause,
+            Instant.ofEpochMilli(firstRing).atZone(ZoneId.systemDefault()),
+            preferencesManager.getCachedSettings().is24HourFormat
+        )
     }
 
     private fun formatFeedbackTime(triggerTime: Long): String = AlarmTimeFormatter.format(
@@ -710,11 +779,19 @@ internal fun skippedNextFeedback(
     context: android.content.Context,
     backOn: java.time.ZonedDateTime,
     is24Hour: Boolean
+): String = dateTimeFeedback(context, R.string.alarmlist_feedback_skipped_next, backOn, is24Hour)
+
+/** Fills a feedback string whose first argument is the day and second the time of [at]. */
+internal fun dateTimeFeedback(
+    context: android.content.Context,
+    @androidx.annotation.StringRes resId: Int,
+    at: java.time.ZonedDateTime,
+    is24Hour: Boolean
 ): String {
     val locale = java.util.Locale.getDefault()
-    val date = backOn.format(
+    val date = at.format(
         DateTimeFormatter.ofPattern(AlarmTimeFormatter.bestPattern("EEEMMMd", "EEE, MMM d", locale), locale)
     )
-    val time = backOn.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.pattern(is24Hour), locale))
-    return context.getString(R.string.alarmlist_feedback_skipped_next, date, time)
+    val time = at.format(DateTimeFormatter.ofPattern(AlarmTimeFormatter.pattern(is24Hour), locale))
+    return context.getString(resId, date, time)
 }

@@ -56,10 +56,13 @@ object AlarmShareCodec {
     /**
      * The share payload as plain JSON, before a link turns it into base64.
      * The template for new alarms is stored in this form too, so a saved
-     * setup reads back exactly the way a shared alarm does.
+     * setup reads back exactly the way a shared alarm does. A pause is the
+     * sender's own plan, so it stays behind.
      */
     fun encodeJson(alarm: Alarm): String =
-        payloadAdapter.toJson(AlarmSharePayload(alarm = alarm.sanitized().toAlarmBackup()))
+        payloadAdapter.toJson(
+            AlarmSharePayload(alarm = alarm.sanitized().copy(pausedUntilMillis = 0L).toAlarmBackup())
+        )
 
     /** Reads what [encodeJson] wrote. Throws on anything else. */
     fun decodeJson(json: String): Alarm {
@@ -108,7 +111,8 @@ object AlarmShareCodec {
             label = alarm.label.ifBlank { defaultLabel },
             isEnabled = false,
             createdAt = nowMillis,
-            nextTriggerTime = 0
+            nextTriggerTime = 0,
+            pausedUntilMillis = 0L
         ).sanitized()
     }
 

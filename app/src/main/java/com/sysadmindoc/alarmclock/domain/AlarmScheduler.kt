@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.isPaused
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
@@ -147,23 +148,18 @@ class AlarmScheduler @Inject constructor(
             return
         }
 
-        // v1.11.6 (roadmap N6): hard-suspend all alarms when the user has
-        // tapped "Pause alarms for N days". Clears any prior PendingIntent
-        // and zeroes nextTrigger so the next-alarm UI surfaces the paused
-        // state. The pause expires naturally; the next reschedule pass
-        // after the timestamp will re-arm the alarm.
+        // "Pause alarms for N days" and the alarm's own "pause until a date"
+        // arm the first ring after the pause instead of taking the alarm off
+        // AlarmManager. Nothing runs when a pause runs out, so a disarmed
+        // alarm stayed silent until the next reboot or settings change. Armed
+        // past the pause, it comes back by itself and a reboot keeps it there.
         val currentSettings = preferencesManager.getCurrentSettings()
-        if (currentSettings.isPaused()) {
-            disarm(sanitizedAlarm.id)
-            repository.updateNextTrigger(sanitizedAlarm.id, 0)
-            requestWidgetUpdateIfNeeded(requestWidgetUpdate)
-            return
-        }
+        val floor = maxOf(notBeforeMillis, pauseEnd(currentSettings, sanitizedAlarm))
 
-        var triggerTime = if (notBeforeMillis > System.currentTimeMillis()) {
+        var triggerTime = if (floor > System.currentTimeMillis()) {
             calculator.calculate(
                 sanitizedAlarm,
-                Instant.ofEpochMilli(notBeforeMillis).atZone(ZoneId.systemDefault())
+                Instant.ofEpochMilli(floor).atZone(ZoneId.systemDefault())
             )
         } else {
             calculator.calculate(sanitizedAlarm)
@@ -385,6 +381,18 @@ class AlarmScheduler @Inject constructor(
         AlarmRuntimeState.clear(context, alarmId)
     }
 
+    /**
+     * When the pause holding [alarm] back ends, or 0 when nothing holds it:
+     * "Pause alarms" for every alarm, or the alarm's own "pause until a date".
+     * The alarm's own pause is the instant it may ring again, so the floor
+     * sits a millisecond before it and a ring at exactly that instant counts.
+     */
+    private fun pauseEnd(settings: AppSettings, alarm: Alarm, now: Long = System.currentTimeMillis()): Long {
+        val everyAlarm = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L
+        val ownPause = if (alarm.isPausedAt(now)) alarm.pausedUntilMillis - 1L else 0L
+        return maxOf(everyAlarm, ownPause)
+    }
+
     private fun isRinging(alarmId: Long): Boolean {
         val ringing = AlarmService.activeAlarm.get() ?: return false
         return ringing.alarmId == alarmId && !ringing.isTestRun
@@ -553,15 +561,14 @@ class AlarmScheduler @Inject constructor(
             return false
         }
         // v1.11.6 (roadmap N6): respect "Pause alarms" for snooze + quick-add
-        // paths too — snoozing inside a pause window shouldn't sneak past it.
+        // paths too, so snoozing inside a pause window doesn't sneak past it.
         // An alarm that needs its challenge to stop is the exception: dropping
-        // its snoozed ring would end it without the challenge.
+        // its snoozed ring would end it without the challenge. A time inside
+        // the pause gives way to the alarm's first ring after it, which
+        // schedule() works out (ending a live snooze on the way).
         val passesPause = keepsSnoozedRing || (snoozeArm && SnoozeCapPolicy.hasDismissGate(sanitizedAlarm))
-        if (!passesPause && preferencesManager.getCurrentSettings().isPaused()) {
-            disarm(sanitizedAlarm.id)
-            if (liveSnooze) endSnoozeUnlessRinging(sanitizedAlarm.id)
-            repository.updateNextTrigger(sanitizedAlarm.id, 0)
-            requestWidgetUpdateIfNeeded(requestWidgetUpdate)
+        if (!passesPause && armAt <= pauseEnd(preferencesManager.getCurrentSettings(), sanitizedAlarm, now)) {
+            schedule(sanitizedAlarm, requestWidgetUpdate)
             return false
         }
         if (liveSnooze && !keepsSnoozedRing && triggerTime != snoozedUntil) {
