@@ -28,6 +28,8 @@ object TimerNotifications {
     private const val TIMER_REBOOT_NOTIFICATION_ID = 6_502
     private const val CHANNEL_RUNNING_TIMER = "running_timer_channel"
     private const val ANDROID_16_API = 36
+    private const val ANDROID_17_API = 37
+    private const val METRIC_CAUTION_WINDOW_MS = 60_000L
 
     fun postRunning(
         context: Context,
@@ -67,8 +69,8 @@ object TimerNotifications {
             nowWallClockMillis = nowWallClockMillis
         )
         val contentIntent = openAppIntent(context, notificationId(timer.id))
-        return if (Build.VERSION.SDK_INT >= ANDROID_16_API) {
-            buildLiveUpdateNotification(
+        return when {
+            Build.VERSION.SDK_INT >= ANDROID_17_API -> buildMetricStyleNotification(
                 context = context,
                 timer = timer,
                 hidePublicLabel = hidePublicLabel,
@@ -76,8 +78,15 @@ object TimerNotifications {
                 contentIntent = contentIntent,
                 nowElapsedRealtime = nowElapsedRealtime
             )
-        } else {
-            buildCompatRunningNotification(
+            Build.VERSION.SDK_INT >= ANDROID_16_API -> buildLiveUpdateNotification(
+                context = context,
+                timer = timer,
+                hidePublicLabel = hidePublicLabel,
+                endWallClock = endWallClock,
+                contentIntent = contentIntent,
+                nowElapsedRealtime = nowElapsedRealtime
+            )
+            else -> buildCompatRunningNotification(
                 context = context,
                 timer = timer,
                 hidePublicLabel = hidePublicLabel,
@@ -129,6 +138,90 @@ object TimerNotifications {
         .setUsesChronometer(true)
         .setChronometerCountDown(true)
         .setContentIntent(contentIntent)
+
+    @RequiresApi(ANDROID_17_API)
+    private fun buildMetricStyleNotification(
+        context: Context,
+        timer: PersistedTimerRecord,
+        hidePublicLabel: Boolean,
+        endWallClock: Long,
+        contentIntent: PendingIntent,
+        nowElapsedRealtime: Long
+    ): Notification {
+        val remainingMs = (timer.endElapsedRealtime - nowElapsedRealtime).coerceAtLeast(0L)
+        val semanticStyle = metricSemanticStyle(remainingMs)
+        val publicVersion = platformMetricBuilder(
+            context = context,
+            title = context.getString(R.string.notif_timer_generic),
+            endWallClock = endWallClock,
+            endElapsedRealtime = timer.endElapsedRealtime,
+            contentIntent = contentIntent,
+            semanticStyle = semanticStyle
+        ).setVisibility(Notification.VISIBILITY_PUBLIC).build()
+        val builder = platformMetricBuilder(
+            context = context,
+            title = timer.label.ifBlank { context.getString(R.string.notif_timer_generic) },
+            endWallClock = endWallClock,
+            endElapsedRealtime = timer.endElapsedRealtime,
+            contentIntent = contentIntent,
+            semanticStyle = semanticStyle
+        )
+        if (hidePublicLabel) {
+            builder
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion)
+        } else {
+            builder.setVisibility(Notification.VISIBILITY_PUBLIC)
+        }
+        PromotedOngoingNotification.request(builder)
+        return builder.build()
+    }
+
+    @RequiresApi(ANDROID_17_API)
+    private fun platformMetricBuilder(
+        context: Context,
+        title: String,
+        endWallClock: Long,
+        endElapsedRealtime: Long,
+        contentIntent: PendingIntent,
+        semanticStyle: Int
+    ): Notification.Builder {
+        val countdownValue = Notification.Metric.TimeDifference.forTimer(
+            endElapsedRealtime,
+            Notification.Metric.TimeDifference.FORMAT_CHRONOMETER
+        )
+        val metric = Notification.Metric(
+            countdownValue,
+            context.getString(R.string.notif_timer_generic),
+            semanticStyle
+        )
+        val style = Notification.MetricStyle()
+            .addMetric(metric)
+            .setCriticalMetric(0)
+        return Notification.Builder(context, CHANNEL_RUNNING_TIMER)
+            .setSmallIcon(R.drawable.ic_notif_timer)
+            .setContentTitle(title)
+            .setContentText(context.getString(R.string.notif_timer_running_text))
+            .setSubText(context.getString(R.string.notif_timer_generic))
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setWhen(endWallClock)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setContentIntent(contentIntent)
+            .setStyle(style)
+    }
+
+    @RequiresApi(ANDROID_17_API)
+    internal fun metricSemanticStyle(remainingMs: Long): Int =
+        if (remainingMs <= METRIC_CAUTION_WINDOW_MS) {
+            Notification.SEMANTIC_STYLE_CAUTION
+        } else {
+            Notification.SEMANTIC_STYLE_INFO
+        }
 
     @RequiresApi(ANDROID_16_API)
     private fun buildLiveUpdateNotification(

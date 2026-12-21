@@ -17,6 +17,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Barcode scanner previews now include a bottom-edge Flashlight toggle whenever the camera has a flash, so scanning in a dark room works one-handed.
 - World Clock now includes an interactive time-zone converter slider (+/-24 hours in 15-minute steps) with Tomorrow/Yesterday badges and a one-tap "Reset to now" button.
 - On Android 17+, alarm, missed-alarm, wake-check, and next-alarm notifications apply platform semantic urgency styles (`SAFE`, `CAUTION`, `DANGER`).
+- On Android 17+, running countdown timers use `Notification.MetricStyle` with a live `TimeDifference` chronometer metric that shifts to `CAUTION` styling in the final minute.
 
 ### Changed
 
