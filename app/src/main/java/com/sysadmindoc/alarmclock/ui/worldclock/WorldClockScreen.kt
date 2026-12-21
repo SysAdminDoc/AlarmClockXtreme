@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
@@ -76,7 +79,7 @@ fun WorldClockScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingRemoval by remember { mutableStateOf<WorldClockEntry?>(null) }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(SurfaceDark)
@@ -86,14 +89,21 @@ fun WorldClockScreen(
         // render" can't happen — the LazyColumn owns the full vertical
         // budget, no nested scrollables fighting for space.
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             item {
+                val heroSubtitle = if (state.converterOffsetMinutes != 0 && state.localDate.isNotBlank()) {
+                    "${state.localZone} · ${state.localDate} · ${state.localTime}"
+                } else {
+                    "${state.localZone} · ${state.localTime}"
+                }
                 AlarmClockHeroHeader(
                     title = stringResource(R.string.world_world_clock),
-                    subtitle = "${state.localZone} · ${state.localTime}",
+                    subtitle = heroSubtitle,
                     actions = {
                         IconButton(onClick = viewModel::showAddDialog) {
                             Icon(
@@ -160,6 +170,14 @@ fun WorldClockScreen(
                     }
                 }
             }
+        }
+
+        if (state.clocks.isNotEmpty()) {
+            TimeZoneConverterBar(
+                offsetMinutes = state.converterOffsetMinutes,
+                onOffsetChange = viewModel::setConverterOffsetMinutes,
+                onReset = viewModel::resetConverterOffset
+            )
         }
     }
 
@@ -250,11 +268,26 @@ private fun WorldClockCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                worldClockOffsetLabel(entry),
-                color = worldClockAccent(entry),
-                style = MaterialTheme.typography.bodySmall
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Text(
+                    worldClockOffsetLabel(entry),
+                    color = worldClockAccent(entry),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                worldClockDayBadge(entry.dayRelation)?.let { badge ->
+                    AppStatusChip(
+                        label = badge,
+                        color = if (entry.dayRelation == WorldClockDayRelation.TOMORROW) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            TextSecondary
+                        }
+                    )
+                }
+            }
         }
 
         Text(
@@ -481,4 +514,118 @@ private fun worldClockAccent(entry: WorldClockEntry) = when {
     entry.offsetHours == 0.0 -> DismissGreen
     entry.isAhead -> MaterialTheme.colorScheme.primary
     else -> TextMuted
+}
+
+@Composable
+private fun worldClockDayBadge(relation: WorldClockDayRelation): String? = when (relation) {
+    WorldClockDayRelation.TOMORROW -> stringResource(R.string.world_day_tomorrow)
+    WorldClockDayRelation.YESTERDAY -> stringResource(R.string.world_day_yesterday)
+    WorldClockDayRelation.TODAY -> null
+}
+
+@Composable
+private fun formatConverterOffsetLabel(offsetMinutes: Int): String {
+    if (offsetMinutes == 0) return stringResource(R.string.world_converter_live)
+    val sign = if (offsetMinutes > 0) "+" else "-"
+    val totalMinutes = abs(offsetMinutes)
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 && minutes > 0 -> stringResource(
+            R.string.world_converter_offset_hours_minutes,
+            sign,
+            hours,
+            minutes
+        )
+        hours > 0 -> stringResource(R.string.world_converter_offset_hours_only, sign, hours)
+        else -> stringResource(R.string.world_converter_offset_minutes_only, sign, minutes)
+    }
+}
+
+@Composable
+internal fun TimeZoneConverterBar(
+    offsetMinutes: Int,
+    onOffsetChange: (Int) -> Unit,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sliderDesc = stringResource(R.string.world_converter_slider_desc)
+    val offsetLabel = formatConverterOffsetLabel(offsetMinutes)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = SurfaceCard,
+        border = BorderStroke(1.dp, TextMuted.copy(alpha = 0.16f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.world_converter_title),
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    AppStatusChip(
+                        label = offsetLabel,
+                        color = if (offsetMinutes == 0) DismissGreen else MaterialTheme.colorScheme.primary
+                    )
+                }
+                if (offsetMinutes != 0) {
+                    AppTextButton(onClick = onReset) {
+                        Text(stringResource(R.string.world_converter_reset))
+                    }
+                }
+            }
+            Slider(
+                value = offsetMinutes.toFloat(),
+                onValueChange = { onOffsetChange(it.roundToInt()) },
+                valueRange = -WorldClockViewModel.CONVERTER_MAX_OFFSET_MINUTES.toFloat()..
+                    WorldClockViewModel.CONVERTER_MAX_OFFSET_MINUTES.toFloat(),
+                steps = WorldClockViewModel.CONVERTER_SLIDER_STEPS,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = sliderDesc }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.world_converter_min_label),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    text = stringResource(R.string.world_converter_now_label),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    text = stringResource(R.string.world_converter_max_label),
+                    color = TextMuted,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
+        }
+    }
 }

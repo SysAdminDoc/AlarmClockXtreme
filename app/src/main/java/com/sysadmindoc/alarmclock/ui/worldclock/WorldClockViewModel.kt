@@ -14,8 +14,16 @@ import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.roundToInt
+
+enum class WorldClockDayRelation {
+    YESTERDAY,
+    TODAY,
+    TOMORROW
+}
 
 data class WorldClockEntry(
     val zoneId: String,
@@ -23,13 +31,16 @@ data class WorldClockEntry(
     val time: String = "",
     val date: String = "",
     val offsetHours: Double = 0.0,
-    val isAhead: Boolean = true
+    val isAhead: Boolean = true,
+    val dayRelation: WorldClockDayRelation = WorldClockDayRelation.TODAY
 )
 
 data class WorldClockUiState(
     val clocks: List<WorldClockEntry> = emptyList(),
     val localTime: String = "",
+    val localDate: String = "",
     val localZone: String = "",
+    val converterOffsetMinutes: Int = 0,
     val showAddDialog: Boolean = false,
     val searchQuery: String = "",
     val searchResults: List<WorldClockEntry> = emptyList()
@@ -42,6 +53,7 @@ class WorldClockViewModel @Inject constructor(
 ) : AndroidViewModel(application) {
 
     private var is24Hour = false
+    private var converterOffsetMinutes = 0
 
     // The ticker calls updateTimes() every second; building a DateTimeFormatter
     // per zone per tick (ofPattern re-parses the pattern each call) churned ~9
@@ -118,22 +130,47 @@ class WorldClockViewModel @Inject constructor(
         }
     }
 
-    private fun updateTimes() {
+    private fun updateTimes(baseNow: ZonedDateTime = ZonedDateTime.now()) {
         refreshFormatters()
-        val now = ZonedDateTime.now()
-        val localZone = ZoneId.systemDefault()
+        val targetNow = if (converterOffsetMinutes == 0) {
+            baseNow
+        } else {
+            baseNow.plusMinutes(converterOffsetMinutes.toLong())
+        }
+        val localZone = baseNow.zone
 
         // Each zone parse is wrapped so a single corrupt persisted entry can't
         // poison the entire world-clock render.
         val entries = savedZones.mapNotNull { zoneId ->
-            buildWorldClockEntry(zoneId = zoneId, now = now)
+            buildWorldClockEntry(zoneId = zoneId, now = targetNow)
+        }
+
+        val displayedLocalTime = if (converterOffsetMinutes == 0) {
+            baseNow.format(localTimeFormatter)
+        } else {
+            targetNow.format(zoneTimeFormatter)
         }
 
         _uiState.value = _uiState.value.copy(
             clocks = entries,
-            localTime = now.format(localTimeFormatter),
-            localZone = localZone.id.substringAfterLast("/").replace("_", " ")
+            localTime = displayedLocalTime,
+            localDate = targetNow.format(zoneDateFormatter),
+            localZone = localZone.id.substringAfterLast("/").replace("_", " "),
+            converterOffsetMinutes = converterOffsetMinutes
         )
+    }
+
+    fun setConverterOffsetMinutes(rawMinutes: Int) {
+        val snapped = snapConverterOffsetMinutes(rawMinutes)
+        if (converterOffsetMinutes == snapped) return
+        converterOffsetMinutes = snapped
+        updateTimes()
+    }
+
+    fun resetConverterOffset() {
+        if (converterOffsetMinutes == 0) return
+        converterOffsetMinutes = 0
+        updateTimes()
     }
 
     private fun formatDiff(hours: Double): String {
@@ -155,7 +192,7 @@ class WorldClockViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(searchResults = emptyList())
             return
         }
-        val now = ZonedDateTime.now()
+        val now = ZonedDateTime.now().plusMinutes(converterOffsetMinutes.toLong())
         val results = allZones
             .filter { (zoneId, city) ->
                 city.contains(query, ignoreCase = true) ||
@@ -196,23 +233,52 @@ class WorldClockViewModel @Inject constructor(
     private fun buildWorldClockEntry(
         zoneId: String,
         now: ZonedDateTime
-    ): WorldClockEntry? {
-        val zone = runCatching { ZoneId.of(zoneId) }.getOrNull() ?: return null
-        val zdt = now.withZoneSameInstant(zone)
-        val localOffset = now.offset.totalSeconds
-        val offset = zdt.offset.totalSeconds
-        val diffHours = (offset - localOffset) / 3600.0
-        return WorldClockEntry(
-            zoneId = zoneId,
-            cityName = zoneId.substringAfterLast("/").replace("_", " "),
-            time = zdt.format(zoneTimeFormatter),
-            date = zdt.format(zoneDateFormatter),
-            offsetHours = diffHours,
-            isAhead = diffHours >= 0
-        )
-    }
+    ): WorldClockEntry? = buildEntry(
+        zoneId = zoneId,
+        referenceNow = now,
+        timeFormatter = zoneTimeFormatter,
+        dateFormatter = zoneDateFormatter
+    )
 
     companion object {
+        const val CONVERTER_STEP_MINUTES = 15
+        const val CONVERTER_MAX_OFFSET_MINUTES = 24 * 60
+        const val CONVERTER_SLIDER_STEPS = (CONVERTER_MAX_OFFSET_MINUTES * 2) / CONVERTER_STEP_MINUTES - 1
+
+        fun snapConverterOffsetMinutes(rawMinutes: Int): Int {
+            val clamped = rawMinutes.coerceIn(-CONVERTER_MAX_OFFSET_MINUTES, CONVERTER_MAX_OFFSET_MINUTES)
+            return ((clamped.toDouble() / CONVERTER_STEP_MINUTES).roundToInt() * CONVERTER_STEP_MINUTES)
+                .coerceIn(-CONVERTER_MAX_OFFSET_MINUTES, CONVERTER_MAX_OFFSET_MINUTES)
+        }
+
+        fun buildEntry(
+            zoneId: String,
+            referenceNow: ZonedDateTime,
+            timeFormatter: DateTimeFormatter,
+            dateFormatter: DateTimeFormatter
+        ): WorldClockEntry? {
+            val zone = runCatching { ZoneId.of(zoneId) }.getOrNull() ?: return null
+            val zdt = referenceNow.withZoneSameInstant(zone)
+            val localOffset = referenceNow.offset.totalSeconds
+            val offset = zdt.offset.totalSeconds
+            val diffHours = (offset - localOffset) / 3600.0
+            val dayDelta = ChronoUnit.DAYS.between(referenceNow.toLocalDate(), zdt.toLocalDate())
+            val dayRelation = when {
+                dayDelta > 0L -> WorldClockDayRelation.TOMORROW
+                dayDelta < 0L -> WorldClockDayRelation.YESTERDAY
+                else -> WorldClockDayRelation.TODAY
+            }
+            return WorldClockEntry(
+                zoneId = zoneId,
+                cityName = zoneId.substringAfterLast("/").replace("_", " "),
+                time = zdt.format(timeFormatter),
+                date = zdt.format(dateFormatter),
+                offsetHours = diffHours,
+                isAhead = diffHours >= 0,
+                dayRelation = dayRelation
+            )
+        }
+
         private val DEFAULT_ZONES = listOf(
             "America/New_York",
             "America/Los_Angeles",
