@@ -55,7 +55,12 @@ object AlarmFullScreenFallback {
             )
             val builder = NotificationCompat.Builder(context, AlarmService.CHANNEL_ALARM)
                 .setSmallIcon(R.drawable.ic_alarm)
-                .setContentTitle(context.getString(R.string.notif_alarm_title))
+                .setContentTitle(
+                    AlarmNotificationSemantics.styled(
+                        text = context.getString(R.string.notif_alarm_title),
+                        urgency = AlarmNotificationSemantics.Urgency.DANGER
+                    )
+                )
                 .setContentText(alarm.label.ifBlank { context.getString(R.string.notif_alarm_title) })
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -69,7 +74,12 @@ object AlarmFullScreenFallback {
             if (hideLabel) {
                 val publicVersion = NotificationCompat.Builder(context, AlarmService.CHANNEL_ALARM)
                     .setSmallIcon(R.drawable.ic_alarm)
-                    .setContentTitle(context.getString(R.string.notif_alarm_title))
+                    .setContentTitle(
+                        AlarmNotificationSemantics.styled(
+                            text = context.getString(R.string.notif_alarm_title),
+                            urgency = AlarmNotificationSemantics.Urgency.DANGER
+                        )
+                    )
                     .setContentText(context.getString(R.string.notif_alarm_ringing))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)

@@ -1003,7 +1003,10 @@ class AlarmService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(
-                getString(if (testRun) R.string.alarm_test_notification_title else R.string.notif_alarm_title)
+                AlarmNotificationSemantics.styled(
+                    text = getString(if (testRun) R.string.alarm_test_notification_title else R.string.notif_alarm_title),
+                    urgency = if (testRun) AlarmNotificationSemantics.Urgency.CAUTION else AlarmNotificationSemantics.Urgency.DANGER
+                )
             )
             .setContentText(
                 if (currentFireId.isNotEmpty() && screenBlockedFireId == currentFireId) {
@@ -2891,7 +2894,12 @@ class AlarmService : Service() {
 
         val notification = NotificationCompat.Builder(this, CHANNEL_MISSED)
             .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle(getString(R.string.notif_missed_title))
+            .setContentTitle(
+                AlarmNotificationSemantics.styled(
+                    text = getString(R.string.notif_missed_title),
+                    urgency = AlarmNotificationSemantics.Urgency.DANGER
+                )
+            )
             .setContentText(
                 getString(
                     R.string.notif_missed_auto_silenced,

@@ -312,7 +312,12 @@ class WakeConfirmWorker @AssistedInject constructor(
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_WAKE_CONFIRM)
             .setSmallIcon(R.drawable.ic_notif_wake_check)
-            .setContentTitle(title)
+            .setContentTitle(
+                com.sysadmindoc.alarmclock.service.AlarmNotificationSemantics.styled(
+                    text = title,
+                    urgency = com.sysadmindoc.alarmclock.service.AlarmNotificationSemantics.Urgency.CAUTION
+                )
+            )
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

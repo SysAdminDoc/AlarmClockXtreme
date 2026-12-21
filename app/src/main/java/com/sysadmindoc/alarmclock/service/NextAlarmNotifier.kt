@@ -295,7 +295,12 @@ class NextAlarmNotifier @Inject constructor(
     ): Notification {
         return NotificationCompat.Builder(context, CHANNEL_PERSISTENT)
             .setSmallIcon(R.drawable.ic_notif_next_alarm)
-            .setContentTitle(context.getString(R.string.notif_next_alarm_title, timeStr))
+            .setContentTitle(
+                AlarmNotificationSemantics.styled(
+                    text = context.getString(R.string.notif_next_alarm_title, timeStr),
+                    urgency = AlarmNotificationSemantics.Urgency.SAFE
+                )
+            )
             .setContentText(context.getString(R.string.notif_next_alarm_body, title, remaining))
             .setOngoing(true)
             .setAutoCancel(false)
