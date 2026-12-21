@@ -2838,6 +2838,12 @@
     <string name="notif_sleep_sound_channel_description">Ongoing notification while a bedtime sleep sound is playing</string>
     <string name="notif_sleep_sound_title">Sleep sound playing</string>
     <string name="notif_sleep_sound_stop">Stop</string>
+    <string name="settings_undecryptable_secrets_title">Integration keys need re-entering</string>
+    <string name="settings_undecryptable_secrets_message">After moving to a new phone, encrypted keys cannot transfer: %1$s. Re-pair or re-enter them in Integrations.</string>
+    <string name="settings_secret_kind_webhook">Webhook signing secret</string>
+    <string name="settings_secret_kind_hue">Philips Hue</string>
+    <string name="settings_secret_kind_dirigera">IKEA DIRIGERA</string>
+    <string name="settings_secret_kind_google_routes">Google Routes API key</string>
     <string name="bedtime_plan_around_alarm">Plan around your %1$s alarm and protect %2$s of sleep.</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="one">Remind me %1$d minute before %2$s.</item>

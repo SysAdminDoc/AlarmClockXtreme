@@ -469,6 +469,7 @@ internal fun WakeReadinessSection(
         // Only counts against readiness while the risk is actually present, so
         // it surfaces as a warning without permanently changing the X/Y count.
         if (state.alarmMutedByDnd) add(false)
+        if (state.undecryptableSecrets.isNotEmpty()) add(false)
         if (standbyRowVisible) add(standbyReady)
         if (state.guardianReadiness.hasEnabledAlarms) {
             add(!state.guardianReadiness.needsUserAction)
@@ -497,6 +498,26 @@ internal fun WakeReadinessSection(
             modifier = Modifier.fillMaxWidth(),
             color = if (allReady) DismissGreen else SnoozeYellow
         )
+        if (state.undecryptableSecrets.isNotEmpty()) {
+            val affectedNames = state.undecryptableSecrets.map { kind ->
+                when (kind) {
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.WEBHOOK_SIGNING_SECRET ->
+                        stringResource(R.string.settings_secret_kind_webhook)
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.HUE_API_KEY ->
+                        stringResource(R.string.settings_secret_kind_hue)
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN ->
+                        stringResource(R.string.settings_secret_kind_dirigera)
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.GOOGLE_ROUTES_API_KEY ->
+                        stringResource(R.string.settings_secret_kind_google_routes)
+                }
+            }.joinToString(", ")
+            AppInlineNotice(
+                title = stringResource(R.string.settings_undecryptable_secrets_title),
+                message = stringResource(R.string.settings_undecryptable_secrets_message, affectedNames),
+                icon = Icons.Default.Warning,
+                color = SnoozeYellow
+            )
+        }
         if (onOpenReadiness != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

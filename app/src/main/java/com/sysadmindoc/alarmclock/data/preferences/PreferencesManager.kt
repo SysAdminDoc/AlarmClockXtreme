@@ -21,6 +21,7 @@ import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -364,6 +365,13 @@ private fun AppSettings.sanitized(): AppSettings {
 fun AppSettings.isPaused(now: Long = System.currentTimeMillis()): Boolean =
     pauseUntilMillis > now
 
+enum class EncryptedSecretKind {
+    WEBHOOK_SIGNING_SECRET,
+    HUE_API_KEY,
+    DIRIGERA_ACCESS_TOKEN,
+    GOOGLE_ROUTES_API_KEY
+}
+
 @Singleton
 class PreferencesManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -509,6 +517,43 @@ class PreferencesManager @Inject constructor(
             cachedSettings = it
             hasLoadedSettings = true
         }
+
+    /**
+     * Integration secrets currently stored as `enc:v1:...` ciphertexts that
+     * fail Keystore decryption on this device (e.g. after a phone transfer).
+     */
+    val undecryptableSecrets: Flow<Set<EncryptedSecretKind>> = context.dataStore.data
+        .catch { e ->
+            if (e is IOException) emit(emptyPreferences()) else throw e
+        }
+        .map { prefs -> prefs.findUndecryptableSecrets() }
+        .distinctUntilChanged()
+
+    /** Clears only the stored ciphertexts that cannot be decrypted on this device. */
+    suspend fun clearUndecryptableSecrets() {
+        context.dataStore.edit { prefs ->
+            val bad = prefs.findUndecryptableSecrets()
+            if (EncryptedSecretKind.WEBHOOK_SIGNING_SECRET in bad) prefs[Keys.WEBHOOK_SIGNING_SECRET] = ""
+            if (EncryptedSecretKind.HUE_API_KEY in bad) prefs[Keys.HUE_API_KEY] = ""
+            if (EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN in bad) prefs[Keys.DIRIGERA_ACCESS_TOKEN] = ""
+            if (EncryptedSecretKind.GOOGLE_ROUTES_API_KEY in bad) prefs[Keys.GOOGLE_ROUTES_API_KEY] = ""
+        }
+    }
+
+    private fun Preferences.findUndecryptableSecrets(): Set<EncryptedSecretKind> = buildSet {
+        if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.WEBHOOK_SIGNING_SECRET].orEmpty())) {
+            add(EncryptedSecretKind.WEBHOOK_SIGNING_SECRET)
+        }
+        if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.HUE_API_KEY].orEmpty())) {
+            add(EncryptedSecretKind.HUE_API_KEY)
+        }
+        if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.DIRIGERA_ACCESS_TOKEN].orEmpty())) {
+            add(EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN)
+        }
+        if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.GOOGLE_ROUTES_API_KEY].orEmpty())) {
+            add(EncryptedSecretKind.GOOGLE_ROUTES_API_KEY)
+        }
+    }
 
     suspend fun getCurrentSettings(): AppSettings = settings.first()
 

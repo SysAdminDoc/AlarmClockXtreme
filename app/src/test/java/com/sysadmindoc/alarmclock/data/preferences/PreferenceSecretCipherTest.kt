@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.data.preferences
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -74,5 +75,22 @@ class PreferenceSecretCipherTest {
 
         assertTrue(upgraded.startsWith(PreferenceSecretCipher.PREFIX))
         assertEquals("legacy", PreferenceSecretCipher.decrypt(upgraded) { key })
+    }
+
+    @Test
+    fun undecryptableDetectionFlagsTransferredSecretsAndClearsAfterReSave() {
+        val oldPhoneKey = testKey()
+        val newPhoneKey = testKey()
+        val transferred = PreferenceSecretCipher.encrypt("hue-bridge-token") { oldPhoneKey }
+
+        assertTrue(PreferenceSecretCipher.isUndecryptable(transferred) { newPhoneKey })
+        assertTrue(PreferenceSecretCipher.isUndecryptable(transferred) { null })
+        assertFalse(PreferenceSecretCipher.isUndecryptable(transferred) { oldPhoneKey })
+        assertFalse(PreferenceSecretCipher.isUndecryptable("") { newPhoneKey })
+        assertFalse(PreferenceSecretCipher.isUndecryptable("legacy-plain") { newPhoneKey })
+
+        val replaced = PreferenceSecretCipher.storedValue(transferred, before = "", after = "new-token") { newPhoneKey }
+        assertFalse(PreferenceSecretCipher.isUndecryptable(replaced) { newPhoneKey })
+        assertEquals("new-token", PreferenceSecretCipher.decrypt(replaced) { newPhoneKey })
     }
 }

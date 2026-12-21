@@ -21,7 +21,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Once the challenges are solved, the ringing screen shrinks the "ready" card to a single row and brings Dismiss and Snooze into view, so there's nothing to scroll (#81).
 - Dismiss and Snooze sit right under the clock on the ringing screen now, above the challenge, so they're on screen the moment an alarm rings. The exact-minute picker and "Snooze until" moved behind "Exact minutes or a set time".
 - The default snooze in Settings offers the same lengths as the alarm editor, up to 24 hours.
-- Your Hue and DIRIGERA keys, the webhook signing secret and the Google Routes key are now stored encrypted on the phone. They stay out of Google's cloud backup as before, and after moving to a new phone you'll need to pair the lights again and re-enter the secret and the key.
+- Your Hue and DIRIGERA keys, the webhook signing secret and the Google Routes key are now stored encrypted on the phone. They stay out of Google's cloud backup as before, and after moving to a new phone Wake Readiness names any keys that could not be decrypted so you know which integrations to re-pair or re-enter.
 - A ringing alarm asks other apps to lower their sound while it plays, so music or a podcast you fell asleep to steps down under it instead of drowning it out.
 - Finished countdown timers and pre-unlock backup alarms now request alarm audio focus, keep the CPU awake while ringing, and use alarm-usage vibration so Do Not Disturb or silent mode does not mute timer vibration.
 - Bedtime sleep sounds now run inside a foreground playback service with a Stop notification action, so playback and fade-out keep going with the screen locked on Android 17.

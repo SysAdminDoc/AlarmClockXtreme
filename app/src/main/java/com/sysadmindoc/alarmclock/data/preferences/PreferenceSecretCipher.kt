@@ -107,6 +107,17 @@ internal object PreferenceSecretCipher {
     }
 
     /**
+     * True when [stored] is a Keystore-encrypted blob (`enc:v1:...`) that
+     * cannot be decrypted on this device (most commonly after an Android
+     * device-to-device transfer copied DataStore without the old phone's
+     * hardware-backed Keystore key).
+     */
+    fun isUndecryptable(
+        stored: String,
+        keyProvider: (() -> SecretKey?)? = null
+    ): Boolean = stored.startsWith(PREFIX) && decrypt(stored, keyProvider).isEmpty()
+
+    /**
      * What a settings write stores for one secret. [before] is what the write
      * read back and [after] what it wants to keep.
      *

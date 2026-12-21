@@ -29,6 +29,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.local.CommuteHistoryStore
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.ChallengeAudioDuckLimits
+import com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProofStore
@@ -115,7 +116,9 @@ data class SettingsUiState(
     val healthConnectSleepSummary: HealthConnectSleepSummary = HealthConnectSleepSummary(),
     val incidentTimeline: SettingsIncidentTimelineState = SettingsIncidentTimelineState(),
     /** Android's own record of why the process ended, newest first (Android 11+). */
-    val processExits: List<ProcessExit> = emptyList()
+    val processExits: List<ProcessExit> = emptyList(),
+    /** Stored Keystore-encrypted integration secrets that cannot decrypt on this device. */
+    val undecryptableSecrets: Set<EncryptedSecretKind> = emptySet()
 )
 
 object AppStandbyBucket {
@@ -247,14 +250,26 @@ class SettingsViewModel @Inject constructor(
         .map { processExitRepository.recentExits() }
         .catch { emit(emptyList()) }
 
+    private val processExitAndSecretState = combine(
+        processExitState,
+        preferencesManager.undecryptableSecrets.catch { emit(emptySet()) }
+    ) { exits, undecryptable -> exits to undecryptable }
+
     private val auxiliaryState = combine(
         _wakeReadinessState,
         _healthConnectSleepState,
         incidentTimelineState,
         guardianAlarmCountState,
-        processExitState
-    ) { wakeReadiness, healthConnectSleep, incidentTimeline, guardianAlarmCount, processExits ->
-        SettingsAuxiliaryState(wakeReadiness, healthConnectSleep, incidentTimeline, guardianAlarmCount, processExits)
+        processExitAndSecretState
+    ) { wakeReadiness, healthConnectSleep, incidentTimeline, guardianAlarmCount, (processExits, undecryptableSecrets) ->
+        SettingsAuxiliaryState(
+            wakeReadiness,
+            healthConnectSleep,
+            incidentTimeline,
+            guardianAlarmCount,
+            processExits,
+            undecryptableSecrets
+        )
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -300,7 +315,8 @@ class SettingsViewModel @Inject constructor(
             testAlarmProof = wakeReadiness.testAlarmProof,
             healthConnectSleepSummary = auxiliary.healthConnectSleep,
             incidentTimeline = auxiliary.incidentTimeline,
-            processExits = auxiliary.processExits
+            processExits = auxiliary.processExits,
+            undecryptableSecrets = auxiliary.undecryptableSecrets
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
 
@@ -1146,6 +1162,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun clearUndecryptableSecrets() {
+        viewModelScope.launch {
+            preferencesManager.clearUndecryptableSecrets()
+        }
+    }
+
     private data class BatteryState(val isIgnoring: Boolean, val needsGuidance: Boolean)
     private data class IntegrationTestState(
         val message: String? = null,
@@ -1163,7 +1185,8 @@ class SettingsViewModel @Inject constructor(
         val healthConnectSleep: HealthConnectSleepSummary,
         val incidentTimeline: SettingsIncidentTimelineState,
         val guardianAlarmCount: Int,
-        val processExits: List<ProcessExit>
+        val processExits: List<ProcessExit>,
+        val undecryptableSecrets: Set<EncryptedSecretKind>
     )
 
     private data class WakeReadinessState(

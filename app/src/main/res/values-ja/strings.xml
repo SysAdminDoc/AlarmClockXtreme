@@ -2739,6 +2739,12 @@
     <string name="notif_sleep_sound_channel_description">睡眠サウンドの再生中に表示される通知</string>
     <string name="notif_sleep_sound_title">睡眠サウンドを再生中</string>
     <string name="notif_sleep_sound_stop">停止</string>
+    <string name="settings_undecryptable_secrets_title">連携キーの再入力が必要です</string>
+    <string name="settings_undecryptable_secrets_message">別の端末へ移行した後、暗号化されたキーは引き継げません: %1$s。連携設定から再ペアリングまたは再入力してください。</string>
+    <string name="settings_secret_kind_webhook">Webhook署名シークレット</string>
+    <string name="settings_secret_kind_hue">Philips Hue</string>
+    <string name="settings_secret_kind_dirigera">IKEA DIRIGERA</string>
+    <string name="settings_secret_kind_google_routes">Google Routes APIキー</string>
     <string name="bedtime_plan_around_alarm">%1$s のアラームに合わせて、%2$s の睡眠を確保しましょう。</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="other">%2$s の %1$d 分前にお知らせします。</item>
