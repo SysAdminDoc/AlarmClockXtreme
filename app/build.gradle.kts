@@ -62,6 +62,15 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        create("releaseVerify") {
+            // Identical R8/resource-shrinking config to release, without a
+            // signing key, so CI can run dexdump constructor checks and the
+            // 40 MiB F-Droid budget gate without weakening verifyReleaseSigning
+            // on actual release artifacts.
+            initWith(getByName("release"))
+            signingConfig = null
+            matchingFallbacks += listOf("release")
+        }
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
@@ -150,6 +159,18 @@ tasks.matching { it.name in releaseArtifactTasks }.configureEach {
 }
 
 val fdroidReleaseApk = layout.buildDirectory.file("outputs/apk/fdroid/release/app-fdroid-release.apk")
+val fdroidCiReleaseApk = layout.buildDirectory.file("outputs/apk/fdroid/releaseVerify/app-fdroid-releaseVerify-unsigned.apk")
+
+fun verifyApkSizeBudget(apk: File) {
+    check(apk.isFile) {
+        "F-Droid release APK was not produced: ${apk.path}"
+    }
+    val maxBytes = 40L * 1024L * 1024L
+    check(apk.length() <= maxBytes) {
+        "F-Droid release APK is ${apk.length() / (1024.0 * 1024.0)} MiB; maximum is 40 MiB."
+    }
+}
+
 val verifyFdroidReleaseSize = tasks.register("verifyFdroidReleaseSize") {
     group = "verification"
     description = "Keep the F-Droid release APK below the documented 40 MiB budget."
@@ -157,14 +178,18 @@ val verifyFdroidReleaseSize = tasks.register("verifyFdroidReleaseSize") {
     inputs.file(fdroidReleaseApk)
 
     doLast {
-        val apk = fdroidReleaseApk.get().asFile
-        check(apk.isFile) {
-            "F-Droid release APK was not produced: ${apk.path}"
-        }
-        val maxBytes = 40L * 1024L * 1024L
-        check(apk.length() <= maxBytes) {
-            "F-Droid release APK is ${apk.length() / (1024.0 * 1024.0)} MiB; maximum is 40 MiB."
-        }
+        verifyApkSizeBudget(fdroidReleaseApk.get().asFile)
+    }
+}
+
+val verifyFdroidCiReleaseSize = tasks.register("verifyFdroidCiReleaseSize") {
+    group = "verification"
+    description = "Keep the unsigned CI F-Droid R8-shrunk APK below the documented 40 MiB budget."
+    dependsOn("assembleFdroidReleaseVerify")
+    inputs.file(fdroidCiReleaseApk)
+
+    doLast {
+        verifyApkSizeBudget(fdroidCiReleaseApk.get().asFile)
     }
 }
 
@@ -180,6 +205,70 @@ val reflectivelyConstructedClasses = mapOf(
     "androidx.work.OverwritingInputMerger" to true,
     "androidx.work.ArrayCreatingInputMerger" to false,
 )
+
+fun verifyDexConstructors(
+    apkFile: File,
+    sdkDir: File,
+    buildToolsVersion: String,
+    workDir: File,
+    expectedClasses: Map<String, Boolean>
+) {
+    val executable = if (System.getProperty("os.name").startsWith("Windows")) "dexdump.exe" else "dexdump"
+    val dexdump = sdkDir.resolve("build-tools/$buildToolsVersion/$executable")
+    check(dexdump.isFile) { "dexdump not found at ${dexdump.path}" }
+
+    workDir.deleteRecursively()
+    workDir.mkdirs()
+    val dexFiles = mutableListOf<File>()
+    ZipFile(apkFile).use { zip ->
+        zip.entries().asSequence()
+            .filter { it.name.matches(Regex("classes\\d*\\.dex")) }
+            .forEach { entry ->
+                val out = File(workDir, entry.name)
+                zip.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
+                dexFiles += out
+            }
+    }
+    check(dexFiles.isNotEmpty()) { "No classes*.dex in ${apkFile.path}" }
+
+    val present = mutableSetOf<String>()
+    val withNoArgConstructor = mutableSetOf<String>()
+    dexFiles.forEach { dex ->
+        val process = ProcessBuilder(dexdump.path, dex.path).redirectErrorStream(true).start()
+        var currentClass: String? = null
+        var readingConstructor = false
+        process.inputStream.bufferedReader().useLines { lines ->
+            lines.map { it.trim() }.forEach { line ->
+                when {
+                    line.startsWith("Class descriptor") -> {
+                        currentClass = line.substringAfter("'L").substringBefore(";'").replace('/', '.')
+                        present += currentClass!!
+                        readingConstructor = false
+                    }
+                    line.startsWith("name") -> readingConstructor = line.endsWith("'<init>'")
+                    line.startsWith("type") && readingConstructor -> {
+                        if (line.endsWith("'()V'")) currentClass?.let { withNoArgConstructor += it }
+                        readingConstructor = false
+                    }
+                }
+            }
+        }
+        check(process.waitFor() == 0) { "dexdump failed on ${dex.name}" }
+    }
+
+    val problems = expectedClasses.mapNotNull { (name, required) ->
+        when {
+            name !in present -> "$name is missing".takeIf { required }
+            name !in withNoArgConstructor -> "$name has no no-argument constructor"
+            else -> null
+        }
+    }
+    check(problems.isEmpty()) {
+        "R8 stripped what a library builds by reflection, so that work fails at runtime:\n" +
+            problems.joinToString("\n")
+    }
+}
+
 val verifyFdroidReleaseConstructors = tasks.register("verifyFdroidReleaseConstructors") {
     group = "verification"
     description = "Fail when R8 strips a constructor a library calls by reflection from the F-Droid release."
@@ -189,65 +278,36 @@ val verifyFdroidReleaseConstructors = tasks.register("verifyFdroidReleaseConstru
     val buildToolsVersion = android.buildToolsVersion
 
     doLast {
-        val executable = if (System.getProperty("os.name").startsWith("Windows")) "dexdump.exe" else "dexdump"
-        val dexdump = sdkDirectory.get().asFile.resolve("build-tools/$buildToolsVersion/$executable")
-        check(dexdump.isFile) { "dexdump not found at ${dexdump.path}" }
+        verifyDexConstructors(
+            apkFile = fdroidReleaseApk.get().asFile,
+            sdkDir = sdkDirectory.get().asFile,
+            buildToolsVersion = buildToolsVersion,
+            workDir = temporaryDir,
+            expectedClasses = reflectivelyConstructedClasses
+        )
+    }
+}
 
-        val workDir = temporaryDir.apply {
-            deleteRecursively()
-            mkdirs()
-        }
-        val dexFiles = mutableListOf<File>()
-        ZipFile(fdroidReleaseApk.get().asFile).use { zip ->
-            zip.entries().asSequence()
-                .filter { it.name.matches(Regex("classes\\d*\\.dex")) }
-                .forEach { entry ->
-                    val out = File(workDir, entry.name)
-                    zip.getInputStream(entry).use { input -> out.outputStream().use { input.copyTo(it) } }
-                    dexFiles += out
-                }
-        }
-        check(dexFiles.isNotEmpty()) { "No classes*.dex in ${fdroidReleaseApk.get().asFile.path}" }
+val verifyFdroidCiReleaseConstructors = tasks.register("verifyFdroidCiReleaseConstructors") {
+    group = "verification"
+    description = "Fail when R8 strips a constructor a library calls by reflection from the unsigned CI F-Droid build."
+    dependsOn("assembleFdroidReleaseVerify")
+    inputs.file(fdroidCiReleaseApk)
+    val sdkDirectory = androidComponents.sdkComponents.sdkDirectory
+    val buildToolsVersion = android.buildToolsVersion
 
-        val present = mutableSetOf<String>()
-        val withNoArgConstructor = mutableSetOf<String>()
-        dexFiles.forEach { dex ->
-            val process = ProcessBuilder(dexdump.path, dex.path).redirectErrorStream(true).start()
-            var currentClass: String? = null
-            var readingConstructor = false
-            process.inputStream.bufferedReader().useLines { lines ->
-                lines.map { it.trim() }.forEach { line ->
-                    when {
-                        line.startsWith("Class descriptor") -> {
-                            currentClass = line.substringAfter("'L").substringBefore(";'").replace('/', '.')
-                            present += currentClass!!
-                            readingConstructor = false
-                        }
-                        line.startsWith("name") -> readingConstructor = line.endsWith("'<init>'")
-                        line.startsWith("type") && readingConstructor -> {
-                            if (line.endsWith("'()V'")) currentClass?.let { withNoArgConstructor += it }
-                            readingConstructor = false
-                        }
-                    }
-                }
-            }
-            check(process.waitFor() == 0) { "dexdump failed on ${dex.name}" }
-        }
-
-        val problems = reflectivelyConstructedClasses.mapNotNull { (name, required) ->
-            when {
-                name !in present -> "$name is missing".takeIf { required }
-                name !in withNoArgConstructor -> "$name has no no-argument constructor"
-                else -> null
-            }
-        }
-        check(problems.isEmpty()) {
-            "R8 stripped what a library builds by reflection, so that work fails at runtime:\n" +
-                problems.joinToString("\n")
-        }
+    doLast {
+        verifyDexConstructors(
+            apkFile = fdroidCiReleaseApk.get().asFile,
+            sdkDir = sdkDirectory.get().asFile,
+            buildToolsVersion = buildToolsVersion,
+            workDir = temporaryDir,
+            expectedClasses = reflectivelyConstructedClasses
+        )
     }
 }
 verifyFdroidReleaseSize.configure { dependsOn(verifyFdroidReleaseConstructors) }
+verifyFdroidCiReleaseSize.configure { dependsOn(verifyFdroidCiReleaseConstructors) }
 
 val verifyRoomSchemaExports = tasks.register("verifyRoomSchemaExports") {
     group = "verification"

@@ -180,7 +180,15 @@ class GuardianWorker @AssistedInject constructor(
                 .addAction(R.drawable.ic_alarm, context.getString(R.string.guardian_escalation_action_sms), smsPi)
                 .addAction(R.drawable.ic_alarm, context.getString(R.string.guardian_escalation_action_call), callPi)
                 .build()
-            NotificationManagerCompat.from(context).notify(GUARDIAN_NOTIFICATION_ID, notification)
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
+                hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+            ) {
+                try {
+                    NotificationManagerCompat.from(context).notify(GUARDIAN_NOTIFICATION_ID, notification)
+                } catch (_: SecurityException) {
+                    // Notification permission revoked between check and notify; keep worker successful.
+                }
+            }
         }
     }
 

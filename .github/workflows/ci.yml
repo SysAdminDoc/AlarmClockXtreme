@@ -46,5 +46,11 @@ jobs:
       - name: Verify dependency integrity and localization guard
         run: ./gradlew verifyDependencyIntegrity :app:verifyLocalizedPrimaryScreens --console=plain
 
+      - name: Verify Android Lint (F-Droid)
+        run: ./gradlew :app:lintFdroidDebug --console=plain
+
+      - name: Verify F-Droid R8 release constructors and size budget
+        run: ./gradlew :app:verifyFdroidCiReleaseSize --console=plain
+
       - name: Run unit tests (Play, F-Droid, Wear)
         run: ./gradlew :app:testPlayDebugUnitTest :app:testFdroidDebugUnitTest :wear:testDebugUnitTest --console=plain

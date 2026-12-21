@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,7 +101,7 @@ fun SavedReferencesScreen(
     viewModel: SavedReferencesViewModel = hiltViewModel()
 ) {
     val references by viewModel.references.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
@@ -131,7 +132,7 @@ fun SavedReferencesScreen(
                         onDeleted = { removal, title ->
                             scope.launch {
                                 val result = snackbarHostState.showSnackbar(
-                                    message = context.getString(R.string.saved_references_deleted, title),
+                                    message = resources.getString(R.string.saved_references_deleted, title),
                                     actionLabel = undoLabel,
                                     duration = SnackbarDuration.Short
                                 )

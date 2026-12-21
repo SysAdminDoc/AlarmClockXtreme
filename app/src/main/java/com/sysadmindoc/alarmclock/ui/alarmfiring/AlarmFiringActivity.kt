@@ -823,6 +823,7 @@ class AlarmFiringActivity : ComponentActivity() {
         return super.dispatchTouchEvent(ev)
     }
 
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) viewModel.noteChallengeInteraction()
         return super.dispatchKeyEvent(event)

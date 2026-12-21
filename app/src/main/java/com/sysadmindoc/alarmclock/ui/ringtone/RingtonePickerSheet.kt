@@ -138,6 +138,7 @@ fun RingtonePickerSheet(
     // error, because the text would not follow a language change.
     val folderAddedText = stringResource(R.string.ringtone_folder_added)
     val folderLostText = stringResource(R.string.ringtone_folder_lost)
+    val previewFailedText = stringResource(R.string.ringtone_preview_failed)
 
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -248,14 +249,14 @@ fun RingtonePickerSheet(
             player.setOnPreparedListener { it.start() }
             player.setOnErrorListener { _, _, _ ->
                 stopPreview()
-                previewError = context.getString(R.string.ringtone_preview_failed)
+                previewError = previewFailedText
                 true
             }
             player.setOnCompletionListener { stopPreview() }
             player.prepareAsync()
         } catch (_: Exception) {
             stopPreview()
-            previewError = context.getString(R.string.ringtone_preview_failed)
+            previewError = previewFailedText
         }
     }
 
