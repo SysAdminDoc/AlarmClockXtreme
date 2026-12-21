@@ -7,16 +7,44 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
+import androidx.camera.core.TorchState
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -24,6 +52,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
+import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
+import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import java.util.concurrent.Executors
 import zxingcpp.BarcodeReader
 
@@ -134,6 +166,9 @@ fun BarcodeCameraView(
     val lifecycleOwner = LocalLifecycleOwner.current
     val codeRead by rememberUpdatedState(onCodeRead)
     val cameraError by rememberUpdatedState(onCameraError)
+    var hasFlashUnit by remember { mutableStateOf(false) }
+    var torchEnabled by remember { mutableStateOf(false) }
+    var activeController by remember { mutableStateOf<LifecycleCameraController?>(null) }
     val previewView = remember(context) {
         PreviewView(context).apply {
             // TextureView: a SurfaceView ignores the rounded clip and can
@@ -150,6 +185,7 @@ fun BarcodeCameraView(
         var disposed = false
         var failed = false
         var cameraState: LiveData<CameraState>? = null
+        var torchStateData: LiveData<Int>? = null
         fun fail(error: Throwable) {
             mainExecutor.execute {
                 if (!disposed && !failed) {
@@ -177,6 +213,11 @@ fun BarcodeCameraView(
                 fail(IllegalStateException("Camera error ${error.code}"))
             }
         }
+        val torchObserver = Observer<Int> { state ->
+            if (!disposed) {
+                torchEnabled = (state == TorchState.ON)
+            }
+        }
         try {
             val analyzer = BarcodeFrameAnalyzer(
                 reader = BarcodeFrameAnalyzer.newReader(),
@@ -202,7 +243,13 @@ fun BarcodeCameraView(
                     // as it's ready, with the back camera, and on a phone with
                     // only a front one that bind fails.
                     controller.bindToLifecycle(lifecycleOwner)
-                    cameraState = controller.cameraInfo?.cameraState
+                    val info = controller.cameraInfo
+                    hasFlashUnit = info?.hasFlashUnit() == true
+                    activeController = controller
+                    val torchLiveData = controller.torchState
+                    torchStateData = torchLiveData
+                    torchLiveData.observe(lifecycleOwner, torchObserver)
+                    cameraState = info?.cameraState
                     cameraState?.observe(lifecycleOwner, stateObserver)
                         ?: Log.w(TAG, "No camera state to watch yet, so only a missing picture is reported")
                 } catch (e: Exception) {
@@ -218,10 +265,17 @@ fun BarcodeCameraView(
         }
         onDispose {
             disposed = true
+            if (hasFlashUnit) {
+                runCatching { controller.enableTorch(false) }
+            }
+            hasFlashUnit = false
+            torchEnabled = false
+            activeController = null
             noPicture.stop()
             lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
             previewView.previewStreamState.removeObserver(streamObserver)
             cameraState?.removeObserver(stateObserver)
+            torchStateData?.removeObserver(torchObserver)
             previewView.controller = null
             controller.clearImageAnalysisAnalyzer()
             controller.unbind()
@@ -229,5 +283,77 @@ fun BarcodeCameraView(
         }
     }
 
-    AndroidView(factory = { previewView }, modifier = modifier)
+    Box(modifier = modifier) {
+        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        CameraTorchOverlay(
+            hasFlashUnit = hasFlashUnit,
+            torchEnabled = torchEnabled,
+            onToggle = {
+                val controller = activeController ?: return@CameraTorchOverlay
+                val next = !torchEnabled
+                torchEnabled = next
+                runCatching { controller.enableTorch(next) }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 12.dp)
+        )
+    }
+}
+
+@Composable
+internal fun CameraTorchOverlay(
+    hasFlashUnit: Boolean,
+    torchEnabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!hasFlashUnit) return
+    val label = stringResource(R.string.scanner_flashlight)
+    val stateLabel = stringResource(
+        if (torchEnabled) R.string.scanner_flashlight_on else R.string.scanner_flashlight_off
+    )
+    val containerColor = if (torchEnabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        SurfaceDark.copy(alpha = 0.82f)
+    }
+    val contentColor = if (torchEnabled) {
+        accentForeground(MaterialTheme.colorScheme.primary)
+    } else {
+        TextPrimary
+    }
+    Surface(
+        onClick = onToggle,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(
+            1.dp,
+            if (torchEnabled) Color.Transparent else Color.White.copy(alpha = 0.22f)
+        ),
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                contentDescription = label
+                stateDescription = stateLabel
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = if (torchEnabled) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
 }

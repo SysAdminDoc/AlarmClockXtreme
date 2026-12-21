@@ -14,6 +14,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - You can end a snoozed alarm before it rings again. Dismiss now on the snooze countdown notification, or on the alarm in the list, opens the alarm's challenge with no sound, vibration or flashing. Solve it and the alarm is done, recorded as dismissed. Leave it and the snooze keeps going, and if the snooze runs out first the alarm rings as usual (#84).
 - "Ignore taps while covered" in Settings keeps a ringing alarm from being dismissed or snoozed by a pocket or a pillow. While the proximity sensor is covered, taps on the ringing screen do nothing and a note at the top says why. They work again the moment it's uncovered. It's off unless you turn it on, and cover-to-snooze still works alongside it.
 - Pause a single repeating alarm until a date. Pick "Pause until a date" from the alarm's menu and choose the day it should ring again. The card shows its next ring while it waits, it comes back by itself once that day starts (a restart in between keeps it paused), and "End pause" brings it back early. Shared alarms and the template for new alarms don't carry a pause.
+- Barcode scanner previews now include a bottom-edge Flashlight toggle whenever the camera has a flash, so scanning in a dark room works one-handed.
 
 ### Changed
 

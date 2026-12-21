@@ -2845,6 +2845,9 @@
     <string name="settings_secret_kind_dirigera">IKEA DIRIGERA</string>
     <string name="settings_secret_kind_google_routes">Google Routes API key</string>
     <string name="settings_clear_undecryptable_secrets">Clear unreadable keys</string>
+    <string name="scanner_flashlight">Flashlight</string>
+    <string name="scanner_flashlight_on">On</string>
+    <string name="scanner_flashlight_off">Off</string>
     <string name="bedtime_plan_around_alarm">Plan around your %1$s alarm and protect %2$s of sleep.</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="one">Remind me %1$d minute before %2$s.</item>
