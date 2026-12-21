@@ -102,6 +102,22 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Print vulnerabilities but exit 0.",
     )
+    parser.add_argument(
+        "--github-advisories",
+        action="store_true",
+        help=(
+            "Also query GitHub repository security advisories for high-risk "
+            "constrained Maven libraries that may lag OSV indexing."
+        ),
+    )
+    parser.add_argument(
+        "--from-lockfiles",
+        action="store_true",
+        help=(
+            "Read resolved coordinates directly from app/gradle.lockfile and "
+            "wear/gradle.lockfile instead of invoking Gradle."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -163,6 +179,27 @@ def resolved_dependencies(project: str, configuration: str) -> set[Dependency]:
         version = version.rstrip(".,)")
         if version and not version.startswith("project"):
             dependencies.add(Dependency(group, artifact, version))
+    return dependencies
+
+
+def lockfile_dependencies(repo_root: Path, project: str, configuration: str) -> set[Dependency]:
+    lockfile = repo_root / project.lstrip(":") / "gradle.lockfile"
+    if not lockfile.is_file():
+        raise FileNotFoundError(f"Missing lockfile: {lockfile}")
+    dependencies: set[Dependency] = set()
+    for raw_line in lockfile.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or line.startswith("empty="):
+            continue
+        coord, sep, configs = line.partition("=")
+        if not sep:
+            continue
+        config_set = {c.strip() for c in configs.split(",") if c.strip()}
+        if configuration not in config_set:
+            continue
+        parts = coord.split(":")
+        if len(parts) == 3:
+            dependencies.add(Dependency(parts[0], parts[1], parts[2]))
     return dependencies
 
 
@@ -282,6 +319,84 @@ def vulnerability_ids(vulnerabilities: list[dict]) -> str:
     )
 
 
+GITHUB_TRACKED_REPOS: dict[str, str] = {
+    "org.mozilla:rhino": "mozilla/rhino",
+    "com.fasterxml.jackson.core:jackson-databind": "FasterXML/jackson-databind",
+    "com.google.guava:guava": "google/guava",
+    "org.jsoup:jsoup": "jhy/jsoup",
+    "org.apache.commons:commons-compress": "apache/commons-compress",
+}
+
+
+def version_in_ghsa_range(version: str, range_expr: str) -> bool:
+    """Evaluate simple GitHub advisory version ranges like '>= 2.10.0, <= 2.18.11'."""
+    clauses = [c.strip() for c in range_expr.split(",") if c.strip()]
+    if not clauses:
+        return False
+    cur = numeric_version_parts(version)
+    for clause in clauses:
+        match = re.match(r"^(<=|>=|<|>|=)\s*([0-9][A-Za-z0-9._-]*)$", clause)
+        if not match:
+            return False
+        op, bound = match.groups()
+        b = numeric_version_parts(bound)
+        width = max(len(cur), len(b))
+        c_pad = cur + (0,) * (width - len(cur))
+        b_pad = b + (0,) * (width - len(b))
+        if op == "<=" and not (c_pad <= b_pad):
+            return False
+        if op == ">=" and not (c_pad >= b_pad):
+            return False
+        if op == "<" and not (c_pad < b_pad):
+            return False
+        if op == ">" and not (c_pad > b_pad):
+            return False
+        if op == "=" and not (c_pad == b_pad):
+            return False
+    return True
+
+
+def query_github_repo_advisories(
+    dependencies: list[Dependency],
+) -> dict[Dependency, list[dict]]:
+    findings: dict[Dependency, list[dict]] = {}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "AlarmClockXtreme-Audit",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    for dependency in dependencies:
+        repo = GITHUB_TRACKED_REPOS.get(dependency.name)
+        if not repo:
+            continue
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{repo}/security-advisories?per_page=20",
+            headers=headers,
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                advisories = json.loads(response.read().decode("utf-8"))
+        except urllib.error.URLError as exc:
+            raise RuntimeError(f"GitHub advisory query failed for {repo}: {exc}") from exc
+
+        matched: list[dict] = []
+        for advisory in advisories:
+            for vuln in advisory.get("vulnerabilities") or []:
+                pkg_name = (vuln.get("package") or {}).get("name") or ""
+                if pkg_name not in (dependency.name, dependency.name.replace(":", ".")):
+                    continue
+                vrange = vuln.get("vulnerable_version_range") or ""
+                if version_in_ghsa_range(dependency.version, vrange):
+                    matched.append({"id": advisory.get("ghsa_id") or "<unknown>"})
+                    break
+        if matched:
+            findings[dependency] = matched
+    return findings
+
+
 def main() -> int:
     args = parse_args()
     repo_root = Path.cwd()
@@ -299,10 +414,16 @@ def main() -> int:
     all_dependencies: set[Dependency] = set()
     for target in targets:
         try:
-            dependencies = resolved_dependencies(target.project, target.configuration)
-        except subprocess.CalledProcessError as exc:
+            if args.from_lockfiles:
+                dependencies = lockfile_dependencies(repo_root, target.project, target.configuration)
+            else:
+                dependencies = resolved_dependencies(target.project, target.configuration)
+        except (subprocess.CalledProcessError, FileNotFoundError) as exc:
             print(f"Gradle dependency resolution failed for {target.label}.", file=sys.stderr)
-            print(exc.stdout, file=sys.stderr)
+            if isinstance(exc, subprocess.CalledProcessError):
+                print(exc.stdout, file=sys.stderr)
+            else:
+                print(str(exc), file=sys.stderr)
             return 2
         target_dependencies[target] = dependencies
         all_dependencies.update(dependencies)
@@ -316,6 +437,16 @@ def main() -> int:
 
     try:
         findings, resolved_overrides = query_osv(dependencies)
+        if args.github_advisories:
+            gh_findings = query_github_repo_advisories(dependencies)
+            for dep, vulns in gh_findings.items():
+                existing = {v.get("id") for v in findings.get(dep, [])}
+                merged = list(findings.get(dep, []))
+                for v in vulns:
+                    if v.get("id") not in existing:
+                        merged.append(v)
+                if merged:
+                    findings[dep] = merged
     except RuntimeError as exc:
         print(str(exc), file=sys.stderr)
         return 2

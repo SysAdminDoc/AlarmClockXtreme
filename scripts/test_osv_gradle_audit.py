@@ -88,6 +88,42 @@ class OsvGradleAuditTest(unittest.TestCase):
         self.assertTrue(audit.is_jackson_54515_patched("2.21.5"))
         self.assertTrue(audit.is_jackson_54515_patched("2.22.1"))
 
+    def test_ghsa_range_matcher_handles_compound_and_upper_bounds(self):
+        self.assertTrue(audit.version_in_ghsa_range("1.8.1", "<= 1.9.2"))
+        self.assertFalse(audit.version_in_ghsa_range("1.9.3", "<= 1.9.2"))
+        self.assertTrue(audit.version_in_ghsa_range("2.18.11", ">= 2.10.0, <= 2.18.11"))
+        self.assertFalse(audit.version_in_ghsa_range("2.21.10", ">= 2.10.0, <= 2.18.11"))
+        self.assertTrue(audit.version_in_ghsa_range("33.7.2-android", ">= 13.0, <= 33.7.2-jre"))
+        self.assertFalse(audit.version_in_ghsa_range("33.8.0-android", ">= 13.0, <= 33.7.2-jre"))
+
+    def test_lockfile_dependencies_filters_by_configuration(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "app").mkdir()
+            (root / "app" / "gradle.lockfile").write_text(
+                "# comment\n"
+                "org.mozilla:rhino:1.9.3=playReleaseRuntimeClasspath\n"
+                "com.google.guava:guava:33.8.0-android=fdroidReleaseRuntimeClasspath,playReleaseRuntimeClasspath\n"
+                "empty=\n",
+                encoding="utf-8",
+            )
+            play = audit.lockfile_dependencies(root, ":app", "playReleaseRuntimeClasspath")
+            fdroid = audit.lockfile_dependencies(root, ":app", "fdroidReleaseRuntimeClasspath")
+            self.assertEqual(
+                {
+                    audit.Dependency("org.mozilla", "rhino", "1.9.3"),
+                    audit.Dependency("com.google.guava", "guava", "33.8.0-android"),
+                },
+                play,
+            )
+            self.assertEqual(
+                {audit.Dependency("com.google.guava", "guava", "33.8.0-android")},
+                fdroid,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -638,17 +638,18 @@ dependencies {
         // still resolve stale parser/archive transitives. Keep these as
         // constraints, not direct feature dependencies, so F-Droid remains free
         // of the Play-only downloader graph.
-        "playImplementation"("com.fasterxml.jackson.core:jackson-databind:2.18.11") {
+        "playImplementation"("com.fasterxml.jackson.core:jackson-databind:2.23.1") {
             because(
-                "OSV GHSA-7hhh-6rmp-j9qf, GHSA-p6pp-m3f8-5c89, GHSA-cxp5-3px4-pw24, GHSA-gx83-3vf8-gh7j, " +
-                    "GHSA-q4xh-88c3-wmh7, GHSA-wjgm-6hv5-3cvf and GHSA-wv8q-qhhj-9h54 hit 2.18.9; 2.18.11 is clean"
+                "GHSA-m8xf-2cr7-77ph (CVE-2026-110879), GHSA-6rrf-47c2-6jh9 (CVE-2026-150521), " +
+                    "GHSA-x6mh-m44j-q5vw (CVE-2026-142548), and GHSA-wvjw-39xc-4jxc (CVE-2026-142546) " +
+                    "hit 2.18.11; 2.23.1 patches all four cleanly in both OSV and GitHub Advisories"
             )
         }
-        "playImplementation"("com.fasterxml.jackson.core:jackson-core:2.18.11") {
-            because("Keep Jackson modules aligned with constrained jackson-databind")
+        "playImplementation"("com.fasterxml.jackson.core:jackson-core:2.23.1") {
+            because("Keep Jackson core aligned with constrained jackson-databind")
         }
-        "playImplementation"("com.fasterxml.jackson.core:jackson-annotations:2.18.11") {
-            because("Keep Jackson modules aligned with constrained jackson-databind")
+        "playImplementation"("com.fasterxml.jackson.core:jackson-annotations:2.20") {
+            because("Jackson 2.20+ freezes jackson-annotations at 2.20 on Maven Central")
         }
         "playImplementation"("org.apache.commons:commons-compress:1.28.0") {
             because("OSV reports multiple advisories against the youtubedl-android transitive 1.12")
@@ -656,18 +657,21 @@ dependencies {
         "playImplementation"("commons-io:commons-io:2.20.0") {
             because("OSV reports advisories against the youtubedl-android transitive 2.5")
         }
-        "playImplementation"("org.mozilla:rhino:1.8.1") {
-            because("OSV GHSA-3w8q-xq97-5j7x fixes the NewPipe transitive 1.8.0 in 1.8.1")
+        "playImplementation"("org.mozilla:rhino:1.9.3") {
+            because(
+                "GHSA-xgh8-rfvw-459v (ClassShutter bypass), GHSA-f4j5-jgvj-7xmv (unsafe serialization), " +
+                    "and GHSA-xw97-gmxq-pqhm hit 1.8.1; 1.9.3 requires minSdk >= 26, which this app sets"
+            )
         }
-        "playImplementation"("org.mozilla:rhino-engine:1.8.1") {
+        "playImplementation"("org.mozilla:rhino-engine:1.9.3") {
             because("Keep Rhino engine aligned with constrained Rhino runtime")
         }
         "playImplementation"("org.jsoup:jsoup:1.23.2") {
             because("OSV GHSA-pmhh-3w7g-xqp8 is fixed in jsoup 1.23.1 and later")
         }
         // Both flavors: fdroid resolves Guava transitively too, not just the Play-only Health Connect graph.
-        implementation("com.google.guava:guava:33.7.2-android") {
-            because("OSV GHSA-xxph-c9ww-hj94 hits 33.6.0-android and the fdroid transitive 33.3.1-android")
+        implementation("com.google.guava:guava:33.8.0-android") {
+            because("GHSA-v5x9-67m3-7m56 (CVE-2026-118042) hits 33.7.2-android; 33.8.0-android is clean")
         }
     }
 

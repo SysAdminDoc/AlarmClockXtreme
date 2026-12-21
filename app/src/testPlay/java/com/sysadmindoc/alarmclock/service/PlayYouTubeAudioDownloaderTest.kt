@@ -92,4 +92,44 @@ class PlayYouTubeAudioDownloaderTest {
         assertEquals(expected, PlayYouTubeAudioDownloader.parseSha256ForAsset(sums, "yt-dlp"))
         assertEquals(null, PlayYouTubeAudioDownloader.parseSha256ForAsset(sums, "missing"))
     }
+
+    @Test
+    fun rhino193SafeSandboxAndNewPipeYouTubeServiceInitializeCleanly() {
+        val service = org.schabi.newpipe.extractor.ServiceList.YouTube
+        assertEquals("YouTube", service.serviceInfo.name)
+
+        val contextClass = Class.forName("org.mozilla.javascript.Context")
+        val scriptableClass = Class.forName("org.mozilla.javascript.Scriptable")
+        val enter = contextClass.getMethod("enter")
+        val exit = contextClass.getMethod("exit")
+        val initSafe = contextClass.getMethod("initSafeStandardObjects")
+        val evaluateString = contextClass.getMethod(
+            "evaluateString",
+            scriptableClass,
+            String::class.java,
+            String::class.java,
+            Int::class.javaPrimitiveType,
+            Any::class.java
+        )
+        val toStringMethod = contextClass.getMethod("toString", Any::class.java)
+        val getVersion = contextClass.getMethod("getImplementationVersion")
+
+        val ctx = enter.invoke(null)
+        try {
+            val implVersion = getVersion.invoke(ctx) as String
+            assertTrue("Expected Rhino 1.9.3, got $implVersion", implVersion.contains("1.9.3"))
+            val scope = initSafe.invoke(ctx)
+            val result = evaluateString.invoke(
+                ctx,
+                scope,
+                "['a','b','c'].reverse().join('-')",
+                "test",
+                1,
+                null
+            )
+            assertEquals("c-b-a", toStringMethod.invoke(null, result))
+        } finally {
+            exit.invoke(null)
+        }
+    }
 }
