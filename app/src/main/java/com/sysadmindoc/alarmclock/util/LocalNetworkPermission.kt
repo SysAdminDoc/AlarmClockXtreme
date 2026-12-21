@@ -9,8 +9,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * Android 17 adds ACCESS_LOCAL_NETWORK as a dangerous runtime permission.
  *
- * The app still compiles against SDK 36, so use the literal permission string
- * until compileSdk moves to API 37.
+ * Kept as a plain constant string so JVM unit tests and older-API code paths
+ * can reference it without API-level gating.
  */
 object LocalNetworkPermission {
     const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

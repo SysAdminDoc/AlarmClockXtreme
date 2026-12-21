@@ -305,21 +305,6 @@ fun SettingsScreen(
     val crashLogSubject = stringResource(R.string.settings_crash_log_subject)
     val shareCrashLogTitle = stringResource(R.string.settings_share_crash_log)
     val shareUnavailableMessage = stringResource(R.string.settings_share_unavailable)
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        viewModel.refreshWakeReadiness()
-    }
-    val guardianSmsPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        viewModel.refreshWakeReadiness()
-    }
-    val guardianCallPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) {
-        viewModel.refreshWakeReadiness()
-    }
     // Turning the first-meeting alarm on is inert without calendar access, and
     // nothing else in the app ever asks for it.
     val calendarPermissionLauncher = rememberLauncherForActivityResult(
