@@ -148,7 +148,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 23,
+    val version: Int = 24,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -250,6 +250,7 @@ data class SettingsBackup(
     val upcomingAlarmMinutes: Int = 60,
     val showNoAlarmsWarning: Boolean = true,
     val autoSilenceMinutes: Int = 10,
+    val autoSnoozeOnTimeout: Boolean = false,
     val locationName: String = "",
     val useManualLocation: Boolean = false,
     val lastKnownLatitude: Double = 0.0,
@@ -347,7 +348,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 23
+        const val MAX_SUPPORTED_BACKUP_VERSION = 24
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -686,6 +687,7 @@ class BackupManager @Inject constructor(
                 healthConnectEnabled = settings.healthConnectEnabled,
                 newsFeedUrl = settings.newsFeedUrl,
                 autoSilenceMinutes = settings.autoSilenceMinutes,
+                autoSnoozeOnTimeout = settings.autoSnoozeOnTimeout,
                 locationName = settings.locationName,
                 useManualLocation = settings.useManualLocation,
                 lastKnownLatitude = settings.lastKnownLatitude,
@@ -954,6 +956,7 @@ class BackupManager @Inject constructor(
         healthConnectEnabled = s.healthConnectEnabled,
         newsFeedUrl = s.newsFeedUrl,
         autoSilenceMinutes = s.autoSilenceMinutes,
+        autoSnoozeOnTimeout = s.autoSnoozeOnTimeout,
         locationName = s.locationName,
         useManualLocation = s.useManualLocation,
         lastKnownLatitude = s.lastKnownLatitude,

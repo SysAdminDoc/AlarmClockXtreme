@@ -714,6 +714,15 @@ fun SettingsScreen(
                         }
                     }
                 )
+
+                if (state.settings.autoSilenceMinutes > 0) {
+                    SettingsToggle(
+                        label = stringResource(R.string.settings_auto_snooze_on_timeout),
+                        checked = state.settings.autoSnoozeOnTimeout,
+                        supportingText = stringResource(R.string.settings_auto_snooze_on_timeout_description),
+                        onToggle = viewModel::toggleAutoSnoozeOnTimeout
+                    )
+                }
             }
             }
 

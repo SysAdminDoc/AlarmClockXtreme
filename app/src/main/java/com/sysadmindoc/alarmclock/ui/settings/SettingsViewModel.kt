@@ -504,6 +504,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
     fun updateAutoSilence(minutes: Int) = updateSettings { it.copy(autoSilenceMinutes = minutes) }
+    fun toggleAutoSnoozeOnTimeout(enabled: Boolean) = updateSettings {
+        it.copy(autoSnoozeOnTimeout = enabled)
+    }
     fun toggleTemperatureUnit() = updateSettings {
         it.copy(temperatureUnit = if (it.temperatureUnit == "fahrenheit") "celsius" else "fahrenheit")
     }

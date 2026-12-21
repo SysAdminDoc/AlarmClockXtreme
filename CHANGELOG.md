@@ -18,6 +18,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - World Clock now includes an interactive time-zone converter slider (+/-24 hours in 15-minute steps) with Tomorrow/Yesterday badges and a one-tap "Reset to now" button.
 - On Android 17+, alarm, missed-alarm, wake-check, and next-alarm notifications apply platform semantic urgency styles (`SAFE`, `CAUTION`, `DANGER`).
 - On Android 17+, running countdown timers use `Notification.MetricStyle` with a live `TimeDifference` chronometer metric that shifts to `CAUTION` styling in the final minute.
+- "Auto-snooze when unanswered" in Settings automatically snoozes an unanswered alarm when auto-silence triggers while snoozes remain, before marking it missed once snoozes run out or snooze is disabled.
 
 ### Changed
 

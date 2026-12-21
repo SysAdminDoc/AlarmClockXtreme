@@ -781,7 +781,39 @@ class AlarmService : Service() {
         if (autoSilenceMinutes > 0) {
             autoSilenceJob = serviceScope.launch {
                 kotlinx.coroutines.delay(autoSilenceMinutes * 60 * 1000L)
-                val missedAlarm = repository.getById(alarmId)
+                if (currentFireId != fireId) return@launch
+                val missedAlarm = repository.getById(alarmId)?.sanitized()
+                val autoSnoozeEnabled = runCatching {
+                    preferencesManager.getCurrentSettings().autoSnoozeOnTimeout
+                }.getOrDefault(settings.autoSnoozeOnTimeout)
+                if (missedAlarm != null &&
+                    !testRun &&
+                    SnoozeCapPolicy.shouldAutoSnoozeOnTimeout(
+                        alarm = missedAlarm,
+                        snoozeCount = currentSnoozeCount,
+                        autoSnoozeOnTimeoutEnabled = autoSnoozeEnabled
+                    )
+                ) {
+                    // Detach job reference before delegating to snoozeAlarm so
+                    // snoozeAlarm's autoSilenceJob?.cancel() cannot cancel this
+                    // coroutine mid-transition.
+                    autoSilenceJob = null
+                    withContext(NonCancellable) {
+                        recordIncident(
+                            type = AlarmIncidentEvent.TYPE_AUTO_SILENCE,
+                            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                            reasonCode = "AUTO_SNOOZED_AFTER_${autoSilenceMinutes}_MINUTES",
+                            source = "AlarmService",
+                            testRun = false
+                        )
+                        snoozeAlarm(
+                            alarmId = alarmId,
+                            testRun = false,
+                            userInitiated = false
+                        )
+                    }
+                    return@launch
+                }
                 if (missedAlarm != null && !testRun) {
                     // Once the auto-silence delay elapses the outcome IS "missed".
                     // A dismiss arriving at this exact instant can cancel
@@ -2137,7 +2169,8 @@ class AlarmService : Service() {
         alarmId: Long,
         customMinutes: Int? = null,
         snoozeAtMillis: Long? = null,
-        testRun: Boolean
+        testRun: Boolean,
+        userInitiated: Boolean = true
     ) {
         // A challenge-protected alarm must not be talked out of its challenge
         // by tapping Snooze past the cap, so check before anything is torn
@@ -2175,10 +2208,10 @@ class AlarmService : Service() {
         if (alarm != null) {
             val webhookScheduledAt = currentScheduledAt
             val webhookFireId = currentFireId
-            // Snoozing means the user interacted with the alarm, so cancel any pending
-            // Guardian Angel call/SMS — they're plainly awake enough to hit snooze.
-            // The next fire after snooze will re-arm Guardian if still configured.
-            if (!testRun && alarm.guardianEnabled) {
+            // Snoozing manually means the user interacted with the alarm, so cancel
+            // any pending Guardian Angel call/SMS — they're plainly awake enough to
+            // hit snooze. An unanswered auto-snooze leaves Guardian armed.
+            if (!testRun && userInitiated && alarm.guardianEnabled) {
                 WorkManager.getInstance(applicationContext)
                     .cancelUniqueWork("guardian_${alarm.id}")
             }

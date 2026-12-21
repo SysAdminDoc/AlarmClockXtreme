@@ -27,9 +27,10 @@ class BackupVersionStampTest {
         // the template for new alarms, the saved tags and codes, and the top
         // brightness and end color of the sunrise on Hue and on DIRIGERA lamps;
         // 92 since v22 added the ringing screen's snooze choices; 93 with the
-        // live countdown length; 94 with pocket guard (ignoreTapsWhileCovered).
+        // live countdown length; 94 with pocket guard (ignoreTapsWhileCovered);
+        // 95 with autoSnoozeOnTimeout (v24).
         const val ALARM_BACKUP_FIELDS = 83
-        const val SETTINGS_BACKUP_FIELDS = 94
+        const val SETTINGS_BACKUP_FIELDS = 95
     }
 
     @Test

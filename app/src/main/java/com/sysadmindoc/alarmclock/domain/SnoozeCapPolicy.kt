@@ -55,6 +55,18 @@ object SnoozeCapPolicy {
         outcomeFor(alarm, snoozeCount) != SnoozeCapOutcome.REFUSE
 
     /**
+     * True when an unanswered alarm hitting auto-silence should automatically
+     * snooze rather than end as missed. Requires the global opt-in, snooze
+     * enabled on the alarm, and at least one snooze remaining.
+     */
+    fun shouldAutoSnoozeOnTimeout(
+        alarm: Alarm,
+        snoozeCount: Int,
+        autoSnoozeOnTimeoutEnabled: Boolean
+    ): Boolean = autoSnoozeOnTimeoutEnabled &&
+        outcomeFor(alarm, snoozeCount) == SnoozeCapOutcome.SNOOZE
+
+    /**
      * With snooze switched off every request is refused, never turned into a
      * dismiss: a flip, a volume key or a notification tap must not stop an
      * alarm the user set up to have no snooze at all.

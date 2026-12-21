@@ -71,6 +71,7 @@ data class AppSettings(
     val lastKnownLongitude: Double = 0.0,
     // Auto-silence
     val autoSilenceMinutes: Int = 10, // 0 = never, 5/10/15/30
+    val autoSnoozeOnTimeout: Boolean = false,
     // Temperature unit
     val temperatureUnit: String = "fahrenheit", // "fahrenheit" or "celsius"
     // Manual location for weather
@@ -460,6 +461,7 @@ class PreferencesManager @Inject constructor(
         val SLEEP_SOUND_TIMER = intPreferencesKey("sleep_sound_timer_minutes")
         val SLEEP_SOUND_FADE = intPreferencesKey("sleep_sound_fade_seconds")
         val REPEAT_MISSED_ALARMS = booleanPreferencesKey("repeat_missed_alarms")
+        val AUTO_SNOOZE_ON_TIMEOUT = booleanPreferencesKey("auto_snooze_on_timeout")
         val NAP_DEFAULT_MINUTES = intPreferencesKey("nap_default_minutes")
         val SHOW_DASHBOARD_TAB = booleanPreferencesKey("show_dashboard_tab")
         val SHOW_TIMER_TAB = booleanPreferencesKey("show_timer_tab")
@@ -624,6 +626,7 @@ class PreferencesManager @Inject constructor(
         lastKnownLatitude = this[Keys.LAST_LATITUDE] ?: 0.0,
         lastKnownLongitude = this[Keys.LAST_LONGITUDE] ?: 0.0,
         autoSilenceMinutes = this[Keys.AUTO_SILENCE] ?: 10,
+        autoSnoozeOnTimeout = this[Keys.AUTO_SNOOZE_ON_TIMEOUT] ?: false,
         temperatureUnit = this[Keys.TEMPERATURE_UNIT] ?: "fahrenheit",
         locationName = this[Keys.LOCATION_NAME] ?: "",
         useManualLocation = this[Keys.USE_MANUAL_LOCATION] ?: false,
@@ -734,6 +737,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.LAST_LATITUDE] = s.lastKnownLatitude
         this[Keys.LAST_LONGITUDE] = s.lastKnownLongitude
         this[Keys.AUTO_SILENCE] = s.autoSilenceMinutes
+        this[Keys.AUTO_SNOOZE_ON_TIMEOUT] = s.autoSnoozeOnTimeout
         this[Keys.TEMPERATURE_UNIT] = s.temperatureUnit
         this[Keys.LOCATION_NAME] = s.locationName
         this[Keys.USE_MANUAL_LOCATION] = s.useManualLocation
