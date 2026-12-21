@@ -14,12 +14,16 @@ import kotlin.math.max
  * F10: Sleep sound player with configurable auto-fade.
  * Renders continuous procedural noise and fades out over [fadeMinutes].
  */
-class SleepSoundPlayer {
+class SleepSoundPlayer(
+    private val trackFactory: (bufferBytes: Int) -> AudioTrack = ::createDefaultTrack
+) {
 
     @Volatile
     private var audioTrack: AudioTrack? = null
     private var playbackJob: Job? = null
     private var fadeJob: Job? = null
+    @Volatile
+    private var playbackGeneration: Long = 0L
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     fun play(
@@ -27,8 +31,9 @@ class SleepSoundPlayer {
         fadeOutMinutes: Int,
         fadeDurationSeconds: Int = 60,
         onAutoStopped: (() -> Unit)? = null
-    ) {
+    ): Boolean {
         stop()
+        val generation = ++playbackGeneration
         var createdTrack: AudioTrack? = null
         try {
             val minBytes = AudioTrack.getMinBufferSize(
@@ -37,31 +42,16 @@ class SleepSoundPlayer {
                 AudioFormat.ENCODING_PCM_16BIT
             ).takeIf { it > 0 } ?: (SAMPLE_RATE / 2)
             val bufferSamples = max(minBytes / BYTES_PER_SAMPLE, SAMPLE_RATE / 4)
-            val track = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setSampleRate(SAMPLE_RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .build()
-                )
-                .setBufferSizeInBytes(bufferSamples * BYTES_PER_SAMPLE)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .build()
+            val track = trackFactory(bufferSamples * BYTES_PER_SAMPLE)
 
             createdTrack = track
             audioTrack = track
             track.setVolume(1f)
             track.play()
             playbackJob = scope.launch(Dispatchers.IO) {
+                var unexpectedExit = false
                 try {
-                    renderLoop(track, preset, bufferSamples)
+                    unexpectedExit = !renderLoop(track, preset, bufferSamples)
                 } finally {
                     // Release strictly after renderLoop exits so track.write()
                     // never races with native AudioTrack.release().
@@ -73,20 +63,31 @@ class SleepSoundPlayer {
                     }
                     runCatching { track.release() }
                 }
+                if (unexpectedExit) {
+                    withContext(Dispatchers.Main.immediate) {
+                        if (playbackGeneration == generation) {
+                            stop()
+                            onAutoStopped?.invoke()
+                        }
+                    }
+                }
             }
             if (fadeOutMinutes > 0) {
                 scheduleFade(fadeOutMinutes, fadeDurationSeconds.coerceIn(5, 600), onAutoStopped)
             }
+            return true
         } catch (error: Exception) {
             Log.w(TAG, "Failed to start sleep sound", error)
             if (playbackJob == null) {
                 createdTrack?.let { runCatching { it.release() } }
             }
             stop()
+            return false
         }
     }
 
     fun stop() {
+        playbackGeneration++
         fadeJob?.cancel()
         fadeJob = null
         val job = playbackJob
@@ -112,7 +113,11 @@ class SleepSoundPlayer {
 
     fun isPlaying() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
 
-    private suspend fun renderLoop(track: AudioTrack, preset: SleepNoisePreset, bufferSamples: Int) {
+    /**
+     * Returns true when the loop ended via cancellation, or false when
+     * AudioTrack failed mid-playback (e.g. ERROR_DEAD_OBJECT).
+     */
+    private suspend fun renderLoop(track: AudioTrack, preset: SleepNoisePreset, bufferSamples: Int): Boolean {
         val synth = NoiseSynth(
             preset = preset,
             seed = SystemClock.elapsedRealtimeNanos()
@@ -124,10 +129,11 @@ class SleepSoundPlayer {
                 track.write(buffer, 0, buffer.size)
             }.getOrElse { error ->
                 Log.w(TAG, "Sleep sound render stopped", error)
-                return
+                return !currentCoroutineContext().isActive
             }
-            if (written < 0) return
+            if (written < 0) return !currentCoroutineContext().isActive
         }
+        return true
     }
 
     private fun scheduleFade(
@@ -162,5 +168,23 @@ class SleepSoundPlayer {
         private const val TAG = "SleepSoundPlayer"
         private const val SAMPLE_RATE = NoiseSynth.DEFAULT_SAMPLE_RATE
         private const val BYTES_PER_SAMPLE = 2
+
+        private fun createDefaultTrack(bufferBytes: Int): AudioTrack = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(SAMPLE_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .build()
+            )
+            .setBufferSizeInBytes(bufferBytes)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
     }
 }

@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class SleepSoundService : Service() {
 
-    private val player = SleepSoundPlayer()
+    internal var player: SleepSoundPlayer = SleepSoundPlayer()
     private var isForeground = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -48,13 +48,17 @@ class SleepSoundService : Service() {
 
                 createChannel()
                 promoteToForeground(buildNotification(preset))
-                _activePresetKey.value = preset.key
-                player.play(
+                val started = player.play(
                     preset = preset,
                     fadeOutMinutes = fadeMinutes,
                     fadeDurationSeconds = fadeSeconds,
                     onAutoStopped = { stopPlaybackAndSelf() }
                 )
+                if (started) {
+                    _activePresetKey.value = preset.key
+                } else {
+                    stopPlaybackAndSelf()
+                }
             }
             ACTION_STOP, null -> {
                 stopPlaybackAndSelf()
@@ -172,15 +176,20 @@ class SleepSoundService : Service() {
             preset: SleepNoisePreset,
             fadeOutMinutes: Int,
             fadeDurationSeconds: Int
-        ) {
+        ): Boolean {
             val intent = Intent(context, SleepSoundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_PRESET_KEY, preset.key)
                 putExtra(EXTRA_FADE_MINUTES, fadeOutMinutes)
                 putExtra(EXTRA_FADE_SECONDS, fadeDurationSeconds)
             }
-            runCatching { context.startForegroundService(intent) }
-                .onFailure { Log.w(TAG, "Could not start sleep sound foreground service", it) }
+            return runCatching {
+                context.startForegroundService(intent)
+                true
+            }.getOrElse { error ->
+                Log.w(TAG, "Could not start sleep sound foreground service", error)
+                false
+            }
         }
 
         fun stop(context: Context) {

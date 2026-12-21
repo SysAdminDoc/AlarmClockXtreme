@@ -441,6 +441,7 @@ internal fun SettingsOverviewTile(
 internal fun WakeReadinessSection(
     state: SettingsUiState,
     onOpenOnboardingChecklist: () -> Unit,
+    onClearUndecryptableSecrets: (() -> Unit)? = null,
     // Set on the phone Settings home, where this card is the only way into
     // the Readiness pane (pause, vacation, on-call, battery, incidents).
     onOpenReadiness: (() -> Unit)? = null
@@ -517,6 +518,11 @@ internal fun WakeReadinessSection(
                 icon = Icons.Default.Warning,
                 color = SnoozeYellow
             )
+            if (onClearUndecryptableSecrets != null) {
+                AppTextButton(onClick = onClearUndecryptableSecrets) {
+                    Text(stringResource(R.string.settings_clear_undecryptable_secrets))
+                }
+            }
         }
         if (onOpenReadiness != null) {
             Row(

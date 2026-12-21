@@ -540,6 +540,21 @@ class PreferencesManager @Inject constructor(
         }
     }
 
+    /**
+     * Explicitly clears a stored integration secret, even when its existing
+     * ciphertext cannot be decrypted on this device.
+     */
+    suspend fun clearSecret(kind: EncryptedSecretKind) {
+        context.dataStore.edit { prefs ->
+            when (kind) {
+                EncryptedSecretKind.WEBHOOK_SIGNING_SECRET -> prefs[Keys.WEBHOOK_SIGNING_SECRET] = ""
+                EncryptedSecretKind.HUE_API_KEY -> prefs[Keys.HUE_API_KEY] = ""
+                EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN -> prefs[Keys.DIRIGERA_ACCESS_TOKEN] = ""
+                EncryptedSecretKind.GOOGLE_ROUTES_API_KEY -> prefs[Keys.GOOGLE_ROUTES_API_KEY] = ""
+            }
+        }
+    }
+
     private fun Preferences.findUndecryptableSecrets(): Set<EncryptedSecretKind> = buildSet {
         if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.WEBHOOK_SIGNING_SECRET].orEmpty())) {
             add(EncryptedSecretKind.WEBHOOK_SIGNING_SECRET)

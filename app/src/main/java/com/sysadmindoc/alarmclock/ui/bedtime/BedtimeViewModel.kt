@@ -457,8 +457,9 @@ class BedtimeViewModel @Inject constructor(
     fun playSound(preset: SleepNoisePreset) {
         val fadeMinutes = _uiState.value.sleepSoundFadeMinutes
         val fadeSeconds = _uiState.value.sleepSoundFadeSeconds
-        SleepSoundService.start(context, preset, fadeMinutes, fadeSeconds)
-        _uiState.update { it.copy(activeSoundKey = preset.key) }
+        if (SleepSoundService.start(context, preset, fadeMinutes, fadeSeconds)) {
+            _uiState.update { it.copy(activeSoundKey = preset.key) }
+        }
     }
 
     fun stopSound() {

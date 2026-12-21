@@ -385,6 +385,7 @@ fun SettingsScreen(
                         WakeReadinessSection(
                             state = state,
                             onOpenOnboardingChecklist = onOpenOnboardingChecklist,
+                            onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets,
                             onOpenReadiness = { selectedPaneId = "readiness" }
                         )
                     }
@@ -408,7 +409,8 @@ fun SettingsScreen(
             settingsItem("readiness-wake") {
             WakeReadinessSection(
                 state = state,
-                onOpenOnboardingChecklist = onOpenOnboardingChecklist
+                onOpenOnboardingChecklist = onOpenOnboardingChecklist,
+                onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets
             )
             }
             settingsItem("readiness-on-call") {

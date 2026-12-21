@@ -490,8 +490,18 @@ class SettingsViewModel @Inject constructor(
     fun clearLearnedCommuteHistory() {
         viewModelScope.launch(Dispatchers.IO) { commuteHistoryStore.clear() }
     }
-    fun updateGoogleRoutesApiKey(key: String) = updateCalendarAutoAlarmSettings {
-        it.copy(googleRoutesApiKey = key.trim())
+    fun updateGoogleRoutesApiKey(key: String) {
+        val trimmed = key.trim()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                preferencesManager.clearSecret(
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.GOOGLE_ROUTES_API_KEY
+                )
+            }
+        }
+        updateCalendarAutoAlarmSettings {
+            it.copy(googleRoutesApiKey = trimmed)
+        }
     }
     fun updateAutoSilence(minutes: Int) = updateSettings { it.copy(autoSilenceMinutes = minutes) }
     fun toggleTemperatureUnit() = updateSettings {
@@ -503,8 +513,18 @@ class SettingsViewModel @Inject constructor(
     fun toggleWebhook(enabled: Boolean) = updateSettings { it.copy(webhookEnabled = enabled) }
     fun updateWebhookUrl(url: String) = updateSettings { it.copy(webhookUrl = url) }
     fun toggleWebhookLabelSharing(enabled: Boolean) = updateSettings { it.copy(webhookIncludeLabel = enabled) }
-    fun updateWebhookSigningSecret(secret: String) = updateSettings {
-        it.copy(webhookSigningSecret = secret.trim())
+    fun updateWebhookSigningSecret(secret: String) {
+        val trimmed = secret.trim()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                preferencesManager.clearSecret(
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.WEBHOOK_SIGNING_SECRET
+                )
+            }
+        }
+        updateSettings {
+            it.copy(webhookSigningSecret = trimmed)
+        }
     }
     fun testWebhook() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -546,7 +566,17 @@ class SettingsViewModel @Inject constructor(
     }
     // F15: Hue
     fun updateHueBridgeIp(ip: String) = updateSettings { it.copy(hueBridgeIp = ip.trim()) }
-    fun updateHueApiKey(key: String) = updateSettings { it.copy(hueApiKey = key.trim()) }
+    fun updateHueApiKey(key: String) {
+        val trimmed = key.trim()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                preferencesManager.clearSecret(
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.HUE_API_KEY
+                )
+            }
+        }
+        updateSettings { it.copy(hueApiKey = trimmed) }
+    }
     fun updateHueLightIds(ids: String) = updateSettings { it.copy(hueLightIds = ids.trim()) }
     fun clearHueCertificatePin() = updateSettings {
         it.copy(hueBridgeCertFingerprint = "")
@@ -782,6 +812,11 @@ class SettingsViewModel @Inject constructor(
      * until it is removed in the IKEA app, which does no harm.
      */
     fun unpairDirigera() {
+        viewModelScope.launch {
+            preferencesManager.clearSecret(
+                com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN
+            )
+        }
         updateSettings {
             it.copy(dirigeraAccessToken = "", dirigeraCertFingerprint = "", dirigeraLightIds = "")
         }

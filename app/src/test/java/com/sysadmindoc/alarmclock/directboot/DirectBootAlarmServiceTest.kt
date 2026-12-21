@@ -105,4 +105,30 @@ class DirectBootAlarmServiceTest {
 
         assertEquals(firstFocus, shadowAudio.lastAbandonedAudioFocusRequest)
     }
+
+    @Test
+    fun `duplicate start with vibration off cancels previous vibration`() {
+        val vibratorManager = context.getSystemService(android.os.VibratorManager::class.java)
+        val shadowVibrator = shadowOf(vibratorManager.defaultVibrator)
+        val first = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_START)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, 9L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 1_700_000_000_000L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL, "7:12 AM")
+            .putExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, false)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_VIBRATION_ENABLED, true)
+        controller.get().onStartCommand(first, 0, 1)
+        assertTrue(shadowVibrator.isVibrating)
+
+        val second = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_START)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, 10L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 1_700_000_060_000L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL, "7:13 AM")
+            .putExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, false)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_VIBRATION_ENABLED, false)
+        controller.get().onStartCommand(second, 0, 2)
+
+        assertTrue(shadowVibrator.isCancelled)
+    }
 }

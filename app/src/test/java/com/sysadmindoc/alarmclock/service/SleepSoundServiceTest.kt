@@ -78,4 +78,20 @@ class SleepSoundServiceTest {
         assertEquals("", SleepSoundService.activePresetKey.value)
         assertTrue(shadowOf(controller.get()).isStoppedBySelf)
     }
+
+    @Test
+    fun `audio track startup failure stops service and clears active preset`() {
+        val service = controller.get()
+        service.player = SleepSoundPlayer(trackFactory = { throw IllegalStateException("AudioTrack init failed") })
+        val start = Intent(context, SleepSoundService::class.java)
+            .setAction(SleepSoundService.ACTION_START)
+            .putExtra(SleepSoundService.EXTRA_PRESET_KEY, SleepNoisePreset.WHITE.key)
+            .putExtra(SleepSoundService.EXTRA_FADE_MINUTES, 0)
+            .putExtra(SleepSoundService.EXTRA_FADE_SECONDS, 60)
+
+        service.onStartCommand(start, 0, 1)
+
+        assertEquals("", SleepSoundService.activePresetKey.value)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
 }

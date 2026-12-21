@@ -91,9 +91,11 @@ class DirectBootAlarmService : Service() {
         }
 
         // Duplicate ACTION_START while already ringing: release the previous
-        // player/focus before taking over so a second ring cannot leak a looping
-        // MediaPlayer or leave audio focus stuck when playDefaultSound is false.
+        // player/focus/vibrator before taking over so a second ring cannot leak
+        // a looping MediaPlayer, audio focus, or repeating vibration when the
+        // new alarm disables sound or vibration.
         stopMediaAndFocus()
+        stopVibration()
         acquireWakeLock()
         AlarmDeliveryWakeLock.releaseActive()
 
@@ -218,14 +220,18 @@ class DirectBootAlarmService : Service() {
         mediaPlayer = null
     }
 
-    private fun stopAlarm() {
-        handler.removeCallbacks(autoStop)
-        stopMediaAndFocus()
+    private fun stopVibration() {
         try {
             vibrator?.cancel()
         } catch (_: Exception) {
         }
         vibrator = null
+    }
+
+    private fun stopAlarm() {
+        handler.removeCallbacks(autoStop)
+        stopMediaAndFocus()
+        stopVibration()
         try {
             wakeLock?.takeIf { it.isHeld }?.release()
         } catch (_: Exception) {
