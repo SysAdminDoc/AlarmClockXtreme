@@ -88,7 +88,8 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         memoryPatternLength = memoryPatternLength,
         simonSequenceLength = simonSequenceLength,
         emojiPairs = emojiPairs,
-        pausedUntilMillis = pausedUntilMillis
+        pausedUntilMillis = pausedUntilMillis,
+        autoDeleteAfterDismiss = autoDeleteAfterDismiss
     )
 }
 
@@ -179,7 +180,8 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             memoryPatternLength = memoryPatternLength,
             simonSequenceLength = simonSequenceLength,
             emojiPairs = emojiPairs,
-            pausedUntilMillis = pausedUntilMillis
+            pausedUntilMillis = pausedUntilMillis,
+            autoDeleteAfterDismiss = autoDeleteAfterDismiss
         ).sanitized()
     }.getOrNull()
 }

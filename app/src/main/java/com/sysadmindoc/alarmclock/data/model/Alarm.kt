@@ -182,7 +182,10 @@ data class Alarm(
     // "Pause until a date": held back until this instant (the start of the
     // day picked), then rings at its first occurrence from then on. 0 = not
     // paused. A pause that has run out stays here and holds nothing.
-    val pausedUntilMillis: Long = 0L
+    val pausedUntilMillis: Long = 0L,
+    // Delete this one-time alarm automatically once dismissed. Ignored for
+    // recurring alarms; preserved on snooze, auto-silence, or skip.
+    val autoDeleteAfterDismiss: Boolean = false
 ) {
     /** Its own pause still holds at [now]. */
     fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now

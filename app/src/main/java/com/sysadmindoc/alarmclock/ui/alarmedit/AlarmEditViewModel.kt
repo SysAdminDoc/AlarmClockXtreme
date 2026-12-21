@@ -165,9 +165,15 @@ data class AlarmEditUiState(
     val skipCalendarTag: String = "",
     val challengeRepeatCount: Int = 1,
     val snoozeEnabled: Boolean = true,
+    val autoDeleteAfterDismiss: Boolean = false,
     @Transient val forecastDates: List<ForecastEntry> = emptyList(),
     @Transient val hasUnsavedChanges: Boolean = false
-)
+) {
+    val isRecurringSchedule: Boolean
+        get() = monthlyDay > 0 || repeatDays.isNotEmpty() ||
+            (ShiftPattern.fromKey(shiftPattern) != null &&
+                runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess)
+}
 
 internal fun AlarmEditUiState.hasDraftChangesFrom(original: AlarmEditUiState): Boolean {
     fun AlarmEditUiState.comparableDraft() = copy(
@@ -382,7 +388,8 @@ class AlarmEditViewModel @Inject constructor(
                         monthlyDay = alarm.monthlyDay,
                         monthlyNoticeDays = alarm.monthlyNoticeDays,
                         monthlyHeadsUpDays = alarm.monthlyHeadsUpDays,
-                        barcodeOpenLink = alarm.barcodeOpenLink
+                        barcodeOpenLink = alarm.barcodeOpenLink,
+                        autoDeleteAfterDismiss = alarm.autoDeleteAfterDismiss
                     )
                     finishLoad(_uiState.value)
                 } else {
@@ -597,6 +604,10 @@ class AlarmEditViewModel @Inject constructor(
 
     fun updateSnoozeEnabled(enabled: Boolean) {
         _uiState.value = _uiState.value.copy(snoozeEnabled = enabled)
+    }
+
+    fun updateAutoDeleteAfterDismiss(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(autoDeleteAfterDismiss = enabled)
     }
 
     /** Adds a tag at the end of the scan order. False when the id is blank or the list is full. */
@@ -1059,7 +1070,8 @@ class AlarmEditViewModel @Inject constructor(
                 monthlyDay = s.monthlyDay,
                 monthlyNoticeDays = s.monthlyNoticeDays,
                 monthlyHeadsUpDays = s.monthlyHeadsUpDays,
-                barcodeOpenLink = s.barcodeOpenLink
+                barcodeOpenLink = s.barcodeOpenLink,
+                autoDeleteAfterDismiss = s.autoDeleteAfterDismiss
             ).sanitized()
 
             // A snoozed alarm that needs its challenge to stop can't lose that

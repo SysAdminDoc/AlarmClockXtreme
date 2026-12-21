@@ -2763,6 +2763,7 @@
     <string name="world_converter_offset_hours_minutes">%1$s%2$d時間%3$d分</string>
     <string name="settings_auto_snooze_on_timeout">未応答時に自動スヌーズ</string>
     <string name="settings_auto_snooze_on_timeout_description">自動消音に達したとき、残りスヌーズ回数があれば不在通知の前に自動でスヌーズします</string>
+    <string name="alarm_edit_auto_delete_after_dismiss">解除後に自動削除</string>
     <string name="bedtime_plan_around_alarm">%1$s のアラームに合わせて、%2$s の睡眠を確保しましょう。</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="other">%2$s の %1$d 分前にお知らせします。</item>

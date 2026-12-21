@@ -2429,6 +2429,10 @@ class AlarmService : Service() {
             activeAlarm.set(null)
         }
         outcomes.finishOccurrence(testRun, alarmId, currentScheduledAt, currentWakeConfirmRefireCount > 0)
+        if (!testRun && alarm != null && AlarmPostDismissController.shouldAutoDeleteAfterDismiss(alarm)) {
+            alarmScheduler.cancel(alarm.id)
+            repository.delete(alarm)
+        }
         outcomes.publishIdle(testRun, alarmId)
         if (isForeground.compareAndSet(true, false)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -2520,6 +2524,10 @@ class AlarmService : Service() {
         }
         WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
         outcomes.finishOccurrence(false, alarmId, scheduledAt)
+        if (AlarmPostDismissController.shouldAutoDeleteAfterDismiss(alarm)) {
+            alarmScheduler.cancel(alarm.id)
+            repository.delete(alarm)
+        }
     }
 
     /**

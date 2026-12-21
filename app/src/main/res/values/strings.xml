@@ -2862,6 +2862,7 @@
     <string name="world_converter_offset_hours_minutes">%1$s%2$dh %3$dm</string>
     <string name="settings_auto_snooze_on_timeout">Auto-snooze when unanswered</string>
     <string name="settings_auto_snooze_on_timeout_description">Automatically snooze when auto-silence triggers while snoozes remain, before marking the alarm missed</string>
+    <string name="alarm_edit_auto_delete_after_dismiss">Delete after dismissing</string>
     <string name="bedtime_plan_around_alarm">Plan around your %1$s alarm and protect %2$s of sleep.</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="one">Remind me %1$d minute before %2$s.</item>

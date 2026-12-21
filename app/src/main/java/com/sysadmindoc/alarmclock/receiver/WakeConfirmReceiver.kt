@@ -575,6 +575,14 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                 reasonCode = "WAKE_CONFIRM_CONFIRMED"
             )
+            if (!testRun) {
+                val repo = entryPoint.alarmRepository()
+                val alarm = repo.getById(alarmId)?.sanitized()
+                if (alarm != null && com.sysadmindoc.alarmclock.service.AlarmPostDismissController.shouldAutoDeleteAfterWakeConfirm(alarm)) {
+                    entryPoint.alarmScheduler().cancel(alarm.id)
+                    repo.delete(alarm)
+                }
+            }
             return
         }
 

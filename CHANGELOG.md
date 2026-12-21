@@ -19,6 +19,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - On Android 17+, alarm, missed-alarm, wake-check, and next-alarm notifications apply platform semantic urgency styles (`SAFE`, `CAUTION`, `DANGER`).
 - On Android 17+, running countdown timers use `Notification.MetricStyle` with a live `TimeDifference` chronometer metric that shifts to `CAUTION` styling in the final minute.
 - "Auto-snooze when unanswered" in Settings automatically snoozes an unanswered alarm when auto-silence triggers while snoozes remain, before marking it missed once snoozes run out or snooze is disabled.
+- One-time alarms now offer a "Delete after dismissing" toggle in the alarm editor (and carry into the new-alarm template and backups); dismissing removes the one-time alarm cleanly while snoozing, auto-silencing, or skipping preserves it.
 
 ### Changed
 

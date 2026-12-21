@@ -169,4 +169,17 @@ internal object AlarmPostDismissController {
     }
 
     fun shouldScheduleWakeConfirmation(alarm: Alarm): Boolean = alarm.wakeConfirmEnabled
+
+    /**
+     * True when dismissing [alarm] should immediately delete the row.
+     * Applies only to one-time alarms that opted in; recurring alarms ignore
+     * the flag, and alarms with post-dismiss wake confirmation wait until the
+     * wake check succeeds so a missed check can still refire.
+     */
+    fun shouldAutoDeleteAfterDismiss(alarm: Alarm): Boolean =
+        alarm.autoDeleteAfterDismiss && !alarm.isRecurringSchedule && !alarm.wakeConfirmEnabled
+
+    /** True when confirming wake-up on a one-time alarm should delete the row. */
+    fun shouldAutoDeleteAfterWakeConfirm(alarm: Alarm): Boolean =
+        alarm.autoDeleteAfterDismiss && !alarm.isRecurringSchedule
 }

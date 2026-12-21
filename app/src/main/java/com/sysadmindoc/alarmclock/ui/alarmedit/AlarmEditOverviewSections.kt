@@ -165,6 +165,19 @@ internal fun LazyListScope.alarmEditOverviewSections(
             onToggleDay = viewModel::toggleDay
         )
 
+        if (!state.isRecurringSchedule) {
+            SettingsRow(
+                label = stringResource(R.string.alarm_edit_auto_delete_after_dismiss),
+                trailing = {
+                    Switch(
+                        checked = state.autoDeleteAfterDismiss,
+                        onCheckedChange = viewModel::updateAutoDeleteAfterDismiss,
+                        colors = appSwitchColors()
+                    )
+                }
+            )
+        }
+
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
