@@ -2834,6 +2834,10 @@
     <string name="sleep_sound_fan">Fan</string>
     <string name="sleep_sound_pink_noise">Pink Noise</string>
     <string name="sleep_sound_violet_noise">Violet Noise</string>
+    <string name="notif_sleep_sound_channel_name">Sleep Sounds</string>
+    <string name="notif_sleep_sound_channel_description">Ongoing notification while a bedtime sleep sound is playing</string>
+    <string name="notif_sleep_sound_title">Sleep sound playing</string>
+    <string name="notif_sleep_sound_stop">Stop</string>
     <string name="bedtime_plan_around_alarm">Plan around your %1$s alarm and protect %2$s of sleep.</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="one">Remind me %1$d minute before %2$s.</item>

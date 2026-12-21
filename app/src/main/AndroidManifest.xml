@@ -363,6 +363,12 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- F10: Procedural sleep sound foreground service (Android 17 bg audio hardening) -->
+        <service
+            android:name=".service.SleepSoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- v1.10.5: App-owned bedtime DND rule. The system binds this
              provider to evaluate the condition URI created by the Bedtime tab. -->
         <service

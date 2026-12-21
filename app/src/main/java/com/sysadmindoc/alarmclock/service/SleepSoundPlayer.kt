@@ -22,7 +22,12 @@ class SleepSoundPlayer {
     private var fadeJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
-    fun play(preset: SleepNoisePreset, fadeOutMinutes: Int, fadeDurationSeconds: Int = 60) {
+    fun play(
+        preset: SleepNoisePreset,
+        fadeOutMinutes: Int,
+        fadeDurationSeconds: Int = 60,
+        onAutoStopped: (() -> Unit)? = null
+    ) {
         stop()
         var createdTrack: AudioTrack? = null
         try {
@@ -70,7 +75,7 @@ class SleepSoundPlayer {
                 }
             }
             if (fadeOutMinutes > 0) {
-                scheduleFade(fadeOutMinutes, fadeDurationSeconds.coerceIn(5, 600))
+                scheduleFade(fadeOutMinutes, fadeDurationSeconds.coerceIn(5, 600), onAutoStopped)
             }
         } catch (error: Exception) {
             Log.w(TAG, "Failed to start sleep sound", error)
@@ -125,7 +130,11 @@ class SleepSoundPlayer {
         }
     }
 
-    private fun scheduleFade(totalMinutes: Int, fadeDurationSeconds: Int) {
+    private fun scheduleFade(
+        totalMinutes: Int,
+        fadeDurationSeconds: Int,
+        onAutoStopped: (() -> Unit)?
+    ) {
         fadeJob = scope.launch {
             val totalMs = totalMinutes * 60 * 1000L
             val fadeMs = fadeDurationSeconds * 1000L
@@ -140,6 +149,7 @@ class SleepSoundPlayer {
                 delay(stepDelayMs)
             }
             stop()
+            onAutoStopped?.invoke()
         }
     }
 

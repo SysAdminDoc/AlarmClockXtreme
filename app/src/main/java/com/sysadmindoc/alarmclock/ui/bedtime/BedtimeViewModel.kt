@@ -32,7 +32,7 @@ import com.sysadmindoc.alarmclock.service.BedtimeNoiseBaselineSampler
 import com.sysadmindoc.alarmclock.service.BedtimeNoiseBaselineSnapshot
 import com.sysadmindoc.alarmclock.service.SonarSleepSnapshot
 import com.sysadmindoc.alarmclock.service.SonarSleepService
-import com.sysadmindoc.alarmclock.service.SleepSoundPlayer
+import com.sysadmindoc.alarmclock.service.SleepSoundService
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -168,9 +168,6 @@ class BedtimeViewModel @Inject constructor(
     private val snoreEventRepository: SnoreEventRepository
 ) : ViewModel() {
 
-    // F10: Sleep sound player
-    private val sleepSoundPlayer = SleepSoundPlayer()
-
     private val _uiState = MutableStateFlow(localizedDefaults())
     val uiState: StateFlow<BedtimeUiState> = _uiState.asStateFlow()
     private var sonarStartConfirmationJob: Job? = null
@@ -179,6 +176,15 @@ class BedtimeViewModel @Inject constructor(
         loadPersistedState()
         observePreSleepTags()
         observeSnoreTimeline()
+        observeSleepSound()
+    }
+
+    private fun observeSleepSound() {
+        viewModelScope.launch {
+            SleepSoundService.activePresetKey.collect { activeKey ->
+                _uiState.update { it.copy(activeSoundKey = activeKey) }
+            }
+        }
     }
 
     private fun loadPersistedState() {
@@ -207,6 +213,7 @@ class BedtimeViewModel @Inject constructor(
                 is24HourFormat = settings.is24HourFormat,
                 sleepSoundFadeMinutes = if (settings.sleepSoundTimerMinutes > 0) settings.sleepSoundTimerMinutes else 30,
                 sleepSoundFadeSeconds = settings.sleepSoundFadeSeconds.coerceIn(5, 600),
+                activeSoundKey = SleepSoundService.activePresetKey.value,
                 bedtimeChecklist = checklistItems,
                 bedtimeDndEnabled = settings.bedtimeDndEnabled,
                 healthConnectEnabled = settings.healthConnectEnabled,
@@ -445,18 +452,18 @@ class BedtimeViewModel @Inject constructor(
         _uiState.update { it.copy(reminderBlock = BedtimeReminderScheduler.blockReason(context)) }
     }
 
-    // F10: Sleep sound controls. v1.4.0 — honours the fade-duration setting
-    // so users can choose a slower taper than the previous hard-coded 60s.
+    // F10: Sleep sound controls. Runs inside SleepSoundService (mediaPlayback FGS)
+    // so playback and auto-fade survive Android 17 background-audio hardening.
     fun playSound(preset: SleepNoisePreset) {
         val fadeMinutes = _uiState.value.sleepSoundFadeMinutes
         val fadeSeconds = _uiState.value.sleepSoundFadeSeconds
-        sleepSoundPlayer.play(preset, fadeMinutes, fadeSeconds)
-        _uiState.value = _uiState.value.copy(activeSoundKey = preset.key)
+        SleepSoundService.start(context, preset, fadeMinutes, fadeSeconds)
+        _uiState.update { it.copy(activeSoundKey = preset.key) }
     }
 
     fun stopSound() {
-        sleepSoundPlayer.stop()
-        _uiState.value = _uiState.value.copy(activeSoundKey = "")
+        SleepSoundService.stop(context)
+        _uiState.update { it.copy(activeSoundKey = "") }
     }
 
     fun setSleepSoundFade(minutes: Int) {
@@ -816,7 +823,6 @@ class BedtimeViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        sleepSoundPlayer.release()
         super.onCleared()
     }
 

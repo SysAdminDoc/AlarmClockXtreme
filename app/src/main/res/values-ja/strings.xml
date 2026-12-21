@@ -2735,6 +2735,10 @@
     <string name="sleep_sound_fan">扇風機</string>
     <string name="sleep_sound_pink_noise">ピンクノイズ</string>
     <string name="sleep_sound_violet_noise">バイオレットノイズ</string>
+    <string name="notif_sleep_sound_channel_name">睡眠サウンド</string>
+    <string name="notif_sleep_sound_channel_description">睡眠サウンドの再生中に表示される通知</string>
+    <string name="notif_sleep_sound_title">睡眠サウンドを再生中</string>
+    <string name="notif_sleep_sound_stop">停止</string>
     <string name="bedtime_plan_around_alarm">%1$s のアラームに合わせて、%2$s の睡眠を確保しましょう。</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="other">%2$s の %1$d 分前にお知らせします。</item>
