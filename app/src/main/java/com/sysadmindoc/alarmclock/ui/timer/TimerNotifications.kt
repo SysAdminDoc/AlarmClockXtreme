@@ -28,8 +28,8 @@ object TimerNotifications {
     private const val TIMER_REBOOT_NOTIFICATION_ID = 6_502
     private const val CHANNEL_RUNNING_TIMER = "running_timer_channel"
     private const val ANDROID_16_API = 36
-    private const val ANDROID_17_API = 37
-    private const val METRIC_CAUTION_WINDOW_MS = 60_000L
+    internal const val ANDROID_17_API = 37
+    internal const val METRIC_CAUTION_WINDOW_MS = 60_000L
 
     fun postRunning(
         context: Context,

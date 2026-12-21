@@ -457,9 +457,9 @@ class BedtimeViewModel @Inject constructor(
     fun playSound(preset: SleepNoisePreset) {
         val fadeMinutes = _uiState.value.sleepSoundFadeMinutes
         val fadeSeconds = _uiState.value.sleepSoundFadeSeconds
-        if (SleepSoundService.start(context, preset, fadeMinutes, fadeSeconds)) {
-            _uiState.update { it.copy(activeSoundKey = preset.key) }
-        }
+        // SleepSoundService.activePresetKey is the single source of truth so
+        // an AudioTrack startup failure cannot leave the UI stuck playing.
+        SleepSoundService.start(context, preset, fadeMinutes, fadeSeconds)
     }
 
     fun stopSound() {

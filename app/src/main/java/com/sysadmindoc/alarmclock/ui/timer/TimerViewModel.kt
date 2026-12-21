@@ -279,12 +279,36 @@ class TimerViewModel @Inject constructor(
     private fun startCountdownUntil(id: Int, endTime: Long) {
         countdownJobs.remove(id)?.cancel()
         var countdownJob: Job? = null
+        var postedFinalMinuteMetric =
+            (endTime - SystemClock.elapsedRealtime()) <= TimerNotifications.METRIC_CAUTION_WINDOW_MS
         countdownJob = viewModelScope.launch {
             try {
                 while (isActive) {
                     val now = SystemClock.elapsedRealtime()
                     val remaining = (endTime - now).coerceAtLeast(0)
                     updateTimer(id) { it.copy(remainingMillis = remaining) }
+
+                    if (
+                        !postedFinalMinuteMetric &&
+                        remaining in 1..TimerNotifications.METRIC_CAUTION_WINDOW_MS &&
+                        android.os.Build.VERSION.SDK_INT >= TimerNotifications.ANDROID_17_API
+                    ) {
+                        postedFinalMinuteMetric = true
+                        _uiState.value.activeTimers.firstOrNull { it.id == id }?.let { active ->
+                            TimerNotifications.postRunning(
+                                context = appContext,
+                                timer = PersistedTimerRecord(
+                                    id = active.id,
+                                    label = active.label,
+                                    totalSeconds = active.totalSeconds,
+                                    remainingMillis = remaining,
+                                    state = TimerState.RUNNING,
+                                    endElapsedRealtime = endTime
+                                ),
+                                nowElapsedRealtime = now
+                            )
+                        }
+                    }
 
                     if (remaining <= 0) {
                         runningEndTimes.remove(id)

@@ -198,7 +198,11 @@ fun BarcodeCameraView(
             fail(IllegalStateException("No camera picture"))
         }
         val streamObserver = Observer<PreviewView.StreamState> { stream ->
-            noPicture.onStreaming(stream == PreviewView.StreamState.STREAMING)
+            val streaming = stream == PreviewView.StreamState.STREAMING
+            noPicture.onStreaming(streaming)
+            if (streaming && !disposed) {
+                hasFlashUnit = controller.cameraInfo?.hasFlashUnit() == true
+            }
         }
         val lifecycleObserver = LifecycleEventObserver { _, event ->
             noPicture.onInFront(event.targetState == Lifecycle.State.RESUMED)
@@ -215,6 +219,9 @@ fun BarcodeCameraView(
         }
         val torchObserver = Observer<Int> { state ->
             if (!disposed) {
+                if (!hasFlashUnit && controller.cameraInfo?.hasFlashUnit() == true) {
+                    hasFlashUnit = true
+                }
                 torchEnabled = (state == TorchState.ON)
             }
         }
@@ -291,8 +298,17 @@ fun BarcodeCameraView(
             onToggle = {
                 val controller = activeController ?: return@CameraTorchOverlay
                 val next = !torchEnabled
-                torchEnabled = next
-                runCatching { controller.enableTorch(next) }
+                val mainExec = ContextCompat.getMainExecutor(context)
+                runCatching {
+                    val future = controller.enableTorch(next)
+                    future.addListener({
+                        runCatching { future.get() }.onFailure {
+                            torchEnabled = (controller.torchState.value == TorchState.ON)
+                        }
+                    }, mainExec)
+                }.onFailure {
+                    torchEnabled = (controller.torchState.value == TorchState.ON)
+                }
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
