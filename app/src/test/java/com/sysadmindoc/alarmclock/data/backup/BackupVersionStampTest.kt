@@ -18,9 +18,9 @@ class BackupVersionStampTest {
     private companion object {
         /** Bump with [BackupData.version] whenever these change. */
         // 84 alarm fields since v25 added autoDeleteAfterDismiss (83 since v23 added pausedUntilMillis).
-        // 95 settings fields since v24 added autoSnoozeOnTimeout.
+        // 98 settings fields since v26 added lowBatteryFailsafe* (95 since v24 added autoSnoozeOnTimeout).
         const val ALARM_BACKUP_FIELDS = 84
-        const val SETTINGS_BACKUP_FIELDS = 95
+        const val SETTINGS_BACKUP_FIELDS = 98
     }
 
     @Test

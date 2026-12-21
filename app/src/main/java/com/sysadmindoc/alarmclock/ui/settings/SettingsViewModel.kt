@@ -507,6 +507,16 @@ class SettingsViewModel @Inject constructor(
     fun toggleAutoSnoozeOnTimeout(enabled: Boolean) = updateSettings {
         it.copy(autoSnoozeOnTimeout = enabled)
     }
+    fun toggleLowBatteryFailsafe(enabled: Boolean) {
+        updateSettings { it.copy(lowBatteryFailsafeEnabled = enabled) }
+        com.sysadmindoc.alarmclock.worker.LowBatteryFailsafeWorker.syncSchedule(appContext, enabled)
+    }
+    fun updateLowBatteryFailsafeThreshold(percent: Int) = updateSettings {
+        it.copy(lowBatteryFailsafeThresholdPercent = percent.coerceIn(5, 50))
+    }
+    fun updateLowBatteryFailsafeWindowHours(hours: Int) = updateSettings {
+        it.copy(lowBatteryFailsafeWindowHours = hours.coerceIn(1, 24))
+    }
     fun toggleTemperatureUnit() = updateSettings {
         it.copy(temperatureUnit = if (it.temperatureUnit == "fahrenheit") "celsius" else "fahrenheit")
     }

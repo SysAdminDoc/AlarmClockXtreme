@@ -72,6 +72,10 @@ data class AppSettings(
     // Auto-silence
     val autoSilenceMinutes: Int = 10, // 0 = never, 5/10/15/30
     val autoSnoozeOnTimeout: Boolean = false,
+    // Low-battery overnight failsafe warning before scheduled alarms
+    val lowBatteryFailsafeEnabled: Boolean = false,
+    val lowBatteryFailsafeThresholdPercent: Int = 15,
+    val lowBatteryFailsafeWindowHours: Int = 8,
     // Temperature unit
     val temperatureUnit: String = "fahrenheit", // "fahrenheit" or "celsius"
     // Manual location for weather
@@ -296,6 +300,8 @@ private fun AppSettings.sanitized(): AppSettings {
         lastKnownLatitude = lastKnownLatitude.coerceIn(-90.0, 90.0),
         lastKnownLongitude = lastKnownLongitude.coerceIn(-180.0, 180.0),
         autoSilenceMinutes = autoSilenceMinutes.coerceIn(0, 240),
+        lowBatteryFailsafeThresholdPercent = lowBatteryFailsafeThresholdPercent.coerceIn(5, 50),
+        lowBatteryFailsafeWindowHours = lowBatteryFailsafeWindowHours.coerceIn(1, 24),
         nextAlarmNotificationLeadMinutes = nextAlarmNotificationLeadMinutes.coerceIn(0, 1_440),
         liveCountdownMinutes = liveCountdownMinutes.coerceIn(0, 1_440),
         temperatureUnit = normalizedTemperatureUnit,
@@ -462,6 +468,9 @@ class PreferencesManager @Inject constructor(
         val SLEEP_SOUND_FADE = intPreferencesKey("sleep_sound_fade_seconds")
         val REPEAT_MISSED_ALARMS = booleanPreferencesKey("repeat_missed_alarms")
         val AUTO_SNOOZE_ON_TIMEOUT = booleanPreferencesKey("auto_snooze_on_timeout")
+        val LOW_BATTERY_FAILSAFE_ENABLED = booleanPreferencesKey("low_battery_failsafe_enabled")
+        val LOW_BATTERY_FAILSAFE_THRESHOLD = intPreferencesKey("low_battery_failsafe_threshold_percent")
+        val LOW_BATTERY_FAILSAFE_WINDOW_HOURS = intPreferencesKey("low_battery_failsafe_window_hours")
         val NAP_DEFAULT_MINUTES = intPreferencesKey("nap_default_minutes")
         val SHOW_DASHBOARD_TAB = booleanPreferencesKey("show_dashboard_tab")
         val SHOW_TIMER_TAB = booleanPreferencesKey("show_timer_tab")
@@ -627,6 +636,9 @@ class PreferencesManager @Inject constructor(
         lastKnownLongitude = this[Keys.LAST_LONGITUDE] ?: 0.0,
         autoSilenceMinutes = this[Keys.AUTO_SILENCE] ?: 10,
         autoSnoozeOnTimeout = this[Keys.AUTO_SNOOZE_ON_TIMEOUT] ?: false,
+        lowBatteryFailsafeEnabled = this[Keys.LOW_BATTERY_FAILSAFE_ENABLED] ?: false,
+        lowBatteryFailsafeThresholdPercent = this[Keys.LOW_BATTERY_FAILSAFE_THRESHOLD] ?: 15,
+        lowBatteryFailsafeWindowHours = this[Keys.LOW_BATTERY_FAILSAFE_WINDOW_HOURS] ?: 8,
         temperatureUnit = this[Keys.TEMPERATURE_UNIT] ?: "fahrenheit",
         locationName = this[Keys.LOCATION_NAME] ?: "",
         useManualLocation = this[Keys.USE_MANUAL_LOCATION] ?: false,
@@ -738,6 +750,9 @@ class PreferencesManager @Inject constructor(
         this[Keys.LAST_LONGITUDE] = s.lastKnownLongitude
         this[Keys.AUTO_SILENCE] = s.autoSilenceMinutes
         this[Keys.AUTO_SNOOZE_ON_TIMEOUT] = s.autoSnoozeOnTimeout
+        this[Keys.LOW_BATTERY_FAILSAFE_ENABLED] = s.lowBatteryFailsafeEnabled
+        this[Keys.LOW_BATTERY_FAILSAFE_THRESHOLD] = s.lowBatteryFailsafeThresholdPercent
+        this[Keys.LOW_BATTERY_FAILSAFE_WINDOW_HOURS] = s.lowBatteryFailsafeWindowHours
         this[Keys.TEMPERATURE_UNIT] = s.temperatureUnit
         this[Keys.LOCATION_NAME] = s.locationName
         this[Keys.USE_MANUAL_LOCATION] = s.useManualLocation

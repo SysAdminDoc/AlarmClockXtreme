@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.impl.WorkManagerImpl
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.receiver.LowBatteryFailsafeReceiver
 import com.sysadmindoc.alarmclock.receiver.MissedAlarmUnlockReceiver
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.NextAlarmNotifier
@@ -25,6 +26,7 @@ import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
 import com.sysadmindoc.alarmclock.worker.AlarmHealthWorker
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import com.sysadmindoc.alarmclock.worker.HolidaySyncWorker
+import com.sysadmindoc.alarmclock.worker.LowBatteryFailsafeWorker
 import com.sysadmindoc.alarmclock.worker.UpdateCheckWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +60,7 @@ class AlarmClockApp : Application(), Configuration.Provider {
     private var unlockedStartupComplete = false
     private var unlockReceiver: BroadcastReceiver? = null
     private var missedReplayReceiver: BroadcastReceiver? = null
+    private var lowBatteryFailsafeReceiver: BroadcastReceiver? = null
     private var startedNextAlarmNotifier: NextAlarmNotifier? = null
 
     override val workManagerConfiguration: Configuration
@@ -104,6 +107,15 @@ class AlarmClockApp : Application(), Configuration.Provider {
         com.sysadmindoc.alarmclock.util.CrashLogger.install(this)
         AlarmService.createNotificationChannels(this)
         registerMissedAlarmReplayReceiver()
+        registerLowBatteryFailsafeReceiver()
+        appScope.launch {
+            runCatching {
+                LowBatteryFailsafeWorker.syncSchedule(
+                    this@AlarmClockApp,
+                    preferencesManager.getCurrentSettings().lowBatteryFailsafeEnabled
+                )
+            }
+        }
 
         // F13: Schedule weekly holiday sync
         val holidaySync = PeriodicWorkRequestBuilder<HolidaySyncWorker>(7, TimeUnit.DAYS).build()
@@ -208,6 +220,8 @@ class AlarmClockApp : Application(), Configuration.Provider {
         startedNextAlarmNotifier = null
         missedReplayReceiver?.let { runCatching { unregisterReceiver(it) } }
         missedReplayReceiver = null
+        lowBatteryFailsafeReceiver?.let { runCatching { unregisterReceiver(it) } }
+        lowBatteryFailsafeReceiver = null
         if (::wearNextAlarmBridge.isInitialized) {
             wearNextAlarmBridge.stop()
         }
@@ -258,6 +272,21 @@ class AlarmClockApp : Application(), Configuration.Provider {
             IntentFilter().apply {
                 addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
+            },
+            ContextCompat.RECEIVER_EXPORTED
+        )
+    }
+
+    private fun registerLowBatteryFailsafeReceiver() {
+        if (lowBatteryFailsafeReceiver != null) return
+        val receiver = LowBatteryFailsafeReceiver()
+        lowBatteryFailsafeReceiver = receiver
+        ContextCompat.registerReceiver(
+            this,
+            receiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_BATTERY_LOW)
+                addAction(Intent.ACTION_POWER_CONNECTED)
             },
             ContextCompat.RECEIVER_EXPORTED
         )

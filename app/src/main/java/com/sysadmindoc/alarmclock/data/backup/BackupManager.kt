@@ -150,7 +150,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 25,
+    val version: Int = 26,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -253,6 +253,9 @@ data class SettingsBackup(
     val showNoAlarmsWarning: Boolean = true,
     val autoSilenceMinutes: Int = 10,
     val autoSnoozeOnTimeout: Boolean = false,
+    val lowBatteryFailsafeEnabled: Boolean = false,
+    val lowBatteryFailsafeThresholdPercent: Int = 15,
+    val lowBatteryFailsafeWindowHours: Int = 8,
     val locationName: String = "",
     val useManualLocation: Boolean = false,
     val lastKnownLatitude: Double = 0.0,
@@ -350,7 +353,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 25
+        const val MAX_SUPPORTED_BACKUP_VERSION = 26
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -690,6 +693,9 @@ class BackupManager @Inject constructor(
                 newsFeedUrl = settings.newsFeedUrl,
                 autoSilenceMinutes = settings.autoSilenceMinutes,
                 autoSnoozeOnTimeout = settings.autoSnoozeOnTimeout,
+                lowBatteryFailsafeEnabled = settings.lowBatteryFailsafeEnabled,
+                lowBatteryFailsafeThresholdPercent = settings.lowBatteryFailsafeThresholdPercent,
+                lowBatteryFailsafeWindowHours = settings.lowBatteryFailsafeWindowHours,
                 locationName = settings.locationName,
                 useManualLocation = settings.useManualLocation,
                 lastKnownLatitude = settings.lastKnownLatitude,
@@ -959,6 +965,9 @@ class BackupManager @Inject constructor(
         newsFeedUrl = s.newsFeedUrl,
         autoSilenceMinutes = s.autoSilenceMinutes,
         autoSnoozeOnTimeout = s.autoSnoozeOnTimeout,
+        lowBatteryFailsafeEnabled = s.lowBatteryFailsafeEnabled,
+        lowBatteryFailsafeThresholdPercent = s.lowBatteryFailsafeThresholdPercent,
+        lowBatteryFailsafeWindowHours = s.lowBatteryFailsafeWindowHours,
         locationName = s.locationName,
         useManualLocation = s.useManualLocation,
         lastKnownLatitude = s.lastKnownLatitude,

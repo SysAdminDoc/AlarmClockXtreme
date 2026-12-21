@@ -2863,6 +2863,16 @@
     <string name="settings_auto_snooze_on_timeout">Auto-snooze when unanswered</string>
     <string name="settings_auto_snooze_on_timeout_description">Automatically snooze when auto-silence triggers while snoozes remain, before marking the alarm missed</string>
     <string name="alarm_edit_auto_delete_after_dismiss">Delete after dismissing</string>
+    <string name="settings_low_battery_failsafe">Low-battery overnight warning</string>
+    <string name="settings_low_battery_failsafe_description">Warn once when unplugged and battery drops low before an upcoming alarm</string>
+    <string name="settings_low_battery_threshold">Warn at battery level</string>
+    <string name="settings_low_battery_threshold_value">%1$d%%</string>
+    <string name="settings_low_battery_window">Look ahead window</string>
+    <string name="settings_low_battery_window_value">%1$d h</string>
+    <string name="notif_low_battery_failsafe_channel_name">Low-battery alarm warnings</string>
+    <string name="notif_low_battery_failsafe_channel_desc">Alerts when battery drops low while unplugged before an upcoming alarm</string>
+    <string name="notif_low_battery_failsafe_title">Low battery before your alarm</string>
+    <string name="notif_low_battery_failsafe_message">Battery is at %1$d%% and unplugged. Plug in so your upcoming alarm can ring.</string>
     <string name="bedtime_plan_around_alarm">Plan around your %1$s alarm and protect %2$s of sleep.</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="one">Remind me %1$d minute before %2$s.</item>

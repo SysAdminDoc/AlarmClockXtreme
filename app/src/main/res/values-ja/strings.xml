@@ -2764,6 +2764,16 @@
     <string name="settings_auto_snooze_on_timeout">未応答時に自動スヌーズ</string>
     <string name="settings_auto_snooze_on_timeout_description">自動消音に達したとき、残りスヌーズ回数があれば不在通知の前に自動でスヌーズします</string>
     <string name="alarm_edit_auto_delete_after_dismiss">解除後に自動削除</string>
+    <string name="settings_low_battery_failsafe">就寝中の低バッテリー警告</string>
+    <string name="settings_low_battery_failsafe_description">充電していない状態でアラーム前に電池残量が少なくなったとき、1回だけ警告します</string>
+    <string name="settings_low_battery_threshold">警告するバッテリー残量</string>
+    <string name="settings_low_battery_threshold_value">%1$d%%</string>
+    <string name="settings_low_battery_window">対象時間</string>
+    <string name="settings_low_battery_window_value">%1$d時間以内</string>
+    <string name="notif_low_battery_failsafe_channel_name">低バッテリーアラーム警告</string>
+    <string name="notif_low_battery_failsafe_channel_desc">未充電でアラーム前に電池残量が低下したときに通知します</string>
+    <string name="notif_low_battery_failsafe_title">アラーム前のバッテリー低下</string>
+    <string name="notif_low_battery_failsafe_message">バッテリー残量が %1$d%% で充電されていません。アラームが鳴るように充電してください。</string>
     <string name="bedtime_plan_around_alarm">%1$s のアラームに合わせて、%2$s の睡眠を確保しましょう。</string>
     <plurals name="bedtime_remind_me_minutes_before">
         <item quantity="other">%2$s の %1$d 分前にお知らせします。</item>

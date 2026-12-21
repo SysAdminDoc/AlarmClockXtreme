@@ -285,6 +285,8 @@ fun SettingsScreen(
     var showLiveCountdownMenu by remember { mutableStateOf(false) }
     var showGradualVolumeMenu by remember { mutableStateOf(false) }
     var showAutoSilenceMenu by remember { mutableStateOf(false) }
+    var showLowBatteryThresholdMenu by remember { mutableStateOf(false) }
+    var showLowBatteryWindowMenu by remember { mutableStateOf(false) }
     var showTemperatureMenu by remember { mutableStateOf(false) }
     var showCalendarLeadMenu by remember { mutableStateOf(false) }
     var showCommuteBaselineMenu by remember { mutableStateOf(false) }
@@ -721,6 +723,69 @@ fun SettingsScreen(
                         checked = state.settings.autoSnoozeOnTimeout,
                         supportingText = stringResource(R.string.settings_auto_snooze_on_timeout_description),
                         onToggle = viewModel::toggleAutoSnoozeOnTimeout
+                    )
+                }
+
+                SettingsToggle(
+                    label = stringResource(R.string.settings_low_battery_failsafe),
+                    checked = state.settings.lowBatteryFailsafeEnabled,
+                    supportingText = stringResource(R.string.settings_low_battery_failsafe_description),
+                    onToggle = viewModel::toggleLowBatteryFailsafe
+                )
+
+                if (state.settings.lowBatteryFailsafeEnabled) {
+                    SettingsActionRow(
+                        label = stringResource(R.string.settings_low_battery_threshold),
+                        value = stringResource(
+                            R.string.settings_low_battery_threshold_value,
+                            state.settings.lowBatteryFailsafeThresholdPercent
+                        ),
+                        onClick = { showLowBatteryThresholdMenu = true },
+                        dropdownMenu = {
+                            DropdownMenu(
+                                expanded = showLowBatteryThresholdMenu,
+                                onDismissRequest = { showLowBatteryThresholdMenu = false }
+                            ) {
+                                com.sysadmindoc.alarmclock.receiver.LowBatteryFailsafePolicy.THRESHOLD_CHOICES.forEach { percent ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.settings_low_battery_threshold_value, percent))
+                                        },
+                                        onClick = {
+                                            viewModel.updateLowBatteryFailsafeThreshold(percent)
+                                            showLowBatteryThresholdMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    )
+
+                    SettingsActionRow(
+                        label = stringResource(R.string.settings_low_battery_window),
+                        value = stringResource(
+                            R.string.settings_low_battery_window_value,
+                            state.settings.lowBatteryFailsafeWindowHours
+                        ),
+                        onClick = { showLowBatteryWindowMenu = true },
+                        dropdownMenu = {
+                            DropdownMenu(
+                                expanded = showLowBatteryWindowMenu,
+                                onDismissRequest = { showLowBatteryWindowMenu = false }
+                            ) {
+                                com.sysadmindoc.alarmclock.receiver.LowBatteryFailsafePolicy.WINDOW_HOUR_CHOICES.forEach { hours ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.settings_low_battery_window_value, hours))
+                                        },
+                                        onClick = {
+                                            viewModel.updateLowBatteryFailsafeWindowHours(hours)
+                                            showLowBatteryWindowMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
             }

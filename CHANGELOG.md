@@ -20,6 +20,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - On Android 17+, running countdown timers use `Notification.MetricStyle` with a live `TimeDifference` chronometer metric that shifts to `CAUTION` styling in the final minute.
 - "Auto-snooze when unanswered" in Settings automatically snoozes an unanswered alarm when auto-silence triggers while snoozes remain, before marking it missed once snoozes run out or snooze is disabled.
 - One-time alarms now offer a "Delete after dismissing" toggle in the alarm editor (and carry into the new-alarm template and backups); dismissing removes the one-time alarm cleanly while snoozing, auto-silencing, or skipping preserves it.
+- "Low-battery overnight warning" in Settings alerts you once per discharge cycle when the phone is unplugged and battery drops to or below your threshold (10/15/20%) within your chosen look-ahead window before an upcoming alarm, and automatically clears when plugged in.
 
 ### Changed
 
