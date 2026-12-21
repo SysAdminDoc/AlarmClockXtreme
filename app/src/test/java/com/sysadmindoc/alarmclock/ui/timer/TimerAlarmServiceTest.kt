@@ -405,6 +405,29 @@ class TimerAlarmServiceTest {
         assertTrue("Wake lock must be released once timer stops", !wakeLock.isHeld)
     }
 
+    @Test
+    fun `second timer fire releases its delivery wake lock without touching AlarmDeliveryWakeLock`() {
+        val alarmLock = com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock.acquire(context)
+        try {
+            service.onStartCommand(fireIntent(12, "Tea"), 0, 1)
+            val secondDelivery = TimerDeliveryWakeLock.acquire(context)
+            assertTrue("Second timer delivery lock should start held", secondDelivery?.isHeld == true)
+
+            service.onStartCommand(fireIntent(13, "Pasta"), 0, 2)
+            assertTrue("Second timer delivery lock must be released on ACTION_FIRED", secondDelivery?.isHeld == false)
+
+            service.onStartCommand(
+                Intent(context, TimerAlarmService::class.java).setAction(TimerAlarmService.ACTION_DISMISS_ALL),
+                0,
+                3
+            )
+            assertTrue("Dismissing a timer must not release AlarmDeliveryWakeLock", alarmLock?.isHeld == true)
+        } finally {
+            com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock.releaseActive()
+            TimerDeliveryWakeLock.releaseActive()
+        }
+    }
+
     private fun fireIntent(id: Int, label: String): Intent =
         Intent(context, TimerAlarmService::class.java)
             .setAction(TimerAlarmService.ACTION_FIRED)

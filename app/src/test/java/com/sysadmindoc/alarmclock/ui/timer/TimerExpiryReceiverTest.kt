@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
-import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,7 +48,7 @@ class TimerExpiryReceiverTest {
 
     @After
     fun tearDown() {
-        AlarmDeliveryWakeLock.releaseActive()
+        TimerDeliveryWakeLock.releaseActive()
         TimerStore(context).replace(emptyList())
     }
 

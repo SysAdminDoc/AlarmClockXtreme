@@ -19,14 +19,61 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
-import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Dedicated broadcast-to-FGS delivery wake lock for timer expiries so timer
+ * handoffs and dismissals never race with [AlarmDeliveryWakeLock] held by
+ * alarm or Direct Boot receivers.
+ */
+internal object TimerDeliveryWakeLock {
+    private const val TIMEOUT_MS = 15_000L
+    private const val TAG = "TimerDeliveryWakeLock"
+    private const val LOCK_TAG = "AlarmClockXtreme::TimerDeliveryWakeLock"
+    private val activeWakeLock = AtomicReference<PowerManager.WakeLock?>(null)
+
+    fun acquire(context: Context): PowerManager.WakeLock? {
+        val powerManager = context.getSystemService(PowerManager::class.java) ?: return null
+        val wakeLock = try {
+            powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, LOCK_TAG).apply {
+                setReferenceCounted(false)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Timer delivery wake lock creation failed", e)
+            return null
+        }
+        return try {
+            wakeLock.acquire(TIMEOUT_MS)
+            val previous = activeWakeLock.getAndSet(wakeLock)
+            if (previous != null && previous !== wakeLock) release(previous)
+            wakeLock
+        } catch (e: Exception) {
+            release(wakeLock)
+            Log.w(TAG, "Timer delivery wake lock acquisition failed", e)
+            null
+        }
+    }
+
+    fun release(wakeLock: PowerManager.WakeLock?) {
+        if (wakeLock != null) activeWakeLock.compareAndSet(wakeLock, null)
+        try {
+            if (wakeLock?.isHeld == true) wakeLock.release()
+        } catch (e: Exception) {
+            Log.w(TAG, "Timer delivery wake lock release failed", e)
+        }
+    }
+
+    fun releaseActive() {
+        release(activeWakeLock.getAndSet(null))
+    }
+}
 
 internal data class TimerAlert(val id: Int, val label: String)
 
@@ -93,20 +140,21 @@ class TimerAlarmService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onCreate() {
-        super.onCreate()
-        AlarmDeliveryWakeLock.releaseActive()
-    }
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_FIRED -> {
                 val id = intent.getIntExtra(EXTRA_TIMER_ID, -1)
                 val label = intent.getStringExtra(EXTRA_LABEL).orEmpty()
                 if (id <= 0) {
+                    TimerDeliveryWakeLock.releaseActive()
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
+                // Acquire the service's own wake lock before releasing the
+                // receiver handoff lock so there is no unguarded sleep window
+                // on cold start, and concurrent second expiries release theirs.
+                acquireOrRefreshWakeLock()
+                TimerDeliveryWakeLock.releaseActive()
                 TimerNotifications.cancelTimer(this, id)
                 alerts.add(id, label)
                 publishFinished()
@@ -268,9 +316,13 @@ class TimerAlarmService : Service() {
         acquireOrRefreshWakeLock()
         if (mediaPlayer != null) return
         audioFocus?.request()
-        mediaPlayer = AlarmToneFallback.startDefaultLooping(this) { reasonCode ->
+        val player = AlarmToneFallback.startDefaultLooping(this) { reasonCode ->
             Log.w(TAG, "Timer alert sound did not start: $reasonCode")
         }
+        if (player == null) {
+            audioFocus?.abandon()
+        }
+        mediaPlayer = player
         if (vibrator == null) {
             vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -318,7 +370,7 @@ class TimerAlarmService : Service() {
             wakeLock?.takeIf { it.isHeld }?.release()
         }
         wakeLock = null
-        AlarmDeliveryWakeLock.releaseActive()
+        TimerDeliveryWakeLock.releaseActive()
     }
 
     private fun scheduleAutoStop() {

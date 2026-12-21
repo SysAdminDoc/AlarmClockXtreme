@@ -78,4 +78,31 @@ class DirectBootAlarmServiceTest {
 
         assertEquals(focusReq, shadowAudio.lastAbandonedAudioFocusRequest)
     }
+
+    @Test
+    fun `duplicate start with sound off abandons previous audio focus`() {
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        val shadowAudio = shadowOf(audioManager)
+        val first = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_START)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, 7L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 1_700_000_000_000L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL, "7:10 AM")
+            .putExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, true)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_VIBRATION_ENABLED, false)
+        controller.get().onStartCommand(first, 0, 1)
+        val firstFocus = shadowAudio.lastAudioFocusRequest?.audioFocusRequest
+        assertNotNull(firstFocus)
+
+        val second = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_START)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, 8L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 1_700_000_060_000L)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL, "7:11 AM")
+            .putExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, false)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_VIBRATION_ENABLED, false)
+        controller.get().onStartCommand(second, 0, 2)
+
+        assertEquals(firstFocus, shadowAudio.lastAbandonedAudioFocusRequest)
+    }
 }

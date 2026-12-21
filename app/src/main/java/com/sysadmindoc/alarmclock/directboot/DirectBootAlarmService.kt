@@ -90,6 +90,13 @@ class DirectBootAlarmService : Service() {
             return
         }
 
+        // Duplicate ACTION_START while already ringing: release the previous
+        // player/focus before taking over so a second ring cannot leak a looping
+        // MediaPlayer or leave audio focus stuck when playDefaultSound is false.
+        stopMediaAndFocus()
+        acquireWakeLock()
+        AlarmDeliveryWakeLock.releaseActive()
+
         currentAlarmId = alarmId
         currentTriggerTime = intent.getLongExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 0L)
         val label = intent.getStringExtra(DirectBootAlarmReceiver.EXTRA_LABEL).orEmpty()
@@ -162,9 +169,13 @@ class DirectBootAlarmService : Service() {
 
     private fun startDefaultAlarmSound() {
         audioFocus?.request()
-        mediaPlayer = AlarmToneFallback.startDefaultLooping(applicationContext) { reasonCode ->
+        val player = AlarmToneFallback.startDefaultLooping(applicationContext) { reasonCode ->
             Log.w(TAG, "Direct-boot alarm sound did not start: $reasonCode")
         }
+        if (player == null) {
+            audioFocus?.abandon()
+        }
+        mediaPlayer = player
     }
 
     private fun startVibration() {
@@ -194,8 +205,7 @@ class DirectBootAlarmService : Service() {
         }
     }
 
-    private fun stopAlarm() {
-        handler.removeCallbacks(autoStop)
+    private fun stopMediaAndFocus() {
         audioFocus?.abandon()
         try {
             mediaPlayer?.stop()
@@ -206,6 +216,11 @@ class DirectBootAlarmService : Service() {
         } catch (_: Exception) {
         }
         mediaPlayer = null
+    }
+
+    private fun stopAlarm() {
+        handler.removeCallbacks(autoStop)
+        stopMediaAndFocus()
         try {
             vibrator?.cancel()
         } catch (_: Exception) {
@@ -223,12 +238,22 @@ class DirectBootAlarmService : Service() {
     }
 
     private fun acquireWakeLock() {
+        val existing = wakeLock
+        if (existing != null) {
+            try {
+                existing.acquire(AUTO_STOP_MS)
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "Direct-boot wake lock refresh failed", e)
+            }
+        }
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
         try {
             wakeLock = pm?.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "AlarmClockXtreme::DirectBootAlarmWakeLock"
             )?.apply {
+                setReferenceCounted(false)
                 acquire(AUTO_STOP_MS)
             }
         } catch (e: Exception) {
