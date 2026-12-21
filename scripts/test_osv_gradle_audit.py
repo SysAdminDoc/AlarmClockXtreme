@@ -95,6 +95,20 @@ class OsvGradleAuditTest(unittest.TestCase):
         self.assertFalse(audit.version_in_ghsa_range("2.21.10", ">= 2.10.0, <= 2.18.11"))
         self.assertTrue(audit.version_in_ghsa_range("33.7.2-android", ">= 13.0, <= 33.7.2-jre"))
         self.assertFalse(audit.version_in_ghsa_range("33.8.0-android", ">= 13.0, <= 33.7.2-jre"))
+        # Space-separated, unicode, hyphen, multi-branch upper bounds, ==, bare equality, pre-releases
+        self.assertTrue(audit.version_in_ghsa_range("1.8.1", ">= 1.7.6 <= 1.9.2"))
+        self.assertFalse(audit.version_in_ghsa_range("1.9.3", ">= 1.7.6 <= 1.9.2"))
+        self.assertTrue(audit.version_in_ghsa_range("1.8.1", "1.7R3 ≤ v ≤ 1.9.1"))
+        self.assertFalse(audit.version_in_ghsa_range("1.9.3", "1.7R3 ≤ v ≤ 1.9.1"))
+        self.assertTrue(audit.version_in_ghsa_range("2.18.0", "2.10.0 - 2.18.7"))
+        self.assertFalse(audit.version_in_ghsa_range("2.23.1", "2.10.0 - 2.18.7"))
+        self.assertTrue(audit.version_in_ghsa_range("1.8.0", "<1.8.1,<1.7.15.1,<1.7.14.1"))
+        self.assertFalse(audit.version_in_ghsa_range("1.9.3", "<1.8.1,<1.7.15.1,<1.7.14.1"))
+        self.assertTrue(audit.version_in_ghsa_range("1.9.2", "== 1.9.2"))
+        self.assertTrue(audit.version_in_ghsa_range("1.9.2", "1.9.2"))
+        self.assertTrue(audit.version_in_ghsa_range("2.23.0-rc1", "< 2.23.0"))
+        self.assertTrue(audit.version_in_ghsa_range("2.23.0-alpha", "< 2.23.0"))
+        self.assertFalse(audit.version_in_ghsa_range("2.23.0", "<= 2.23.0-rc1"))
 
     def test_lockfile_dependencies_filters_by_configuration(self):
         from pathlib import Path
@@ -123,6 +137,8 @@ class OsvGradleAuditTest(unittest.TestCase):
                 {audit.Dependency("com.google.guava", "guava", "33.8.0-android")},
                 fdroid,
             )
+            with self.assertRaises(ValueError):
+                audit.lockfile_dependencies(root, ":app", "nonexistentClasspath")
 
 
 if __name__ == "__main__":

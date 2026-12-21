@@ -183,23 +183,35 @@ def resolved_dependencies(project: str, configuration: str) -> set[Dependency]:
 
 
 def lockfile_dependencies(repo_root: Path, project: str, configuration: str) -> set[Dependency]:
-    lockfile = repo_root / project.lstrip(":") / "gradle.lockfile"
+    project_rel = Path(*[seg for seg in project.split(":") if seg])
+    lockfile = repo_root / project_rel / "gradle.lockfile"
     if not lockfile.is_file():
         raise FileNotFoundError(f"Missing lockfile: {lockfile}")
     dependencies: set[Dependency] = set()
+    known_configurations: set[str] = set()
     for raw_line in lockfile.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#") or line.startswith("empty="):
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("empty="):
+            known_configurations.update(
+                c.strip() for c in line.partition("=")[2].split(",") if c.strip()
+            )
             continue
         coord, sep, configs = line.partition("=")
         if not sep:
             continue
         config_set = {c.strip() for c in configs.split(",") if c.strip()}
+        known_configurations.update(config_set)
         if configuration not in config_set:
             continue
         parts = coord.split(":")
         if len(parts) == 3:
             dependencies.add(Dependency(parts[0], parts[1], parts[2]))
+    if configuration not in known_configurations:
+        raise ValueError(
+            f"Configuration '{configuration}' is not locked in {lockfile}."
+        )
     return dependencies
 
 
@@ -328,32 +340,119 @@ GITHUB_TRACKED_REPOS: dict[str, str] = {
 }
 
 
+_PRERELEASE_RE = re.compile(
+    r"[-.](alpha|beta|milestone|m|rc|snapshot|dev)(?:[.-]?(\d+))?$",
+    re.IGNORECASE,
+)
+_FLAVOR_SUFFIX_RE = re.compile(r"-(android|jre)$", re.IGNORECASE)
+_PRERELEASE_ORDER = {
+    "dev": 0,
+    "snapshot": 1,
+    "alpha": 2,
+    "beta": 3,
+    "milestone": 4,
+    "m": 4,
+    "rc": 5,
+}
+
+
+def version_sort_key(version: str) -> tuple[tuple[int, ...], int, int, int]:
+    """Compare Maven versions with proper pre-release ordering (alpha < beta < rc < final)."""
+    cleaned = _FLAVOR_SUFFIX_RE.sub("", version.strip())
+    pre_match = _PRERELEASE_RE.search(cleaned)
+    if pre_match:
+        base = cleaned[: pre_match.start()]
+        tag = pre_match.group(1).lower()
+        pre_num = int(pre_match.group(2)) if pre_match.group(2) else 0
+        # 0 = pre-release, 1 = final release
+        pre_tuple = (0, _PRERELEASE_ORDER.get(tag, 0), pre_num)
+    else:
+        base = cleaned
+        pre_tuple = (1, 0, 0)
+    parts = numeric_version_parts(base)
+    return (parts, pre_tuple[0], pre_tuple[1], pre_tuple[2])
+
+
+def compare_versions(left: str, right: str) -> int:
+    l_parts, l_fin, l_tag, l_num = version_sort_key(left)
+    r_parts, r_fin, r_tag, r_num = version_sort_key(right)
+    width = max(len(l_parts), len(r_parts))
+    l_key = (l_parts + (0,) * (width - len(l_parts)), l_fin, l_tag, l_num)
+    r_key = (r_parts + (0,) * (width - len(r_parts)), r_fin, r_tag, r_num)
+    return (l_key > r_key) - (l_key < r_key)
+
+
+def _eval_comparator(version: str, op: str, bound: str) -> bool:
+    cmp_val = compare_versions(version, bound)
+    if op == "<=":
+        return cmp_val <= 0
+    if op == ">=":
+        return cmp_val >= 0
+    if op == "<":
+        return cmp_val < 0
+    if op == ">":
+        return cmp_val > 0
+    if op in ("=", "=="):
+        return cmp_val == 0
+    return False
+
+
 def version_in_ghsa_range(version: str, range_expr: str) -> bool:
-    """Evaluate simple GitHub advisory version ranges like '>= 2.10.0, <= 2.18.11'."""
-    clauses = [c.strip() for c in range_expr.split(",") if c.strip()]
-    if not clauses:
+    """Evaluate GitHub advisory version ranges (comma/space bounds, hyphen, <=/≤, multi-branch)."""
+    expr = range_expr.strip()
+    if not expr:
         return False
-    cur = numeric_version_parts(version)
-    for clause in clauses:
-        match = re.match(r"^(<=|>=|<|>|=)\s*([0-9][A-Za-z0-9._-]*)$", clause)
-        if not match:
-            return False
-        op, bound = match.groups()
-        b = numeric_version_parts(bound)
-        width = max(len(cur), len(b))
-        c_pad = cur + (0,) * (width - len(cur))
-        b_pad = b + (0,) * (width - len(b))
-        if op == "<=" and not (c_pad <= b_pad):
-            return False
-        if op == ">=" and not (c_pad >= b_pad):
-            return False
-        if op == "<" and not (c_pad < b_pad):
-            return False
-        if op == ">" and not (c_pad > b_pad):
-            return False
-        if op == "=" and not (c_pad == b_pad):
-            return False
-    return True
+
+    # Unicode prose bounds such as "1.7R3 ≤ v ≤ 1.9.1"
+    unicode_match = re.match(
+        r"^([0-9][A-Za-z0-9._-]*)\s*(<=|≤|<)\s*[a-zA-Z]+\s*(<=|≤|<)\s*([0-9][A-Za-z0-9._-]*)$",
+        expr,
+    )
+    if unicode_match:
+        low, op_low, op_high, high = unicode_match.groups()
+        low_ok = compare_versions(version, low) >= 0 if op_low in ("<=", "≤") else compare_versions(version, low) > 0
+        high_ok = compare_versions(version, high) <= 0 if op_high in ("<=", "≤") else compare_versions(version, high) < 0
+        return low_ok and high_ok
+
+    # Hyphen range such as "2.10.0 - 2.18.7"
+    hyphen_match = re.match(
+        r"^([0-9][A-Za-z0-9._-]*)\s+-\s+([0-9][A-Za-z0-9._-]*)$",
+        expr,
+    )
+    if hyphen_match:
+        low, high = hyphen_match.groups()
+        return compare_versions(version, low) >= 0 and compare_versions(version, high) <= 0
+
+    # Bare single version equality such as "1.9.2"
+    if re.match(r"^[0-9][A-Za-z0-9._-]*$", expr):
+        return compare_versions(version, expr) == 0
+
+    # Extract all comparator pairs (handles comma-separated AND space-separated bounds)
+    normalized = expr.replace("≤", "<=").replace("≥", ">=")
+    tokens = re.findall(r"(<=|>=|==|<|>|=)\s*([0-9][A-Za-z0-9._-]*)", normalized)
+    if not tokens:
+        return False
+    # Verify no unparsed garbage remains besides commas/whitespace
+    remainder = re.sub(r"(<=|>=|==|<|>|=)\s*[0-9][A-Za-z0-9._-]*", "", normalized)
+    if remainder.replace(",", "").strip():
+        return False
+
+    # Comma-separated multiple upper bounds (e.g. "<1.8.1,<1.7.15.1,<1.7.14.1")
+    # represent disjoint release-branch ceilings, so any matching branch hits.
+    if len(tokens) > 1 and all(op in ("<", "<=") for op, _ in tokens):
+        return any(_eval_comparator(version, op, bound) for op, bound in tokens)
+
+    return all(_eval_comparator(version, op, bound) for op, bound in tokens)
+
+
+def _next_link_url(link_header: str | None) -> str | None:
+    if not link_header:
+        return None
+    for part in link_header.split(","):
+        match = re.match(r'\s*<([^>]+)>\s*;\s*rel="next"', part)
+        if match:
+            return match.group(1)
+    return None
 
 
 def query_github_repo_advisories(
@@ -372,18 +471,24 @@ def query_github_repo_advisories(
         repo = GITHUB_TRACKED_REPOS.get(dependency.name)
         if not repo:
             continue
-        req = urllib.request.Request(
-            f"https://api.github.com/repos/{repo}/security-advisories?per_page=20",
-            headers=headers,
+        advisories: list[dict] = []
+        next_url: str | None = (
+            f"https://api.github.com/repos/{repo}/security-advisories?per_page=100"
         )
-        try:
-            with urllib.request.urlopen(req, timeout=20) as response:
-                advisories = json.loads(response.read().decode("utf-8"))
-        except urllib.error.URLError as exc:
-            raise RuntimeError(f"GitHub advisory query failed for {repo}: {exc}") from exc
+        while next_url:
+            req = urllib.request.Request(next_url, headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=20) as response:
+                    page = json.loads(response.read().decode("utf-8"))
+                    advisories.extend(page)
+                    next_url = _next_link_url(response.headers.get("Link"))
+            except urllib.error.URLError as exc:
+                raise RuntimeError(f"GitHub advisory query failed for {repo}: {exc}") from exc
 
         matched: list[dict] = []
         for advisory in advisories:
+            if advisory.get("state") != "published" or advisory.get("withdrawn_at") is not None:
+                continue
             for vuln in advisory.get("vulnerabilities") or []:
                 pkg_name = (vuln.get("package") or {}).get("name") or ""
                 if pkg_name not in (dependency.name, dependency.name.replace(":", ".")):
@@ -418,7 +523,7 @@ def main() -> int:
                 dependencies = lockfile_dependencies(repo_root, target.project, target.configuration)
             else:
                 dependencies = resolved_dependencies(target.project, target.configuration)
-        except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+        except (subprocess.CalledProcessError, FileNotFoundError, ValueError) as exc:
             print(f"Gradle dependency resolution failed for {target.label}.", file=sys.stderr)
             if isinstance(exc, subprocess.CalledProcessError):
                 print(exc.stdout, file=sys.stderr)
