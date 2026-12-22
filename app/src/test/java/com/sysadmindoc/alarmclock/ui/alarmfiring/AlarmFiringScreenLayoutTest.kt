@@ -77,6 +77,7 @@ class AlarmFiringScreenLayoutTest {
             every { holdToDismissMillis } returns MutableStateFlow(1_500)
             every { firingControlMode } returns MutableStateFlow("hybrid")
             every { snoozeChoices } returns MutableStateFlow(choices)
+            every { screenCovered } returns MutableStateFlow(false)
         }
 
     private fun showScreen(
