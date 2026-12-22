@@ -510,6 +510,8 @@ internal fun WakeReadinessSection(
                         stringResource(R.string.settings_secret_kind_dirigera)
                     com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.GOOGLE_ROUTES_API_KEY ->
                         stringResource(R.string.settings_secret_kind_google_routes)
+                    com.sysadmindoc.alarmclock.data.preferences.EncryptedSecretKind.HOME_ASSISTANT_TOKEN ->
+                        stringResource(R.string.settings_secret_kind_home_assistant)
                 }
             }.joinToString(", ")
             AppInlineNotice(

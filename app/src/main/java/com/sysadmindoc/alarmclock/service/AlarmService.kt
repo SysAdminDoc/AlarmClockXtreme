@@ -45,6 +45,7 @@ import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantClient
 import com.sysadmindoc.alarmclock.receiver.DismissReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeReceiver
@@ -76,6 +77,7 @@ class AlarmService : Service() {
     @Inject lateinit var alarmIncidentRepository: AlarmIncidentRepository
     @Inject lateinit var preferencesManager: com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
     @Inject lateinit var webhookService: WebhookService
+    @Inject lateinit var homeAssistantClient: HomeAssistantClient
     @Inject lateinit var wearNextAlarmBridge: WearNextAlarmBridge
     @Inject lateinit var dismissActionExecutor: DismissActionExecutor
     @Inject lateinit var weatherRepository: WeatherRepository
@@ -328,7 +330,8 @@ class AlarmService : Service() {
             webhookService = webhookService,
             dismissActionExecutor = dismissActionExecutor,
             alarmScheduler = alarmScheduler,
-            wearBridge = wearNextAlarmBridge
+            wearBridge = wearNextAlarmBridge,
+            homeAssistantClient = if (::homeAssistantClient.isInitialized) homeAssistantClient else null
         )
     }
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())

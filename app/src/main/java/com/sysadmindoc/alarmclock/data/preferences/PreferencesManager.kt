@@ -113,6 +113,13 @@ data class AppSettings(
     val webhookLastDeliveryAtMillis: Long = 0,
     // Rolling newline-delimited delivery log (newest first), capped for the UI.
     val webhookDeliveryLog: String = "",
+    // Local Home Assistant REST API action target (bearer token stays Keystore-encrypted and backup-exempt).
+    val homeAssistantEnabled: Boolean = false,
+    val homeAssistantBaseUrl: String = "",
+    val homeAssistantAccessToken: String = "",
+    val homeAssistantRingService: String = "",
+    val homeAssistantSnoozeService: String = "",
+    val homeAssistantDismissService: String = "",
     // F13: Public holiday auto-skip
     val holidayAutoSkipEnabled: Boolean = false,
     val holidayCountryCode: String = "",  // ISO 3166-1 alpha-2 (e.g. "US", "GB")
@@ -320,6 +327,11 @@ private fun AppSettings.sanitized(): AppSettings {
         webhookSigningSecret = webhookSigningSecret.trim().take(256),
         webhookLastDeliveryStatus = normalizedWebhookStatus,
         webhookLastDeliveryAtMillis = webhookLastDeliveryAtMillis.coerceAtLeast(0),
+        homeAssistantBaseUrl = homeAssistantBaseUrl.trim().trimEnd('/'),
+        homeAssistantAccessToken = homeAssistantAccessToken.trim().take(512),
+        homeAssistantRingService = homeAssistantRingService.trim().lowercase(Locale.US).take(128),
+        homeAssistantSnoozeService = homeAssistantSnoozeService.trim().lowercase(Locale.US).take(128),
+        homeAssistantDismissService = homeAssistantDismissService.trim().lowercase(Locale.US).take(128),
         webhookDeliveryLog = normalizedWebhookLog,
         holidayCountryCode = normalizedHolidayCountryCode,
         hueBridgeIp = hueBridgeIp.trim(),
@@ -376,7 +388,8 @@ enum class EncryptedSecretKind {
     WEBHOOK_SIGNING_SECRET,
     HUE_API_KEY,
     DIRIGERA_ACCESS_TOKEN,
-    GOOGLE_ROUTES_API_KEY
+    GOOGLE_ROUTES_API_KEY,
+    HOME_ASSISTANT_TOKEN
 }
 
 @Singleton
@@ -437,6 +450,12 @@ class PreferencesManager @Inject constructor(
         val WEBHOOK_LAST_DELIVERY_STATUS = stringPreferencesKey("webhook_last_delivery_status")
         val WEBHOOK_LAST_DELIVERY_AT = longPreferencesKey("webhook_last_delivery_at")
         val WEBHOOK_DELIVERY_LOG = stringPreferencesKey("webhook_delivery_log")
+        val HOME_ASSISTANT_ENABLED = booleanPreferencesKey("home_assistant_enabled")
+        val HOME_ASSISTANT_BASE_URL = stringPreferencesKey("home_assistant_base_url")
+        val HOME_ASSISTANT_ACCESS_TOKEN = stringPreferencesKey("home_assistant_access_token")
+        val HOME_ASSISTANT_RING_SERVICE = stringPreferencesKey("home_assistant_ring_service")
+        val HOME_ASSISTANT_SNOOZE_SERVICE = stringPreferencesKey("home_assistant_snooze_service")
+        val HOME_ASSISTANT_DISMISS_SERVICE = stringPreferencesKey("home_assistant_dismiss_service")
         val HOLIDAY_AUTO_SKIP = booleanPreferencesKey("holiday_auto_skip")
         val HOLIDAY_COUNTRY_CODE = stringPreferencesKey("holiday_country_code")
         val HUE_BRIDGE_IP = stringPreferencesKey("hue_bridge_ip")
@@ -548,6 +567,7 @@ class PreferencesManager @Inject constructor(
             if (EncryptedSecretKind.HUE_API_KEY in bad) prefs[Keys.HUE_API_KEY] = ""
             if (EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN in bad) prefs[Keys.DIRIGERA_ACCESS_TOKEN] = ""
             if (EncryptedSecretKind.GOOGLE_ROUTES_API_KEY in bad) prefs[Keys.GOOGLE_ROUTES_API_KEY] = ""
+            if (EncryptedSecretKind.HOME_ASSISTANT_TOKEN in bad) prefs[Keys.HOME_ASSISTANT_ACCESS_TOKEN] = ""
         }
     }
 
@@ -562,6 +582,7 @@ class PreferencesManager @Inject constructor(
                 EncryptedSecretKind.HUE_API_KEY -> prefs[Keys.HUE_API_KEY] = ""
                 EncryptedSecretKind.DIRIGERA_ACCESS_TOKEN -> prefs[Keys.DIRIGERA_ACCESS_TOKEN] = ""
                 EncryptedSecretKind.GOOGLE_ROUTES_API_KEY -> prefs[Keys.GOOGLE_ROUTES_API_KEY] = ""
+                EncryptedSecretKind.HOME_ASSISTANT_TOKEN -> prefs[Keys.HOME_ASSISTANT_ACCESS_TOKEN] = ""
             }
         }
     }
@@ -578,6 +599,9 @@ class PreferencesManager @Inject constructor(
         }
         if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.GOOGLE_ROUTES_API_KEY].orEmpty())) {
             add(EncryptedSecretKind.GOOGLE_ROUTES_API_KEY)
+        }
+        if (PreferenceSecretCipher.isUndecryptable(this@findUndecryptableSecrets[Keys.HOME_ASSISTANT_ACCESS_TOKEN].orEmpty())) {
+            add(EncryptedSecretKind.HOME_ASSISTANT_TOKEN)
         }
     }
 
@@ -663,6 +687,12 @@ class PreferencesManager @Inject constructor(
         webhookLastDeliveryStatus = this[Keys.WEBHOOK_LAST_DELIVERY_STATUS] ?: "",
         webhookLastDeliveryAtMillis = this[Keys.WEBHOOK_LAST_DELIVERY_AT] ?: 0L,
         webhookDeliveryLog = this[Keys.WEBHOOK_DELIVERY_LOG] ?: "",
+        homeAssistantEnabled = this[Keys.HOME_ASSISTANT_ENABLED] ?: false,
+        homeAssistantBaseUrl = this[Keys.HOME_ASSISTANT_BASE_URL] ?: "",
+        homeAssistantAccessToken = PreferenceSecretCipher.decrypt(this[Keys.HOME_ASSISTANT_ACCESS_TOKEN] ?: ""),
+        homeAssistantRingService = this[Keys.HOME_ASSISTANT_RING_SERVICE] ?: "",
+        homeAssistantSnoozeService = this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] ?: "",
+        homeAssistantDismissService = this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] ?: "",
         holidayAutoSkipEnabled = this[Keys.HOLIDAY_AUTO_SKIP] ?: false,
         holidayCountryCode = this[Keys.HOLIDAY_COUNTRY_CODE] ?: "",
         hueBridgeIp = this[Keys.HUE_BRIDGE_IP] ?: "",
@@ -779,6 +809,14 @@ class PreferencesManager @Inject constructor(
         this[Keys.WEBHOOK_LAST_DELIVERY_STATUS] = s.webhookLastDeliveryStatus
         this[Keys.WEBHOOK_LAST_DELIVERY_AT] = s.webhookLastDeliveryAtMillis
         this[Keys.WEBHOOK_DELIVERY_LOG] = s.webhookDeliveryLog
+        this[Keys.HOME_ASSISTANT_ENABLED] = s.homeAssistantEnabled
+        this[Keys.HOME_ASSISTANT_BASE_URL] = s.homeAssistantBaseUrl
+        this[Keys.HOME_ASSISTANT_ACCESS_TOKEN] = PreferenceSecretCipher.storedValue(
+            this[Keys.HOME_ASSISTANT_ACCESS_TOKEN], before.homeAssistantAccessToken, s.homeAssistantAccessToken
+        )
+        this[Keys.HOME_ASSISTANT_RING_SERVICE] = s.homeAssistantRingService
+        this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] = s.homeAssistantSnoozeService
+        this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] = s.homeAssistantDismissService
         this[Keys.HOLIDAY_AUTO_SKIP] = s.holidayAutoSkipEnabled
         this[Keys.HOLIDAY_COUNTRY_CODE] = s.holidayCountryCode
         this[Keys.HUE_BRIDGE_IP] = s.hueBridgeIp

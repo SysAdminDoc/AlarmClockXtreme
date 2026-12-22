@@ -329,6 +329,138 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
             )
         }
     }
+
+    val haTestState by viewModel.homeAssistantTestState.collectAsStateWithLifecycle()
+    SettingsGroup(
+        title = stringResource(R.string.settings_ha_title),
+        description = stringResource(R.string.settings_ha_description)
+    ) {
+        SettingsToggle(
+            label = stringResource(R.string.settings_ha_enable),
+            checked = state.settings.homeAssistantEnabled,
+            supportingText = stringResource(R.string.settings_ha_enable_description),
+            onToggle = viewModel::toggleHomeAssistant
+        )
+
+        BufferedSettingsTextField(
+            value = state.settings.homeAssistantBaseUrl,
+            onCommit = viewModel::updateHomeAssistantBaseUrl,
+            label = { Text(stringResource(R.string.settings_ha_url)) },
+            placeholder = { Text(stringResource(R.string.settings_ha_url_placeholder)) },
+            enabled = state.settings.homeAssistantEnabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        BufferedSettingsTextField(
+            value = state.settings.homeAssistantAccessToken,
+            onCommit = viewModel::updateHomeAssistantAccessToken,
+            label = { Text(stringResource(R.string.settings_ha_token)) },
+            placeholder = { Text(stringResource(R.string.settings_ha_token_placeholder)) },
+            enabled = state.settings.homeAssistantEnabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+        )
+
+        val haUrlLower = state.settings.homeAssistantBaseUrl.trim().lowercase()
+        val haPlainHttpWarning = state.settings.homeAssistantEnabled && haUrlLower.startsWith("http://")
+        val haLocalPermissionMissing = state.settings.homeAssistantEnabled &&
+            LocalNetworkPermission.isRuntimeRequired() &&
+            LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.homeAssistantBaseUrl) &&
+            !state.hasLocalNetworkPermission
+
+        if (haPlainHttpWarning) {
+            AppInlineNotice(
+                title = stringResource(R.string.settings_webhook_blocked),
+                message = stringResource(R.string.settings_ha_plain_http),
+                icon = Icons.Default.Warning,
+                color = AccentRed
+            )
+        }
+        if (haLocalPermissionMissing) {
+            LocalNetworkAccessNotice(
+                message = stringResource(R.string.settings_ha_network_description),
+                onResult = viewModel::refreshWakeReadiness
+            )
+        }
+
+        BufferedSettingsTextField(
+            value = state.settings.homeAssistantRingService,
+            onCommit = viewModel::updateHomeAssistantRingService,
+            label = { Text(stringResource(R.string.settings_ha_ring_service)) },
+            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
+            enabled = state.settings.homeAssistantEnabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        BufferedSettingsTextField(
+            value = state.settings.homeAssistantSnoozeService,
+            onCommit = viewModel::updateHomeAssistantSnoozeService,
+            label = { Text(stringResource(R.string.settings_ha_snooze_service)) },
+            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
+            enabled = state.settings.homeAssistantEnabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        BufferedSettingsTextField(
+            value = state.settings.homeAssistantDismissService,
+            onCommit = viewModel::updateHomeAssistantDismissService,
+            label = { Text(stringResource(R.string.settings_ha_dismiss_service)) },
+            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
+            enabled = state.settings.homeAssistantEnabled,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = haTestState.message ?: stringResource(R.string.settings_ha_service_hint),
+                color = when {
+                    haTestState.isRunning -> MaterialTheme.colorScheme.primary
+                    haTestState.succeeded == true -> DismissGreen
+                    haTestState.message != null -> AccentRed
+                    else -> TextMuted
+                },
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.size(12.dp))
+            OutlinedButton(
+                onClick = viewModel::testHomeAssistant,
+                enabled = state.settings.homeAssistantEnabled &&
+                    state.settings.homeAssistantBaseUrl.isNotBlank() &&
+                    state.settings.homeAssistantAccessToken.isNotBlank() &&
+                    !haLocalPermissionMissing &&
+                    !haTestState.isRunning,
+                shape = AppButtonShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+            ) {
+                if (haTestState.isRunning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.size(6.dp))
+                Text(
+                    stringResource(
+                        if (haTestState.isRunning) R.string.settings_testing else R.string.settings_test
+                    )
+                )
+            }
+        }
+    }
 }
 
 /**

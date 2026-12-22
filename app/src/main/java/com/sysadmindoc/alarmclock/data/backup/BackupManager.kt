@@ -150,7 +150,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 26,
+    val version: Int = 27,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -199,6 +199,12 @@ data class SettingsBackup(
     val webhookUrl: String = "",
     val webhookIncludeLabel: Boolean = true,
     val webhookSigningSecret: String = "",
+    // v27: local Home Assistant REST action target (bearer token stays device-local).
+    val homeAssistantEnabled: Boolean = false,
+    val homeAssistantBaseUrl: String = "",
+    val homeAssistantRingService: String = "",
+    val homeAssistantSnoozeService: String = "",
+    val homeAssistantDismissService: String = "",
     val holidayAutoSkipEnabled: Boolean = false,
     val holidayCountryCode: String = "",
     val hueBridgeIp: String = "",
@@ -353,7 +359,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 26
+        const val MAX_SUPPORTED_BACKUP_VERSION = 27
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -459,6 +465,9 @@ class BackupManager @Inject constructor(
                 if (settings.webhookSigningSecret.isNotBlank()) {
                     add(context.getString(R.string.backup_private_webhook_secret))
                 }
+                if (settings.homeAssistantBaseUrl.isNotBlank()) {
+                    add(context.getString(R.string.backup_risky_home_assistant, hostOf(settings.homeAssistantBaseUrl)))
+                }
                 if (settings.hueBridgeIp.isNotBlank()) {
                     add(context.getString(R.string.backup_risky_hue_bridge, settings.hueBridgeIp))
                 }
@@ -504,6 +513,11 @@ class BackupManager @Inject constructor(
                 webhookEnabled = false,
                 webhookUrl = "",
                 webhookSigningSecret = "",
+                homeAssistantEnabled = false,
+                homeAssistantBaseUrl = "",
+                homeAssistantRingService = "",
+                homeAssistantSnoozeService = "",
+                homeAssistantDismissService = "",
                 hueBridgeIp = "",
                 hueApiKey = "",
                 hueLightIds = "",
@@ -536,6 +550,9 @@ class BackupManager @Inject constructor(
                 }
                 if (settings.webhookSigningSecret.isNotBlank()) {
                     add(context.getString(R.string.backup_private_webhook_secret))
+                }
+                if (settings.homeAssistantBaseUrl.isNotBlank()) {
+                    add(context.getString(R.string.backup_private_home_assistant))
                 }
                 if (
                     settings.hueBridgeIp.isNotBlank() ||
@@ -661,6 +678,11 @@ class BackupManager @Inject constructor(
                 webhookUrl = settings.webhookUrl,
                 webhookIncludeLabel = settings.webhookIncludeLabel,
                 webhookSigningSecret = settings.webhookSigningSecret,
+                homeAssistantEnabled = settings.homeAssistantEnabled,
+                homeAssistantBaseUrl = settings.homeAssistantBaseUrl,
+                homeAssistantRingService = settings.homeAssistantRingService,
+                homeAssistantSnoozeService = settings.homeAssistantSnoozeService,
+                homeAssistantDismissService = settings.homeAssistantDismissService,
                 holidayAutoSkipEnabled = settings.holidayAutoSkipEnabled,
                 holidayCountryCode = settings.holidayCountryCode,
                 hueBridgeIp = settings.hueBridgeIp,
@@ -933,6 +955,11 @@ class BackupManager @Inject constructor(
         webhookUrl = s.webhookUrl,
         webhookIncludeLabel = s.webhookIncludeLabel,
         webhookSigningSecret = s.webhookSigningSecret,
+        homeAssistantEnabled = s.homeAssistantEnabled,
+        homeAssistantBaseUrl = s.homeAssistantBaseUrl,
+        homeAssistantRingService = s.homeAssistantRingService,
+        homeAssistantSnoozeService = s.homeAssistantSnoozeService,
+        homeAssistantDismissService = s.homeAssistantDismissService,
         holidayAutoSkipEnabled = s.holidayAutoSkipEnabled,
         holidayCountryCode = s.holidayCountryCode,
         hueBridgeIp = s.hueBridgeIp,

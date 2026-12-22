@@ -5,6 +5,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantClient
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
 
 /**
@@ -23,7 +24,8 @@ internal class AlarmOutcomeEffects(
     private val webhookService: WebhookService,
     private val dismissActionExecutor: DismissActionExecutor,
     private val alarmScheduler: AlarmScheduler,
-    private val wearBridge: WearNextAlarmBridge
+    private val wearBridge: WearNextAlarmBridge,
+    private val homeAssistantClient: HomeAssistantClient? = null
 ) {
 
     suspend fun recordEvent(testRun: Boolean, event: () -> AlarmEvent) {
@@ -91,6 +93,12 @@ internal class AlarmOutcomeEffects(
             timeFormatted = timeFormatted,
             scheduledForMillis = scheduledForMillis,
             fireId = fireId
+        )
+        homeAssistantClient?.fireAsync(
+            event = event,
+            alarmId = alarm.id,
+            label = alarm.label,
+            displayTime = timeFormatted
         )
     }
 

@@ -49,6 +49,9 @@ class BackupManagerSettingsDriftTest {
         // that pairing. A restore pairs again instead of carrying either.
         "dirigeraAccessToken",
         "dirigeraCertFingerprint",
+        // Home Assistant long-lived access tokens stay Keystore-encrypted on
+        // this device and are never serialized into portable backup files.
+        "homeAssistantAccessToken",
         // Which release this install already announced. A restore onto a new
         // phone should announce the current release again, not stay quiet.
         "updateCheckLastNotifiedTag",

@@ -48,6 +48,8 @@ import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraLight
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraLightsResult
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraPairResult
 import com.sysadmindoc.alarmclock.integration.dirigera.DirigeraTrustStore
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantClient
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantTestResult
 import com.sysadmindoc.alarmclock.integration.hue.HueBridgeClient
 import com.sysadmindoc.alarmclock.integration.hue.HueConnectionResult
 import com.sysadmindoc.alarmclock.integration.hue.HuePinResult
@@ -187,6 +189,12 @@ data class SunriseTestUiState(
     val succeeded: Boolean? = null
 )
 
+data class HomeAssistantTestUiState(
+    val isRunning: Boolean = false,
+    val message: String? = null,
+    val succeeded: Boolean? = null
+)
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     application: Application,
@@ -194,6 +202,7 @@ class SettingsViewModel @Inject constructor(
     private val alarmScheduler: AlarmScheduler,
     private val backupManager: BackupManager,
     private val webhookService: WebhookService,
+    private val homeAssistantClient: HomeAssistantClient,
     private val healthConnectSleepRepository: HealthConnectSleepRepository,
     private val supportExportManager: SupportExportManager,
     private val alarmRepository: AlarmRepository,
@@ -218,6 +227,10 @@ class SettingsViewModel @Inject constructor(
         )
     )
     private val _webhookTestState = MutableStateFlow(IntegrationTestState())
+    private val _homeAssistantTestState = MutableStateFlow(IntegrationTestState())
+    val homeAssistantTestState: StateFlow<HomeAssistantTestUiState> = _homeAssistantTestState
+        .map { HomeAssistantTestUiState(isRunning = it.isRunning, message = it.message, succeeded = it.succeeded) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeAssistantTestUiState())
     private val _hueTestState = MutableStateFlow(IntegrationTestState())
     private val _dirigeraState = MutableStateFlow(DirigeraUiState())
     val dirigeraState: StateFlow<DirigeraUiState> = _dirigeraState.asStateFlow()
@@ -570,6 +583,64 @@ class SettingsViewModel @Inject constructor(
             kotlinx.coroutines.delay(4000)
             if (_webhookTestState.value.message == result) {
                 _webhookTestState.value = IntegrationTestState()
+            }
+        }
+    }
+    // Home Assistant REST action target
+    fun toggleHomeAssistant(enabled: Boolean) =
+        updateSettings { it.copy(homeAssistantEnabled = enabled) }
+    fun updateHomeAssistantBaseUrl(url: String) =
+        updateSettings { it.copy(homeAssistantBaseUrl = url) }
+    fun updateHomeAssistantAccessToken(token: String) {
+        val trimmed = token.trim()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                preferencesManager.clearSecret(EncryptedSecretKind.HOME_ASSISTANT_TOKEN)
+            }
+        }
+        updateSettings { it.copy(homeAssistantAccessToken = trimmed) }
+    }
+    fun updateHomeAssistantRingService(service: String) =
+        updateSettings { it.copy(homeAssistantRingService = service) }
+    fun updateHomeAssistantSnoozeService(service: String) =
+        updateSettings { it.copy(homeAssistantSnoozeService = service) }
+    fun updateHomeAssistantDismissService(service: String) =
+        updateSettings { it.copy(homeAssistantDismissService = service) }
+    fun testHomeAssistant() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _homeAssistantTestState.value = IntegrationTestState(
+                message = appContext.getString(R.string.settings_ha_checking),
+                isRunning = true
+            )
+            val settings = preferencesManager.getCurrentSettings()
+            val outcome = homeAssistantClient.testConnection(
+                rawBaseUrl = settings.homeAssistantBaseUrl,
+                rawToken = settings.homeAssistantAccessToken
+            )
+            val message = when (outcome) {
+                HomeAssistantTestResult.Success -> appContext.getString(R.string.settings_ha_ok)
+                HomeAssistantTestResult.MissingUrl -> appContext.getString(R.string.settings_ha_missing_url)
+                HomeAssistantTestResult.PlainHttpBlocked -> appContext.getString(R.string.settings_ha_plain_http)
+                HomeAssistantTestResult.InvalidUrl -> appContext.getString(R.string.settings_ha_invalid_url)
+                HomeAssistantTestResult.MissingToken -> appContext.getString(R.string.settings_ha_missing_token)
+                HomeAssistantTestResult.LocalNetworkPermissionRequired ->
+                    appContext.getString(R.string.settings_webhook_failed_allow_local_network_access)
+                HomeAssistantTestResult.AdvancedProtectionBlocked ->
+                    appContext.getString(R.string.settings_ha_advanced_protection)
+                HomeAssistantTestResult.Unauthorized -> appContext.getString(R.string.settings_ha_unauthorized)
+                is HomeAssistantTestResult.HttpError ->
+                    appContext.getString(R.string.settings_ha_http_error, outcome.code)
+                HomeAssistantTestResult.NetworkError -> appContext.getString(R.string.settings_ha_network_error)
+            }
+            val succeeded = outcome == HomeAssistantTestResult.Success
+            _homeAssistantTestState.value = IntegrationTestState(
+                message = message,
+                isRunning = false,
+                succeeded = succeeded
+            )
+            kotlinx.coroutines.delay(5000)
+            if (_homeAssistantTestState.value.message == message) {
+                _homeAssistantTestState.value = IntegrationTestState()
             }
         }
     }
