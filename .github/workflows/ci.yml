@@ -33,6 +33,7 @@ jobs:
           python3 -m pip install --quiet pytest
           python3 -m pytest scripts/
           python3 scripts/verify_release_metadata.py
+          python3 scripts/verify_string_placeholders.py
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
