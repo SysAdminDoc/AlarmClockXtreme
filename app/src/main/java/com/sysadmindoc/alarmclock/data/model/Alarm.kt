@@ -295,16 +295,34 @@ data class Alarm(
     val isMonthlySchedule: Boolean
         get() = monthlyDay > 0 || hasMonthlyWeekdayRule
 
+    val hasValidShiftPattern: Boolean
+        get() = ShiftPattern.fromKey(shiftPattern) != null &&
+            runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess
+
     val hasWeekInterval: Boolean
         get() = !isMonthlySchedule &&
+            !hasValidShiftPattern &&
             repeatDays.isNotEmpty() &&
             repeatWeekInterval in 2..MAX_WEEK_INTERVAL &&
             runCatching { LocalDate.parse(repeatWeekAnchorDate) }.isSuccess
 
     val isRecurringSchedule: Boolean
-        get() = isMonthlySchedule || repeatDays.isNotEmpty() ||
-            (ShiftPattern.fromKey(shiftPattern) != null &&
-                runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess)
+        get() = isMonthlySchedule || repeatDays.isNotEmpty() || hasValidShiftPattern
+
+    /**
+     * Preset name for [repeatDays] alone (ignoring monthly / multi-week overlays)
+     * so both the editor and the alarm list can render "Every 2w · Weekdays"
+     * consistently.
+     */
+    @get:StringRes
+    val repeatDaysLabelRes: Int? get() = when {
+        repeatDays.isEmpty() -> R.string.alarm_repeat_once
+        repeatDays.size == 7 -> R.string.alarm_repeat_every_day
+        repeatDays == setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY) -> R.string.alarm_repeat_weekdays
+        repeatDays == setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) -> R.string.alarm_repeat_weekend
+        else -> null
+    }
 
     /**
      * The resource naming this schedule, or null when it is an arbitrary set of
@@ -319,12 +337,7 @@ data class Alarm(
     val repeatLabelRes: Int? get() = when {
         // Monthly and multi-week cadences need dynamic formatting by the caller.
         isMonthlySchedule || hasWeekInterval -> null
-        repeatDays.isEmpty() -> R.string.alarm_repeat_once
-        repeatDays.size == 7 -> R.string.alarm_repeat_every_day
-        repeatDays == setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY) -> R.string.alarm_repeat_weekdays
-        repeatDays == setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY) -> R.string.alarm_repeat_weekend
-        else -> null
+        else -> repeatDaysLabelRes
     }
 
     /** "Mon, Wed, Fri" in the reader's language, for a schedule with no name. */

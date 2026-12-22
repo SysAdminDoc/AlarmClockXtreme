@@ -821,7 +821,10 @@ internal fun AlarmEditUiState.repeatSummary(): String = when {
     }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_repeat_monthly_last)
     monthlyDay > 0 -> stringResource(R.string.alarm_repeat_monthly_day, monthlyDay)
-    repeatDays.isNotEmpty() && repeatWeekInterval > 1 -> stringResource(
+    shiftPattern.isBlank() &&
+        repeatDays.isNotEmpty() &&
+        repeatWeekInterval in 2..Alarm.MAX_WEEK_INTERVAL &&
+        runCatching { java.time.LocalDate.parse(repeatWeekAnchorDate) }.isSuccess -> stringResource(
         R.string.alarm_repeat_every_n_weeks,
         repeatWeekInterval,
         repeatDays.toAlarmRepeatSummary()

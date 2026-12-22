@@ -72,6 +72,17 @@ class HomeAssistantClientTest {
         assertNull(HomeAssistantClient.parseServiceCall("script/morning_wake"))
         assertNull(HomeAssistantClient.parseServiceCall("only_one_part"))
         assertNull(HomeAssistantClient.parseServiceCall("a.b.c"))
+
+        // Turkish locale upper-I lowercasing must stay ASCII.
+        val prevLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale("tr", "TR"))
+            val trScript = requireNotNull(HomeAssistantClient.parseServiceCall("SCRIPT.MORNING_WAKE"))
+            assertEquals("script", trScript.domain)
+            assertEquals("morning_wake", trScript.service)
+        } finally {
+            java.util.Locale.setDefault(prevLocale)
+        }
     }
 
     @Test

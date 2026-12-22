@@ -18,6 +18,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -225,7 +226,7 @@ class HomeAssistantClient internal constructor(
          * Rejects any path characters or malformed input.
          */
         fun parseServiceCall(raw: String): HomeAssistantServiceTarget? {
-            val trimmed = raw.trim().lowercase()
+            val trimmed = raw.trim().lowercase(Locale.US)
             if (trimmed.isBlank()) return null
             val parts = trimmed.split('.')
             if (parts.size != 2) return null

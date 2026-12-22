@@ -857,6 +857,12 @@ class AlarmEditViewModel @Inject constructor(
         } else {
             _uiState.value.copy(
                 monthlyDay = 0,
+                monthlyWeekdayOrdinal = 0,
+                monthlyWeekday = 0,
+                monthlyNoticeDays = 0,
+                monthlyHeadsUpDays = 0,
+                repeatWeekInterval = 1,
+                repeatWeekAnchorDate = "",
                 shiftPattern = sanitized,
                 shiftPatternStartDate = _uiState.value.shiftPatternStartDate.ifBlank {
                     LocalDate.now().toString()
@@ -967,7 +973,7 @@ class AlarmEditViewModel @Inject constructor(
                 fixedTimezoneId = s.fixedTimezoneId,
                 skipOnHolidays = s.skipOnHolidays,
                 isEnabled = true
-            )
+            ).sanitized()
             val settings = preferencesManager.getCurrentSettings()
             val zone = java.time.ZoneId.systemDefault()
             val entries = mutableListOf<ForecastEntry>()

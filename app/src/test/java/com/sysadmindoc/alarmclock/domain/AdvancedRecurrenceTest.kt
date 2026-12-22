@@ -151,4 +151,42 @@ class AdvancedRecurrenceTest {
         assertFalse(invalid.hasWeekInterval)
         assertEquals(1, invalid.repeatWeekInterval)
     }
+
+    @Test
+    fun `hasWeekInterval excludes active shift patterns and matches sanitized schedule`() {
+        val unsanitized = Alarm(
+            hour = 7,
+            minute = 0,
+            repeatDays = setOf(DayOfWeek.MONDAY),
+            repeatWeekInterval = 2,
+            repeatWeekAnchorDate = "2026-12-21",
+            shiftPattern = "FOUR_ON_FOUR_OFF",
+            shiftPatternStartDate = "2026-12-21"
+        )
+        assertTrue(unsanitized.hasValidShiftPattern)
+        assertFalse(unsanitized.hasWeekInterval)
+
+        val now = ZonedDateTime.of(2026, 12, 21, 6, 0, 0, 0, nyZone)
+        assertEquals(
+            calculator.calculate(unsanitized.sanitized(), now),
+            calculator.calculate(unsanitized, now)
+        )
+    }
+
+    @Test
+    fun `repeatDaysLabelRes provides preset name for alternating-week weekday schedules`() {
+        val weekdays = Alarm(
+            repeatDays = setOf(
+                DayOfWeek.MONDAY,
+                DayOfWeek.TUESDAY,
+                DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY,
+                DayOfWeek.FRIDAY
+            ),
+            repeatWeekInterval = 2,
+            repeatWeekAnchorDate = "2026-12-21"
+        )
+        assertEquals(com.sysadmindoc.alarmclock.R.string.alarm_repeat_weekdays, weekdays.repeatDaysLabelRes)
+        assertEquals(null, weekdays.repeatLabelRes)
+    }
 }

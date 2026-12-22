@@ -1881,7 +1881,11 @@ internal fun Alarm.repeatLabel(context: Context): String = when {
     }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> context.getString(R.string.alarm_repeat_monthly_last)
     monthlyDay > 0 -> context.getString(R.string.alarm_repeat_monthly_day, monthlyDay)
-    hasWeekInterval -> context.getString(R.string.alarm_repeat_every_n_weeks, repeatWeekInterval, repeatDayNames())
+    hasWeekInterval -> context.getString(
+        R.string.alarm_repeat_every_n_weeks,
+        repeatWeekInterval,
+        repeatDaysLabelRes?.let { context.getString(it) } ?: repeatDayNames()
+    )
     else -> repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
 }
 
