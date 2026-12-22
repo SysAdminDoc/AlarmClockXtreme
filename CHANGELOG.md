@@ -32,6 +32,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A ringing alarm asks other apps to lower their sound while it plays, so music or a podcast you fell asleep to steps down under it instead of drowning it out.
 - Finished countdown timers and pre-unlock backup alarms now request alarm audio focus, keep the CPU awake while ringing, and use alarm-usage vibration so Do Not Disturb or silent mode does not mute timer vibration.
 - Bedtime sleep sounds now run inside a foreground playback service with a Stop notification action, so playback and fade-out keep going with the screen locked on Android 17.
+- A ringing alarm now persists its active ring state and runs `START_STICKY`, so if Android kills the app in the background mid-ring it restarts immediately instead of waiting for `START_REDELIVER_INTENT` backoff.
 - If the alarm volume slider is at zero, an alarm that isn't set to silent raises it so you can hear the ring, then puts it back at zero when the ring ends.
 - The dismiss webhook follows "Include alarm labels", signs its request with your webhook secret like the other webhooks do, and won't follow a redirect to another address.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.

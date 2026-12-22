@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.service
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 
 /**
  * Per-occurrence state that has to survive the service being killed and
@@ -16,6 +17,27 @@ import android.content.Context
  */
 object AlarmRuntimeState {
     private const val PREFS_NAME = "alarm_runtime_state"
+    private const val ACTIVE_RING_ALARM_ID_KEY = "active_ring_alarm_id"
+    private const val ACTIVE_RING_SCHEDULED_AT_KEY = "active_ring_scheduled_at"
+    private const val ACTIVE_RING_FIRE_ID_KEY = "active_ring_fire_id"
+    private const val ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY = "active_ring_wake_confirm_refire"
+    private const val ACTIVE_RING_STARTED_AT_KEY = "active_ring_started_at"
+    private const val ACTIVE_RING_STARTED_ELAPSED_KEY = "active_ring_started_elapsed"
+
+    /**
+     * Maximum age for a persisted active ring to be revived on a START_STICKY
+     * null-intent restart. Covers long auto-silence windows while preventing
+     * stale leftovers from resurrecting hours later.
+     */
+    internal const val ACTIVE_RING_MAX_AGE_MS = 2 * 60 * 60 * 1000L
+
+    data class ActiveRingState(
+        val alarmId: Long,
+        val scheduledAt: Long,
+        val fireId: String,
+        val wakeConfirmRefireCount: Int,
+        val startedAtMillis: Long
+    )
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -150,6 +172,90 @@ object AlarmRuntimeState {
             .commit()
     }
 
+    /**
+     * Persists the currently ringing real alarm synchronously so a START_STICKY
+     * null-intent restart after a background kill can immediately resume it
+     * without waiting for START_REDELIVER_INTENT backoff.
+     */
+    @SuppressLint("ApplySharedPref")
+    fun setActiveRing(
+        context: Context,
+        alarmId: Long,
+        scheduledAt: Long,
+        fireId: String,
+        wakeConfirmRefireCount: Int = 0,
+        startedAtMillis: Long = System.currentTimeMillis(),
+        startedElapsedMillis: Long = SystemClock.elapsedRealtime()
+    ) {
+        if (alarmId <= 0L) return
+        prefs(context).edit()
+            .putLong(ACTIVE_RING_ALARM_ID_KEY, alarmId)
+            .putLong(ACTIVE_RING_SCHEDULED_AT_KEY, scheduledAt.coerceAtLeast(0L))
+            .putString(ACTIVE_RING_FIRE_ID_KEY, fireId)
+            .putInt(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY, wakeConfirmRefireCount.coerceAtLeast(0))
+            .putLong(ACTIVE_RING_STARTED_AT_KEY, startedAtMillis)
+            .putLong(ACTIVE_RING_STARTED_ELAPSED_KEY, startedElapsedMillis.coerceAtLeast(0L))
+            .commit()
+    }
+
+    /**
+     * Reads the persisted active ring if it is still from the current boot and
+     * within [maxAgeMillis]. Clears stale/prior-boot records automatically.
+     */
+    @SuppressLint("ApplySharedPref")
+    fun readActiveRing(
+        context: Context,
+        nowMillis: Long = System.currentTimeMillis(),
+        elapsedRealtimeMillis: Long = SystemClock.elapsedRealtime(),
+        maxAgeMillis: Long = ACTIVE_RING_MAX_AGE_MS
+    ): ActiveRingState? {
+        val prefs = prefs(context)
+        val alarmId = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
+        if (alarmId <= 0L) return null
+        val startedAt = prefs.getLong(ACTIVE_RING_STARTED_AT_KEY, 0L)
+        val startedElapsed = prefs.getLong(ACTIVE_RING_STARTED_ELAPSED_KEY, -1L)
+        val rebooted = startedElapsed >= 0L && elapsedRealtimeMillis < startedElapsed
+        val expired = startedAt <= 0L ||
+            (nowMillis - startedAt) > maxAgeMillis ||
+            (startedAt - nowMillis) > 60_000L
+        if (rebooted || expired) {
+            clearActiveRing(context)
+            return null
+        }
+        val scheduledAt = prefs.getLong(ACTIVE_RING_SCHEDULED_AT_KEY, 0L).coerceAtLeast(0L)
+        val fireId = prefs.getString(ACTIVE_RING_FIRE_ID_KEY, null).orEmpty()
+        val refireCount = prefs.getInt(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY, 0).coerceAtLeast(0)
+        return ActiveRingState(
+            alarmId = alarmId,
+            scheduledAt = scheduledAt,
+            fireId = fireId,
+            wakeConfirmRefireCount = refireCount,
+            startedAtMillis = startedAt
+        )
+    }
+
+    /**
+     * Clears the persisted active ring. When [expectedAlarmId] is provided,
+     * only clears if that alarm is still the persisted active ring (so
+     * finalizing a preempted alarm cannot erase the newer ringing alarm).
+     */
+    @SuppressLint("ApplySharedPref")
+    fun clearActiveRing(context: Context, expectedAlarmId: Long? = null) {
+        val prefs = prefs(context)
+        if (expectedAlarmId != null) {
+            val current = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
+            if (current != expectedAlarmId) return
+        }
+        prefs.edit()
+            .remove(ACTIVE_RING_ALARM_ID_KEY)
+            .remove(ACTIVE_RING_SCHEDULED_AT_KEY)
+            .remove(ACTIVE_RING_FIRE_ID_KEY)
+            .remove(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY)
+            .remove(ACTIVE_RING_STARTED_AT_KEY)
+            .remove(ACTIVE_RING_STARTED_ELAPSED_KEY)
+            .commit()
+    }
+
     // A snoozed occurrence that ends leaves its last snooze time and first
     // ring behind (kept past clear(), like the ended occurrence), so a ring of
     // it again after the end still finds its first ring. The pair only ever
@@ -164,6 +270,14 @@ object AlarmRuntimeState {
         if (snoozeCount(context, alarmId) > 0 && firstRingAt > 0L && snoozedUntil > 0L) {
             edit.putLong(endedSnoozeKey(alarmId), snoozedUntil)
                 .putLong(endedFirstRingKey(alarmId), firstRingAt)
+        }
+        if (prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L) == alarmId) {
+            edit.remove(ACTIVE_RING_ALARM_ID_KEY)
+                .remove(ACTIVE_RING_SCHEDULED_AT_KEY)
+                .remove(ACTIVE_RING_FIRE_ID_KEY)
+                .remove(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY)
+                .remove(ACTIVE_RING_STARTED_AT_KEY)
+                .remove(ACTIVE_RING_STARTED_ELAPSED_KEY)
         }
         edit.remove(snoozeCountKey(alarmId))
             .remove(snoozedUntilKey(alarmId))

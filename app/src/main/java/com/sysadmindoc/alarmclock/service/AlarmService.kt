@@ -332,7 +332,6 @@ class AlarmService : Service() {
         )
     }
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val redeliveredStart = RedeliveredStart { stopSelfResult(it) }
     private val duckingOnlyStart = DuckingOnlyStart { stopSelfResult(it) }
     private var wakeLock: PowerManager.WakeLock? = null
     // v1.9.1: AtomicBoolean (was @Volatile Boolean). Multiple coroutines on
@@ -403,9 +402,85 @@ class AlarmService : Service() {
         com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock.releaseActive()
     }
 
+    private fun stickyIfRealAlarmRinging(): Int =
+        if (currentAlarmId != -1L && !currentIsTest) START_STICKY else START_NOT_STICKY
+
+    private fun beginAlarmRing(
+        alarmId: Long,
+        scheduledAt: Long,
+        fireId: String,
+        testRun: Boolean,
+        wakeConfirmRefireCount: Int,
+        redelivered: Boolean
+    ): Int {
+        // Cancel any prior auto-silence/fade jobs before starting new alarm
+        autoSilenceJob?.cancel()
+        volumeJob?.cancel()
+        stopAlarmPlayback()
+        currentAlarmId = alarmId
+        currentScheduledAt = scheduledAt
+        currentFireId = fireId
+        currentIsTest = testRun
+        spotifyForcedFullScreen = false
+        FiringScreenPresence.ringStarted(fireId)
+        activeAlarm.set(ActiveAlarmSnapshot(alarmId, scheduledAt, fireId, testRun))
+        if (!testRun) {
+            AlarmRuntimeState.setActiveRing(
+                context = this,
+                alarmId = alarmId,
+                scheduledAt = scheduledAt,
+                fireId = fireId,
+                wakeConfirmRefireCount = wakeConfirmRefireCount
+            )
+        }
+        currentSnoozeCount = readPersistedSnoozeCount(alarmId, testRun)
+        currentWakeConfirmRefireCount = wakeConfirmRefireCount
+        alarmFiredAt = System.currentTimeMillis()
+        recordIncidentAsync(
+            type = AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+            status = AlarmIncidentEvent.STATUS_RECEIVED,
+            reasonCode = if (redelivered) {
+                AlarmIncidentEvent.REASON_START_COMMAND_REDELIVERED
+            } else {
+                AlarmIncidentEvent.REASON_START_COMMAND_RECEIVED
+            },
+            source = "AlarmService"
+        )
+        activateAlarmMediaSession(if (redelivered) "START_COMMAND_STICKY_RESTORE" else "START_COMMAND")
+        // v1.5.4: Android 14+ requires startForeground() within ~5 s of
+        // startForegroundService() or the app crashes with
+        // ForegroundServiceDidNotStartInTimeException. Previously the
+        // call happened inside the IO-dispatched coroutine below, which
+        // on a busy device (cold start from Doze, heavy IO contention)
+        // could miss the window. Promote startForeground() out of the
+        // coroutine using a placeholder; startAlarm() later replaces
+        // the notification via nm.notify() with the labelled version.
+        startForegroundWithPlaceholder()
+        serviceScope.launch { startAlarm(alarmId, testRun, fireId) }
+        return if (!testRun) START_STICKY else START_NOT_STICKY
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        duckingOnlyStart.onCommand(intent?.action == ACTION_SET_CHALLENGE_DUCKING)
-        when (intent?.action) {
+        if (intent == null) {
+            val persisted = AlarmRuntimeState.readActiveRing(this)
+            if (persisted == null) {
+                stopSelfResult(startId)
+                return START_NOT_STICKY
+            }
+            val restoredFireId = persisted.fireId.ifBlank {
+                AlarmIncidentEvent.fireIdFor(persisted.alarmId, persisted.scheduledAt)
+            }
+            return beginAlarmRing(
+                alarmId = persisted.alarmId,
+                scheduledAt = persisted.scheduledAt,
+                fireId = restoredFireId,
+                testRun = false,
+                wakeConfirmRefireCount = persisted.wakeConfirmRefireCount,
+                redelivered = true
+            )
+        }
+        duckingOnlyStart.onCommand(intent.action == ACTION_SET_CHALLENGE_DUCKING)
+        when (intent.action) {
             ACTION_START_ALARM -> {
                 val alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1)
                 if (alarmId != -1L) {
@@ -415,7 +490,7 @@ class AlarmService : Service() {
                     val testRun = AlarmTestRun.isTestRun(intent)
                     // A test never talks over a real alarm that is ringing.
                     if (testRun && currentAlarmId != -1L && !currentIsTest) {
-                        return START_NOT_STICKY
+                        return START_STICKY
                     }
                     // A real alarm takes over from any test, and a test's
                     // snooze or wake check must not ring on top of it later.
@@ -446,47 +521,16 @@ class AlarmService : Service() {
                             )
                         }
                     }
-                    // Cancel any prior auto-silence/fade jobs before starting new alarm
-                    autoSilenceJob?.cancel()
-                    volumeJob?.cancel()
-                    stopAlarmPlayback()
-                    currentAlarmId = alarmId
-                    currentScheduledAt = scheduledAt
-                    currentFireId = fireId
-                    currentIsTest = testRun
-                    spotifyForcedFullScreen = false
-                    FiringScreenPresence.ringStarted(fireId)
-                    activeAlarm.set(ActiveAlarmSnapshot(alarmId, scheduledAt, fireId, testRun))
-                    currentSnoozeCount = readPersistedSnoozeCount(alarmId, testRun)
-                    currentWakeConfirmRefireCount = intent.getIntExtra(
-                        EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0
+                    return beginAlarmRing(
+                        alarmId = alarmId,
+                        scheduledAt = scheduledAt,
+                        fireId = fireId,
+                        testRun = testRun,
+                        wakeConfirmRefireCount = intent.getIntExtra(
+                            EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0
+                        ),
+                        redelivered = flags and START_FLAG_REDELIVERY != 0
                     )
-                    alarmFiredAt = System.currentTimeMillis()
-                    recordIncidentAsync(
-                        type = AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
-                        status = AlarmIncidentEvent.STATUS_RECEIVED,
-                        reasonCode = if (flags and START_FLAG_REDELIVERY != 0) {
-                            AlarmIncidentEvent.REASON_START_COMMAND_REDELIVERED
-                        } else {
-                            AlarmIncidentEvent.REASON_START_COMMAND_RECEIVED
-                        },
-                        source = "AlarmService"
-                    )
-                    activateAlarmMediaSession("START_COMMAND")
-                    // v1.5.4: Android 14+ requires startForeground() within ~5 s of
-                    // startForegroundService() or the app crashes with
-                    // ForegroundServiceDidNotStartInTimeException. Previously the
-                    // call happened inside the IO-dispatched coroutine below, which
-                    // on a busy device (cold start from Doze, heavy IO contention)
-                    // could miss the window. Promote startForeground() out of the
-                    // coroutine using a placeholder; startAlarm() later replaces
-                    // the notification via nm.notify() with the labelled version.
-                    startForegroundWithPlaceholder()
-                    serviceScope.launch { startAlarm(alarmId, testRun, fireId) }
-                    if (!testRun) {
-                        redeliveredStart.hold(startId)
-                        return START_REDELIVER_INTENT
-                    }
                 }
             }
             ACTION_SNOOZE -> {
@@ -502,14 +546,14 @@ class AlarmService : Service() {
                 val testRun = AlarmTestRun.isTestRun(intent)
                 when (RingActionRouting.target(currentAlarmId, currentIsTest, alarmId, testRun)) {
                     // A leftover test action never snoozes a real alarm.
-                    RingActionRouting.Target.REFUSED -> return START_NOT_STICKY
+                    RingActionRouting.Target.REFUSED -> return stickyIfRealAlarmRinging()
                     // Another alarm's snooze (its fallback screen or card, from
                     // before this ring took over) snoozes that alarm only.
                     RingActionRouting.Target.OTHER_ALARM -> {
                         serviceScope.launch {
                             snoozeOtherAlarm(alarmId, scheduledAt, fireId, customMinutes, snoozeAtMillis)
                         }
-                        return START_NOT_STICKY
+                        return stickyIfRealAlarmRinging()
                     }
                     RingActionRouting.Target.RINGING -> Unit
                 }
@@ -530,8 +574,8 @@ class AlarmService : Service() {
                     )
                 }
                 val runIsTest = if (currentAlarmId != -1L) currentIsTest else testRun
-                redeliveredStart.releaseHeld()
                 serviceScope.launch { snoozeAlarm(alarmId, customMinutes, snoozeAtMillis, runIsTest) }
+                return stickyIfRealAlarmRinging()
             }
             ACTION_SET_CHALLENGE_DUCKING -> {
                 val alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L)
@@ -551,6 +595,7 @@ class AlarmService : Service() {
                 } else {
                     duckingOnlyStart.stopIfOrphaned(startId)
                 }
+                return stickyIfRealAlarmRinging()
             }
             ACTION_END_TEST -> {
                 if (currentAlarmId != -1L && currentIsTest) endTestRun()
@@ -584,7 +629,7 @@ class AlarmService : Service() {
                                 testRun = false
                             )
                         }
-                        return START_NOT_STICKY
+                        return stickyIfRealAlarmRinging()
                     }
                     // Another alarm's dismiss ends that alarm's own occurrence
                     // and leaves this ring alone.
@@ -599,7 +644,7 @@ class AlarmService : Service() {
                                 earlyDismiss = earlyDismiss
                             )
                         }
-                        return START_NOT_STICKY
+                        return stickyIfRealAlarmRinging()
                     }
                     RingActionRouting.Target.RINGING -> Unit
                 }
@@ -620,7 +665,7 @@ class AlarmService : Service() {
                     )
                 }
                 val runIsTest = if (currentAlarmId != -1L) currentIsTest else testRun
-                redeliveredStart.releaseHeld()
+                if (!runIsTest) AlarmRuntimeState.clearActiveRing(this, expectedAlarmId = alarmId)
                 serviceScope.launch {
                     dismissAlarm(
                         alarmId = alarmId,
@@ -2204,6 +2249,7 @@ class AlarmService : Service() {
         // Not ringing any more. A snooze used to leave this set, so opening the
         // app showed the ringing screen for a snoozed alarm and Test now said an
         // alarm was ringing until the app was restarted.
+        if (!testRun) AlarmRuntimeState.clearActiveRing(this, expectedAlarmId = alarmId)
         activeAlarm.set(null)
         val alarm = repository.getById(alarmId)?.sanitized()
         if (alarm != null) {
