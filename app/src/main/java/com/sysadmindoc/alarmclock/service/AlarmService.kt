@@ -1232,7 +1232,7 @@ class AlarmService : Service() {
         // above) and on tablets without telephony.
         registerCallObserver()
         requestAlarmAudioFocus()
-        if (!alarm.overrideSystemVolume && alarm.volume > 0) {
+        if (AlarmAudioDirector.shouldRaiseStreamFromZero(alarm)) {
             if (streamVolume?.ensureAudibleIfZero() == true) {
                 recordIncidentAsync(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
@@ -1258,62 +1258,47 @@ class AlarmService : Service() {
             return
         }
         try {
-            val pooledAlarm = alarm.ringtonePool.split(",")
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .takeIf { it.isNotEmpty() }
-                ?.let { pool -> alarm.copy(ringtoneUri = pool.random()) }
-                ?: alarm
-
-            startAudioInternal(pooledAlarm, fireId)
+            val spotifyInstalled = runCatching {
+                val uri = SpotifyUriNormalizer.normalize(alarm.spotifyUri).orEmpty()
+                uri.isNotBlank() && SpotifyLauncher.viewIntent(Uri.parse(uri)).resolveActivity(packageManager) != null
+            }.getOrDefault(false)
+            when (val source = AlarmAudioDirector.selectSource(alarm, spotifyInstalled = spotifyInstalled)) {
+                AlarmAudioSource.SilentOrHapticOnly -> Unit
+                is AlarmAudioSource.Spotify -> {
+                    try {
+                        val spotifyIntent = SpotifyLauncher.viewIntent(Uri.parse(source.normalizedUri))
+                        val streamsAtLaunch = otherAppPlaybackStreams()
+                        updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
+                        recordIncidentAsync(
+                            type = AlarmIncidentEvent.TYPE_AUDIO,
+                            status = AlarmIncidentEvent.STATUS_REQUESTED,
+                            reasonCode = "SPOTIFY_DELEGATED",
+                            source = "AlarmService"
+                        )
+                        launchSpotify(alarm, fireId, spotifyIntent, streamsAtLaunch)
+                        return
+                    } catch (_: Exception) {
+                        // Spotify unavailable or URI invalid — fall through to Media3 audio.
+                        startMedia3AudioInternal(alarm.copy(spotifyUri = ""))
+                    }
+                }
+                is AlarmAudioSource.InternetRadio -> {
+                    if (!startMedia3Radio(alarm, source.httpsUrl)) {
+                        startMedia3Tone(alarm, firstChoiceTone(alarm))
+                    }
+                }
+                is AlarmAudioSource.Ringtone -> {
+                    val effectiveAlarm = if (source.fromPool) {
+                        alarm.copy(ringtoneUri = source.ringtoneUri)
+                    } else {
+                        alarm
+                    }
+                    startMedia3Tone(effectiveAlarm, firstChoiceTone(effectiveAlarm))
+                }
+            }
         } finally {
             audioStarting.set(false)
         }
-    }
-
-    private fun startAudioInternal(alarm: Alarm, fireId: String) {
-
-        // F14: Spotify ringtone — open Spotify URI and skip in-app playback.
-        // The normalizer rewrites a pasted share link to the spotify: scheme,
-        // which is the form that actually autoplays, and rejects anything that
-        // is not Spotify so a typo'd setting can't open the browser or another
-        // deep-linked app at alarm time. Rows saved before the normalizer
-        // existed still hold raw web links, so this runs at fire time too.
-        val spotifyUri = SpotifyUriNormalizer.normalize(alarm.spotifyUri).orEmpty()
-        if (spotifyUri.isNotBlank()) {
-            try {
-                val spotifyIntent = SpotifyLauncher.viewIntent(Uri.parse(spotifyUri))
-                // Verify Spotify is actually installed before launching; if not,
-                // fall through to the default ringtone path so the alarm still
-                // makes noise instead of silently no-oping.
-                if (spotifyIntent.resolveActivity(packageManager) != null) {
-                    // Sample the baseline before the launch. A warm Spotify can
-                    // start inside the window between startActivity and the
-                    // watchdog being armed, and a baseline taken after that
-                    // already includes it, so real playback would read as a
-                    // failure and the fallback tone would land on top of it.
-                    val streamsAtLaunch = otherAppPlaybackStreams()
-                    updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
-                    // Requested: SPOTIFY_PLAYBACK_CONFIRMED is the proof.
-                    recordIncidentAsync(
-                        type = AlarmIncidentEvent.TYPE_AUDIO,
-                        status = AlarmIncidentEvent.STATUS_REQUESTED,
-                        reasonCode = "SPOTIFY_DELEGATED",
-                        source = "AlarmService"
-                    )
-                    launchSpotify(alarm, fireId, spotifyIntent, streamsAtLaunch)
-                    return
-                }
-            } catch (_: Exception) {
-                // Spotify not installed or URI invalid — fall through to default audio
-            }
-        }
-
-        // Media3 is the only entry point. The MediaPlayer path below is not
-        // dead: startMedia3DefaultFallback drops into it whenever Media3
-        // cannot play, which is the safety net for the app's whole reason to
-        // exist.
-        startMedia3AudioInternal(alarm)
     }
 
     /**
@@ -1411,23 +1396,21 @@ class AlarmService : Service() {
 
     private fun startMedia3Tone(alarm: Alarm, uri: Uri) {
         try {
-            val fadeInMs = alarm.gradualVolumeSeconds * 1000L
-            val initialVolume = when {
-                fadeInMs > 0 -> 0f
-                else -> alarmPlaybackGain(
-                    callMuted = callMutedAudio,
-                    challengeDuckingActive = challengeAudioDuckingActive,
-                    challengeDuckPercent = challengeAudioDuckPercent,
-                    rampGain = 1f
-                )
-            }
-            playbackRampGain = if (fadeInMs > 0) 0f else 1f
+            val tonePlan = AlarmAudioDirector.planMedia3Tone(
+                alarm = alarm,
+                callMuted = callMutedAudio,
+                challengeDuckingActive = challengeAudioDuckingActive,
+                challengeDuckPercent = challengeAudioDuckPercent
+            )
+            val fadeInMs = tonePlan.fadeInMs
+            val initialVolume = tonePlan.initialGain
+            playbackRampGain = tonePlan.initialRampGain
             var playbackRef: AlarmPlaybackPlayer? = null
             val playbackStarted = AtomicBoolean(false)
             val playback = createMedia3Playback(
                 mediaItem = MediaItem.fromUri(uri),
                 audioAttributes = AlarmAudioRouting.media3AlarmSonificationAttributes(),
-                repeatMode = if (alarm.dismissAtRingtoneEnd) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE,
+                repeatMode = tonePlan.repeatMode,
                 initialVolume = initialVolume,
                 onReady = {
                     playbackStarted.set(true)
@@ -1515,9 +1498,19 @@ class AlarmService : Service() {
         playbackStarted: AtomicBoolean
     ) {
         cancelPlaybackWatchdog()
-        playbackWatchdogJob = serviceScope.launch {
-            delay(PLAYBACK_START_TIMEOUT_MS)
-            if (!playbackStarted.get() && currentAlarmId == alarm.id && alarmPlayback === playback) {
+        playbackWatchdogJob = AlarmAudioDirector.launchMedia3StallWatchdog(
+            scope = serviceScope,
+            timeoutMs = PLAYBACK_START_TIMEOUT_MS,
+            isPlaybackStarted = { playbackStarted.get() },
+            isStillCurrent = {
+                AlarmAudioDirector.shouldEscalateMedia3Stall(
+                    playbackStarted = playbackStarted.get(),
+                    currentAlarmId = currentAlarmId,
+                    expectedAlarmId = alarm.id,
+                    isCurrentPlayback = alarmPlayback === playback
+                )
+            },
+            onStall = {
                 recordIncidentAsync(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
                     status = AlarmIncidentEvent.STATUS_FAILED,
@@ -1527,7 +1520,7 @@ class AlarmService : Service() {
                 releasePlaybackIfCurrent(playback)
                 escalateMedia3PlaybackFailure(alarm)
             }
-        }
+        )
     }
 
     /**
@@ -1609,30 +1602,40 @@ class AlarmService : Service() {
         // watchdog, a test's late one included.
         if (currentFireId != fireId) return
         cancelPlaybackWatchdog()
-        playbackWatchdogJob = serviceScope.launch {
-            delay(PLAYBACK_START_TIMEOUT_MS)
-            if (currentFireId != fireId || alarmPlayback != null) return@launch
-            val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
-            val started = audioManager != null && otherAppPlaybackStreams() > streamsAtLaunch
-            if (started) {
+        playbackWatchdogJob = AlarmAudioDirector.launchSpotifyWatchdog(
+            scope = serviceScope,
+            timeoutMs = PLAYBACK_START_TIMEOUT_MS,
+            evaluate = {
+                val audioManager = getSystemService(AUDIO_SERVICE) as? AudioManager
+                AlarmAudioDirector.evaluateSpotifyWatchdog(
+                    currentFireId = currentFireId,
+                    expectedFireId = fireId,
+                    hasInAppPlayback = alarmPlayback != null,
+                    audioManagerAvailable = audioManager != null,
+                    otherAppStreamsNow = if (audioManager != null) otherAppPlaybackStreams() else 0,
+                    streamsAtLaunch = streamsAtLaunch
+                )
+            },
+            onConfirmed = {
                 recordIncidentAsync(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                     reasonCode = "SPOTIFY_PLAYBACK_CONFIRMED",
                     source = "AlarmService"
                 )
-                return@launch
+            },
+            onFallback = {
+                recordIncidentAsync(
+                    type = AlarmIncidentEvent.TYPE_AUDIO,
+                    status = AlarmIncidentEvent.STATUS_FAILED,
+                    reasonCode = "SPOTIFY_FALLBACK",
+                    source = "AlarmService"
+                )
+                startMedia3DefaultFallback(alarm)
+                bringFiringScreenBack(alarm)
+                confirmFiringScreenShown(alarm, fireId, afterSpotify = true)
             }
-            recordIncidentAsync(
-                type = AlarmIncidentEvent.TYPE_AUDIO,
-                status = AlarmIncidentEvent.STATUS_FAILED,
-                reasonCode = "SPOTIFY_FALLBACK",
-                source = "AlarmService"
-            )
-            startMedia3DefaultFallback(alarm)
-            bringFiringScreenBack(alarm)
-            confirmFiringScreenShown(alarm, fireId, afterSpotify = true)
-        }
+        )
     }
 
     /**
@@ -1721,18 +1724,15 @@ class AlarmService : Service() {
 
     private fun escalateMedia3PlaybackFailure(alarm: Alarm) {
         cancelPlaybackWatchdog()
-        // The fallback goes to the built-in speaker but keeps the alarm's own
-        // volume (#74). It used to put STREAM_ALARM at maximum here, which was
-        // the same jump the backup escalation made, only earlier. Raising the
-        // volume is left to the backup escalation, which climbs gradually.
-        forceBuiltInSpeakerForFallback = true
+        val plan = AlarmAudioDirector.planMedia3Fallback(alarm)
+        forceBuiltInSpeakerForFallback = plan.forceBuiltInSpeaker
         recordIncidentAsync(
             type = AlarmIncidentEvent.TYPE_AUDIO,
             status = AlarmIncidentEvent.STATUS_FAILED,
             reasonCode = "MEDIA3_FALLBACK_ROUTING_FORCED",
             source = "AlarmService"
         )
-        startMedia3DefaultFallback(alarm)
+        startMedia3DefaultFallback(plan.fallbackAlarm)
     }
 
     private fun startMedia3DefaultFallback(alarm: Alarm) {
@@ -1744,10 +1744,7 @@ class AlarmService : Service() {
             source = "AlarmService"
         )
         startMediaPlayerAudioInternal(
-            alarm.copy(
-                internetRadioUrl = "",
-                spotifyUri = ""
-            )
+            AlarmAudioDirector.planMedia3Fallback(alarm).fallbackAlarm
         )
     }
 
