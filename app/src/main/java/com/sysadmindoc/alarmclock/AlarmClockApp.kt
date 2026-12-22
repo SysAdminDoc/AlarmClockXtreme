@@ -171,6 +171,7 @@ class AlarmClockApp : Application(), Configuration.Provider {
                     preferencesManager.getCurrentSettings().lowBatteryFailsafeEnabled
                 )
             }
+            com.sysadmindoc.alarmclock.widget.WidgetUpdater.publishPreviewIfNeeded(this@AlarmClockApp)
         }
 
         // F13: Schedule weekly holiday sync

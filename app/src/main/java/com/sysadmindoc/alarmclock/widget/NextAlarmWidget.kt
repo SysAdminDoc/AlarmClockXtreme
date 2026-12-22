@@ -38,9 +38,13 @@ import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 /**
  * Home screen widget showing next alarm time and countdown.
@@ -66,6 +70,40 @@ class NextAlarmWidget : GlanceAppWidget() {
             NextAlarmWidgetContent(
                 data = load.getOrNull(),
                 failedToLoad = load.isFailure
+            )
+        }
+    }
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val preview = previewData(context)
+        provideContent {
+            NextAlarmWidgetContent(
+                data = preview,
+                failedToLoad = false,
+                isPreview = true
+            )
+        }
+    }
+
+    companion object {
+        private const val PREVIEW_OFFSET_MS = (7L * 60L + 30L) * 60_000L
+
+        internal fun previewData(
+            context: Context,
+            nowMillis: Long = System.currentTimeMillis()
+        ): WidgetAlarmData {
+            val is24Hour = DateFormat.is24HourFormat(context)
+            val timeStr = LocalTime.of(7, 0).format(AlarmTimeFormatter.formatter(is24Hour))
+            val dayStr = DayOfWeek.MONDAY.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+            val triggerMs = nowMillis + PREVIEW_OFFSET_MS
+            val remaining = NextAlarmCalculator().formatRemaining(context, triggerMs)
+            return WidgetAlarmData(
+                alarmId = 0L,
+                triggerTimeMs = triggerMs,
+                timeFormatted = timeStr,
+                dayFormatted = dayStr,
+                remaining = remaining,
+                label = context.getString(R.string.default_alarm_label)
             )
         }
     }
@@ -160,16 +198,24 @@ private val WidgetTextMuted = TextMuted
 private val WidgetWarning = SnoozeYellow
 
 @Composable
-private fun NextAlarmWidgetContent(data: WidgetAlarmData?, failedToLoad: Boolean = false) {
+private fun NextAlarmWidgetContent(
+    data: WidgetAlarmData?,
+    failedToLoad: Boolean = false,
+    isPreview: Boolean = false
+) {
+    val rootModifier = GlanceModifier
+        .fillMaxSize()
+        .background(WidgetBg)
+        .cornerRadius(12.dp)
+        .padding(16.dp)
+        .let { base ->
+            if (isPreview) base
+            else base.clickable(
+                actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))
+            )
+        }
     Box(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(WidgetBg)
-            .cornerRadius(12.dp)
-            .padding(16.dp)
-            .clickable(actionStartActivity(
-                Intent(LocalContext.current, MainActivity::class.java)
-            )),
+        modifier = rootModifier,
         contentAlignment = Alignment.CenterStart
     ) {
         if (data != null) {
@@ -239,9 +285,14 @@ private fun NextAlarmWidgetContent(data: WidgetAlarmData?, failedToLoad: Boolean
                                 .background(WidgetCardBg)
                                 .cornerRadius(6.dp)
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .clickable(actionRunCallback<AdjustAlarmAction>(
-                                    actionParametersOf(AdjustMinutesKey to -10)
-                                ))
+                                .let { base ->
+                                    if (isPreview) base
+                                    else base.clickable(
+                                        actionRunCallback<AdjustAlarmAction>(
+                                            actionParametersOf(AdjustMinutesKey to -10)
+                                        )
+                                    )
+                                }
                         )
                         Spacer(modifier = GlanceModifier.width(8.dp))
                         Text(
@@ -255,9 +306,14 @@ private fun NextAlarmWidgetContent(data: WidgetAlarmData?, failedToLoad: Boolean
                                 .background(WidgetCardBg)
                                 .cornerRadius(6.dp)
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                                .clickable(actionRunCallback<AdjustAlarmAction>(
-                                    actionParametersOf(AdjustMinutesKey to 10)
-                                ))
+                                .let { base ->
+                                    if (isPreview) base
+                                    else base.clickable(
+                                        actionRunCallback<AdjustAlarmAction>(
+                                            actionParametersOf(AdjustMinutesKey to 10)
+                                        )
+                                    )
+                                }
                         )
                     }
                 }

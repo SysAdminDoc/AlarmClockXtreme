@@ -662,8 +662,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     // Glance widget
-    implementation("androidx.glance:glance-appwidget:1.1.1")
-    implementation("androidx.glance:glance-material3:1.1.1")
+    implementation("androidx.glance:glance-appwidget:1.2.0")
+    implementation("androidx.glance:glance-material3:1.2.0")
 
     // Coroutines (unified with the :wear module on 1.11.0)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
