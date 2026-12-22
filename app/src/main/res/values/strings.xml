@@ -2646,6 +2646,10 @@
     <string name="ringtone_folder_lost">Could not keep access to that folder. Choose it again if needed.</string>
     <string name="ringtone_advanced_protection_title">Advanced Protection is active</string>
     <string name="ringtone_advanced_protection_message">External sound imports and outbound webhooks are paused while Android Advanced Protection is on. Built-in and system alarm tones stay available.</string>
+    <string name="ringtone_melodic_wake_chime">Melodic wake chime</string>
+    <string name="ringtone_melodic_wake_chime_subtitle">Built-in gentle ascending chime designed to reduce morning grogginess</string>
+    <string name="ringtone_melodic_chip">Built-in</string>
+    <string name="ringtone_search_terms_melodic">melodic chime gentle built-in offline wake</string>
     <string name="stats_default_alarm_label">Alarm</string>
     <string name="timer_default_label">Timer</string>
     <string name="bedtime_reminder_minutes_value">%1$d min</string>

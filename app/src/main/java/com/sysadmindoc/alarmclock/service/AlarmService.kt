@@ -1343,7 +1343,7 @@ class AlarmService : Service() {
                     } else {
                         pooledAlarm
                     }
-                    startMedia3Tone(effectiveAlarm, firstChoiceTone(effectiveAlarm))
+                    startMedia3Tone(effectiveAlarm, firstChoiceTone(effectiveAlarm), poolEntries = source.poolEntries)
                 }
             }
         } finally {
@@ -1444,13 +1444,19 @@ class AlarmService : Service() {
         }
     }
 
-    private fun startMedia3Tone(alarm: Alarm, uri: Uri) {
+    private fun startMedia3Tone(
+        alarm: Alarm,
+        uri: Uri,
+        poolEntries: List<String> = AlarmAudioDirector.parseRingtonePool(alarm.ringtonePool)
+    ) {
         try {
+            val rotatePoolOnEnd = poolEntries.size >= 2 && !alarm.dismissAtRingtoneEnd
             val tonePlan = AlarmAudioDirector.planMedia3Tone(
                 alarm = alarm,
                 callMuted = callMutedAudio,
                 challengeDuckingActive = challengeAudioDuckingActive,
-                challengeDuckPercent = challengeAudioDuckPercent
+                challengeDuckPercent = challengeAudioDuckPercent,
+                rotatePoolOnEnd = rotatePoolOnEnd
             )
             val fadeInMs = tonePlan.fadeInMs
             val initialVolume = tonePlan.initialGain
@@ -1484,6 +1490,37 @@ class AlarmService : Service() {
                         if (id != -1L) {
                             val runIsTest = currentIsTest
                             serviceScope.launch { dismissAlarm(id, testRun = runIsTest) }
+                        }
+                    } else if (rotatePoolOnEnd && currentAlarmId == alarm.id) {
+                        val expectedAlarmId = alarm.id
+                        val finishedUri = uri.toString()
+                        val finishedRef = playbackRef
+                        serviceScope.launch {
+                            if (currentAlarmId != expectedAlarmId || alarmPlayback !== finishedRef) return@launch
+                            val nextUriString = AlarmAudioDirector.pickNextPoolEntry(
+                                pool = poolEntries,
+                                excludeUri = finishedUri
+                            )
+                            val nextUri = nextUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                            if (nextUri != null) {
+                                cancelPlaybackWatchdog()
+                                finishedRef?.let { releasePlaybackIfCurrent(it) }
+                                recordIncidentAsync(
+                                    type = AlarmIncidentEvent.TYPE_AUDIO,
+                                    status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                                    reasonCode = "MEDIA3_POOL_TRACK_ADVANCED",
+                                    source = "AlarmService"
+                                )
+                                // Subsequent tracks in a rotating pool keep full
+                                // volume instead of re-running the initial fade-in.
+                                startMedia3Tone(
+                                    alarm = alarm.copy(ringtoneUri = nextUriString, gradualVolumeSeconds = 0),
+                                    uri = nextUri,
+                                    poolEntries = poolEntries
+                                )
+                            } else {
+                                escalateMedia3PlaybackFailure(alarm)
+                            }
                         }
                     }
                 },

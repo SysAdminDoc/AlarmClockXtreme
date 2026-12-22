@@ -27,6 +27,13 @@ internal object AlarmToneFallback {
     fun bundledTone(packageName: String): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.alarm_fallback}")
 
+    /** Optional offline melodic wake chime bundled inside the APK to reduce sleep inertia. */
+    fun bundledMelodicTone(packageName: String): Uri =
+        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.melodic_wake_chime}")
+
+    fun isBundledMelodicTone(packageName: String, uri: String): Boolean =
+        uri == bundledMelodicTone(packageName).toString()
+
     fun systemDefault(): Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
