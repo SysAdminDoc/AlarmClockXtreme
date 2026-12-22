@@ -3,7 +3,10 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +41,7 @@ import com.sysadmindoc.alarmclock.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,24 +94,99 @@ class WakeConfirmActivity : ComponentActivity() {
         const val EXTRA_REFIRE_COUNT = "refire_count"
     }
 
+    private data class PromptArgs(
+        val alarmId: Long,
+        val scheduledAt: Long,
+        val fireId: String,
+        val countdownSeconds: Int,
+        val deadlineMillis: Long,
+        val remainingRefires: Int,
+        val isTestRun: Boolean
+    )
+
     // A test run's check answers its own key and leaves no incident behind.
     private var isTestRun = false
+    private var promptArgs by mutableStateOf<PromptArgs?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        applyLockScreenAndDisplayFlags()
+        updateFromIntent(intent)
 
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+        setContent {
+            val args = promptArgs ?: return@setContent
+            AlarmClockXtremeTheme {
+                WakeConfirmScreen(
+                    countdownSeconds = args.countdownSeconds,
+                    deadlineMillis = args.deadlineMillis,
+                    remainingRefires = args.remainingRefires,
+                    onConfirmAwake = {
+                        if (args.alarmId != -1L) {
+                            val prefs = getSharedPreferences("wake_confirm", Context.MODE_PRIVATE)
+                            prefs.edit()
+                                .putBoolean(AlarmTestRun.wakeConfirmKey(args.alarmId, args.isTestRun), true)
+                                .apply()
+                            WakeConfirmReceiver.confirm(
+                                this@WakeConfirmActivity,
+                                args.alarmId,
+                                args.isTestRun
+                            )
+                        }
+                        recordIncidentAsync(
+                            alarmId = args.alarmId,
+                            fireId = args.fireId,
+                            scheduledAt = args.scheduledAt,
+                            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+                            reasonCode = "WAKE_CONFIRM_CONFIRMED_IN_ACTIVITY"
+                        )
+                        finish()
+                    },
+                    onKeepChecking = {
+                        recordIncidentAsync(
+                            alarmId = args.alarmId,
+                            fireId = args.fireId,
+                            scheduledAt = args.scheduledAt,
+                            status = AlarmIncidentEvent.STATUS_SKIPPED,
+                            reasonCode = "WAKE_CONFIRM_KEEP_CHECKING"
+                        )
+                        finish()
+                    }
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        updateFromIntent(intent)
+    }
+
+    private fun applyLockScreenAndDisplayFlags() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+    }
 
+    private fun updateFromIntent(intent: Intent) {
         val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         val scheduledAt = intent.getLongExtra(EXTRA_SCHEDULED_AT, 0L)
         val fireId = intent.getStringExtra(EXTRA_ALARM_FIRE_ID)
@@ -124,6 +203,16 @@ class WakeConfirmActivity : ComponentActivity() {
         val remainingRefires = WakeConfirmWorker.MAX_REFIRES - refireCount
         isTestRun = AlarmTestRun.isTestRun(intent)
 
+        promptArgs = PromptArgs(
+            alarmId = alarmId,
+            scheduledAt = scheduledAt,
+            fireId = fireId,
+            countdownSeconds = countdownSeconds,
+            deadlineMillis = deadlineMillis,
+            remainingRefires = remainingRefires,
+            isTestRun = isTestRun
+        )
+
         recordIncidentAsync(
             alarmId = alarmId,
             fireId = fireId,
@@ -131,47 +220,6 @@ class WakeConfirmActivity : ComponentActivity() {
             status = AlarmIncidentEvent.STATUS_RECEIVED,
             reasonCode = "WAKE_CONFIRM_ACTIVITY_OPENED"
         )
-
-        setContent {
-            AlarmClockXtremeTheme {
-                WakeConfirmScreen(
-                    countdownSeconds = countdownSeconds,
-                    deadlineMillis = deadlineMillis,
-                    remainingRefires = remainingRefires,
-                    onConfirmAwake = {
-                        if (alarmId != -1L) {
-                            val prefs = getSharedPreferences("wake_confirm", Context.MODE_PRIVATE)
-                            prefs.edit()
-                                .putBoolean(AlarmTestRun.wakeConfirmKey(alarmId, isTestRun), true)
-                                .apply()
-                            WakeConfirmReceiver.confirm(
-                                this@WakeConfirmActivity,
-                                alarmId,
-                                isTestRun
-                            )
-                        }
-                        recordIncidentAsync(
-                            alarmId = alarmId,
-                            fireId = fireId,
-                            scheduledAt = scheduledAt,
-                            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
-                            reasonCode = "WAKE_CONFIRM_CONFIRMED_IN_ACTIVITY"
-                        )
-                        finish()
-                    },
-                    onKeepChecking = {
-                        recordIncidentAsync(
-                            alarmId = alarmId,
-                            fireId = fireId,
-                            scheduledAt = scheduledAt,
-                            status = AlarmIncidentEvent.STATUS_SKIPPED,
-                            reasonCode = "WAKE_CONFIRM_KEEP_CHECKING"
-                        )
-                        finish()
-                    }
-                )
-            }
-        }
     }
 
     private fun recordIncidentAsync(
@@ -211,7 +259,7 @@ private fun WakeConfirmScreen(
     // Counted against the worker's own deadline. Before this the screen
     // restarted a full countdown on every open and on every rotation, so it
     // could promise a minute while the alarm was seconds from re-firing.
-    var secondsLeft by remember { mutableIntStateOf(countdownSeconds) }
+    var secondsLeft by remember(deadlineMillis) { mutableIntStateOf(countdownSeconds) }
 
     LaunchedEffect(deadlineMillis) {
         while (true) {

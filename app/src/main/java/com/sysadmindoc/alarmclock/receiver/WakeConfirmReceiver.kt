@@ -384,13 +384,24 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 WakeConfirmWorker.CONFIRM_WAIT_SECONDS,
                 WakeConfirmWorker.MAX_REFIRES - refireCount
             )
+            // Explicit unique group + GROUP_ALERT_ALL prevents Android 16
+            // GroupHelper from sweeping this plain notify() post into a silent
+            // auto-group, which would suppress its full-screen intent.
+            val groupKey = "acx_wake_confirm_${alarmId}_${if (testRun) "test" else "real"}"
             val notification = NotificationCompat.Builder(context, WakeConfirmWorker.CHANNEL_WAKE_CONFIRM)
                 .setSmallIcon(R.drawable.ic_notif_wake_check)
-                .setContentTitle(title)
+                .setContentTitle(
+                    com.sysadmindoc.alarmclock.service.AlarmNotificationSemantics.styled(
+                        text = title,
+                        urgency = com.sysadmindoc.alarmclock.service.AlarmNotificationSemantics.Urgency.CAUTION
+                    )
+                )
                 .setContentText(contentText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setGroup(groupKey)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
                 .setFullScreenIntent(fullScreenPi, true)
                 .setContentIntent(fullScreenPi)
                 .setAutoCancel(true)

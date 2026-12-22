@@ -314,6 +314,7 @@ class WakeConfirmWorker @AssistedInject constructor(
             CONFIRM_WAIT_SECONDS,
             MAX_REFIRES - refireCount
         )
+        val groupKey = "acx_wake_confirm_${alarmId}_${if (testRun) "test" else "real"}"
         val notification = NotificationCompat.Builder(context, CHANNEL_WAKE_CONFIRM)
             .setSmallIcon(R.drawable.ic_notif_wake_check)
             .setContentTitle(
@@ -326,6 +327,8 @@ class WakeConfirmWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setGroup(groupKey)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
             .setFullScreenIntent(fullScreenPi, true)
             .setContentIntent(fullScreenPi)
             .setAutoCancel(true)

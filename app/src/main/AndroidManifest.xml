@@ -412,12 +412,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.AlarmClockXtreme" />
 
-        <!-- F5: Wake Confirmation activity (shown on lock screen) -->
+        <!-- F5: Wake Confirmation activity (shown on lock screen, isolated task like AlarmFiringActivity) -->
         <activity
             android:name=".ui.alarmfiring.WakeConfirmActivity"
             android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:showOnLockScreen="true"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.AlarmClockXtreme" />
 
         <!-- WorkManager: disable default initializer so HiltWorkerFactory can be used -->

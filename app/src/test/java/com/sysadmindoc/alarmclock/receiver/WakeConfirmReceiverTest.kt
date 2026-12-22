@@ -142,6 +142,9 @@ class WakeConfirmReceiverTest {
         val prompt = Shadows.shadowOf(notificationManager).getNotification(WakeConfirmWorker.notificationId(42L))
         assertNotNull(prompt)
         assertEquals(com.sysadmindoc.alarmclock.R.drawable.ic_notif_wake_check, prompt!!.smallIcon.resId)
+        assertNotNull(prompt.fullScreenIntent)
+        assertEquals("acx_wake_confirm_42_real", prompt.group)
+        assertEquals(android.app.Notification.GROUP_ALERT_ALL, prompt.groupAlertBehavior)
         val scheduled = Shadows.shadowOf(alarmManager).nextScheduledAlarm
         assertNotNull(scheduled)
         assertEquals(WakeConfirmReceiver.ACTION_REFIRE, Shadows.shadowOf(scheduled!!.operation).savedIntent.action)
@@ -442,5 +445,24 @@ class WakeConfirmReceiverTest {
         WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 0, testRun = false)
 
         assertNull(WakeConfirmReceiver.loadPending(app, 42L))
+    }
+
+    @Test
+    fun `full-screen fallback sets explicit unique group and GROUP_ALERT_ALL to avoid Android 16 auto-grouping`() {
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val alarm = Alarm(id = 77L, hour = 6, minute = 30, label = "Train")
+        val posted = com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback.post(
+            context = app,
+            alarm = alarm,
+            scheduledAt = 1_000L,
+            fireId = "fire-77",
+            hideLabel = false
+        )
+        assertTrue(posted)
+        val notif = Shadows.shadowOf(notificationManager).getNotification(AlarmService.NOTIFICATION_ID)
+        assertNotNull(notif)
+        assertNotNull(notif!!.fullScreenIntent)
+        assertEquals("acx_fsi_fallback_77", notif.group)
+        assertEquals(android.app.Notification.GROUP_ALERT_ALL, notif.groupAlertBehavior)
     }
 }

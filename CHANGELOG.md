@@ -51,6 +51,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Fixed
 
+- Hardened the wake-up check prompt and full-screen alarm fallback against Android 16 silent auto-grouping by assigning explicit unique notification groups with `GROUP_ALERT_ALL`, and isolated `WakeConfirmActivity` in its own `singleInstance` lock-screen task with `showOnLockScreen`, `FLAG_KEEP_SCREEN_ON`, and live `onNewIntent` countdown updates.
 - Background jobs that run once work again in the release build. Shrinking the app stripped something WorkManager builds on the fly, so every one of those jobs failed. The home screen widget stopped updating, alarms stopped starting a Hue or DIRIGERA sunrise, webhook retries never ran, and the full reschedule after a restart or an app update never finished. Repeating jobs weren't affected (#85, #63).
 - A Spotify alarm on a locked or sleeping phone opens Spotify again instead of going straight to the backup tone. Android quietly blocks an app from opening another app while nothing of it is on screen, so the app now waits for its ringing screen before it opens Spotify. If Spotify opens the playlist paused, it gets a play press (#82, #53).
 - The memory challenge lights its tiles one at a time, in the order you have to tap them back. It used to light the whole pattern at once and then mark you wrong for tapping in a different order. A wrong tap shows the pattern and plays it again from the start (#79).

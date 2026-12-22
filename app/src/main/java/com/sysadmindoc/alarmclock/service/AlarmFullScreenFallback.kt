@@ -53,6 +53,9 @@ object AlarmFullScreenFallback {
                 firingIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            // Explicit unique group + GROUP_ALERT_ALL keeps this plain notify()
+            // post out of Android 16's silent auto-group (GroupHelper only
+            // auto-groups ungrouped posts), so SystemUI still allows its FSI.
             val builder = NotificationCompat.Builder(context, AlarmService.CHANNEL_ALARM)
                 .setSmallIcon(R.drawable.ic_alarm)
                 .setContentTitle(
@@ -64,6 +67,8 @@ object AlarmFullScreenFallback {
                 .setContentText(alarm.label.ifBlank { context.getString(R.string.notif_alarm_title) })
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setGroup("acx_fsi_fallback_${alarm.id}")
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
                 .setFullScreenIntent(fullScreenPi, true)
                 .setContentIntent(fullScreenPi)
                 .setAutoCancel(true)
