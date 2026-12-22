@@ -178,6 +178,10 @@ class WakeConfirmWorker @AssistedInject constructor(
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
                     reasonCode = "WAKE_CONFIRM_CONFIRMED"
                 )
+                if (!testRun) {
+                    com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
+                        .deleteIfAutoDeleteAfterWakeConfirm(context, alarmId)
+                }
                 return Result.success()
             }
             delay(POLL_INTERVAL_MS)

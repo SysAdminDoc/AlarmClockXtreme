@@ -508,8 +508,10 @@ class SettingsViewModel @Inject constructor(
         it.copy(autoSnoozeOnTimeout = enabled)
     }
     fun toggleLowBatteryFailsafe(enabled: Boolean) {
-        updateSettings { it.copy(lowBatteryFailsafeEnabled = enabled) }
-        com.sysadmindoc.alarmclock.worker.LowBatteryFailsafeWorker.syncSchedule(appContext, enabled)
+        viewModelScope.launch {
+            preferencesManager.update { it.copy(lowBatteryFailsafeEnabled = enabled) }
+            com.sysadmindoc.alarmclock.worker.LowBatteryFailsafeWorker.syncSchedule(appContext, enabled)
+        }
     }
     fun updateLowBatteryFailsafeThreshold(percent: Int) = updateSettings {
         it.copy(lowBatteryFailsafeThresholdPercent = percent.coerceIn(5, 50))

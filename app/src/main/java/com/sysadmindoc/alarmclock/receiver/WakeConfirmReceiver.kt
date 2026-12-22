@@ -110,7 +110,30 @@ class WakeConfirmReceiver : BroadcastReceiver() {
 
         fun confirm(context: Context, alarmId: Long, testRun: Boolean = false) {
             cancel(context, alarmId, testRun)
+            if (!testRun) {
+                val appContext = context.applicationContext
+                confirmScope.launch {
+                    deleteIfAutoDeleteAfterWakeConfirm(appContext, alarmId)
+                }
+            }
         }
+
+        internal suspend fun deleteIfAutoDeleteAfterWakeConfirm(context: Context, alarmId: Long) {
+            runCatching {
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    context.applicationContext,
+                    AlarmClockApp.AppEntryPoint::class.java
+                )
+                val repo = entryPoint.alarmRepository()
+                val alarm = repo.getById(alarmId)?.sanitized() ?: return
+                if (com.sysadmindoc.alarmclock.service.AlarmPostDismissController.shouldAutoDeleteAfterWakeConfirm(alarm)) {
+                    entryPoint.alarmScheduler().cancel(alarm.id)
+                    repo.delete(alarm)
+                }
+            }
+        }
+
+        private val confirmScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         fun cancel(context: Context, alarmId: Long, testRun: Boolean = false) {
             val appContext = context.applicationContext
@@ -576,12 +599,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 reasonCode = "WAKE_CONFIRM_CONFIRMED"
             )
             if (!testRun) {
-                val repo = entryPoint.alarmRepository()
-                val alarm = repo.getById(alarmId)?.sanitized()
-                if (alarm != null && com.sysadmindoc.alarmclock.service.AlarmPostDismissController.shouldAutoDeleteAfterWakeConfirm(alarm)) {
-                    entryPoint.alarmScheduler().cancel(alarm.id)
-                    repo.delete(alarm)
-                }
+                deleteIfAutoDeleteAfterWakeConfirm(context, alarmId)
             }
             return
         }

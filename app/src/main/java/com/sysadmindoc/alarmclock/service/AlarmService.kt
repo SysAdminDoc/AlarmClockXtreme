@@ -939,9 +939,13 @@ class AlarmService : Service() {
                 .setInitialDelay(guardianDelay, TimeUnit.SECONDS)
                 .setInputData(guardianData)
                 .build()
+            // KEEP (not REPLACE): manual snooze and dismiss cancel this unique
+            // work explicitly, so an existing job means the previous burst
+            // ended via unanswered auto-snooze and its countdown must keep
+            // running rather than resetting on each re-fire.
             WorkManager.getInstance(applicationContext).enqueueUniqueWork(
                 "guardian_${alarm.id}",
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 guardianRequest
             )
         }
@@ -2248,6 +2252,10 @@ class AlarmService : Service() {
                 currentAlarmId = -1
                 activeAlarm.set(null)
                 outcomes.finishOccurrence(testRun, alarmId, currentScheduledAt, currentWakeConfirmRefireCount > 0)
+                if (!testRun && AlarmPostDismissController.shouldAutoDeleteAfterDismiss(alarm)) {
+                    alarmScheduler.cancel(alarm.id)
+                    repository.delete(alarm)
+                }
                 webhookEvent = WebhookEvent.AlarmDismissed
             } else {
                 if (!testRun) {
