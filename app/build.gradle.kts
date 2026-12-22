@@ -116,8 +116,12 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
             // One JVM runs the whole Robolectric suite (1,200+ tests), which
-            // outgrew Gradle's 512 MB default test heap.
-            all { it.maxHeapSize = "1536m" }
+            // outgrew Gradle's 512 MB default test heap. Robolectric 4.17+
+            // also requires exposing jdk.internal.access on SDK 36+ sandboxes.
+            all {
+                it.maxHeapSize = "1536m"
+                it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            }
         }
     }
 
@@ -740,7 +744,7 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("io.mockk:mockk:1.13.17")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // Robolectric Compose tests: AlarmFiringScreenLayoutTest renders the firing
     // screen at phone sizes and checks what's on screen without scrolling.
     testImplementation(composeBom)
