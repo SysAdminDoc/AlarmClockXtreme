@@ -38,8 +38,10 @@ class DirectBootAlarmService : Service() {
     private var currentAlarmId: Long = -1L
     private var currentTriggerTime: Long = 0L
     private var isForeground: Boolean = false
+    private var ringEndRecorded: Boolean = false
 
     private val autoStop = Runnable {
+        recordRingEnded(autoStopped = true)
         stopAlarm()
         stopSelf()
     }
@@ -56,6 +58,7 @@ class DirectBootAlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                recordRingEnded(autoStopped = false)
                 stopAlarm()
                 stopSelf()
                 return START_NOT_STICKY
@@ -114,6 +117,7 @@ class DirectBootAlarmService : Service() {
 
         startForeground(NOTIFICATION_ID, buildNotification(label, timeLabel))
         isForeground = true
+        ringEndRecorded = false
         DirectBootAlarmCache.recordFired(
             context = this,
             alarmId = alarmId,
@@ -226,6 +230,17 @@ class DirectBootAlarmService : Service() {
         } catch (_: Exception) {
         }
         vibrator = null
+    }
+
+    private fun recordRingEnded(autoStopped: Boolean) {
+        if (ringEndRecorded || currentAlarmId <= 0L) return
+        ringEndRecorded = true
+        DirectBootAlarmCache.recordFiredEnded(
+            context = this,
+            alarmId = currentAlarmId,
+            endedAt = System.currentTimeMillis(),
+            autoStopped = autoStopped
+        )
     }
 
     private fun stopAlarm() {

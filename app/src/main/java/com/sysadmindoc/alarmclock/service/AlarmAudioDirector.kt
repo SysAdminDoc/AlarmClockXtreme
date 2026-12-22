@@ -79,6 +79,21 @@ internal object AlarmAudioDirector {
     }
 
     /**
+     * Resolves a random entry from [Alarm.ringtonePool] onto [Alarm.ringtoneUri]
+     * so fallback paths (e.g. Spotify or internet-radio stall/error fallback)
+     * still play a track from the user's pool instead of dropping to the system
+     * default tone.
+     */
+    fun resolvePooledFallback(
+        alarm: Alarm,
+        random: Random = Random.Default
+    ): Alarm {
+        val pool = parseRingtonePool(alarm.ringtonePool)
+        val picked = pickNextPoolEntry(pool, excludeUri = null, random = random)
+        return if (picked != null) alarm.copy(ringtoneUri = picked) else alarm
+    }
+
+    /**
      * Decides which audio source [alarm] should start with.
      *
      * Priority:

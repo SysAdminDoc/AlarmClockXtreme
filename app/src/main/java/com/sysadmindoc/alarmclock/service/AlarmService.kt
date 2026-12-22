@@ -1307,11 +1307,12 @@ class AlarmService : Service() {
             return
         }
         try {
+            val pooledAlarm = AlarmAudioDirector.resolvePooledFallback(alarm)
             val spotifyInstalled = runCatching {
-                val uri = SpotifyUriNormalizer.normalize(alarm.spotifyUri).orEmpty()
+                val uri = SpotifyUriNormalizer.normalize(pooledAlarm.spotifyUri).orEmpty()
                 uri.isNotBlank() && SpotifyLauncher.viewIntent(Uri.parse(uri)).resolveActivity(packageManager) != null
             }.getOrDefault(false)
-            when (val source = AlarmAudioDirector.selectSource(alarm, spotifyInstalled = spotifyInstalled)) {
+            when (val source = AlarmAudioDirector.selectSource(pooledAlarm, spotifyInstalled = spotifyInstalled)) {
                 AlarmAudioSource.SilentOrHapticOnly -> Unit
                 is AlarmAudioSource.Spotify -> {
                     try {
@@ -1324,23 +1325,23 @@ class AlarmService : Service() {
                             reasonCode = "SPOTIFY_DELEGATED",
                             source = "AlarmService"
                         )
-                        launchSpotify(alarm, fireId, spotifyIntent, streamsAtLaunch)
+                        launchSpotify(pooledAlarm, fireId, spotifyIntent, streamsAtLaunch)
                         return
                     } catch (_: Exception) {
                         // Spotify unavailable or URI invalid — fall through to Media3 audio.
-                        startMedia3AudioInternal(alarm.copy(spotifyUri = ""))
+                        startMedia3AudioInternal(pooledAlarm.copy(spotifyUri = ""))
                     }
                 }
                 is AlarmAudioSource.InternetRadio -> {
-                    if (!startMedia3Radio(alarm, source.httpsUrl)) {
-                        startMedia3Tone(alarm, firstChoiceTone(alarm))
+                    if (!startMedia3Radio(pooledAlarm, source.httpsUrl)) {
+                        startMedia3Tone(pooledAlarm, firstChoiceTone(pooledAlarm))
                     }
                 }
                 is AlarmAudioSource.Ringtone -> {
                     val effectiveAlarm = if (source.fromPool) {
-                        alarm.copy(ringtoneUri = source.ringtoneUri)
+                        pooledAlarm.copy(ringtoneUri = source.ringtoneUri)
                     } else {
-                        alarm
+                        pooledAlarm
                     }
                     startMedia3Tone(effectiveAlarm, firstChoiceTone(effectiveAlarm))
                 }

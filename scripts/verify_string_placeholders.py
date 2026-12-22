@@ -15,8 +15,9 @@ from pathlib import Path
 
 # Matches Android/Java printf format specifiers, ignoring escaped '%%'
 PLACEHOLDER_RE = re.compile(
-    r"%(?:(?P<pos>\d+)\$)?(?P<flags>[-#+ 0,(]*)(?P<width>\d+)?(?:\.(?P<prec>\d+))?(?P<conv>[bBhHsScCdoxXeEfgGaAtT])"
+    r"%(?:(?P<pos>\d+)\$)?(?P<flags>[-#+ 0,(]*)(?P<width>\d+)?(?:\.(?P<prec>\d+))?(?P<conv>[bBhHsScCdoxXeEfgGaAtTn])"
 )
+MALFORMED_SPEC_RE = re.compile(r"%(?:\d+\$)?[a-zA-Z]")
 
 
 def extract_placeholders(text: str) -> list[tuple[str, str]]:
@@ -26,24 +27,38 @@ def extract_placeholders(text: str) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     implicit_idx = 0
     for match in PLACEHOLDER_RE.finditer(cleaned):
+        conv = match.group("conv").lower()
+        if conv == "n":
+            continue
         pos = match.group("pos")
         if pos is None:
             implicit_idx += 1
             pos = str(implicit_idx)
-        conv = match.group("conv").lower()
         result.append((pos, conv))
     return sorted(result)
+
+
+def has_malformed_percent(text: str, is_formatted_string: bool) -> bool:
+    """Detect stray or invalid '%' sequences that crash String.format() at runtime."""
+    cleaned = text.replace("%%", "")
+    remainder = PLACEHOLDER_RE.sub("", cleaned)
+    if is_formatted_string:
+        return "%" in remainder
+    return bool(MALFORMED_SPEC_RE.search(remainder))
 
 
 def element_text(elem: ET.Element) -> str:
     return "".join(elem.itertext())
 
 
-def parse_strings(path: Path) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+def parse_strings(
+    path: Path,
+) -> tuple[dict[str, str], dict[str, dict[str, str]], dict[str, list[str]]]:
     tree = ET.parse(path)
     root = tree.getroot()
     strings: dict[str, str] = {}
     plurals: dict[str, dict[str, str]] = {}
+    arrays: dict[str, list[str]] = {}
     for child in root:
         name = child.attrib.get("name")
         if not name:
@@ -58,7 +73,11 @@ def parse_strings(path: Path) -> tuple[dict[str, str], dict[str, dict[str, str]]
                 if item.tag == "item" and "quantity" in item.attrib:
                     items[item.attrib["quantity"]] = element_text(item)
             plurals[name] = items
-    return strings, plurals
+        elif child.tag == "string-array":
+            if child.attrib.get("formatted", "true").lower() == "false":
+                continue
+            arrays[name] = [element_text(item) for item in child if item.tag == "item"]
+    return strings, plurals, arrays
 
 
 def check_module(res_dir: Path) -> list[str]:
@@ -67,16 +86,21 @@ def check_module(res_dir: Path) -> list[str]:
     if not base_file.exists():
         return errors
     try:
-        base_strings, base_plurals = parse_strings(base_file)
+        base_strings, base_plurals, base_arrays = parse_strings(base_file)
     except ET.ParseError as exc:
         return [f"{base_file}: XML parse error: {exc}"]
+
+    for name, text in base_strings.items():
+        expected = extract_placeholders(text)
+        if has_malformed_percent(text, is_formatted_string=bool(expected)):
+            errors.append(f"{base_file}: <string name=\"{name}\"> has malformed '%' specifier")
 
     for locale_dir in sorted(res_dir.glob("values-*")):
         locale_file = locale_dir / "strings.xml"
         if not locale_file.exists():
             continue
         try:
-            loc_strings, loc_plurals = parse_strings(locale_file)
+            loc_strings, loc_plurals, loc_arrays = parse_strings(locale_file)
         except ET.ParseError as exc:
             errors.append(f"{locale_file}: XML parse error: {exc}")
             continue
@@ -86,7 +110,11 @@ def check_module(res_dir: Path) -> list[str]:
                 continue
             expected = extract_placeholders(base_strings[name])
             actual = extract_placeholders(text)
-            if expected != actual:
+            if has_malformed_percent(text, is_formatted_string=bool(expected or actual)):
+                errors.append(
+                    f"{locale_file}: <string name=\"{name}\"> has malformed '%' specifier"
+                )
+            elif expected != actual:
                 errors.append(
                     f"{locale_file}: <string name=\"{name}\"> placeholder mismatch: "
                     f"expected {expected}, got {actual}"
@@ -100,12 +128,39 @@ def check_module(res_dir: Path) -> list[str]:
             expected = extract_placeholders(ref_text)
             for qty, text in items.items():
                 actual = extract_placeholders(text)
-                if expected and actual != expected:
+                if has_malformed_percent(text, is_formatted_string=bool(expected or actual)):
+                    errors.append(
+                        f"{locale_file}: <plurals name=\"{name}\">[{qty}] has malformed '%' specifier"
+                    )
+                elif actual != expected:
                     # Allow singular 'one' omitting numeric count only if base 'one' also does
                     if qty in base_items and extract_placeholders(base_items[qty]) == actual:
                         continue
                     errors.append(
                         f"{locale_file}: <plurals name=\"{name}\">[{qty}] placeholder mismatch: "
+                        f"expected {expected}, got {actual}"
+                    )
+
+        for name, items in loc_arrays.items():
+            if name not in base_arrays:
+                continue
+            base_items = base_arrays[name]
+            if len(items) != len(base_items):
+                errors.append(
+                    f"{locale_file}: <string-array name=\"{name}\"> item count mismatch: "
+                    f"expected {len(base_items)}, got {len(items)}"
+                )
+                continue
+            for idx, (base_text, loc_text) in enumerate(zip(base_items, items)):
+                expected = extract_placeholders(base_text)
+                actual = extract_placeholders(loc_text)
+                if has_malformed_percent(loc_text, is_formatted_string=bool(expected or actual)):
+                    errors.append(
+                        f"{locale_file}: <string-array name=\"{name}\">[{idx}] has malformed '%' specifier"
+                    )
+                elif actual != expected:
+                    errors.append(
+                        f"{locale_file}: <string-array name=\"{name}\">[{idx}] placeholder mismatch: "
                         f"expected {expected}, got {actual}"
                     )
 

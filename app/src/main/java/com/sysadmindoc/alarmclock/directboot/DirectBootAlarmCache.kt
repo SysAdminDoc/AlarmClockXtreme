@@ -27,12 +27,16 @@ object DirectBootAlarmCache {
     private const val KEY_INCIDENT_ALARM_ID = "pending_incident_alarm_id"
     private const val KEY_INCIDENT_TRIGGER_TIME = "pending_incident_trigger_time"
     private const val KEY_INCIDENT_FIRED_AT = "pending_incident_fired_at"
+    private const val KEY_INCIDENT_ENDED_AT = "pending_incident_ended_at"
+    private const val KEY_INCIDENT_AUTO_STOPPED = "pending_incident_auto_stopped"
     private const val DIRECT_BOOT_SHOW_REQUEST_CODE = 91_700
 
     data class DirectBootFiredRecord(
         val alarmId: Long,
         val triggerTime: Long,
-        val firedAt: Long
+        val firedAt: Long,
+        val endedAt: Long = 0L,
+        val autoStopped: Boolean = false
     )
 
     /**
@@ -164,6 +168,8 @@ object DirectBootAlarmCache {
             .putLong(KEY_INCIDENT_ALARM_ID, alarmId)
             .putLong(KEY_INCIDENT_TRIGGER_TIME, triggerTime)
             .putLong(KEY_INCIDENT_FIRED_AT, firedAt)
+            .remove(KEY_INCIDENT_ENDED_AT)
+            .remove(KEY_INCIDENT_AUTO_STOPPED)
         read(context)?.let { current ->
             if (current.alarmId == alarmId) {
                 edit
@@ -182,23 +188,69 @@ object DirectBootAlarmCache {
         edit.apply()
     }
 
+    /** Records when the pre-unlock Direct Boot ring stopped (user Stop or auto-stop). */
+    fun recordFiredEnded(
+        context: Context,
+        alarmId: Long,
+        endedAt: Long,
+        autoStopped: Boolean
+    ) {
+        if (alarmId <= 0L || endedAt <= 0L) return
+        val p = prefs(context)
+        if (p.getLong(KEY_INCIDENT_ALARM_ID, -1L) != alarmId) return
+        p.edit()
+            .putLong(KEY_INCIDENT_ENDED_AT, endedAt)
+            .putBoolean(KEY_INCIDENT_AUTO_STOPPED, autoStopped)
+            .apply()
+    }
+
+    /**
+     * Reads the pre-unlock ring record kept in device-protected storage without
+     * clearing it, so callers only clear after the Room write succeeds.
+     */
+    fun peekPendingFiredIncident(context: Context): DirectBootFiredRecord? {
+        val p = prefs(context)
+        val alarmId = p.getLong(KEY_INCIDENT_ALARM_ID, -1L)
+        val triggerTime = p.getLong(KEY_INCIDENT_TRIGGER_TIME, 0L)
+        val firedAt = p.getLong(KEY_INCIDENT_FIRED_AT, 0L)
+        if (alarmId <= 0L || firedAt <= 0L) return null
+        val endedAt = p.getLong(KEY_INCIDENT_ENDED_AT, 0L)
+        val autoStopped = p.getBoolean(KEY_INCIDENT_AUTO_STOPPED, false)
+        return DirectBootFiredRecord(
+            alarmId = alarmId,
+            triggerTime = triggerTime,
+            firedAt = firedAt,
+            endedAt = endedAt,
+            autoStopped = autoStopped
+        )
+    }
+
+    /** Clears the pending Direct Boot incident record only if it matches what was persisted. */
+    fun clearPendingFiredIncident(context: Context, alarmId: Long, firedAt: Long) {
+        val p = prefs(context)
+        if (p.getLong(KEY_INCIDENT_ALARM_ID, -1L) != alarmId ||
+            p.getLong(KEY_INCIDENT_FIRED_AT, 0L) != firedAt
+        ) {
+            return
+        }
+        p.edit()
+            .remove(KEY_INCIDENT_ALARM_ID)
+            .remove(KEY_INCIDENT_TRIGGER_TIME)
+            .remove(KEY_INCIDENT_FIRED_AT)
+            .remove(KEY_INCIDENT_ENDED_AT)
+            .remove(KEY_INCIDENT_AUTO_STOPPED)
+            .apply()
+    }
+
     /**
      * Reads and clears the pre-unlock ring record kept in device-protected
      * storage so it can be copied into the credential-encrypted incident table
      * once the phone is unlocked.
      */
     fun consumePendingFiredIncident(context: Context): DirectBootFiredRecord? {
-        val p = prefs(context)
-        val alarmId = p.getLong(KEY_INCIDENT_ALARM_ID, -1L)
-        val triggerTime = p.getLong(KEY_INCIDENT_TRIGGER_TIME, 0L)
-        val firedAt = p.getLong(KEY_INCIDENT_FIRED_AT, 0L)
-        if (alarmId <= 0L || firedAt <= 0L) return null
-        p.edit()
-            .remove(KEY_INCIDENT_ALARM_ID)
-            .remove(KEY_INCIDENT_TRIGGER_TIME)
-            .remove(KEY_INCIDENT_FIRED_AT)
-            .apply()
-        return DirectBootFiredRecord(alarmId = alarmId, triggerTime = triggerTime, firedAt = firedAt)
+        val record = peekPendingFiredIncident(context) ?: return null
+        clearPendingFiredIncident(context, record.alarmId, record.firedAt)
+        return record
     }
 
     fun consumeFiredOneShotMarker(context: Context, alarm: Alarm, now: Long): Boolean {

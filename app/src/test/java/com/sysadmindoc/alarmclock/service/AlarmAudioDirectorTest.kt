@@ -46,6 +46,17 @@ class AlarmAudioDirectorTest {
         val picked = AlarmAudioDirector.selectSource(pooled, spotifyInstalled = false, random = Random(1)) as AlarmAudioSource.Ringtone
         assertTrue(picked.fromPool)
         assertTrue(picked.ringtoneUri in listOf("content://a", "content://b"))
+
+        // Spotify/radio alarms with a ringtone pool preserve a resolved pool track for fallback playback.
+        val radioWithPool = Alarm(
+            id = 5,
+            internetRadioUrl = "https://stream.example.com/live",
+            ringtonePool = "content://pool/a,content://pool/b",
+            ringtoneUri = ""
+        )
+        val resolvedFallback = AlarmAudioDirector.resolvePooledFallback(radioWithPool, random = Random(2))
+        assertTrue(resolvedFallback.ringtoneUri in listOf("content://pool/a", "content://pool/b"))
+        assertEquals("https://stream.example.com/live", resolvedFallback.internetRadioUrl)
     }
 
     @Test

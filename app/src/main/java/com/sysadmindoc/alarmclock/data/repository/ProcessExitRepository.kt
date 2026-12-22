@@ -115,6 +115,8 @@ internal object ProcessExitReports {
      * still going. Auto-silence tops out at 4 hours and logs its own row.
      */
     private const val MAX_RING_MS = 5 * 60 * 60 * 1000L
+    /** DirectBootAlarmService auto-stops after 10 minutes, so an unclosed pre-unlock ring cannot still be ringing hours later. */
+    private const val DIRECT_BOOT_MAX_RING_MS = 10 * 60 * 1000L
 
     /** An alarm's state rows in time order. An edit writes a cancel and a new arm in the same millisecond, so on a tie the arm wins. */
     private val STATE_ORDER = compareBy<AlarmIncidentEvent>(
@@ -209,22 +211,21 @@ internal object ProcessExitReports {
             incidents.count { serviceRow(it, AlarmIncidentEvent.STATUS_RECEIVED) && sameFire(it, armed) } >
                 incidents.count { serviceRow(it, AlarmIncidentEvent.STATUS_FAILED) && sameFire(it, armed) }
         fun effectiveArmedWhenDue(armed: AlarmIncidentEvent): AlarmIncidentEvent? {
-            val last = states.filter { it.alarmId == armed.alarmId && it.eventAt < armed.scheduledAt }
-                .maxWithOrNull(STATE_ORDER) ?: return null
-            if (last.reasonCode == AlarmIncidentEvent.REASON_CANCELLED) return null
-            if (last.scheduledAt == armed.scheduledAt) return armed
-            if (last.reasonCode == AlarmIncidentEvent.REASON_AUTO_REARM_LEAD) {
-                val lastBeforeMoved = states
-                    .filter { it.alarmId == armed.alarmId && it.eventAt < last.scheduledAt }
-                    .maxWithOrNull(STATE_ORDER)
-                if (lastBeforeMoved == null ||
-                    (lastBeforeMoved.reasonCode != AlarmIncidentEvent.REASON_CANCELLED &&
-                        lastBeforeMoved.scheduledAt == last.scheduledAt)
-                ) {
-                    return last
+            var current = armed
+            val laterStates = states
+                .filter { it.alarmId == armed.alarmId && it.eventAt > armed.eventAt }
+                .sortedWith(STATE_ORDER)
+            for (next in laterStates) {
+                if (next.eventAt >= current.scheduledAt) break
+                if (next.reasonCode == AlarmIncidentEvent.REASON_CANCELLED) return null
+                if (next.scheduledAt == current.scheduledAt) continue
+                if (next.reasonCode == AlarmIncidentEvent.REASON_AUTO_REARM_LEAD) {
+                    current = next
+                    continue
                 }
+                return null
             }
-            return null
+            return current
         }
         fun backed(armed: AlarmIncidentEvent) = armed.alarmId in enabledAlarms || rang(armed) ||
             states.any { it.alarmId == armed.alarmId && it.eventAt > exitAt }
@@ -241,7 +242,12 @@ internal object ProcessExitReports {
             .filter { serviceRow(it, AlarmIncidentEvent.STATUS_RECEIVED) && it.eventAt <= exitAt }
             .maxByOrNull { it.eventAt }
             ?.takeIf { start ->
-                exitAt - start.eventAt <= MAX_RING_MS && rang(start) && incidents.none {
+                val ringWindowMs = if (start.source == DIRECT_BOOT_RING_SOURCE) {
+                    DIRECT_BOOT_MAX_RING_MS
+                } else {
+                    MAX_RING_MS
+                }
+                exitAt - start.eventAt <= ringWindowMs && rang(start) && incidents.none {
                     it.alarmId == start.alarmId && it.eventAt in start.eventAt..exitAt && endsRing(it)
                 }
             }

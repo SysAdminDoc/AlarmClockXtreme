@@ -111,17 +111,19 @@ class AlarmClockApp : Application(), Configuration.Provider {
         appScope.launch {
             runCatching {
                 com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
-                    .consumePendingFiredIncident(this@AlarmClockApp)?.let { fired ->
+                    .peekPendingFiredIncident(this@AlarmClockApp)?.let { fired ->
                         val entryPoint = EntryPointAccessors.fromApplication(
                             this@AlarmClockApp,
                             AppEntryPoint::class.java
                         )
-                        entryPoint.alarmIncidentRepository().record(
+                        val repo = entryPoint.alarmIncidentRepository()
+                        val fireId = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.fireIdFor(
+                            fired.alarmId,
+                            fired.triggerTime
+                        )
+                        val startRowId = repo.record(
                             alarmId = fired.alarmId,
-                            fireId = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.fireIdFor(
-                                fired.alarmId,
-                                fired.triggerTime
-                            ),
+                            fireId = fireId,
                             scheduledAt = fired.triggerTime,
                             eventAt = fired.firedAt,
                             type = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
@@ -129,6 +131,38 @@ class AlarmClockApp : Application(), Configuration.Provider {
                             reasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_DIRECT_BOOT_START_RECEIVED,
                             source = com.sysadmindoc.alarmclock.data.repository.ProcessExitReports.DIRECT_BOOT_RING_SOURCE
                         )
+                        if (startRowId != null) {
+                            val endWritten = if (fired.endedAt > 0L) {
+                                repo.record(
+                                    alarmId = fired.alarmId,
+                                    fireId = fireId,
+                                    scheduledAt = fired.triggerTime,
+                                    eventAt = fired.endedAt,
+                                    type = if (fired.autoStopped) {
+                                        com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.TYPE_AUTO_SILENCE
+                                    } else {
+                                        com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.TYPE_USER_ACTION
+                                    },
+                                    status = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.STATUS_SUCCEEDED,
+                                    reasonCode = if (fired.autoStopped) {
+                                        "DIRECT_BOOT_AUTO_STOPPED"
+                                    } else {
+                                        com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_DISMISSED
+                                    },
+                                    source = com.sysadmindoc.alarmclock.data.repository.ProcessExitReports.DIRECT_BOOT_RING_SOURCE
+                                ) != null
+                            } else {
+                                true
+                            }
+                            if (endWritten) {
+                                com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
+                                    .clearPendingFiredIncident(
+                                        this@AlarmClockApp,
+                                        fired.alarmId,
+                                        fired.firedAt
+                                    )
+                            }
+                        }
                     }
             }
             runCatching {

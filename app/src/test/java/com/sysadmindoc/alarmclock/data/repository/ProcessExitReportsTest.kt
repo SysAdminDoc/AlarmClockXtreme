@@ -561,5 +561,48 @@ class ProcessExitReportsTest {
             ExitAlarmOutcome.RANG to movedAt,
             outcome(listOf(armedOriginal, appRearm, serviceStart(scheduledAt = movedAt)), now = movedAt + 60_000L)
         )
+        // If the earlier-shifted alarm rang and was dismissed/rescheduled BEFORE originalAt -> still RANG (not CHANGED).
+        val postRingReschedule = armed(
+            eventAt = movedAt + 60_000L,
+            scheduledAt = originalAt + 24 * 60 * 60_000L
+        )
+        assertEquals(
+            ExitAlarmOutcome.RANG to movedAt,
+            outcome(
+                listOf(armedOriginal, appRearm, serviceStart(scheduledAt = movedAt), postRingReschedule),
+                now = movedAt + 120_000L
+            )
+        )
+    }
+
+    @Test
+    fun `a stopped pre-unlock direct boot ring does not mark a later exit as ringing`() {
+        val directBootAt = exitAt - 2 * 60 * 60_000L
+        val priorArm = armed(eventAt = directBootAt - 60_000L, scheduledAt = directBootAt)
+        val directBootStart = incident(
+            AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+            eventAt = directBootAt,
+            scheduledAt = directBootAt,
+            status = AlarmIncidentEvent.STATUS_RECEIVED,
+            reasonCode = AlarmIncidentEvent.REASON_DIRECT_BOOT_START_RECEIVED,
+            source = ProcessExitReports.DIRECT_BOOT_RING_SOURCE
+        )
+        val directBootStop = incident(
+            AlarmIncidentEvent.TYPE_USER_ACTION,
+            eventAt = directBootAt + 60_000L,
+            scheduledAt = directBootAt,
+            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+            reasonCode = AlarmIncidentEvent.REASON_DISMISSED,
+            source = ProcessExitReports.DIRECT_BOOT_RING_SOURCE
+        )
+        assertEquals(
+            ExitAlarmOutcome.NO_ALARM_SET to 0L,
+            outcome(listOf(priorArm, directBootStart, directBootStop), now = exitAt + 60_000L)
+        )
+        // Even without a recorded stop, a direct-boot ring older than its 10m auto-stop cap is not still ringing.
+        assertEquals(
+            ExitAlarmOutcome.NO_ALARM_SET to 0L,
+            outcome(listOf(priorArm, directBootStart), now = exitAt + 60_000L)
+        )
     }
 }

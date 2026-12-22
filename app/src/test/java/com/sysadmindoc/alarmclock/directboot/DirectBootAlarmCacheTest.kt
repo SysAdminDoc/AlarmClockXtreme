@@ -188,4 +188,27 @@ class DirectBootAlarmCacheTest {
         DirectBootAlarmCache.recordFired(context, alarmId = 9L, triggerTime = now + 60_000L, firedAt = now)
         assertFalse(DirectBootAlarmCache.consumeFiredOneShotMarker(context, alarm(9L), now))
     }
+
+    @Test
+    fun pendingFiredIncidentPeeksWithEndTimeAndClearsOnlyOnMatchingRecord() {
+        DirectBootAlarmCache.recordFired(context, alarmId = 14L, triggerTime = now - 5_000L, firedAt = now - 4_000L)
+        DirectBootAlarmCache.recordFiredEnded(context, alarmId = 14L, endedAt = now - 1_000L, autoStopped = false)
+
+        val firstPeek = requireNotNull(DirectBootAlarmCache.peekPendingFiredIncident(context))
+        assertEquals(14L, firstPeek.alarmId)
+        assertEquals(now - 4_000L, firstPeek.firedAt)
+        assertEquals(now - 1_000L, firstPeek.endedAt)
+        assertFalse(firstPeek.autoStopped)
+
+        // Peeking does not clear (so a failed DB write retries on next startup).
+        assertEquals(firstPeek, DirectBootAlarmCache.peekPendingFiredIncident(context))
+
+        // Clearing with mismatched firedAt leaves it untouched.
+        DirectBootAlarmCache.clearPendingFiredIncident(context, alarmId = 14L, firedAt = now)
+        assertEquals(firstPeek, DirectBootAlarmCache.peekPendingFiredIncident(context))
+
+        // Clearing with matching alarmId + firedAt removes it.
+        DirectBootAlarmCache.clearPendingFiredIncident(context, alarmId = 14L, firedAt = now - 4_000L)
+        assertNull(DirectBootAlarmCache.peekPendingFiredIncident(context))
+    }
 }

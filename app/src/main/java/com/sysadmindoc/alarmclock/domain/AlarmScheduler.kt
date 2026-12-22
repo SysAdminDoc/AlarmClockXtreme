@@ -117,7 +117,8 @@ class AlarmScheduler @Inject constructor(
         alarm: Alarm,
         requestWidgetUpdate: Boolean = true,
         notBeforeMillis: Long = 0L,
-        scheduleReasonCode: String? = null
+        scheduleReasonCode: String? = null,
+        allowWeatherLeadReason: Boolean = false
     ) {
         val sanitizedAlarm = alarm.sanitized()
         CalendarSkipMarks.clear(context, sanitizedAlarm.id)
@@ -331,7 +332,9 @@ class AlarmScheduler @Inject constructor(
                             triggerTime - sanitizedAlarm.weatherEarlyMinutes * 60_000L,
                             System.currentTimeMillis() + 60_000L
                         )
-                        effectiveScheduleReason = AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+                        if (allowWeatherLeadReason && effectiveScheduleReason == null) {
+                            effectiveScheduleReason = AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+                        }
                     }
                 }
             }
@@ -643,7 +646,11 @@ class AlarmScheduler @Inject constructor(
                     )
                 } else {
                     // Needs recalculation (past or unset trigger time)
-                    schedule(alarm, requestWidgetUpdate = false)
+                    schedule(
+                        alarm,
+                        requestWidgetUpdate = false,
+                        allowWeatherLeadReason = true
+                    )
                 }
             }
             yield()
