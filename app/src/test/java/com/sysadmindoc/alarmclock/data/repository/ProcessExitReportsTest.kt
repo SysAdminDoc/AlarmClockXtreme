@@ -518,4 +518,48 @@ class ProcessExitReportsTest {
             ProcessExitReports.alarmOutcome(lateExit, ringStarted(), mapOf(7L to 0L), lateExit + 60_000L)
         )
     }
+
+    @Test
+    fun `a pre-unlock direct boot ring copied after unlock counts as rang`() {
+        val directBootRing = incident(
+            AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+            eventAt = alarmAt + 200L,
+            scheduledAt = alarmAt,
+            status = AlarmIncidentEvent.STATUS_RECEIVED,
+            reasonCode = AlarmIncidentEvent.REASON_DIRECT_BOOT_START_RECEIVED,
+            source = ProcessExitReports.DIRECT_BOOT_RING_SOURCE
+        )
+        assertEquals(
+            ExitAlarmOutcome.RANG to alarmAt,
+            outcome(listOf(armedBeforeExit, directBootRing), now = alarmAt + 60_000L)
+        )
+    }
+
+    @Test
+    fun `a weather or commute lead re-arm after the exit reads as owed not changed`() {
+        val originalAt = exitAt + 60 * 60_000L
+        val movedAt = originalAt - 15 * 60_000L
+        val armedOriginal = armed(eventAt = exitAt - 5_000L, scheduledAt = originalAt)
+        val appRearm = incident(
+            AlarmIncidentEvent.TYPE_SCHEDULE,
+            eventAt = exitAt + 5_000L,
+            scheduledAt = movedAt,
+            reasonCode = AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+        )
+        // Before the moved time arrives -> NOT_DUE_YET at the moved time (not CHANGED).
+        assertEquals(
+            ExitAlarmOutcome.NOT_DUE_YET to movedAt,
+            outcome(listOf(armedOriginal, appRearm), now = movedAt - 1_000L)
+        )
+        // Past the moved time with no ring -> NO_RING_RECORDED (owed, not CHANGED).
+        assertEquals(
+            ExitAlarmOutcome.NO_RING_RECORDED to movedAt,
+            outcome(listOf(armedOriginal, appRearm), now = movedAt + 60_000L)
+        )
+        // If the moved occurrence did ring -> RANG.
+        assertEquals(
+            ExitAlarmOutcome.RANG to movedAt,
+            outcome(listOf(armedOriginal, appRearm, serviceStart(scheduledAt = movedAt)), now = movedAt + 60_000L)
+        )
+    }
 }

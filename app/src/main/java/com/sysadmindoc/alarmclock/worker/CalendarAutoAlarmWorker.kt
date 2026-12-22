@@ -364,7 +364,14 @@ class CalendarAutoAlarmWorker @AssistedInject constructor(
         if (existing != null) scheduler.cancel(existing.id, keepFollowUps = true)
         val savedId = repository.save(updated)
         CalendarRingDays.record(context, savedId, ringMinute, meetingDay)
-        scheduler.schedule(updated.copy(id = savedId))
+        scheduler.schedule(
+            updated.copy(id = savedId),
+            scheduleReasonCode = if (existing != null) {
+                com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+            } else {
+                null
+            }
+        )
         return Result.success()
     }
 

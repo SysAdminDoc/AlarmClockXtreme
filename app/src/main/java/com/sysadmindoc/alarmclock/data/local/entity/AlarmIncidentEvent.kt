@@ -73,6 +73,10 @@ data class AlarmIncidentEvent(
         const val REASON_NONE = "NONE"
         /** A SCHEDULE row with this reason means the alarm was disarmed (deleted, turned off or replaced). */
         const val REASON_CANCELLED = "CANCELLED"
+        /** A SCHEDULE row moved by the app itself (weather or commute lead), not a user edit. */
+        const val REASON_AUTO_REARM_LEAD = "AUTO_REARM_LEAD"
+        /** Pre-unlock Direct Boot ring copied into the incident log after first unlock. */
+        const val REASON_DIRECT_BOOT_START_RECEIVED = "DIRECT_BOOT_START_RECEIVED"
         /** AlarmReceiver's BROADCAST row: AlarmManager itself delivered the fire. */
         const val REASON_ALARM_MANAGER_DELIVERED = "ALARM_MANAGER_DELIVERED"
         /** AlarmService's FOREGROUND_SERVICE rows, one for each start command it takes for a real ring (a test run writes none). REDELIVERED marks a redelivered one. */

@@ -24,7 +24,16 @@ object DirectBootAlarmCache {
     private const val KEY_FIRED_ALARM_ID = "fired_alarm_id"
     private const val KEY_FIRED_TRIGGER_TIME = "fired_trigger_time"
     private const val KEY_FIRED_AT = "fired_at"
+    private const val KEY_INCIDENT_ALARM_ID = "pending_incident_alarm_id"
+    private const val KEY_INCIDENT_TRIGGER_TIME = "pending_incident_trigger_time"
+    private const val KEY_INCIDENT_FIRED_AT = "pending_incident_fired_at"
     private const val DIRECT_BOOT_SHOW_REQUEST_CODE = 91_700
+
+    data class DirectBootFiredRecord(
+        val alarmId: Long,
+        val triggerTime: Long,
+        val firedAt: Long
+    )
 
     /**
      * Keeps [alarm] when it rings before whatever the cache holds, or when the
@@ -152,6 +161,9 @@ object DirectBootAlarmCache {
             .putLong(KEY_FIRED_ALARM_ID, alarmId)
             .putLong(KEY_FIRED_TRIGGER_TIME, triggerTime)
             .putLong(KEY_FIRED_AT, firedAt)
+            .putLong(KEY_INCIDENT_ALARM_ID, alarmId)
+            .putLong(KEY_INCIDENT_TRIGGER_TIME, triggerTime)
+            .putLong(KEY_INCIDENT_FIRED_AT, firedAt)
         read(context)?.let { current ->
             if (current.alarmId == alarmId) {
                 edit
@@ -168,6 +180,25 @@ object DirectBootAlarmCache {
             }
         }
         edit.apply()
+    }
+
+    /**
+     * Reads and clears the pre-unlock ring record kept in device-protected
+     * storage so it can be copied into the credential-encrypted incident table
+     * once the phone is unlocked.
+     */
+    fun consumePendingFiredIncident(context: Context): DirectBootFiredRecord? {
+        val p = prefs(context)
+        val alarmId = p.getLong(KEY_INCIDENT_ALARM_ID, -1L)
+        val triggerTime = p.getLong(KEY_INCIDENT_TRIGGER_TIME, 0L)
+        val firedAt = p.getLong(KEY_INCIDENT_FIRED_AT, 0L)
+        if (alarmId <= 0L || firedAt <= 0L) return null
+        p.edit()
+            .remove(KEY_INCIDENT_ALARM_ID)
+            .remove(KEY_INCIDENT_TRIGGER_TIME)
+            .remove(KEY_INCIDENT_FIRED_AT)
+            .apply()
+        return DirectBootFiredRecord(alarmId = alarmId, triggerTime = triggerTime, firedAt = firedAt)
     }
 
     fun consumeFiredOneShotMarker(context: Context, alarm: Alarm, now: Long): Boolean {

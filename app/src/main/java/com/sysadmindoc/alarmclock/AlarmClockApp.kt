@@ -110,6 +110,28 @@ class AlarmClockApp : Application(), Configuration.Provider {
         registerLowBatteryFailsafeReceiver()
         appScope.launch {
             runCatching {
+                com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
+                    .consumePendingFiredIncident(this@AlarmClockApp)?.let { fired ->
+                        val entryPoint = EntryPointAccessors.fromApplication(
+                            this@AlarmClockApp,
+                            AppEntryPoint::class.java
+                        )
+                        entryPoint.alarmIncidentRepository().record(
+                            alarmId = fired.alarmId,
+                            fireId = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.fireIdFor(
+                                fired.alarmId,
+                                fired.triggerTime
+                            ),
+                            scheduledAt = fired.triggerTime,
+                            eventAt = fired.firedAt,
+                            type = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+                            status = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.STATUS_RECEIVED,
+                            reasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_DIRECT_BOOT_START_RECEIVED,
+                            source = com.sysadmindoc.alarmclock.data.repository.ProcessExitReports.DIRECT_BOOT_RING_SOURCE
+                        )
+                    }
+            }
+            runCatching {
                 LowBatteryFailsafeWorker.syncSchedule(
                     this@AlarmClockApp,
                     preferencesManager.getCurrentSettings().lowBatteryFailsafeEnabled

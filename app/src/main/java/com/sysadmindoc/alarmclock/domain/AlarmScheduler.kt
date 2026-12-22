@@ -116,7 +116,8 @@ class AlarmScheduler @Inject constructor(
     suspend fun schedule(
         alarm: Alarm,
         requestWidgetUpdate: Boolean = true,
-        notBeforeMillis: Long = 0L
+        notBeforeMillis: Long = 0L,
+        scheduleReasonCode: String? = null
     ) {
         val sanitizedAlarm = alarm.sanitized()
         CalendarSkipMarks.clear(context, sanitizedAlarm.id)
@@ -300,6 +301,7 @@ class AlarmScheduler @Inject constructor(
             }
         }
 
+        var effectiveScheduleReason = scheduleReasonCode
         if (sanitizedAlarm.weatherEarlyMinutes > 0 && triggerTime > 0) {
             val weatherSettings = preferencesManager.getCurrentSettings()
             val lat = weatherSettings.lastKnownLatitude
@@ -329,12 +331,13 @@ class AlarmScheduler @Inject constructor(
                             triggerTime - sanitizedAlarm.weatherEarlyMinutes * 60_000L,
                             System.currentTimeMillis() + 60_000L
                         )
+                        effectiveScheduleReason = AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
                     }
                 }
             }
         }
 
-        armOccurrence(sanitizedAlarm, triggerTime)
+        armOccurrence(sanitizedAlarm, triggerTime, effectiveScheduleReason)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         syncBedtimeDndRule()
     }
@@ -1003,11 +1006,15 @@ class AlarmScheduler @Inject constructor(
      * takes [triggerTime]: while the arm keeps failing, it is what can still
      * ring that occurrence.
      */
-    private suspend fun armOccurrence(alarm: Alarm, triggerTime: Long) {
+    private suspend fun armOccurrence(
+        alarm: Alarm,
+        triggerTime: Long,
+        scheduleReasonCode: String? = null
+    ) {
         armLocks.getOrPut(alarm.id) { Mutex() }.withLock {
             val liveTrigger = liveArmTrigger(alarm.id)
             repository.updateNextTrigger(alarm.id, triggerTime)
-            val kept = scheduleAlarmClock(alarm.id, triggerTime, liveTrigger)
+            val kept = scheduleAlarmClock(alarm.id, triggerTime, liveTrigger, scheduleReasonCode)
             if (kept != null) repository.updateNextTrigger(alarm.id, kept)
             val ringsAt = kept?.takeIf { it > System.currentTimeMillis() } ?: triggerTime
             cacheForDirectBoot(alarm, ringsAt)
@@ -1020,7 +1027,12 @@ class AlarmScheduler @Inject constructor(
      * stores back, or null when this arm was set or there was nothing to keep.
      * Only [armOccurrence] calls it, one call per alarm at a time.
      */
-    private fun scheduleAlarmClock(alarmId: Long, triggerTime: Long, liveTrigger: Long?): Long? {
+    private fun scheduleAlarmClock(
+        alarmId: Long,
+        triggerTime: Long,
+        liveTrigger: Long?,
+        scheduleReasonCode: String? = null
+    ): Long? {
         DirectBootAlarmCache.cancelScheduledFallback(context, alarmId)
         val fireId = AlarmIncidentEvent.fireIdFor(alarmId, triggerTime)
         val showAlarmClockIcon = preferencesManager.getCachedSettings().showAlarmClockIcon
@@ -1061,7 +1073,7 @@ class AlarmScheduler @Inject constructor(
                 fireId = fireId,
                 triggerTime = triggerTime,
                 status = AlarmIncidentEvent.STATUS_SUCCEEDED,
-                reasonCode = if (showAlarmClockIcon) "SET_ALARM_CLOCK" else "SET_EXACT_ALLOW_WHILE_IDLE"
+                reasonCode = scheduleReasonCode ?: if (showAlarmClockIcon) "SET_ALARM_CLOCK" else "SET_EXACT_ALLOW_WHILE_IDLE"
             )
         } catch (e: SecurityException) {
             android.util.Log.w(

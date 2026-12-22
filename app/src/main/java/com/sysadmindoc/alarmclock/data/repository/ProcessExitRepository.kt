@@ -105,6 +105,7 @@ internal object ProcessExitReports {
 
     /** Only the ringing service's own rows prove a ring started. */
     private const val RING_SOURCE = "AlarmService"
+    internal const val DIRECT_BOOT_RING_SOURCE = "DirectBootAlarmService"
 
     /** A dismiss or snooze that found the alarm row gone still ends the ring. */
     private const val ROW_MISSING = "_ROW_MISSING"
@@ -201,14 +202,29 @@ internal object ProcessExitReports {
         fun sameFire(row: AlarmIncidentEvent, armed: AlarmIncidentEvent) =
             row.alarmId == armed.alarmId && row.scheduledAt == armed.scheduledAt
         fun serviceRow(row: AlarmIncidentEvent, status: String) =
-            row.type == AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE && row.status == status && row.source == RING_SOURCE
+            row.type == AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE &&
+                row.status == status &&
+                (row.source == RING_SOURCE || row.source == DIRECT_BOOT_RING_SOURCE)
         fun rang(armed: AlarmIncidentEvent) =
             incidents.count { serviceRow(it, AlarmIncidentEvent.STATUS_RECEIVED) && sameFire(it, armed) } >
                 incidents.count { serviceRow(it, AlarmIncidentEvent.STATUS_FAILED) && sameFire(it, armed) }
-        fun stillArmedWhenDue(armed: AlarmIncidentEvent): Boolean {
+        fun effectiveArmedWhenDue(armed: AlarmIncidentEvent): AlarmIncidentEvent? {
             val last = states.filter { it.alarmId == armed.alarmId && it.eventAt < armed.scheduledAt }
-                .maxWithOrNull(STATE_ORDER) ?: return false
-            return last.reasonCode != AlarmIncidentEvent.REASON_CANCELLED && last.scheduledAt == armed.scheduledAt
+                .maxWithOrNull(STATE_ORDER) ?: return null
+            if (last.reasonCode == AlarmIncidentEvent.REASON_CANCELLED) return null
+            if (last.scheduledAt == armed.scheduledAt) return armed
+            if (last.reasonCode == AlarmIncidentEvent.REASON_AUTO_REARM_LEAD) {
+                val lastBeforeMoved = states
+                    .filter { it.alarmId == armed.alarmId && it.eventAt < last.scheduledAt }
+                    .maxWithOrNull(STATE_ORDER)
+                if (lastBeforeMoved == null ||
+                    (lastBeforeMoved.reasonCode != AlarmIncidentEvent.REASON_CANCELLED &&
+                        lastBeforeMoved.scheduledAt == last.scheduledAt)
+                ) {
+                    return last
+                }
+            }
+            return null
         }
         fun backed(armed: AlarmIncidentEvent) = armed.alarmId in enabledAlarms || rang(armed) ||
             states.any { it.alarmId == armed.alarmId && it.eventAt > exitAt }
@@ -239,8 +255,13 @@ internal object ProcessExitReports {
             .filter { it.reasonCode != AlarmIncidentEvent.REASON_CANCELLED && it.scheduledAt > exitAt }
             .filter { backed(it) }
             .sortedBy { it.scheduledAt }
-        val armed = armedAtExit.firstOrNull { rang(it) || stillArmedWhenDue(it) }
-        if (armed == null) {
+        val resolved = armedAtExit.firstNotNullOfOrNull { armed ->
+            when {
+                rang(armed) -> armed
+                else -> effectiveArmedWhenDue(armed)
+            }
+        }
+        if (resolved == null) {
             armedAtExit.firstOrNull()?.let { return ExitAlarmOutcome.CHANGED to it.scheduledAt }
             val stateLost = enabledAlarms.any { (id, createdAt) ->
                 createdAt <= exitAt && states.none { it.alarmId == id && it.eventAt <= exitAt }
@@ -248,10 +269,10 @@ internal object ProcessExitReports {
             return (if (stateLost) ExitAlarmOutcome.UNKNOWN else ExitAlarmOutcome.NO_ALARM_SET) to 0L
         }
         val outcome = when {
-            rang(armed) -> ExitAlarmOutcome.RANG
-            armed.scheduledAt > now -> ExitAlarmOutcome.NOT_DUE_YET
+            rang(resolved) -> ExitAlarmOutcome.RANG
+            resolved.scheduledAt > now -> ExitAlarmOutcome.NOT_DUE_YET
             else -> ExitAlarmOutcome.NO_RING_RECORDED
         }
-        return outcome to armed.scheduledAt
+        return outcome to resolved.scheduledAt
     }
 }
