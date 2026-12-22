@@ -2507,6 +2507,8 @@
     <string name="onboarding_readiness_review">アラームを使う前に、アラーム・通知・バッテリー設定とテストアラームを確認してください。</string>
     <string name="ringtone_folder_added">フォルダが追加されました。そのオーディオファイルが以下で利用可能になりました。</string>
     <string name="ringtone_folder_lost">そのフォルダへのアクセスを維持できませんでした。必要なら再度選択してください。</string>
+    <string name="ringtone_advanced_protection_title">高度な保護機能が有効です</string>
+    <string name="ringtone_advanced_protection_message">Androidの高度な保護機能がオンの間、外部サウンドの読み込みとWebhook送信は一時停止されます。内蔵音とシステムのアラーム音は引き続き利用できます。</string>
     <string name="stats_default_alarm_label">アラーム</string>
     <string name="timer_default_label">タイマー</string>
     <string name="bedtime_reminder_minutes_value">%1$d 分</string>

@@ -69,6 +69,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
+import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -139,20 +140,31 @@ fun RingtonePickerSheet(
     val folderAddedText = stringResource(R.string.ringtone_folder_added)
     val folderLostText = stringResource(R.string.ringtone_folder_lost)
     val previewFailedText = stringResource(R.string.ringtone_preview_failed)
+    val externalImportAllowed = remember(context) {
+        AdvancedProtectionPolicy.allowsExternalRingtoneImport(context)
+    }
+    val advancedProtectionMessage = stringResource(R.string.ringtone_advanced_protection_message)
 
     val folderLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
+        if (!AdvancedProtectionPolicy.allowsExternalRingtoneImport(context)) {
+            folderStatus = advancedProtectionMessage
+            return@rememberLauncherForActivityResult
+        }
         runCatching {
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
         }.onSuccess {
-            RingtoneFolderStore.addFolder(context, uri)
-            ringtoneLoad = loadRingtones(context)
-            folderStatus = folderAddedText
+            if (RingtoneFolderStore.addFolder(context, uri)) {
+                ringtoneLoad = loadRingtones(context)
+                folderStatus = folderAddedText
+            } else {
+                folderStatus = advancedProtectionMessage
+            }
         }.onFailure {
             folderStatus = folderLostText
         }
@@ -280,29 +292,13 @@ fun RingtonePickerSheet(
             )
             // Own row under the title: as the title's action they squeezed the
             // description to half width and pushed From YouTube off screen.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { folderLauncher.launch(null) },
-                    modifier = Modifier.weight(1f),
-                    shape = AppButtonShape,
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.primary
-                    )
+            if (externalImportAllowed) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        Icons.Default.FolderOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
-                    Text(stringResource(R.string.ringtone_folder), fontWeight = FontWeight.SemiBold)
-                }
-                if (youTubeAvailable) {
                     OutlinedButton(
-                        onClick = { showYouTubeDialog = true },
+                        onClick = { folderLauncher.launch(null) },
                         modifier = Modifier.weight(1f),
                         shape = AppButtonShape,
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -310,14 +306,39 @@ fun RingtonePickerSheet(
                         )
                     ) {
                         Icon(
-                            Icons.Default.CloudDownload,
+                            Icons.Default.FolderOpen,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text(stringResource(R.string.ringtone_youtube), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ringtone_folder), fontWeight = FontWeight.SemiBold)
+                    }
+                    if (youTubeAvailable) {
+                        OutlinedButton(
+                            onClick = { showYouTubeDialog = true },
+                            modifier = Modifier.weight(1f),
+                            shape = AppButtonShape,
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(
+                                Icons.Default.CloudDownload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(stringResource(R.string.ringtone_youtube), fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
+            } else {
+                AppInlineNotice(
+                    title = stringResource(R.string.ringtone_advanced_protection_title),
+                    message = advancedProtectionMessage,
+                    icon = Icons.Default.Warning,
+                    color = SnoozeYellow
+                )
             }
 
             if (youTubeStatus.isNotBlank()) {

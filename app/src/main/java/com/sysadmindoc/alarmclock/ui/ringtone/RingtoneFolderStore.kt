@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.ui.ringtone
 
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -18,13 +19,15 @@ internal object RingtoneFolderStore {
         "3gp", "aac", "amr", "flac", "m4a", "mid", "midi", "mp3", "ogg", "opus", "wav"
     )
 
-    fun addFolder(context: Context, uri: Uri) {
+    fun addFolder(context: Context, uri: Uri): Boolean {
+        if (!AdvancedProtectionPolicy.allowsExternalRingtoneImport(context)) return false
         val folders = folderUris(context).toMutableSet()
         folders += uri.toString()
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .edit()
             .putStringSet(FOLDER_URIS, folders)
             .apply()
+        return true
     }
 
     fun folderUris(context: Context): Set<String> =

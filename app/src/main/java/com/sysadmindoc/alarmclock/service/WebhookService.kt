@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.service
 
 import android.content.Context
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import com.sysadmindoc.alarmclock.worker.WebhookRetryWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -158,6 +159,10 @@ class WebhookService @Inject constructor(
         val settings = preferencesManager.getCurrentSettings()
         if (!settings.webhookEnabled || settings.webhookUrl.isBlank()) return WebhookDeliveryOutcome.Skipped
         if (!isAllowedUrl(settings.webhookUrl)) return WebhookDeliveryOutcome.Skipped
+        if (!AdvancedProtectionPolicy.allowsWebhookEgress(context)) {
+            recordCustomStatus("${event.wireName}: skipped (Advanced Protection)")
+            return WebhookDeliveryOutcome.Skipped
+        }
         if (LocalNetworkPermission.requiresPermissionForUrl(settings.webhookUrl) &&
             !LocalNetworkPermission.isGranted(context)
         ) {
@@ -220,6 +225,10 @@ class WebhookService @Inject constructor(
         signingSecret: String = ""
     ): Boolean {
         if (!isAllowedUrl(url)) return false
+        if (!AdvancedProtectionPolicy.allowsWebhookEgress(context)) {
+            recordCustomStatus("${WebhookEvent.Test.wireName}: skipped (Advanced Protection)")
+            return false
+        }
         if (LocalNetworkPermission.requiresPermissionForUrl(url) &&
             !LocalNetworkPermission.isGranted(context)
         ) {
@@ -274,6 +283,20 @@ class WebhookService @Inject constructor(
         )?.let { headers ->
             builder.header("X-ACX-Timestamp", headers.timestamp)
             builder.header("X-ACX-Signature", headers.signature)
+        }
+    }
+
+    private suspend fun recordCustomStatus(status: String) {
+        val now = System.currentTimeMillis()
+        val logLine = "${Instant.ofEpochMilli(now)} $status"
+        runCatching {
+            preferencesManager.update {
+                it.copy(
+                    webhookLastDeliveryStatus = status,
+                    webhookLastDeliveryAtMillis = now,
+                    webhookDeliveryLog = prependDeliveryLogLine(it.webhookDeliveryLog, logLine)
+                )
+            }
         }
     }
 

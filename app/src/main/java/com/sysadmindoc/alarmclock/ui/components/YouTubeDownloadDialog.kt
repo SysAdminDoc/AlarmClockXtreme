@@ -949,6 +949,9 @@ private fun DownloadingHint() {
 @Composable
 fun isYouTubeDownloaderAvailable(): Boolean {
     val context = androidx.compose.ui.platform.LocalContext.current
+    if (!com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy.allowsExternalRingtoneImport(context)) {
+        return false
+    }
     val downloader = remember(context) {
         EntryPointAccessors.fromApplication(
             context.applicationContext,
