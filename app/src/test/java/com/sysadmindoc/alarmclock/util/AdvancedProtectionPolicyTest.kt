@@ -91,4 +91,26 @@ class AdvancedProtectionPolicyTest {
         assertTrue(RingtoneFolderStore.addFolder(context, folderUri))
         assertTrue(folderUri.toString() in RingtoneFolderStore.folderUris(context))
     }
+
+    @Test
+    fun `blocks per-alarm dismiss webhook action when Advanced Protection is active`() = runTest {
+        AdvancedProtectionPolicy.testOverride = true
+        val prefs = mockk<PreferencesManager>(relaxed = true)
+        val executor = com.sysadmindoc.alarmclock.service.DismissActionExecutor(
+            context = context,
+            preferencesManager = prefs,
+            client = okhttp3.OkHttpClient(),
+            hueBridgeClient = mockk(relaxed = true),
+            hueTrustStore = mockk(relaxed = true),
+            moshi = com.squareup.moshi.Moshi.Builder().build()
+        )
+        val alarm = com.sysadmindoc.alarmclock.data.model.Alarm(
+            id = 5L,
+            label = "Private",
+            dismissActionType = "WEBHOOK",
+            dismissActionPayload = "https://example.com/dismiss"
+        )
+        val result = executor.execute(alarm)
+        assertEquals(com.sysadmindoc.alarmclock.service.DismissActionResult.Skipped, result)
+    }
 }

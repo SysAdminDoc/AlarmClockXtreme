@@ -24,15 +24,22 @@ internal object AlarmToneFallback {
     private const val DEFAULT_FAILED_PREFIX = "DEFAULT_FALLBACK_FAILED_"
     private const val BUNDLED_FAILED_PREFIX = "BUNDLED_FALLBACK_TONE_FAILED_"
 
+    private const val BUNDLED_MELODIC_RESOURCE_NAME = "melodic_wake_chime"
+
+    // Keep an explicit R.raw reference so resource shrinking never strips the
+    // raw asset while persisted URIs stay stable across APK rebuilds and flavors.
+    internal val BUNDLED_MELODIC_RES_ID: Int = R.raw.melodic_wake_chime
+
     fun bundledTone(packageName: String): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.alarm_fallback}")
 
     /** Optional offline melodic wake chime bundled inside the APK to reduce sleep inertia. */
     fun bundledMelodicTone(packageName: String): Uri =
-        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.melodic_wake_chime}")
+        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/raw/$BUNDLED_MELODIC_RESOURCE_NAME")
 
     fun isBundledMelodicTone(packageName: String, uri: String): Boolean =
-        uri == bundledMelodicTone(packageName).toString()
+        uri == bundledMelodicTone(packageName).toString() ||
+            uri == "${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$BUNDLED_MELODIC_RES_ID"
 
     fun systemDefault(): Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)

@@ -414,7 +414,9 @@ class AlarmService : Service() {
         fireId: String,
         testRun: Boolean,
         wakeConfirmRefireCount: Int,
-        redelivered: Boolean
+        redelivered: Boolean,
+        startedAtMillis: Long = System.currentTimeMillis(),
+        startedElapsedMillis: Long = android.os.SystemClock.elapsedRealtime()
     ): Int {
         // Cancel any prior auto-silence/fade jobs before starting new alarm
         autoSilenceJob?.cancel()
@@ -433,7 +435,9 @@ class AlarmService : Service() {
                 alarmId = alarmId,
                 scheduledAt = scheduledAt,
                 fireId = fireId,
-                wakeConfirmRefireCount = wakeConfirmRefireCount
+                wakeConfirmRefireCount = wakeConfirmRefireCount,
+                startedAtMillis = startedAtMillis,
+                startedElapsedMillis = startedElapsedMillis
             )
         }
         currentSnoozeCount = readPersistedSnoozeCount(alarmId, testRun)
@@ -479,7 +483,9 @@ class AlarmService : Service() {
                 fireId = restoredFireId,
                 testRun = false,
                 wakeConfirmRefireCount = persisted.wakeConfirmRefireCount,
-                redelivered = true
+                redelivered = true,
+                startedAtMillis = persisted.startedAtMillis,
+                startedElapsedMillis = persisted.startedElapsedMillis
             )
         }
         duckingOnlyStart.onCommand(intent.action == ACTION_SET_CHALLENGE_DUCKING)
@@ -507,12 +513,27 @@ class AlarmService : Service() {
                     // occurrence until the next full reschedule pass. A test
                     // being cut short has nothing to finalize.
                     val preemptedAlarmId = currentAlarmId
-                    if (preemptedAlarmId != -1L && preemptedAlarmId != alarmId && !currentIsTest) {
-                        val preemptedScheduledAt = currentScheduledAt
-                        val preemptedFiredAt = alarmFiredAt
-                        val preemptedSnoozeCount = currentSnoozeCount
-                        val preemptedFireId = currentFireId
-                        val preemptedRefire = currentWakeConfirmRefireCount > 0
+                    val shouldFinalizePreempted =
+                        preemptedAlarmId != -1L && preemptedAlarmId != alarmId && !currentIsTest
+                    val preemptedScheduledAt = currentScheduledAt
+                    val preemptedFiredAt = alarmFiredAt
+                    val preemptedSnoozeCount = currentSnoozeCount
+                    val preemptedFireId = currentFireId
+                    val preemptedRefire = currentWakeConfirmRefireCount > 0
+                    val startMode = beginAlarmRing(
+                        alarmId = alarmId,
+                        scheduledAt = scheduledAt,
+                        fireId = fireId,
+                        testRun = testRun,
+                        wakeConfirmRefireCount = intent.getIntExtra(
+                            EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0
+                        ),
+                        redelivered = flags and START_FLAG_REDELIVERY != 0
+                    )
+                    // Launch preemption finalization AFTER beginAlarmRing commits
+                    // the new active ring id so finalizing the old alarm on IO
+                    // cannot race ahead and clear the new ring.
+                    if (shouldFinalizePreempted) {
                         serviceScope.launch {
                             finalizePreemptedAlarm(
                                 alarmId = preemptedAlarmId,
@@ -524,16 +545,7 @@ class AlarmService : Service() {
                             )
                         }
                     }
-                    return beginAlarmRing(
-                        alarmId = alarmId,
-                        scheduledAt = scheduledAt,
-                        fireId = fireId,
-                        testRun = testRun,
-                        wakeConfirmRefireCount = intent.getIntExtra(
-                            EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0
-                        ),
-                        redelivered = flags and START_FLAG_REDELIVERY != 0
-                    )
+                    return startMode
                 }
             }
             ACTION_SNOOZE -> {
@@ -601,7 +613,11 @@ class AlarmService : Service() {
                 return stickyIfRealAlarmRinging()
             }
             ACTION_END_TEST -> {
-                if (currentAlarmId != -1L && currentIsTest) endTestRun()
+                if (currentAlarmId != -1L && currentIsTest) {
+                    endTestRun()
+                    return START_NOT_STICKY
+                }
+                return stickyIfRealAlarmRinging()
             }
             ACTION_DISMISS -> {
                 val alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, currentAlarmId)
@@ -677,9 +693,10 @@ class AlarmService : Service() {
                         testRun = runIsTest
                     )
                 }
+                return START_NOT_STICKY
             }
         }
-        return START_NOT_STICKY
+        return stickyIfRealAlarmRinging()
     }
 
     private suspend fun startAlarm(alarmId: Long, testRun: Boolean, fireId: String) {
@@ -1463,6 +1480,11 @@ class AlarmService : Service() {
             )
             val fadeInMs = tonePlan.fadeInMs
             val initialVolume = tonePlan.initialGain
+            // Cancel any prior fade-in job unconditionally before starting a
+            // new track (e.g. Track 2 of a rotating ringtone pool with
+            // gradualVolumeSeconds = 0) so Track 1's fade cannot overwrite
+            // Track 2's full volume.
+            volumeJob?.cancel()
             playbackRampGain = tonePlan.initialRampGain
             var playbackRef: AlarmPlaybackPlayer? = null
             val playbackStarted = AtomicBoolean(false)

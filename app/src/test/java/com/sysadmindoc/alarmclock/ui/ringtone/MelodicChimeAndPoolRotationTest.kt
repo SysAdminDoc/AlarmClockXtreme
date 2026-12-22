@@ -23,8 +23,9 @@ class MelodicChimeAndPoolRotationTest {
     private val context: Application = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `bundled melodic wake chime is packaged as raw resource and listed offline in picker`() {
+    fun `bundled melodic wake chime uses build-stable resource name URI and is listed offline in picker`() {
         val expectedUri = AlarmToneFallback.bundledMelodicTone(context.packageName).toString()
+        assertTrue(expectedUri.endsWith("/raw/melodic_wake_chime"))
         assertTrue(AlarmToneFallback.isBundledMelodicTone(context.packageName, expectedUri))
 
         // Verify the raw resource actually opens and is well under the 100 KB budget.

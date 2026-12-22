@@ -135,12 +135,16 @@ class AlarmRuntimeStateStickyTest {
 
     @Test
     fun `null intent sticky restart revives persisted active ring and stays sticky`() {
+        val originalStartedAt = System.currentTimeMillis() - 30_000L
+        val originalElapsed = android.os.SystemClock.elapsedRealtime()
         AlarmRuntimeState.setActiveRing(
             context = context,
             alarmId = 77L,
             scheduledAt = 1_700_000_000_000L,
             fireId = "alarm-77-1700000000000",
-            wakeConfirmRefireCount = 2
+            wakeConfirmRefireCount = 2,
+            startedAtMillis = originalStartedAt,
+            startedElapsedMillis = originalElapsed
         )
 
         val service = buildService()
@@ -153,11 +157,15 @@ class AlarmRuntimeStateStickyTest {
         assertEquals(1_700_000_000_000L, snapshot.scheduledAt)
         assertEquals("alarm-77-1700000000000", snapshot.fireId)
         assertEquals(false, snapshot.isTestRun)
+        // Sticky restart must preserve original start timestamps so the 2h expiry cap is not reset.
+        val persistedAfter = requireNotNull(AlarmRuntimeState.readActiveRing(context))
+        assertEquals(originalStartedAt, persistedAfter.startedAtMillis)
+        assertEquals(originalElapsed, persistedAfter.startedElapsedMillis)
         service.onDestroy()
     }
 
     @Test
-    fun `real alarm start returns START_STICKY and challenge ducking preserves sticky mode`() {
+    fun `real alarm start returns START_STICKY and late test or ducking commands preserve sticky mode`() {
         val service = buildService()
         val startIntent = Intent(context, AlarmService::class.java).apply {
             action = AlarmService.ACTION_START_ALARM
@@ -174,6 +182,11 @@ class AlarmRuntimeStateStickyTest {
             putExtra(AlarmService.EXTRA_CHALLENGE_DUCKING_ACTIVE, true)
         }
         assertEquals(Service.START_STICKY, service.onStartCommand(duckIntent, 0, 2))
+
+        val lateEndTestIntent = Intent(context, AlarmService::class.java).apply {
+            action = AlarmService.ACTION_END_TEST
+        }
+        assertEquals(Service.START_STICKY, service.onStartCommand(lateEndTestIntent, 0, 3))
         service.onDestroy()
     }
 

@@ -10,6 +10,7 @@ import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.integration.hue.HueBridgeClient
 import com.sysadmindoc.alarmclock.integration.hue.HuePinResult
 import com.sysadmindoc.alarmclock.integration.hue.HueTrustStore
+import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
@@ -76,6 +77,9 @@ class DismissActionExecutor @Inject constructor(
     private suspend fun executeWebhook(alarm: Alarm, url: String): DismissActionResult {
         if (!WebhookService.isAllowedWebhookUrl(url)) {
             return DismissActionResult.Failure("WEBHOOK_URL_REJECTED")
+        }
+        if (!AdvancedProtectionPolicy.allowsWebhookEgress(context)) {
+            return DismissActionResult.Skipped
         }
         if (LocalNetworkPermission.requiresPermissionForUrl(url) &&
             !LocalNetworkPermission.isGranted(context)

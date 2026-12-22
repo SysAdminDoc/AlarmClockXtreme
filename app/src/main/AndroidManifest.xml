@@ -20,6 +20,8 @@
     <!-- Android 17+: required for LAN access to Philips Hue / IKEA DIRIGERA bridges
          and local webhook endpoints (Tasker HTTP server, Home Assistant). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Android 17+: required to query AdvancedProtectionManager.isAdvancedProtectionEnabled(). -->
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 
     <!-- Calendar for My Day dashboard -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
