@@ -851,7 +851,7 @@ internal fun Set<DayOfWeek>.toAlarmRepeatSummary(): String {
         isEmpty() -> stringResource(R.string.alarm_edit_repeat_once)
         size == orderedDays.size -> stringResource(R.string.alarm_edit_repeat_daily)
         this == weekdaySet -> stringResource(R.string.alarm_edit_repeat_weekdays)
-        this == weekendSet -> stringResource(R.string.alarm_edit_repeat_weekends)
+        this == weekendSet -> stringResource(R.string.alarm_repeat_weekend)
         else -> orderedDays
             .filter { it in this }
             .joinToString(", ") { day ->

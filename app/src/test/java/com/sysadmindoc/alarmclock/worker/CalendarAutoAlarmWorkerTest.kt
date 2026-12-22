@@ -189,7 +189,12 @@ class CalendarAutoAlarmWorkerTest {
         assertEquals(Result.success(), worker().doWork())
 
         coVerify(exactly = 1) { repository.save(any()) }
-        coVerify(exactly = 1) { scheduler.schedule(match { it.id == 1L && it.specificDate == today.toString() }) }
+        coVerify(exactly = 1) {
+            scheduler.schedule(
+                match { it.id == 1L && it.specificDate == today.toString() },
+                scheduleReasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+            )
+        }
     }
 
     @Test
@@ -314,7 +319,8 @@ class CalendarAutoAlarmWorkerTest {
 
         coVerify(exactly = 1) {
             scheduler.schedule(
-                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 7 && it.minute == 30 }
+                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 7 && it.minute == 30 },
+                scheduleReasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
             )
         }
     }
@@ -407,7 +413,8 @@ class CalendarAutoAlarmWorkerTest {
 
         coVerify(exactly = 1) {
             scheduler.schedule(
-                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 8 && it.minute == 30 }
+                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 8 && it.minute == 30 },
+                scheduleReasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
             )
         }
     }
@@ -431,7 +438,8 @@ class CalendarAutoAlarmWorkerTest {
 
         coVerify(exactly = 1) {
             scheduler.schedule(
-                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 8 && it.minute == 30 }
+                match { it.id == 1L && it.specificDate == tomorrow.toString() && it.hour == 8 && it.minute == 30 },
+                scheduleReasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
             )
         }
     }
@@ -449,7 +457,12 @@ class CalendarAutoAlarmWorkerTest {
 
         verify(exactly = 1) { scheduler.cancel(1L, keepFollowUps = true) }
         verify(exactly = 0) { scheduler.cancel(any(), keepFollowUps = false) }
-        coVerify(exactly = 1) { scheduler.schedule(match { it.id == 1L && it.specificDate == today.toString() }) }
+        coVerify(exactly = 1) {
+            scheduler.schedule(
+                match { it.id == 1L && it.specificDate == today.toString() },
+                scheduleReasonCode = com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent.REASON_AUTO_REARM_LEAD
+            )
+        }
     }
 
     @Test

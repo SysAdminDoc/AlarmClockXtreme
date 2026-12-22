@@ -112,7 +112,7 @@ class WakeConfirmActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         applyLockScreenAndDisplayFlags()
-        updateFromIntent(intent)
+        updateFromIntent(intent, recordOpened = savedInstanceState == null)
 
         setContent {
             val args = promptArgs ?: return@setContent
@@ -160,7 +160,7 @@ class WakeConfirmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        updateFromIntent(intent)
+        updateFromIntent(intent, recordOpened = true)
     }
 
     private fun applyLockScreenAndDisplayFlags() {
@@ -186,7 +186,7 @@ class WakeConfirmActivity : ComponentActivity() {
         }
     }
 
-    private fun updateFromIntent(intent: Intent) {
+    private fun updateFromIntent(intent: Intent, recordOpened: Boolean) {
         val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         val scheduledAt = intent.getLongExtra(EXTRA_SCHEDULED_AT, 0L)
         val fireId = intent.getStringExtra(EXTRA_ALARM_FIRE_ID)
@@ -203,7 +203,8 @@ class WakeConfirmActivity : ComponentActivity() {
         val remainingRefires = WakeConfirmWorker.MAX_REFIRES - refireCount
         isTestRun = AlarmTestRun.isTestRun(intent)
 
-        promptArgs = PromptArgs(
+        val previous = promptArgs
+        val next = PromptArgs(
             alarmId = alarmId,
             scheduledAt = scheduledAt,
             fireId = fireId,
@@ -212,14 +213,17 @@ class WakeConfirmActivity : ComponentActivity() {
             remainingRefires = remainingRefires,
             isTestRun = isTestRun
         )
+        promptArgs = next
 
-        recordIncidentAsync(
-            alarmId = alarmId,
-            fireId = fireId,
-            scheduledAt = scheduledAt,
-            status = AlarmIncidentEvent.STATUS_RECEIVED,
-            reasonCode = "WAKE_CONFIRM_ACTIVITY_OPENED"
-        )
+        if (recordOpened && next != previous) {
+            recordIncidentAsync(
+                alarmId = alarmId,
+                fireId = fireId,
+                scheduledAt = scheduledAt,
+                status = AlarmIncidentEvent.STATUS_RECEIVED,
+                reasonCode = "WAKE_CONFIRM_ACTIVITY_OPENED"
+            )
+        }
     }
 
     private fun recordIncidentAsync(
