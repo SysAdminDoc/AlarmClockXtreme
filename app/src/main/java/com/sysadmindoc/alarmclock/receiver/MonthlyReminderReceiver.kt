@@ -82,7 +82,7 @@ class MonthlyReminderReceiver : BroadcastReceiver() {
                     arm(alarmManager, at, pendingIntent(appContext, alarm.id, tier))
                 }
             }
-            val stillInWindow = alarm.isEnabled && alarm.monthlyDay > 0 && (
+            val stillInWindow = alarm.isEnabled && alarm.isMonthlySchedule && (
                 MonthlyReminderPlanner.shouldPost(occurrenceMillis, alarm.monthlyNoticeDays, nowMillis) ||
                     MonthlyReminderPlanner.shouldPost(occurrenceMillis, alarm.monthlyHeadsUpDays, nowMillis)
                 )
@@ -117,7 +117,7 @@ class MonthlyReminderReceiver : BroadcastReceiver() {
             is24Hour: Boolean = DateFormat.is24HourFormat(context),
             hideLabel: Boolean = false
         ): Boolean {
-            if (!alarm.isEnabled || alarm.monthlyDay <= 0) return false
+            if (!alarm.isEnabled || !alarm.isMonthlySchedule) return false
             val daysBefore = when (tier) {
                 MonthlyReminderTier.NOTICE -> alarm.monthlyNoticeDays
                 MonthlyReminderTier.HEADS_UP -> alarm.monthlyHeadsUpDays

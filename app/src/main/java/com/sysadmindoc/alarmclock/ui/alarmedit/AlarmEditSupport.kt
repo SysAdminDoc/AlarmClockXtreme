@@ -804,11 +804,28 @@ internal fun ChallengeChainPickerSheet(
     }
 }
 
-/** The schedule in words: monthly (#66) wins, otherwise the weekday chips. */
+/** The schedule in words: monthly (#66 / Nth-weekday) wins, otherwise weekday chips + cadence. */
 @Composable
 internal fun AlarmEditUiState.repeatSummary(): String = when {
+    hasMonthlyWeekdayRule -> {
+        val ordinal = when (monthlyWeekdayOrdinal) {
+            1 -> stringResource(R.string.alarm_monthly_ordinal_1)
+            2 -> stringResource(R.string.alarm_monthly_ordinal_2)
+            3 -> stringResource(R.string.alarm_monthly_ordinal_3)
+            4 -> stringResource(R.string.alarm_monthly_ordinal_4)
+            else -> stringResource(R.string.alarm_monthly_ordinal_last)
+        }
+        val day = DayOfWeek.of(monthlyWeekday)
+            .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+        stringResource(R.string.alarm_repeat_monthly_weekday, ordinal, day)
+    }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_repeat_monthly_last)
     monthlyDay > 0 -> stringResource(R.string.alarm_repeat_monthly_day, monthlyDay)
+    repeatDays.isNotEmpty() && repeatWeekInterval > 1 -> stringResource(
+        R.string.alarm_repeat_every_n_weeks,
+        repeatWeekInterval,
+        repeatDays.toAlarmRepeatSummary()
+    )
     else -> repeatDays.toAlarmRepeatSummary()
 }
 

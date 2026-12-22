@@ -58,8 +58,14 @@ data class AlarmEditUiState(
     val minute: Int = 0,
     val label: String = "",
     val repeatDays: Set<DayOfWeek> = emptySet(),
+    // Alternating-week cadence (1 = every week, 2..4 = every Nth week).
+    val repeatWeekInterval: Int = 1,
+    val repeatWeekAnchorDate: String = "",
     // Day of the month (1..31, Alarm.MONTHLY_LAST_DAY for the last day), 0 = off.
     val monthlyDay: Int = 0,
+    // Nth-weekday-of-month (ordinal 1..4 or MONTHLY_ORDINAL_LAST, weekday 1..7), 0 = off.
+    val monthlyWeekdayOrdinal: Int = 0,
+    val monthlyWeekday: Int = 0,
     val monthlyNoticeDays: Int = 0,
     val monthlyHeadsUpDays: Int = 0,
     val ringtoneUri: String = "",
@@ -169,8 +175,14 @@ data class AlarmEditUiState(
     @Transient val forecastDates: List<ForecastEntry> = emptyList(),
     @Transient val hasUnsavedChanges: Boolean = false
 ) {
+    val hasMonthlyWeekdayRule: Boolean
+        get() = monthlyWeekdayOrdinal in 1..Alarm.MONTHLY_ORDINAL_LAST && monthlyWeekday in 1..7
+
+    val isMonthlySchedule: Boolean
+        get() = monthlyDay > 0 || hasMonthlyWeekdayRule
+
     val isRecurringSchedule: Boolean
-        get() = monthlyDay > 0 || repeatDays.isNotEmpty() ||
+        get() = isMonthlySchedule || repeatDays.isNotEmpty() ||
             (ShiftPattern.fromKey(shiftPattern) != null &&
                 runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess)
 }
@@ -209,17 +221,45 @@ internal fun AlarmEditUiState.withMonthlyDay(day: Int): AlarmEditUiState {
     if (day <= 0) return copy(monthlyDay = 0)
     return copy(
         monthlyDay = day.coerceAtMost(Alarm.MONTHLY_LAST_DAY),
+        monthlyWeekdayOrdinal = 0,
+        monthlyWeekday = 0,
         repeatDays = emptySet(),
+        repeatWeekInterval = 1,
+        repeatWeekAnchorDate = "",
+        shiftPattern = "",
+        shiftPatternStartDate = ""
+    )
+}
+
+/** Nth-weekday-of-month takes over from day-of-month, weekday chips, and shift pattern. */
+internal fun AlarmEditUiState.withMonthlyWeekday(ordinal: Int, weekday: Int): AlarmEditUiState {
+    if (ordinal <= 0 || weekday !in 1..7) {
+        return copy(monthlyWeekdayOrdinal = 0, monthlyWeekday = 0)
+    }
+    return copy(
+        monthlyDay = 0,
+        monthlyWeekdayOrdinal = ordinal.coerceIn(1, Alarm.MONTHLY_ORDINAL_LAST),
+        monthlyWeekday = weekday,
+        repeatDays = emptySet(),
+        repeatWeekInterval = 1,
+        repeatWeekAnchorDate = "",
         shiftPattern = "",
         shiftPatternStartDate = ""
     )
 }
 
 /** A weekday chip turns monthly off, since the two can't both decide the next ring. */
-internal fun AlarmEditUiState.withToggledDay(day: DayOfWeek): AlarmEditUiState = copy(
-    monthlyDay = 0,
-    repeatDays = if (day in repeatDays) repeatDays - day else repeatDays + day
-)
+internal fun AlarmEditUiState.withToggledDay(day: DayOfWeek): AlarmEditUiState {
+    val updatedDays = if (day in repeatDays) repeatDays - day else repeatDays + day
+    return copy(
+        monthlyDay = 0,
+        monthlyWeekdayOrdinal = 0,
+        monthlyWeekday = 0,
+        repeatDays = updatedDays,
+        repeatWeekInterval = if (updatedDays.isEmpty()) 1 else repeatWeekInterval,
+        repeatWeekAnchorDate = if (updatedDays.isEmpty()) "" else repeatWeekAnchorDate
+    )
+}
 
 /** The "open the link" switch only makes sense for a saved web address (#69). */
 internal val AlarmEditUiState.canOpenBarcodeLink: Boolean
@@ -386,8 +426,12 @@ class AlarmEditViewModel @Inject constructor(
                         challengeRepeatCount = alarm.challengeRepeatCount,
                         snoozeEnabled = alarm.snoozeEnabled,
                         monthlyDay = alarm.monthlyDay,
+                        monthlyWeekdayOrdinal = alarm.monthlyWeekdayOrdinal,
+                        monthlyWeekday = alarm.monthlyWeekday,
                         monthlyNoticeDays = alarm.monthlyNoticeDays,
                         monthlyHeadsUpDays = alarm.monthlyHeadsUpDays,
+                        repeatWeekInterval = alarm.repeatWeekInterval,
+                        repeatWeekAnchorDate = alarm.repeatWeekAnchorDate,
                         barcodeOpenLink = alarm.barcodeOpenLink,
                         autoDeleteAfterDismiss = alarm.autoDeleteAfterDismiss
                     )
@@ -453,6 +497,35 @@ class AlarmEditViewModel @Inject constructor(
 
     fun updateMonthlyDay(day: Int) {
         _uiState.value = _uiState.value.withMonthlyDay(day)
+    }
+
+    fun updateMonthlyWeekday(ordinal: Int, weekday: Int) {
+        _uiState.value = _uiState.value.withMonthlyWeekday(ordinal, weekday)
+    }
+
+    fun updateRepeatWeekInterval(interval: Int) {
+        val safeInterval = interval.coerceIn(Alarm.MIN_WEEK_INTERVAL, Alarm.MAX_WEEK_INTERVAL)
+        val current = _uiState.value
+        val anchor = if (safeInterval > 1) {
+            current.repeatWeekAnchorDate.takeIf {
+                it.isNotBlank() && runCatching { LocalDate.parse(it) }.isSuccess
+            } ?: LocalDate.now().toString()
+        } else {
+            ""
+        }
+        _uiState.value = current.copy(
+            repeatWeekInterval = safeInterval,
+            repeatWeekAnchorDate = anchor
+        )
+    }
+
+    fun updateRepeatWeekAnchorOffset(weeksFromToday: Int) {
+        val current = _uiState.value
+        if (current.repeatWeekInterval <= 1) return
+        val safeOffset = weeksFromToday.coerceIn(0, current.repeatWeekInterval - 1)
+        _uiState.value = current.copy(
+            repeatWeekAnchorDate = LocalDate.now().plusWeeks(safeOffset.toLong()).toString()
+        )
     }
 
     fun updateMonthlyNoticeDays(days: Int) {
@@ -880,7 +953,11 @@ class AlarmEditViewModel @Inject constructor(
                 hour = s.hour,
                 minute = s.minute,
                 repeatDays = s.repeatDays,
+                repeatWeekInterval = s.repeatWeekInterval,
+                repeatWeekAnchorDate = s.repeatWeekAnchorDate,
                 monthlyDay = s.monthlyDay,
+                monthlyWeekdayOrdinal = s.monthlyWeekdayOrdinal,
+                monthlyWeekday = s.monthlyWeekday,
                 specificDate = s.specificDate,
                 solarOffsetMinutes = s.solarOffsetMinutes,
                 solarAnchor = s.solarAnchor,
@@ -1068,8 +1145,12 @@ class AlarmEditViewModel @Inject constructor(
                 challengeRepeatCount = s.challengeRepeatCount,
                 snoozeEnabled = s.snoozeEnabled,
                 monthlyDay = s.monthlyDay,
+                monthlyWeekdayOrdinal = s.monthlyWeekdayOrdinal,
+                monthlyWeekday = s.monthlyWeekday,
                 monthlyNoticeDays = s.monthlyNoticeDays,
                 monthlyHeadsUpDays = s.monthlyHeadsUpDays,
+                repeatWeekInterval = s.repeatWeekInterval,
+                repeatWeekAnchorDate = s.repeatWeekAnchorDate,
                 barcodeOpenLink = s.barcodeOpenLink,
                 autoDeleteAfterDismiss = s.autoDeleteAfterDismiss
             ).sanitized()

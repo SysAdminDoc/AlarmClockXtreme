@@ -74,12 +74,14 @@ class NextAlarmCalculator private constructor(
             } catch (_: Exception) { /* Invalid date format, fall through */ }
         }
 
-        // Monthly (#66) replaces weekday chips and shift patterns. sanitized()
-        // clears those, and this branch wins even if one slipped through.
-        if (alarm.monthlyDay > 0) {
+        // Monthly (#66 day-of-month or Nth-weekday-of-month) replaces weekday
+        // chips and shift patterns. sanitized() clears those, and this branch
+        // wins even if one slipped through.
+        if (alarm.isMonthlySchedule) {
             val firstMonth = YearMonth.from(scheduleTime)
             for (monthsAhead in 0L..MAX_MONTHLY_SEARCH_MONTHS) {
-                val candidateDate = MonthlySchedule.dateIn(firstMonth.plusMonths(monthsAhead), alarm.monthlyDay)
+                val candidateDate = MonthlySchedule.dateFor(firstMonth.plusMonths(monthsAhead), alarm)
+                    ?: return 0L
                 val candidateTime = solarTimeFor(alarm, candidateDate, scheduleZone) ?: alarm.time
                 val candidate = resolveZoned(candidateDate, candidateTime, scheduleZone)
                 if (candidate.isAfter(scheduleTime)) return candidate.toInstant().toEpochMilli()
@@ -106,15 +108,23 @@ class NextAlarmCalculator private constructor(
             }
         }
 
+        val weekAnchorDate = if (alarm.hasWeekInterval) {
+            runCatching { LocalDate.parse(alarm.repeatWeekAnchorDate) }.getOrNull()
+        } else {
+            null
+        }
+
         // Repeating alarm: find next matching day (solar time is recomputed per day
         // because sunrise/sunset drifts by minutes across the week).
         for (daysAhead in 0L..MAX_RECURRING_SEARCH_DAYS) {
             val candidateDate = today.plusDays(daysAhead)
             val dayOfWeek = candidateDate.dayOfWeek
             val matchesRepeatDays = alarm.repeatDays.isEmpty() || dayOfWeek in alarm.repeatDays
+            val matchesWeekInterval = weekAnchorDate == null ||
+                MonthlySchedule.matchesWeekInterval(weekAnchorDate, candidateDate, alarm.repeatWeekInterval)
             val matchesShiftPattern = shiftSchedule == null ||
                 shiftSchedule.pattern.isWorkDate(shiftSchedule.startDate, candidateDate)
-            if (matchesRepeatDays && matchesShiftPattern) {
+            if (matchesRepeatDays && matchesWeekInterval && matchesShiftPattern) {
                 val candidateTime = solarTimeFor(alarm, candidateDate, scheduleZone)
                     ?: alarm.time
                 val candidate = resolveZoned(candidateDate, candidateTime, scheduleZone)

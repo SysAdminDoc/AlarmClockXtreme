@@ -25,6 +25,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The ringing screen now adapts to compact 300×300 dp clamshell flip-phone cover displays with `resizeableActivity` and cutout display flags, keeping Dismiss and Snooze wholly visible and tappable without scrolling.
 - Ringtone pools now automatically advance to a different random track when a track finishes on Media3 (instead of looping the first picked track), and the ringtone picker now includes an offline built-in "Melodic wake chime" designed to ease morning grogginess.
 - Local Home Assistant integration in Settings: enter an HTTPS Home Assistant URL and Keystore-encrypted long-lived access token (never exported in backups), test connectivity directly over LAN, and trigger configured scripts, scenes, or services on alarm ring, snooze, or dismiss.
+- Advanced recurrence rules in the alarm editor's Schedule page: repeating weekly alarms can run every 2–4 weeks from a chosen start week, and monthly alarms now support Nth-weekday-of-month rules (1st–4th or last weekday of each month, including monthly notice and heads-up reminders), with full backup v28 and Direct Boot support.
 
 ### Changed
 

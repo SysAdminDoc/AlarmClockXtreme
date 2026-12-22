@@ -2677,6 +2677,25 @@
     <string name="settings_ha_advanced_protection">Paused while Android Advanced Protection is active.</string>
     <string name="settings_ha_http_error">Home Assistant returned HTTP %1$d.</string>
     <string name="settings_ha_network_error">Could not reach Home Assistant. Check the URL, TLS certificate, and LAN connection.</string>
+    <string name="alarm_edit_week_interval">Repeat cadence</string>
+    <string name="alarm_edit_week_interval_every">Every week</string>
+    <string name="alarm_edit_week_interval_n">Every %1$d weeks</string>
+    <string name="alarm_edit_week_interval_start">Start week</string>
+    <string name="alarm_edit_week_start_this">This week</string>
+    <string name="alarm_edit_week_start_next">Next week</string>
+    <plurals name="alarm_edit_week_start_in_weeks">
+        <item quantity="one">In %1$d week</item>
+        <item quantity="other">In %1$d weeks</item>
+    </plurals>
+    <string name="alarm_edit_monthly_weekday">Weekday of month</string>
+    <string name="alarm_edit_monthly_weekday_day">Day of week</string>
+    <string name="alarm_monthly_ordinal_1">1st</string>
+    <string name="alarm_monthly_ordinal_2">2nd</string>
+    <string name="alarm_monthly_ordinal_3">3rd</string>
+    <string name="alarm_monthly_ordinal_4">4th</string>
+    <string name="alarm_monthly_ordinal_last">Last</string>
+    <string name="alarm_repeat_monthly_weekday">Every %1$s %2$s</string>
+    <string name="alarm_repeat_every_n_weeks">Every %1$dw · %2$s</string>
     <string name="stats_default_alarm_label">Alarm</string>
     <string name="timer_default_label">Timer</string>
     <string name="bedtime_reminder_minutes_value">%1$d min</string>

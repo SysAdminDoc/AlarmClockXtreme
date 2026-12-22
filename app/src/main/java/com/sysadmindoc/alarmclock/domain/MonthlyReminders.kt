@@ -34,7 +34,7 @@ object MonthlyReminderPlanner {
      * one a moment later anyway.
      */
     fun plan(alarm: Alarm, occurrenceMillis: Long, zone: ZoneId, nowMillis: Long): Map<MonthlyReminderTier, Long?> {
-        if (!alarm.isEnabled || alarm.monthlyDay <= 0) {
+        if (!alarm.isEnabled || !alarm.isMonthlySchedule) {
             return MonthlyReminderTier.entries.associateWith { null }
         }
         val headsUp = reminderAt(occurrenceMillis, alarm.monthlyHeadsUpDays, zone, nowMillis)

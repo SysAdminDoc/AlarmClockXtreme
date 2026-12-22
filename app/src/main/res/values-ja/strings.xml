@@ -2540,6 +2540,24 @@
     <string name="settings_ha_advanced_protection">Androidの高度な保護機能が有効なため一時停止されています。</string>
     <string name="settings_ha_http_error">Home Assistant から HTTP %1$d が返されました。</string>
     <string name="settings_ha_network_error">Home Assistant に接続できませんでした。URL・TLS証明書・LAN接続を確認してください。</string>
+    <string name="alarm_edit_week_interval">くり返し間隔</string>
+    <string name="alarm_edit_week_interval_every">毎週</string>
+    <string name="alarm_edit_week_interval_n">%1$d週間ごと</string>
+    <string name="alarm_edit_week_interval_start">開始週</string>
+    <string name="alarm_edit_week_start_this">今週</string>
+    <string name="alarm_edit_week_start_next">来週</string>
+    <plurals name="alarm_edit_week_start_in_weeks">
+        <item quantity="other">%1$d週間後</item>
+    </plurals>
+    <string name="alarm_edit_monthly_weekday">毎月の第N曜日</string>
+    <string name="alarm_edit_monthly_weekday_day">曜日</string>
+    <string name="alarm_monthly_ordinal_1">第1</string>
+    <string name="alarm_monthly_ordinal_2">第2</string>
+    <string name="alarm_monthly_ordinal_3">第3</string>
+    <string name="alarm_monthly_ordinal_4">第4</string>
+    <string name="alarm_monthly_ordinal_last">最終</string>
+    <string name="alarm_repeat_monthly_weekday">毎月 %1$s%2$s</string>
+    <string name="alarm_repeat_every_n_weeks">%1$d週ごと・%2$s</string>
     <string name="stats_default_alarm_label">アラーム</string>
     <string name="timer_default_label">タイマー</string>
     <string name="bedtime_reminder_minutes_value">%1$d 分</string>

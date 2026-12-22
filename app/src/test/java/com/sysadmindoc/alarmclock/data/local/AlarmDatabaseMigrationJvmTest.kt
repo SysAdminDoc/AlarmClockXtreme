@@ -107,6 +107,27 @@ class AlarmDatabaseMigrationJvmTest {
         }
     }
 
+    // An alarm saved before alternating-week and Nth-weekday recurrence existed keeps defaults.
+    @Test
+    fun aVersion29AlarmOpensWithDefaultRecurrence() {
+        createWithOneAlarm(version = 29)
+
+        openMigrated { db ->
+            db.query(
+                "SELECT hour, label, repeatWeekInterval, repeatWeekAnchorDate, monthlyWeekdayOrdinal, monthlyWeekday FROM alarms"
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals(6, cursor.getInt(0))
+                assertEquals("Migration alarm", cursor.getString(1))
+                assertEquals(1, cursor.getInt(2))
+                assertEquals("", cursor.getString(3))
+                assertEquals(0, cursor.getInt(4))
+                assertEquals(0, cursor.getInt(5))
+            }
+        }
+    }
+
     private fun openMigrated(check: (androidx.sqlite.db.SupportSQLiteDatabase) -> Unit) {
         val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
             .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
@@ -173,6 +194,6 @@ class AlarmDatabaseMigrationJvmTest {
     }
 
     private companion object {
-        const val LATEST_VERSION = 29
+        const val LATEST_VERSION = 30
     }
 }

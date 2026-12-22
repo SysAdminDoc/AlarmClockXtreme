@@ -84,8 +84,78 @@ internal fun LazyListScope.alarmEditScheduleSections(
     state: AlarmEditUiState,
     viewModel: AlarmEditViewModel
 ) {
-    // Monthly repeat (#66)
+    // Monthly and alternating-week recurrence (#66 + advanced cadence)
     SettingsSection(editorPage, AlarmEditorSection.MONTHLY) {
+        if (state.repeatDays.isNotEmpty() && !state.isMonthlySchedule && state.shiftPattern.isBlank()) {
+            var showIntervalMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_week_interval)) {
+                Box {
+                    SettingsValueButton(
+                        label = weekIntervalLabel(state.repeatWeekInterval),
+                        onClick = { showIntervalMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showIntervalMenu,
+                        onDismissRequest = { showIntervalMenu = false }
+                    ) {
+                        (Alarm.MIN_WEEK_INTERVAL..Alarm.MAX_WEEK_INTERVAL).forEach { interval ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        weekIntervalLabel(interval),
+                                        color = if (interval == state.repeatWeekInterval) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            TextPrimary
+                                        }
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.updateRepeatWeekInterval(interval)
+                                    showIntervalMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.repeatWeekInterval > 1) {
+                var showAnchorMenu by remember { mutableStateOf(false) }
+                SettingsRow(label = stringResource(R.string.alarm_edit_week_interval_start)) {
+                    Box {
+                        SettingsValueButton(
+                            label = state.repeatWeekAnchorDate.ifBlank {
+                                java.time.LocalDate.now().toString()
+                            },
+                            onClick = { showAnchorMenu = true }
+                        )
+                        DropdownMenu(
+                            expanded = showAnchorMenu,
+                            onDismissRequest = { showAnchorMenu = false }
+                        ) {
+                            (0 until state.repeatWeekInterval).forEach { offsetWeeks ->
+                                val label = when (offsetWeeks) {
+                                    0 -> stringResource(R.string.alarm_edit_week_start_this)
+                                    1 -> stringResource(R.string.alarm_edit_week_start_next)
+                                    else -> pluralStringResource(
+                                        R.plurals.alarm_edit_week_start_in_weeks,
+                                        offsetWeeks,
+                                        offsetWeeks
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(label, color = TextPrimary) },
+                                    onClick = {
+                                        viewModel.updateRepeatWeekAnchorOffset(offsetWeeks)
+                                        showAnchorMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         var showDayMenu by remember { mutableStateOf(false) }
         SettingsRow(label = stringResource(R.string.alarm_edit_monthly_day)) {
             Box {
@@ -111,7 +181,77 @@ internal fun LazyListScope.alarmEditScheduleSections(
                 }
             }
         }
-        if (state.monthlyDay > 0) {
+        var showOrdinalMenu by remember { mutableStateOf(false) }
+        SettingsRow(label = stringResource(R.string.alarm_edit_monthly_weekday)) {
+            Box {
+                SettingsValueButton(
+                    label = monthlyWeekdayRuleLabel(state.monthlyWeekdayOrdinal, state.monthlyWeekday),
+                    onClick = { showOrdinalMenu = true }
+                )
+                DropdownMenu(
+                    expanded = showOrdinalMenu,
+                    onDismissRequest = { showOrdinalMenu = false }
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(R.string.alarm_edit_off),
+                                color = if (!state.hasMonthlyWeekdayRule) MaterialTheme.colorScheme.primary else TextPrimary
+                            )
+                        },
+                        onClick = { viewModel.updateMonthlyWeekday(0, 0); showOrdinalMenu = false }
+                    )
+                    val targetWeekday = state.monthlyWeekday.takeIf { it in 1..7 }
+                        ?: java.time.LocalDate.now().dayOfWeek.value
+                    (1..Alarm.MONTHLY_ORDINAL_LAST).forEach { ordinal ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    monthlyOrdinalLabel(ordinal),
+                                    color = if (state.monthlyWeekdayOrdinal == ordinal) MaterialTheme.colorScheme.primary else TextPrimary
+                                )
+                            },
+                            onClick = {
+                                viewModel.updateMonthlyWeekday(ordinal, targetWeekday)
+                                showOrdinalMenu = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        if (state.hasMonthlyWeekdayRule) {
+            var showWeekdayMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_monthly_weekday_day)) {
+                Box {
+                    val currentDow = DayOfWeek.of(state.monthlyWeekday)
+                    SettingsValueButton(
+                        label = currentDow.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()),
+                        onClick = { showWeekdayMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showWeekdayMenu,
+                        onDismissRequest = { showWeekdayMenu = false }
+                    ) {
+                        DayOfWeek.entries.forEach { dow ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        dow.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()),
+                                        color = if (dow.value == state.monthlyWeekday) MaterialTheme.colorScheme.primary else TextPrimary
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.updateMonthlyWeekday(state.monthlyWeekdayOrdinal, dow.value)
+                                    showWeekdayMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (state.isMonthlySchedule) {
             MonthlyReminderRow(
                 label = stringResource(R.string.alarm_edit_monthly_notice),
                 days = state.monthlyNoticeDays,
@@ -285,6 +425,32 @@ private fun monthlyDayLabel(day: Int): String = when {
     day <= 0 -> stringResource(R.string.alarm_edit_off)
     day >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_edit_monthly_last_day)
     else -> stringResource(R.string.alarm_edit_monthly_day_value, day)
+}
+
+@Composable
+private fun weekIntervalLabel(interval: Int): String =
+    if (interval <= 1) {
+        stringResource(R.string.alarm_edit_week_interval_every)
+    } else {
+        stringResource(R.string.alarm_edit_week_interval_n, interval)
+    }
+
+@Composable
+private fun monthlyOrdinalLabel(ordinal: Int): String = when (ordinal) {
+    1 -> stringResource(R.string.alarm_monthly_ordinal_1)
+    2 -> stringResource(R.string.alarm_monthly_ordinal_2)
+    3 -> stringResource(R.string.alarm_monthly_ordinal_3)
+    4 -> stringResource(R.string.alarm_monthly_ordinal_4)
+    else -> stringResource(R.string.alarm_monthly_ordinal_last)
+}
+
+@Composable
+private fun monthlyWeekdayRuleLabel(ordinal: Int, weekday: Int): String {
+    if (ordinal !in 1..Alarm.MONTHLY_ORDINAL_LAST || weekday !in 1..7) {
+        return stringResource(R.string.alarm_edit_off)
+    }
+    val dowName = DayOfWeek.of(weekday).getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+    return stringResource(R.string.alarm_repeat_monthly_weekday, monthlyOrdinalLabel(ordinal), dowName)
 }
 
 @Composable

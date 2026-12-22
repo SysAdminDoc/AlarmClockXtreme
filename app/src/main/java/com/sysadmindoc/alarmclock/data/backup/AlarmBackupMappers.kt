@@ -89,7 +89,11 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         simonSequenceLength = simonSequenceLength,
         emojiPairs = emojiPairs,
         pausedUntilMillis = pausedUntilMillis,
-        autoDeleteAfterDismiss = autoDeleteAfterDismiss
+        autoDeleteAfterDismiss = autoDeleteAfterDismiss,
+        repeatWeekInterval = repeatWeekInterval,
+        repeatWeekAnchorDate = repeatWeekAnchorDate,
+        monthlyWeekdayOrdinal = monthlyWeekdayOrdinal,
+        monthlyWeekday = monthlyWeekday
     )
 }
 
@@ -181,7 +185,11 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             simonSequenceLength = simonSequenceLength,
             emojiPairs = emojiPairs,
             pausedUntilMillis = pausedUntilMillis,
-            autoDeleteAfterDismiss = autoDeleteAfterDismiss
+            autoDeleteAfterDismiss = autoDeleteAfterDismiss,
+            repeatWeekInterval = repeatWeekInterval,
+            repeatWeekAnchorDate = repeatWeekAnchorDate,
+            monthlyWeekdayOrdinal = monthlyWeekdayOrdinal,
+            monthlyWeekday = monthlyWeekday
         ).sanitized()
     }.getOrNull()
 }

@@ -145,12 +145,17 @@ data class AlarmBackup(
     // shares and the new-alarm template never carry it.
     val pausedUntilMillis: Long = 0L,
     // v25: optional auto-delete after dismiss for one-time alarms.
-    val autoDeleteAfterDismiss: Boolean = false
+    val autoDeleteAfterDismiss: Boolean = false,
+    // v28: alternating-week cadence and Nth-weekday-of-month recurrence.
+    val repeatWeekInterval: Int = 1,
+    val repeatWeekAnchorDate: String = "",
+    val monthlyWeekdayOrdinal: Int = 0,
+    val monthlyWeekday: Int = 0
 )
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 27,
+    val version: Int = 28,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -359,7 +364,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 27
+        const val MAX_SUPPORTED_BACKUP_VERSION = 28
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count

@@ -1867,8 +1867,21 @@ internal fun Alarm.challengeChainLabel(): String? {
  * monthly alarm (#66), whose label needs the day filled in.
  */
 internal fun Alarm.repeatLabel(context: Context): String = when {
+    hasMonthlyWeekdayRule -> {
+        val ordinalRes = when (monthlyWeekdayOrdinal) {
+            1 -> R.string.alarm_monthly_ordinal_1
+            2 -> R.string.alarm_monthly_ordinal_2
+            3 -> R.string.alarm_monthly_ordinal_3
+            4 -> R.string.alarm_monthly_ordinal_4
+            else -> R.string.alarm_monthly_ordinal_last
+        }
+        val dowName = java.time.DayOfWeek.of(monthlyWeekday)
+            .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+        context.getString(R.string.alarm_repeat_monthly_weekday, context.getString(ordinalRes), dowName)
+    }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> context.getString(R.string.alarm_repeat_monthly_last)
     monthlyDay > 0 -> context.getString(R.string.alarm_repeat_monthly_day, monthlyDay)
+    hasWeekInterval -> context.getString(R.string.alarm_repeat_every_n_weeks, repeatWeekInterval, repeatDayNames())
     else -> repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
 }
 

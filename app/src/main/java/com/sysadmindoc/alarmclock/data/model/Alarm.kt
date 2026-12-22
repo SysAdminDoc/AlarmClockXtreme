@@ -185,7 +185,16 @@ data class Alarm(
     val pausedUntilMillis: Long = 0L,
     // Delete this one-time alarm automatically once dismissed. Ignored for
     // recurring alarms; preserved on snooze, auto-silence, or skip.
-    val autoDeleteAfterDismiss: Boolean = false
+    val autoDeleteAfterDismiss: Boolean = false,
+    // Alternating-week cadence (1 = every week, 2..4 = every Nth week anchored
+    // to repeatWeekAnchorDate). Only active when repeatDays is non-empty.
+    val repeatWeekInterval: Int = 1,
+    val repeatWeekAnchorDate: String = "",
+    // Nth-weekday-of-month recurrence: ordinal 1..4 or MONTHLY_ORDINAL_LAST (5),
+    // paired with ISO DayOfWeek.value (1..7). 0 = off. Mutually exclusive with
+    // monthlyDay, repeatDays, and shiftPattern.
+    val monthlyWeekdayOrdinal: Int = 0,
+    val monthlyWeekday: Int = 0
 ) {
     /** Its own pause still holds at [now]. */
     fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now
@@ -195,6 +204,10 @@ data class Alarm(
         const val TIMEZONE_POLICY_FIXED = "FIXED"
         /** [monthlyDay] value for "the last day of every month". */
         const val MONTHLY_LAST_DAY = 32
+        /** [monthlyWeekdayOrdinal] value for "the last <weekday> of every month". */
+        const val MONTHLY_ORDINAL_LAST = 5
+        const val MIN_WEEK_INTERVAL = 1
+        const val MAX_WEEK_INTERVAL = 4
         const val MAX_MONTHLY_REMINDER_DAYS = 14
         const val MIN_MEMORY_GRID = 3
         const val MAX_MEMORY_GRID = 5
@@ -276,8 +289,20 @@ data class Alarm(
         return runCatching { ZoneId.of(fixedTimezoneId) }.getOrDefault(deviceZone)
     }
 
+    val hasMonthlyWeekdayRule: Boolean
+        get() = monthlyWeekdayOrdinal in 1..MONTHLY_ORDINAL_LAST && monthlyWeekday in 1..7
+
+    val isMonthlySchedule: Boolean
+        get() = monthlyDay > 0 || hasMonthlyWeekdayRule
+
+    val hasWeekInterval: Boolean
+        get() = !isMonthlySchedule &&
+            repeatDays.isNotEmpty() &&
+            repeatWeekInterval in 2..MAX_WEEK_INTERVAL &&
+            runCatching { LocalDate.parse(repeatWeekAnchorDate) }.isSuccess
+
     val isRecurringSchedule: Boolean
-        get() = monthlyDay > 0 || repeatDays.isNotEmpty() ||
+        get() = isMonthlySchedule || repeatDays.isNotEmpty() ||
             (ShiftPattern.fromKey(shiftPattern) != null &&
                 runCatching { LocalDate.parse(shiftPatternStartDate) }.isSuccess)
 
@@ -292,8 +317,8 @@ data class Alarm(
      */
     @get:StringRes
     val repeatLabelRes: Int? get() = when {
-        // Monthly needs its day filled in, so the caller formats it.
-        monthlyDay > 0 -> null
+        // Monthly and multi-week cadences need dynamic formatting by the caller.
+        isMonthlySchedule || hasWeekInterval -> null
         repeatDays.isEmpty() -> R.string.alarm_repeat_once
         repeatDays.size == 7 -> R.string.alarm_repeat_every_day
         repeatDays == setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
@@ -313,9 +338,16 @@ data class Alarm(
      * same token whatever language the phone was set to.
      */
     val repeatWireLabel: String get() = when {
+        hasMonthlyWeekdayRule -> {
+            val ord = if (monthlyWeekdayOrdinal >= MONTHLY_ORDINAL_LAST) "LAST" else monthlyWeekdayOrdinal.toString()
+            val dow = DayOfWeek.of(monthlyWeekday).name.take(3)
+            "MONTHLY_${ord}_$dow"
+        }
         monthlyDay >= MONTHLY_LAST_DAY -> "MONTHLY_LAST"
         monthlyDay > 0 -> "MONTHLY_$monthlyDay"
         repeatDays.isEmpty() -> "ONCE"
+        hasWeekInterval -> "EVERY_${repeatWeekInterval}W_" +
+            repeatDays.sortedBy { it.value }.joinToString(",") { it.name.take(3) }
         repeatDays.size == 7 -> "DAILY"
         else -> repeatDays.sortedBy { it.value }.joinToString(",") { it.name.take(3) }
     }
@@ -360,12 +392,17 @@ data class Alarm(
         val normalizedSpotifyUri = (SpotifyUriNormalizer.normalize(spotifyUri) ?: "")
             .take(MAX_URI_CHARS)
         val normalizedFiringBackgroundImageUri = firingBackgroundImageUri.trim().take(MAX_URI_CHARS)
+        val hasValidMonthlyWeekday = monthlyWeekdayOrdinal in 1..MONTHLY_ORDINAL_LAST &&
+            monthlyWeekday in 1..7
+        val normalizedMonthlyWeekdayOrdinal = if (hasValidMonthlyWeekday) monthlyWeekdayOrdinal else 0
+        val normalizedMonthlyWeekday = if (hasValidMonthlyWeekday) monthlyWeekday else 0
         val normalizedMonthlyDay = when {
+            hasValidMonthlyWeekday -> 0
             monthlyDay <= 0 -> 0
             monthlyDay > 31 -> MONTHLY_LAST_DAY
             else -> monthlyDay
         }
-        val isMonthly = normalizedMonthlyDay > 0
+        val isMonthly = normalizedMonthlyDay > 0 || hasValidMonthlyWeekday
         // Monthly replaces the weekday chips and the shift pattern rather than
         // stacking with them, so only one schedule ever decides the next ring.
         val normalizedShiftPatternKey = if (isMonthly) "" else ShiftPattern.normalizedKey(shiftPattern)
@@ -377,6 +414,16 @@ data class Alarm(
         val normalizedShiftPattern = normalizedShiftPatternKey.takeIf {
             normalizedShiftPatternStartDate.isNotBlank()
         }.orEmpty()
+        val rawWeekInterval = repeatWeekInterval.coerceIn(MIN_WEEK_INTERVAL, MAX_WEEK_INTERVAL)
+        val normalizedWeekAnchor = repeatWeekAnchorDate.trim().takeIf {
+            !isMonthly &&
+                normalizedShiftPattern.isBlank() &&
+                repeatDays.isNotEmpty() &&
+                rawWeekInterval > 1 &&
+                it.isNotBlank() &&
+                runCatching { LocalDate.parse(it) }.isSuccess
+        }.orEmpty()
+        val normalizedWeekInterval = if (normalizedWeekAnchor.isNotBlank()) rawWeekInterval else 1
         val normalizedFixedTimezoneId = fixedTimezoneId.trim().takeIf {
             it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess
         }.orEmpty()
@@ -472,7 +519,11 @@ data class Alarm(
                 simonSequenceLength.coerceIn(MIN_SIMON_LENGTH, MAX_SIMON_LENGTH)
             },
             emojiPairs = emojiPairs.coerceIn(MIN_EMOJI_PAIRS, MAX_EMOJI_PAIRS),
-            pausedUntilMillis = pausedUntilMillis.coerceAtLeast(0L)
+            pausedUntilMillis = pausedUntilMillis.coerceAtLeast(0L),
+            repeatWeekInterval = normalizedWeekInterval,
+            repeatWeekAnchorDate = normalizedWeekAnchor,
+            monthlyWeekdayOrdinal = normalizedMonthlyWeekdayOrdinal,
+            monthlyWeekday = normalizedMonthlyWeekday
         )
     }
 }
