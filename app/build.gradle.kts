@@ -669,10 +669,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // Media3 / ExoPlayer is the alarm audio backend. When it cannot play,
     // startMedia3DefaultFallback drops into the MediaPlayer path in AlarmService.
-    implementation("androidx.media3:media3-exoplayer:1.10.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
     // HLS (.m3u8) radio streams (#65). Media3 finds the module by reflection
     // and picks it from the address's extension, for the alarm and the preview.
-    implementation("androidx.media3:media3-exoplayer-hls:1.10.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
 
     // YouTube alarm-sound download (play flavor only — bundles a native Python
     // interpreter that isn't F-Droid-compatible, so the f-droid flavor uses a

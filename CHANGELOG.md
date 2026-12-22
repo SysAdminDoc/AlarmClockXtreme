@@ -37,6 +37,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
 - Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
 - Security dependency updates: Play builds now pin Mozilla Rhino `1.9.3` and Jackson `2.23.1`, and both flavors pin Guava `33.8.0-android`, clearing newly disclosed advisories.
+- Updated Media3 ExoPlayer to `1.11.2` for improved alarm audio underrun grace periods and consistent PCM buffering.
 - Each kind of notification has its own status bar icon now: the next alarm, snooze, timer, bedtime, the wake-up check, the sunrise, monthly reminders, the smart alarm, sleep sounds, Guardian Angel, updates and warnings. Before, almost all of them showed the same alarm clock.
 - Guardian Angel can send its emergency text by itself in every build once you allow texts, not only in the F-Droid one. Until you allow it, or on a tablet that can't send texts, it opens a prefilled message like before.
 - Photo Match checks that you're at the same spot, not just looking at something the same color. It compares where the picture gets lighter and darker as well as its colors, so the right spot in dimmer or warmer light passes, and a different wall in the same beige no longer does.
