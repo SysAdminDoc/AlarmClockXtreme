@@ -214,20 +214,7 @@ class AlarmFiringActivity : ComponentActivity() {
             }
         }
 
-        // Always shown over the lock screen. This is deliberately not
-        // configurable: an alarm the user cannot reach without entering a PIN
-        // at 6am is a broken alarm. Label privacy is handled separately by
-        // "Hide alarm labels on public surfaces".
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        } else {
-            @Suppress("DEPRECATION")
-            window.addFlags(
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            )
-        }
+        applyLockScreenAndDisplayFlags()
 
         // Prevent accidental dismiss via back button
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -236,12 +223,6 @@ class AlarmFiringActivity : ComponentActivity() {
                 if (earlyDismiss) finish()
             }
         })
-
-        @Suppress("DEPRECATION")
-        window.addFlags(
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-            WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
-        )
 
         // Observe challenge type and start/stop appropriate sensors
         lifecycleScope.launch {
@@ -466,6 +447,44 @@ class AlarmFiringActivity : ComponentActivity() {
             // Say so instead of closing the ringing screen.
             photoCapture.finished()
             viewModel.onPhotoCaptureUnavailable(getString(R.string.challenge_no_camera_app))
+        }
+    }
+
+    /**
+     * Ensures the firing screen wakes and overlays lock screens on both primary
+     * and secondary/clamshell cover displays, using full cover-screen cutout
+     * bounds so Dismiss and Snooze are never letterboxed away.
+     */
+    private fun applyLockScreenAndDisplayFlags() {
+        // Always shown over the lock screen. This is deliberately not
+        // configurable: an alarm the user cannot reach without entering a PIN
+        // at 6am is a broken alarm. Label privacy is handled separately by
+        // "Hide alarm labels on public surfaces".
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+        }
+        @Suppress("DEPRECATION")
+        window.addFlags(
+            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
     }
 

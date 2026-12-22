@@ -29,6 +29,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -108,6 +109,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -441,14 +444,21 @@ fun AlarmFiringScreen(
                 )
         )
 
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isCoverViewport = maxHeight <= 360.dp || (maxWidth <= 320.dp && maxHeight <= 420.dp)
+            val actionButtonHeight = if (isCoverViewport) 48.dp else 56.dp
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(
+                    horizontal = if (isCoverViewport) 10.dp else 20.dp,
+                    vertical = if (isCoverViewport) 8.dp else 16.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(if (isCoverViewport) 8.dp else 12.dp)
         ) {
             if (earlyDismiss) {
                 // Opened early on a snoozed alarm: say when it rings if left
@@ -504,6 +514,52 @@ fun AlarmFiringScreen(
                     color = SnoozeYellow
                 )
             }
+            if (isCoverViewport) {
+                // Clamshell flip-phone cover display (~300x300 dp): keep the
+                // clock header to one compact row so Dismiss and Snooze sit
+                // wholly on screen without scrolling.
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = SurfaceCard,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = timeText,
+                                color = TextPrimary.copy(alpha = pulseAlpha),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (amPm.isNotBlank()) {
+                                Text(
+                                    text = amPm,
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = alarmLabel,
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
             AppSurfaceCard(
                 modifier = Modifier.fillMaxWidth(),
                 highlighted = true
@@ -666,10 +722,18 @@ fun AlarmFiringScreen(
                     }
                 }
             }
+            }
 
             // Dismiss and Snooze sit right under the clock, so they're on screen
             // the moment the alarm rings. The challenge and the extras follow.
-            AppSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+            AppSurfaceCard(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = if (isCoverViewport) {
+                    androidx.compose.foundation.layout.PaddingValues(10.dp)
+                } else {
+                    androidx.compose.foundation.layout.PaddingValues(18.dp)
+                }
+            ) {
                 if (showButtonControls) {
                     // Brought back into view when dismiss unlocks, since the
                     // challenge that unlocks it sits further down (#81).
@@ -677,13 +741,14 @@ fun AlarmFiringScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .bringIntoViewRequester(exitButtonsRequester),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (isCoverViewport) 8.dp else 10.dp)
                     ) {
                         if (holdToDismissEnabled) {
                             HoldToDismissButton(
                                 enabled = state.canDismiss,
                                 durationMillis = holdToDismissMillis.toLong(),
-                                onDismiss = onDismiss
+                                onDismiss = onDismiss,
+                                buttonHeight = actionButtonHeight
                             )
                         } else {
                             Button(
@@ -691,7 +756,7 @@ fun AlarmFiringScreen(
                                 enabled = state.canDismiss,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(56.dp),
+                                    .height(actionButtonHeight),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = DismissGreen,
                                     disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
@@ -721,7 +786,8 @@ fun AlarmFiringScreen(
                                     customSnoozeMinutes = defaultSnoozeMinutes
                                         .coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES)
                                     showSnoozeOptions = true
-                                }
+                                },
+                                buttonHeight = actionButtonHeight
                             )
                         }
                     }
@@ -1332,6 +1398,7 @@ fun AlarmFiringScreen(
                     }
             }
         }
+        }
     }
 
     if (showSnoozeUntilPicker) {
@@ -1560,7 +1627,8 @@ private const val READY_LAYOUT_SETTLE_MS = 260L
 private fun HoldToDismissButton(
     enabled: Boolean,
     durationMillis: Long,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    buttonHeight: Dp = 56.dp
 ) {
     var isHolding by remember(enabled) { mutableStateOf(false) }
     var holdProgress by remember(enabled) { mutableFloatStateOf(0f) }
@@ -1598,7 +1666,7 @@ private fun HoldToDismissButton(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(buttonHeight)
             .semantics {
                 role = Role.Button
                 contentDescription = holdDescription
@@ -1673,7 +1741,8 @@ private fun LongPressSnoozeButton(
     minutes: Int,
     enabled: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    buttonHeight: Dp = 56.dp
 ) {
     val snoozeLabel = SnoozeLength.wholeHours(minutes)
         ?.let { hours -> stringResource(R.string.firing_snooze_for_hours, hours) }
@@ -1683,7 +1752,7 @@ private fun LongPressSnoozeButton(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(buttonHeight)
             .combinedClickable(
                 enabled = enabled,
                 role = Role.Button,

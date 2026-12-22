@@ -83,6 +83,8 @@ class AlarmFiringScreenLayoutTest {
     private fun showScreen(
         state: FiringUiState,
         choices: List<Int> = listOf(5, 15, 30, 60),
+        onDismiss: () -> Unit = {},
+        onSnooze: () -> Unit = {},
         onSnoozeCustom: (Int) -> Unit = {},
         onLeave: () -> Unit = {}
     ): AlarmFiringViewModel {
@@ -90,8 +92,8 @@ class AlarmFiringScreenLayoutTest {
         composeRule.setContent {
             AlarmClockXtremeTheme {
                 AlarmFiringScreen(
-                    onDismiss = {},
-                    onSnooze = {},
+                    onDismiss = onDismiss,
+                    onSnooze = onSnooze,
                     onSnoozeCustom = onSnoozeCustom,
                     onLeave = onLeave,
                     viewModel = viewModel
@@ -262,5 +264,27 @@ class AlarmFiringScreenLayoutTest {
         dateText.split(" ").filter { it.isNotBlank() }.forEach { word ->
             assertTrue("\"$word\" broke across $dateLines", dateLines.any { word in it })
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w300dp-h300dp")
+    fun `on a 300x300 dp clamshell cover display Dismiss and Snooze are wholly visible and tappable without scrolling`() {
+        var dismissed = false
+        var snoozed = false
+        showScreen(
+            state = solvedState,
+            onDismiss = { dismissed = true },
+            onSnooze = { snoozed = true }
+        )
+
+        val dismissLabel = context.getString(R.string.dismiss_alarm)
+        val snoozeLabel = context.getString(R.string.firing_snooze_for_minutes, 10)
+        assertWhollyOnScreen(dismissLabel)
+        assertWhollyOnScreen(snoozeLabel)
+
+        composeRule.onNodeWithText(dismissLabel).performClick()
+        composeRule.onNodeWithText(snoozeLabel).performClick()
+        assertTrue(dismissed)
+        assertTrue(snoozed)
     }
 }

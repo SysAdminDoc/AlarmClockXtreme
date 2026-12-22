@@ -22,6 +22,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - One-time alarms now offer a "Delete after dismissing" toggle in the alarm editor (and carry into the new-alarm template and backups); dismissing removes the one-time alarm cleanly while snoozing, auto-silencing, or skipping preserves it.
 - "Low-battery overnight warning" in Settings alerts you once per discharge cycle when the phone is unplugged and battery drops to or below your threshold (10/15/20%) within your chosen look-ahead window before an upcoming alarm, and automatically clears when plugged in.
 - On Android 17+, when system-wide Advanced Protection Mode is active, outbound webhook delivery and external ringtone imports (external folders and YouTube downloads) are automatically paused while built-in and system alarm tones stay available.
+- The ringing screen now adapts to compact 300×300 dp clamshell flip-phone cover displays with `resizeableActivity` and cutout display flags, keeping Dismiss and Snooze wholly visible and tappable without scrolling.
 
 ### Changed
 
