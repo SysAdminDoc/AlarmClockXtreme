@@ -1068,6 +1068,7 @@
     <string name="settings_enable_vacation_description">Repeating alarms stay enabled but skip dates inside the range below.</string>
     <string name="settings_starts">Starts</string>
     <string name="settings_ends">Ends</string>
+    <string name="settings_vacation_last_day_refused">Vacation can\'t end before it starts (%1$s). Pick a later last day.</string>
     <string name="settings_battery_optimization">Battery optimization</string>
     <string name="settings_battery_ready_description">Your device is configured for reliable alarm delivery.</string>
     <string name="settings_battery_risk_description">Some Android vendors aggressively pause background work. This is the biggest reliability risk for alarms.</string>

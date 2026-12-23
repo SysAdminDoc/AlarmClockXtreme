@@ -31,7 +31,9 @@ object VacationAlarmPolicy {
             return Adjustment(initialTriggerTime, skippedByVacation = false)
         }
 
-        val resumeFrom = Instant.ofEpochMilli(settings.vacationEndMillis + 1L).atZone(zone)
+        // The window includes its last moment and the calculator looks past the
+        // time it's given, so a midnight alarm on the day after still counts.
+        val resumeFrom = Instant.ofEpochMilli(settings.vacationEndMillis).atZone(zone)
         val resumedTrigger = calculateFrom(alarm, resumeFrom)
         return Adjustment(resumedTrigger, skippedByVacation = true)
     }

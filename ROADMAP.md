@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Save vacation dates as local days
-  Why: the date picker's UTC midnight is stored as is. In US Eastern, Dec 24 to 28 becomes Dec 23 7 PM to Dec 27 7 PM: an alarm on the last day off rings and one the evening before is skipped.
-  Evidence: `ui/settings/SettingsReadinessSections.kt:740`, `:775`, `ui/settings/SettingsViewModel.kt:912-926`, `domain/VacationAlarmPolicy.kt:40-50`. `ui/alarmedit/AlarmEditSupport.kt:1122-1142` already converts correctly. `VacationAlarmPolicyTest` uses UTC, so it can't see this.
-  Touches: those files, plus a one-time conversion of saved values that are an exact UTC midnight. An end date on or before the start should say why it was refused.
-  Acceptance: tests in America/New_York and Asia/Tokyo for the first morning, last morning and last evening. The screen shows the dates that were picked.
-  Complexity: M
-
 - [ ] P0 — Give the last-resort alarm screen a sound
   Why: when Android refuses the ring service, the fallback opens the ringing screen from a channel that is silent and has no vibration on purpose, and that screen never starts the ring. Someone asleep gets a lit, silent phone.
   Evidence: `service/AlarmFullScreenFallback.kt`, channel at `service/AlarmService.kt:222-234`, the only service starts in `ui/alarmfiring/AlarmFiringActivity.kt` are snooze, dismiss and ducking (`:911`, `:956`, `:1097`). Code Verified, behavior Needs live validation.

@@ -1032,6 +1032,7 @@
     <string name="settings_enable_vacation_description">繰り返しのアラームは有効なまま、以下の範囲の日付のみスキップされます。</string>
     <string name="settings_starts">開始</string>
     <string name="settings_ends">終了</string>
+    <string name="settings_vacation_last_day_refused">終了日を開始日（%1$s）より前にはできません。開始日以降を選んでください。</string>
     <string name="settings_battery_optimization">バッテリーの最適化</string>
     <string name="settings_battery_ready_description">お使いのデバイスは、アラームが確実に配信されるよう構成されています。</string>
     <string name="settings_battery_risk_description">一部のAndroidメーカーは、バックグラウンドの作業を強制的に停止させます。これはアラームの信頼性における最大の懸念点です。</string>

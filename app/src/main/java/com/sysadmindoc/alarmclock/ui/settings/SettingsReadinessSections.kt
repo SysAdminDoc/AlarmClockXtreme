@@ -142,6 +142,7 @@ import com.sysadmindoc.alarmclock.data.repository.ProcessExit
 import com.sysadmindoc.alarmclock.data.repository.ProcessExitCause
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
 import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
+import com.sysadmindoc.alarmclock.domain.VacationDates
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
@@ -157,9 +158,8 @@ import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import java.time.DayOfWeek
-import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -663,23 +663,13 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
     var showStartPicker by remember { mutableStateOf(false) }
     var showEndPicker by remember { mutableStateOf(false) }
 
-    val startDate = if (settings.vacationStartMillis > 0) {
-        Instant.ofEpochMilli(settings.vacationStartMillis)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
-    } else {
-        stringResource(R.string.settings_choose_start_date)
-    }
+    var lastDayRefused by remember { mutableStateOf(false) }
 
-    val endDate = if (settings.vacationEndMillis > 0) {
-        Instant.ofEpochMilli(settings.vacationEndMillis)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
-    } else {
-        stringResource(R.string.settings_choose_end_date)
-    }
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+    val firstDay = VacationDates.dayOf(settings.vacationStartMillis)
+    val lastDay = VacationDates.dayOf(settings.vacationEndMillis)
+    val startDate = firstDay?.format(dateFormat) ?: stringResource(R.string.settings_choose_start_date)
+    val endDate = lastDay?.format(dateFormat) ?: stringResource(R.string.settings_choose_end_date)
 
     // Same as on-call: the switch below already shows the state.
     AppSurfaceCard(highlighted = settings.vacationModeEnabled) {
@@ -694,11 +684,11 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
             supportingText = stringResource(R.string.settings_enable_vacation_description),
             onToggle = { enabled ->
                 if (enabled) {
-                    val start = settings.vacationStartMillis.takeIf { it > 0 }
-                        ?: System.currentTimeMillis()
-                    val end = settings.vacationEndMillis.takeIf { it > start }
-                        ?: (start + 7 * 24 * 60 * 60 * 1000L)
-                    viewModel.setVacationMode(true, start, end)
+                    val trip = VacationDates.forSwitchingOn(
+                        settings.vacationStartMillis,
+                        settings.vacationEndMillis
+                    )
+                    viewModel.setVacationMode(true, trip.startMillis, trip.endMillis)
                 } else {
                     viewModel.setVacationMode(
                         false,
@@ -723,25 +713,35 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
                 onClick = { showEndPicker = true }
             )
         }
+
+        if (lastDayRefused) {
+            AppInlineNotice(
+                message = stringResource(R.string.settings_vacation_last_day_refused, startDate),
+                icon = Icons.Default.Warning,
+                color = SnoozeYellow
+            )
+        }
     }
 
     if (showStartPicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = if (settings.vacationStartMillis > 0) {
-                settings.vacationStartMillis
-            } else {
-                System.currentTimeMillis()
-            }
+            initialSelectedDateMillis = VacationDates.toPicker(firstDay ?: LocalDate.now())
         )
         DatePickerDialog(
             onDismissRequest = { showStartPicker = false },
             confirmButton = {
                 AppTextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
+                        val trip = VacationDates.withFirstDay(
+                            settings.vacationStartMillis,
+                            settings.vacationEndMillis,
+                            VacationDates.fromPicker(millis)
+                        )
+                        lastDayRefused = false
                         viewModel.setVacationMode(
                             settings.vacationModeEnabled,
-                            millis,
-                            settings.vacationEndMillis
+                            trip.startMillis,
+                            trip.endMillis
                         )
                     }
                     showStartPicker = false
@@ -762,22 +762,27 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
 
     if (showEndPicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = if (settings.vacationEndMillis > 0) {
-                settings.vacationEndMillis
-            } else {
-                System.currentTimeMillis() + (7 * 24 * 60 * 60 * 1000L)
-            }
+            initialSelectedDateMillis = VacationDates.toPicker(
+                lastDay ?: (firstDay ?: LocalDate.now()).plusDays(7)
+            )
         )
         DatePickerDialog(
             onDismissRequest = { showEndPicker = false },
             confirmButton = {
                 AppTextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        viewModel.setVacationMode(
-                            settings.vacationModeEnabled,
+                        val trip = VacationDates.withLastDay(
                             settings.vacationStartMillis,
-                            millis
+                            VacationDates.fromPicker(millis)
                         )
+                        lastDayRefused = trip == null
+                        if (trip != null) {
+                            viewModel.setVacationMode(
+                                settings.vacationModeEnabled,
+                                trip.startMillis,
+                                trip.endMillis
+                            )
+                        }
                     }
                     showEndPicker = false
                 }) {

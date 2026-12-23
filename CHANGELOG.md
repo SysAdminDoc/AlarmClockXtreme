@@ -109,6 +109,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - An alarm that rings early because of snow, or that you moved ahead from the widget, no longer rings a second time at its usual time after you dismiss it.
 - Smart wake leaves an alarm alone once you've switched it off, skipped, paused or moved it. If its window had already opened, it used to ring anyway and could cancel the alarm's new time.
 - With ringing controls set to "Swipe" and "Hold to dismiss" on, the ringing screen shows the hold button. It had no way to dismiss before.
+- Vacation covers the days you pick, midnight to midnight where you are. In US time zones it used to start and end the evening before, so an alarm could ring on your last day off. Dates you've already saved are corrected, and picking a last day before the first one now says why it wasn't saved.
 
 ## [1.17.0] - 2026-12-05
 

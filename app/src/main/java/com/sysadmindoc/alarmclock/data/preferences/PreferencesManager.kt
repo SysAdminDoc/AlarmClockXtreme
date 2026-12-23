@@ -18,6 +18,7 @@ import com.sysadmindoc.alarmclock.domain.ChronotypeEstimator
 import com.sysadmindoc.alarmclock.domain.JetLagDirection
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
+import com.sysadmindoc.alarmclock.domain.VacationDates
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -259,8 +260,9 @@ object ChallengeAudioDuckLimits {
 }
 
 private fun AppSettings.sanitized(): AppSettings {
-    val normalizedVacationStart = vacationStartMillis.coerceAtLeast(0)
-    val normalizedVacationEnd = vacationEndMillis.coerceAtLeast(0)
+    val vacation = VacationDates.repair(vacationStartMillis, vacationEndMillis)
+    val normalizedVacationStart = vacation.startMillis.coerceAtLeast(0)
+    val normalizedVacationEnd = vacation.endMillis.coerceAtLeast(0)
     val vacationWindowValid =
         normalizedVacationStart > 0 && normalizedVacationEnd > normalizedVacationStart
     val normalizedAccent = accentColor.trim()
