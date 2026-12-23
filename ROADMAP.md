@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Fall back to a tone when a radio stream ends
-  Why: a station that closes the connection, or a link to a finite file, leaves the alarm silent until auto-silence.
-  Evidence: `service/AlarmService.kt:1431` passes `onEnded = {}`, and the backup sound near `:965` waits for `alarmPlayback == null`.
-  Touches: `service/AlarmService.kt`.
-  Acceptance: a unit test ends the stream and gets the fallback tone and an incident row, as a stream error does today.
-  Complexity: S
-
 ### P1
 
 - [ ] P1 — Keep an alarm's sound and notification in the first minute after a restart

@@ -1422,6 +1422,21 @@ class AlarmService : Service() {
         return try {
             var playbackRef: AlarmPlaybackPlayer? = null
             val playbackStarted = AtomicBoolean(false)
+            // Whatever ends the stream, the alarm would go on without a sound.
+            fun radioStopped(reasonCode: String) {
+                cancelPlaybackWatchdog()
+                playbackRef?.let { releasePlaybackIfCurrent(it) }
+                recordIncidentAsync(
+                    type = AlarmIncidentEvent.TYPE_AUDIO,
+                    status = AlarmIncidentEvent.STATUS_FAILED,
+                    reasonCode = reasonCode,
+                    source = "AlarmService"
+                )
+                serviceScope.launch {
+                    // Dismissed or snoozed in the meantime.
+                    if (currentAlarmId == alarm.id) escalateMedia3PlaybackFailure(alarm)
+                }
+            }
             val playback = createMedia3Playback(
                 mediaItem = MediaItem.fromUri(radioUrl),
                 audioAttributes = AlarmAudioRouting.media3AlarmMusicAttributes(),
@@ -1448,17 +1463,10 @@ class AlarmService : Service() {
                     playbackRampGain = 1f
                     applyPlaybackGain()
                 },
-                onEnded = {},
+                // A station that hangs up, or a link to a file that ran out.
+                onEnded = { radioStopped("MEDIA3_INTERNET_RADIO_ENDED") },
                 onError = { error ->
-                    cancelPlaybackWatchdog()
-                    playbackRef?.let { releasePlaybackIfCurrent(it) }
-                    recordIncidentAsync(
-                        type = AlarmIncidentEvent.TYPE_AUDIO,
-                        status = AlarmIncidentEvent.STATUS_FAILED,
-                        reasonCode = "MEDIA3_INTERNET_RADIO_ERROR_${error.javaClass.simpleName}",
-                        source = "AlarmService"
-                    )
-                    serviceScope.launch { escalateMedia3PlaybackFailure(alarm) }
+                    radioStopped("MEDIA3_INTERNET_RADIO_ERROR_${error.javaClass.simpleName}")
                 }
             )
             playbackRef = playback
@@ -1993,24 +2001,29 @@ class AlarmService : Service() {
                         playbackRampGain = 1f
                         applyPlaybackGain()
                     }
-                    // Without an OnErrorListener, a stream failure (DNS, 404, codec
-                    // mismatch) results in a silent alarm — fall back to the device
-                    // default ringtone via the standard path below.
-                    setOnErrorListener { mp, _, _ ->
+                    // The stream failed (DNS, 404, codec mismatch), or it ended
+                    // because the station hung up. Either way the alarm would go
+                    // on without a sound, so play the default ringtone instead.
+                    fun radioStopped(reasonCode: String) {
                         try { playback.stopAndRelease() } catch (_: Exception) {}
                         if (alarmPlayback === playback) alarmPlayback = null
                         recordIncidentAsync(
                             type = AlarmIncidentEvent.TYPE_AUDIO,
                             status = AlarmIncidentEvent.STATUS_FAILED,
-                            reasonCode = "INTERNET_RADIO_ERROR",
+                            reasonCode = reasonCode,
                             source = "AlarmService"
                         )
-                        // Re-enter startAudio without the radio URL so the default
-                        // ringtone path runs. Done on the service scope so the
-                        // OnErrorListener returns immediately.
+                        // On the service scope so the listener returns at once.
                         serviceScope.launch {
-                            startAudio(alarm.copy(internetRadioUrl = ""))
+                            // Dismissed or snoozed in the meantime.
+                            if (currentAlarmId == alarm.id) {
+                                startAudio(alarm.copy(internetRadioUrl = ""))
+                            }
                         }
+                    }
+                    setOnCompletionListener { radioStopped("INTERNET_RADIO_ENDED") }
+                    setOnErrorListener { _, _, _ ->
+                        radioStopped("INTERNET_RADIO_ERROR")
                         true
                     }
                     prepareAsync()

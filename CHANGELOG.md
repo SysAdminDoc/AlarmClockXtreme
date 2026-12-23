@@ -111,6 +111,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - With ringing controls set to "Swipe" and "Hold to dismiss" on, the ringing screen shows the hold button. It had no way to dismiss before.
 - Vacation covers the days you pick, midnight to midnight where you are. In US time zones it used to start and end the evening before, so an alarm could ring on your last day off. Dates you've already saved are corrected, and picking a last day before the first one now says why it wasn't saved.
 - When Android refuses to let an alarm ring by itself, the backup screen that lights up now starts the ring, and a repeating tone plays until it does. It used to be a lit, silent phone. Alarms set to be silent stay silent.
+- An internet radio alarm switches to a regular alarm tone when the station closes the stream. It used to go quiet and stay that way until the alarm gave up.
 
 ## [1.17.0] - 2026-12-05
 
