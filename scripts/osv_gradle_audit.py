@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Iterable
 
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
 COORDINATE_RE = re.compile(
     r"(?P<group>[A-Za-z0-9_.-]+):"
     r"(?P<artifact>[A-Za-z0-9_.-]+):"
@@ -151,9 +153,8 @@ def targets_from_args(args: argparse.Namespace) -> tuple[GradleTarget, ...]:
 
 
 def gradle_command() -> list[str]:
-    if os.name == "nt":
-        return ["gradlew.bat"]
-    return ["./gradlew"]
+    # By full path: Windows doesn't look for a bare gradlew.bat in the current folder.
+    return [str(REPO_ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))]
 
 
 def resolved_dependencies(project: str, configuration: str) -> set[Dependency]:
@@ -166,6 +167,7 @@ def resolved_dependencies(project: str, configuration: str) -> set[Dependency]:
     result = subprocess.run(
         command,
         check=True,
+        cwd=REPO_ROOT,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

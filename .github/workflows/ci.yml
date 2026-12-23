@@ -47,11 +47,45 @@ jobs:
       - name: Verify dependency integrity and localization guard
         run: ./gradlew verifyDependencyIntegrity :app:verifyLocalizedPrimaryScreens --console=plain
 
-      - name: Verify Android Lint (F-Droid)
-        run: ./gradlew :app:lintFdroidDebug --console=plain
+  gradle:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Android Lint (F-Droid)
+            tasks: ":app:lintFdroidDebug"
+          - name: F-Droid R8 release constructors and size budget
+            tasks: ":app:verifyFdroidCiReleaseSize"
+          - name: Unit tests (Play)
+            tasks: ":app:testPlayDebugUnitTest"
+          - name: Unit tests (F-Droid, Wear)
+            tasks: ":app:testFdroidDebugUnitTest :wear:testDebugUnitTest"
 
-      - name: Verify F-Droid R8 release constructors and size budget
-        run: ./gradlew :app:verifyFdroidCiReleaseSize --console=plain
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Run unit tests (Play, F-Droid, Wear)
-        run: ./gradlew :app:testPlayDebugUnitTest :app:testFdroidDebugUnitTest :wear:testDebugUnitTest --console=plain
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run ${{ matrix.tasks }}
+        run: ./gradlew ${{ matrix.tasks }} --continue --console=plain
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: |
+            */build/reports/
+            */build/test-results/
+          retention-days: 7
