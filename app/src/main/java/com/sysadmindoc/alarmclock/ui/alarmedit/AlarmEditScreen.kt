@@ -800,7 +800,7 @@ fun AlarmEditScreen(
                                 selectorColor = MaterialTheme.colorScheme.primary,
                                 containerColor = SurfaceMedium,
                                 timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                timeSelectorUnselectedContainerColor = SurfaceCard
+                                timeSelectorContainerColor = SurfaceCard
                             )
                         )
                     }

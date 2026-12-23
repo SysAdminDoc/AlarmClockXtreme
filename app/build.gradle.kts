@@ -13,7 +13,11 @@ plugins {
 
 android {
     namespace = "com.sysadmindoc.alarmclock"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.sysadmindoc.alarmclock"
@@ -594,7 +598,7 @@ tasks.matching { it.name == "check" }.configureEach {
 
 dependencies {
     // Compose BOM
-    val composeBom = platform("androidx.compose:compose-bom:2026.06.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
 
     // Compose UI
@@ -608,7 +612,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Core Android
-    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
@@ -616,13 +620,13 @@ dependencies {
 
     // Barcode challenge camera scan (#51). zxing-cpp 3.1 and later need the
     // Kotlin 2.3.20 stdlib or newer, which the Kotlin 2.4 build resolves.
-    implementation("androidx.camera:camera-camera2:1.6.2")
-    implementation("androidx.camera:camera-lifecycle:1.6.2")
-    implementation("androidx.camera:camera-view:1.6.2")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
     implementation("io.github.zxing-cpp:android:3.2.2")
 
     // Navigation
-    implementation("androidx.navigation:navigation-compose:2.8.5")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
 
     // Quarterly freshness review 2026-07-15: NewPipe 0.26.3,
     // youtubedl-android 0.18.1, and OkHttp 5.4.0 are current stable; Moshi was
@@ -639,8 +643,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 
     // Hilt
-    implementation("com.google.dagger:hilt-android:2.60.1")
-    ksp("com.google.dagger:hilt-compiler:2.60.1")
+    implementation("com.google.dagger:hilt-android:2.61")
+    ksp("com.google.dagger:hilt-compiler:2.61")
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose:1.4.0")
     // Hilt WorkManager integration (F5, F13, F15 workers)
     implementation("androidx.hilt:hilt-work:1.4.0")
@@ -653,8 +657,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     // Retrofit + Moshi for Open-Meteo weather API and Nager.Date holidays
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-moshi:2.11.0")
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-moshi:3.0.0")
     implementation("com.squareup.moshi:moshi:1.15.2")
     ksp("com.squareup.moshi:moshi-kotlin-codegen:1.15.2")
     // OkHttp (explicit — also used by WebhookService and HueSunriseWorker).
@@ -681,9 +685,9 @@ dependencies {
     "playImplementation"("io.github.junkfood02.youtubedl-android:library:0.18.1")
     // NewPipe Extractor — drives the in-dialog YouTube search ("rooster
     // crowing alarm" -> list of short clips you can tap to download). Keep on
-    // the current 0.26.x line for YouTube integrity/poToken parser fixes.
+    // the current 0.27.x line (Java 17) for YouTube integrity/poToken fixes.
     // JitPack repo declared in settings.gradle.kts.
-    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.26.5")
+    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.27.2")
     // Wear OS Data Layer bridge (play flavor only). F-Droid keeps the wearable
     // bridge as a no-op because Play Services is proprietary.
     "playImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
@@ -730,8 +734,8 @@ dependencies {
         "playImplementation"("org.mozilla:rhino-engine:1.9.3") {
             because("Keep Rhino engine aligned with constrained Rhino runtime")
         }
-        "playImplementation"("org.jsoup:jsoup:1.23.2") {
-            because("OSV GHSA-pmhh-3w7g-xqp8 is fixed in jsoup 1.23.1 and later")
+        "playImplementation"("org.jsoup:jsoup:1.24.1") {
+            because("OSV GHSA-pmhh-3w7g-xqp8 is fixed in jsoup 1.23.1+; aligned with NewPipeExtractor v0.27.2")
         }
         // Both flavors: fdroid resolves Guava transitively too, not just the Play-only Health Connect graph.
         implementation("com.google.guava:guava:33.8.0-android") {
@@ -742,7 +746,7 @@ dependencies {
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.test:core:1.6.1")
-    testImplementation("io.mockk:mockk:1.13.17")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
     // Robolectric Compose tests: AlarmFiringScreenLayoutTest renders the firing
@@ -753,7 +757,7 @@ dependencies {
     // the outcome->Result / retry-cap mapping is unit-tested without a device.
     testImplementation("androidx.work:work-testing:2.12.0")
     // TestNavHostController: TabNavigationTest drives the bottom-bar back stack.
-    testImplementation("androidx.navigation:navigation-testing:2.8.5")
+    testImplementation("androidx.navigation:navigation-testing:2.10.2")
     // Drift guard: BackupManagerSettingsDriftTest reflects over AppSettings /
     // SettingsBackup constructor parameters so a new settings field can't ship
     // without a backup round-trip again.
