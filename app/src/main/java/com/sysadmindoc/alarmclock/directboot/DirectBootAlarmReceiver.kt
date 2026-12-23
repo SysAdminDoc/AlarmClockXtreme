@@ -29,6 +29,8 @@ class DirectBootAlarmReceiver : BroadcastReceiver() {
             serviceStartSucceeded = true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start direct-boot alarm service", e)
+            runCatching { DirectBootAlarmService.postWithoutService(context, serviceIntent) }
+                .onFailure { Log.e(TAG, "The stand-in notification failed too", it) }
         } finally {
             if (!serviceStartSucceeded) AlarmDeliveryWakeLock.release(deliveryWakeLock)
         }

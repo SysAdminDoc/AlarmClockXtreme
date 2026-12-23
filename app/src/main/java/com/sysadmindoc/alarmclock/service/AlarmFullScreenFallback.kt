@@ -127,7 +127,10 @@ object AlarmFullScreenFallback {
             // does not exist.
             NotificationManagerCompat.from(context)
                 .notify(AlarmService.NOTIFICATION_ID, builder.build())
-            postTone(context, alarm, fullScreenPi)
+            // An alarm set to make no sound keeps to that.
+            if (alarm.ringtoneUri != "silent" && !AlarmHapticController.usesMutedAlarmAudio(alarm)) {
+                postTone(context, alarm.id, fullScreenPi)
+            }
             true
         } catch (e: Exception) {
             Log.e(TAG, "Full-screen fallback failed for ${alarm.id}", e)
@@ -174,17 +177,16 @@ object AlarmFullScreenFallback {
         runCatching { NotificationManagerCompat.from(context).cancel(TONE_NOTIFICATION_ID) }
     }
 
-    @SuppressLint("MissingPermission") // post() checked it.
-    private fun postTone(context: Context, alarm: Alarm, open: PendingIntent) {
-        // An alarm set to make no sound keeps to that.
-        if (alarm.ringtoneUri == "silent" || AlarmHapticController.usesMutedAlarmAudio(alarm)) return
+    /** A repeating tone that needs no service. Tapping it opens [open]. */
+    @SuppressLint("MissingPermission") // Android drops the post without it.
+    fun postTone(context: Context, alarmId: Long, open: PendingIntent) {
         val notification = NotificationCompat.Builder(context, CHANNEL_TONE)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(context.getString(R.string.notif_alarm_ringing))
             .setContentText(context.getString(R.string.notif_backup_tone_text))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setGroup("acx_backup_tone_${alarm.id}")
+            .setGroup("acx_backup_tone_$alarmId")
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
             .setContentIntent(open)
             .setAutoCancel(true)

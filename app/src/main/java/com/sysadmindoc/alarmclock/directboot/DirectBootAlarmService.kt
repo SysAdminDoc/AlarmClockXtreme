@@ -24,8 +24,10 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
+import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
+import com.sysadmindoc.alarmclock.service.RingForeground
 
 class DirectBootAlarmService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -50,7 +52,7 @@ class DirectBootAlarmService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        createNotificationChannel(this)
         acquireWakeLock()
         AlarmDeliveryWakeLock.releaseActive()
     }
@@ -65,10 +67,7 @@ class DirectBootAlarmService : Service() {
             }
             ACTION_START -> startDirectBootAlarm(intent)
             else -> {
-                if (!isForeground) {
-                    startForeground(NOTIFICATION_ID, buildNotification("", ""))
-                    isForeground = true
-                }
+                if (!isForeground) enterForeground(notification(this, currentAlarmId, "", ""), ringing = false)
                 stopAlarm()
                 stopSelf()
             }
@@ -84,10 +83,7 @@ class DirectBootAlarmService : Service() {
     private fun startDirectBootAlarm(intent: Intent) {
         val alarmId = intent.getLongExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, -1L)
         if (alarmId <= 0L) {
-            if (!isForeground) {
-                startForeground(NOTIFICATION_ID, buildNotification("", ""))
-                isForeground = true
-            }
+            if (!isForeground) enterForeground(notification(this, currentAlarmId, "", ""), ringing = false)
             stopAlarm()
             stopSelf()
             return
@@ -115,8 +111,8 @@ class DirectBootAlarmService : Service() {
             true
         )
 
-        startForeground(NOTIFICATION_ID, buildNotification(label, timeLabel))
-        isForeground = true
+        enterForeground(notification(this, alarmId, label, timeLabel), ringing = true)
+        AlarmFullScreenFallback.stopTone(this)
         ringEndRecorded = false
         DirectBootAlarmCache.recordFired(
             context = this,
@@ -131,46 +127,16 @@ class DirectBootAlarmService : Service() {
         handler.postDelayed(autoStop, AUTO_STOP_MS)
     }
 
-    private fun buildNotification(label: String, timeLabel: String): Notification {
-        val stopIntent = Intent(this, DirectBootAlarmService::class.java).apply {
-            action = ACTION_STOP
-            putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, currentAlarmId)
+    /** Rings on without the foreground when Android refuses it, with the same notification up. */
+    private fun enterForeground(notification: Notification, ringing: Boolean) {
+        isForeground = try {
+            RingForeground.start(this, NOTIFICATION_ID, notification)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "The alarm before first unlock couldn't enter the foreground", e)
+            if (ringing) RingForeground.postAlone(this, NOTIFICATION_ID, notification)
+            false
         }
-        val stopPendingIntent = PendingIntent.getService(
-            this,
-            currentAlarmId.toInt(),
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val text = when {
-            label.isNotBlank() -> label
-            timeLabel.isNotBlank() -> timeLabel
-            else -> getString(R.string.direct_boot_alarm_title)
-        }
-
-        val fullScreenIntent = DirectBootAlarmActivity.fullScreenIntent(
-            context = this,
-            alarmId = currentAlarmId,
-            timeLabel = timeLabel
-        )
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_alarm)
-            .setContentTitle(getString(R.string.direct_boot_alarm_title))
-            .setContentText(text)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            // Colorized for the same reason as the alarm's: keeps Android 16
-            // from auto-grouping it silent, which drops the full-screen intent.
-            .setColor(AlarmService.ALARM_NOTIFICATION_COLOR)
-            .setColorized(true)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setContentIntent(fullScreenIntent)
-            .setFullScreenIntent(fullScreenIntent, true)
-            .addAction(R.drawable.ic_alarm, getString(R.string.direct_boot_alarm_stop), stopPendingIntent)
-        return builder.build()
     }
 
     private fun startDefaultAlarmSound() {
@@ -256,6 +222,9 @@ class DirectBootAlarmService : Service() {
             isForeground = false
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
+        // Either can be up with no foreground service behind it.
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        AlarmFullScreenFallback.stopTone(this)
     }
 
     private fun acquireWakeLock() {
@@ -282,21 +251,6 @@ class DirectBootAlarmService : Service() {
         }
     }
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notif_direct_boot_channel_name),
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = getString(R.string.notif_direct_boot_channel_description)
-            setBypassDnd(true)
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            setSound(null, null)
-            enableVibration(false)
-        }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-    }
-
     companion object {
         const val ACTION_START = "com.sysadmindoc.alarmclock.directboot.START_ALARM"
         const val ACTION_STOP = "com.sysadmindoc.alarmclock.directboot.STOP_ALARM"
@@ -305,5 +259,88 @@ class DirectBootAlarmService : Service() {
         private const val CHANNEL_ID = "direct_boot_alarm_channel"
         private const val NOTIFICATION_ID = 1011
         private const val AUTO_STOP_MS = 10 * 60 * 1000L
+
+        /**
+         * For when Android won't start this service at all. The screen and its
+         * Stop button come up, and a repeating tone stands in for the ring.
+         */
+        fun postWithoutService(context: Context, start: Intent) {
+            val alarmId = start.getLongExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, -1L)
+            if (alarmId <= 0L) return
+            createNotificationChannel(context)
+            val posted = notification(
+                context,
+                alarmId,
+                start.getStringExtra(DirectBootAlarmReceiver.EXTRA_LABEL).orEmpty(),
+                start.getStringExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL).orEmpty()
+            )
+            RingForeground.postAlone(context, NOTIFICATION_ID, posted)
+            if (start.getBooleanExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, true)) {
+                AlarmService.createNotificationChannels(context)
+                AlarmFullScreenFallback.postTone(context, alarmId, posted.contentIntent)
+            }
+        }
+
+        private fun notification(
+            context: Context,
+            alarmId: Long,
+            label: String,
+            timeLabel: String
+        ): Notification {
+            val stopIntent = Intent(context, DirectBootAlarmService::class.java).apply {
+                action = ACTION_STOP
+                putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, alarmId)
+            }
+            val stopPendingIntent = PendingIntent.getService(
+                context,
+                alarmId.toInt(),
+                stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val text = when {
+                label.isNotBlank() -> label
+                timeLabel.isNotBlank() -> timeLabel
+                else -> context.getString(R.string.direct_boot_alarm_title)
+            }
+
+            val fullScreenIntent = DirectBootAlarmActivity.fullScreenIntent(
+                context = context,
+                alarmId = alarmId,
+                timeLabel = timeLabel
+            )
+            val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_alarm)
+                .setContentTitle(context.getString(R.string.direct_boot_alarm_title))
+                .setContentText(text)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                // Colorized for the same reason as the alarm's: keeps Android 16
+                // from auto-grouping it silent, which drops the full-screen intent.
+                .setColor(AlarmService.ALARM_NOTIFICATION_COLOR)
+                .setColorized(true)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setContentIntent(fullScreenIntent)
+                .setFullScreenIntent(fullScreenIntent, true)
+                .addAction(R.drawable.ic_alarm, context.getString(R.string.direct_boot_alarm_stop), stopPendingIntent)
+            return builder.build()
+        }
+
+        private fun createNotificationChannel(context: Context) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notif_direct_boot_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.notif_direct_boot_channel_description)
+                setBypassDnd(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(null, null)
+                enableVibration(false)
+            }
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
     }
 }

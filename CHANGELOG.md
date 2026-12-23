@@ -112,6 +112,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Vacation covers the days you pick, midnight to midnight where you are. In US time zones it used to start and end the evening before, so an alarm could ring on your last day off. Dates you've already saved are corrected, and picking a last day before the first one now says why it wasn't saved.
 - When Android refuses to let an alarm ring by itself, the backup screen that lights up now starts the ring, and a repeating tone plays until it does. It used to be a lit, silent phone. Alarms set to be silent stay silent.
 - An internet radio alarm switches to a regular alarm tone when the station closes the stream. It used to go quiet and stay that way until the alarm gave up.
+- An alarm due in the first minute after the phone restarts keeps its notification, its buttons and its protection from being cut off. Android 15 and later could take all three away. If Android won't let an alarm start at all, its screen comes up with a repeating tone.
 
 ## [1.17.0] - 2026-12-05
 

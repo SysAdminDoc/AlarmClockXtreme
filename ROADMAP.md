@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Keep an alarm's sound and notification in the first minute after a restart
-  Why: Android 15 and later refuse a media-playback foreground service while an app runs on its boot allowance, which was about the first 45 seconds after boot on a Pixel 8a. This app logs the refusal and plays on with no notification and no protected service, which Android 17 can mute. The pre-unlock service doesn't catch the refusal at all.
-  Evidence: `app/src/main/AndroidManifest.xml:331-341` declares only `mediaPlayback` for both services, `service/AlarmService.kt:750-760`, `:1045-1057`, `directboot/DirectBootAlarmService.kt:69`, `:88`, `:118`. https://github.com/gdelataillade/alarm/issues/424, https://developer.android.com/about/versions/15/behavior-changes-15. The rule is Verified, the effect in this app Needs live validation.
-  Touches: those files and `service/AlarmFullScreenFallback.kt`. Add the `systemExempted` type and its permission, which Android allows for apps holding `USE_EXACT_ALARM` (https://developer.android.com/develop/background-work/services/fgs/service-types). Pass that type alone when starting on Android 14 and later, because a start that includes `mediaPlayback` is still refused. Post the full-screen fallback when a start is refused anyway.
-  Acceptance: a unit test refuses the start and finds the fallback posted, for both services. On API 36 and 37 emulators with `adb shell am compat enable FGS_BOOT_COMPLETED_RESTRICTIONS <package>`, an alarm due 30 seconds after boot has a foreground service, an alarm player in the audio log and its ringing screen.
-  Complexity: S
-
 - [ ] P1 — Ring or report an alarm that came due while the phone was off
   Why: after a boot the missed ring is recalculated without a word, even when it's one minute late, and a dated alarm is just switched off. An overnight update restart is enough. The Flutter `alarm` plugin settled on ringing up to 15 minutes late and dropping anything older.
   Evidence: `receiver/BootReceiver.kt:66-76`, `domain/AlarmScheduler.kt:648-654`, `directboot/DirectBootAlarmCache.kt:127-132` (drops every past trigger). Missed events are written only inside `service/AlarmService.kt`. https://github.com/gdelataillade/alarm/issues/418

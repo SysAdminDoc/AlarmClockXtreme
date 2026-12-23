@@ -364,6 +364,8 @@ class AlarmService : Service() {
     // stopForeground() twice; some OEMs (Samsung One UI 6) treat the second
     // call as fatal. compareAndSet makes the transition single-fire.
     private val isForeground = AtomicBoolean(false)
+    // The ring's notification is up without a foreground service behind it.
+    private val postedUnprotected = AtomicBoolean(false)
     // v1.5.1: Guard against re-entering startAudio() from the internet-radio
     // error path — if both the radio and the default fallback fail, we could
     // otherwise leak orphaned playback instances.
@@ -755,7 +757,21 @@ class AlarmService : Service() {
         outcomes.publishFiring(testRun, alarm)
         try {
             if (isForeground.compareAndSet(false, true)) {
-                startForeground(NOTIFICATION_ID, notification)
+                try {
+                    RingForeground.start(this, NOTIFICATION_ID, notification)
+                } catch (e: Exception) {
+                    // The ring plays on either way, and without this nobody
+                    // could see it or stop it.
+                    isForeground.set(false)
+                    postedUnprotected.set(true)
+                    RingForeground.postAlone(this, NOTIFICATION_ID, notification)
+                    recordIncident(
+                        type = AlarmIncidentEvent.TYPE_FOREGROUND_PROMOTION,
+                        status = AlarmIncidentEvent.STATUS_FAILED,
+                        reasonCode = "ALARM_POSTED_WITHOUT_FOREGROUND_${e.javaClass.simpleName}",
+                        source = "AlarmService"
+                    )
+                }
             } else {
                 getSystemService(NotificationManager::class.java)
                     .notify(NOTIFICATION_ID, notification)
@@ -947,9 +963,7 @@ class AlarmService : Service() {
                 activeAlarm.set(null)
                 outcomes.finishOccurrence(testRun, alarmId, currentScheduledAt, currentWakeConfirmRefireCount > 0)
                 stopAlarmPlayback()
-                if (isForeground.compareAndSet(true, false)) {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                }
+                leaveForeground()
                 stopSelf()
             }
         }
@@ -1055,7 +1069,7 @@ class AlarmService : Service() {
                 ),
                 appOpen = appOpenForRingingPost()
             )
-            startForeground(NOTIFICATION_ID, placeholder)
+            RingForeground.start(this, NOTIFICATION_ID, placeholder)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_FOREGROUND_PROMOTION,
                 status = AlarmIncidentEvent.STATUS_SUCCEEDED,
@@ -1076,6 +1090,15 @@ class AlarmService : Service() {
                 reasonCode = "PLACEHOLDER_FOREGROUND_FAILED_${e.javaClass.simpleName}",
                 source = "AlarmService"
             )
+        }
+    }
+
+    private fun leaveForeground() {
+        if (isForeground.compareAndSet(true, false)) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
+        if (postedUnprotected.compareAndSet(true, false)) {
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
     }
 
@@ -2474,9 +2497,7 @@ class AlarmService : Service() {
             currentAlarmId = -1
             activeAlarm.set(null)
         }
-        if (isForeground.compareAndSet(true, false)) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        }
+        leaveForeground()
         stopSelf()
     }
 
@@ -2581,9 +2602,7 @@ class AlarmService : Service() {
             repository.delete(alarm)
         }
         outcomes.publishIdle(testRun, alarmId)
-        if (isForeground.compareAndSet(true, false)) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        }
+        leaveForeground()
         stopSelf()
     }
 
@@ -2787,9 +2806,7 @@ class AlarmService : Service() {
         currentSnoozeCount = 0
         currentAlarmId = -1
         activeAlarm.set(null)
-        if (isForeground.compareAndSet(true, false)) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        }
+        leaveForeground()
         stopSelf()
     }
 

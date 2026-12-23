@@ -48,16 +48,19 @@ internal fun BroadcastReceiver.recordAlarmIncidentAsync(
 
 internal fun BroadcastReceiver.recordAlarmIncidentsAsync(
     context: Context,
-    events: List<ReceiverAlarmIncident>
+    events: List<ReceiverAlarmIncident>,
+    before: (suspend (AlarmClockApp.AppEntryPoint) -> List<ReceiverAlarmIncident>)? = null
 ) {
-    val pending = goAsync()
+    val pending: BroadcastReceiver.PendingResult? = goAsync()
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
         try {
             val entryPoint = EntryPointAccessors.fromApplication(
                 context.applicationContext,
                 AlarmClockApp.AppEntryPoint::class.java
             )
-            events.forEach { event ->
+            // What has to happen now goes ahead of the notes about it.
+            val more = before?.invoke(entryPoint).orEmpty()
+            (events + more).forEach { event ->
                 entryPoint.alarmIncidentRepository().record(
                     alarmId = event.alarmId,
                     fireId = event.fireId.ifBlank {
@@ -71,7 +74,7 @@ internal fun BroadcastReceiver.recordAlarmIncidentsAsync(
                 )
             }
         } finally {
-            pending.finish()
+            pending?.finish()
         }
     }
 }

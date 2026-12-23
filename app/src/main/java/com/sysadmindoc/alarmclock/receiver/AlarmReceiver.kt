@@ -4,9 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
+import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
 
 /**
  * Receives the alarm broadcast from AlarmManager and starts the foreground
@@ -51,8 +53,8 @@ class AlarmReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             // ForegroundServiceStartNotAllowedException (API 31+) when the app is
             // background-restricted at the exact moment AlarmManager wakes it.
-            // The AlarmManager exact-alarm guarantee means this is extremely rare;
-            // log for diagnostics and let the system handle retries.
+            // The AlarmManager exact-alarm guarantee means this is extremely rare,
+            // but nothing tries again soon, so the fallback below stands in.
             Log.e("AlarmReceiver", "startForegroundService failed for alarm $alarmId", e)
             incidents += ReceiverAlarmIncident(
                 alarmId = alarmId,
@@ -64,8 +66,44 @@ class AlarmReceiver : BroadcastReceiver() {
                 source = "AlarmReceiver"
             )
         } finally {
-            if (!serviceStartSucceeded) AlarmDeliveryWakeLock.release(deliveryWakeLock)
-            recordAlarmIncidentsAsync(context, incidents)
+            if (serviceStartSucceeded) {
+                recordAlarmIncidentsAsync(context, incidents)
+            } else {
+                recordAlarmIncidentsAsync(context, incidents) { entryPoint ->
+                    try {
+                        listOf(postFallback(context, entryPoint, alarmId, scheduledAt, fireId))
+                    } finally {
+                        AlarmDeliveryWakeLock.release(deliveryWakeLock)
+                    }
+                }
+            }
         }
+    }
+
+    private suspend fun postFallback(
+        context: Context,
+        entryPoint: AlarmClockApp.AppEntryPoint,
+        alarmId: Long,
+        scheduledAt: Long,
+        fireId: String
+    ): ReceiverAlarmIncident {
+        val alarm = entryPoint.alarmRepository().getById(alarmId)
+        val posted = alarm != null && AlarmFullScreenFallback.post(
+            context = context,
+            alarm = alarm,
+            scheduledAt = scheduledAt,
+            fireId = fireId,
+            hideLabel = entryPoint.preferencesManager().getCurrentSettings()
+                .hideAlarmLabelsOnPublicSurfaces
+        )
+        return ReceiverAlarmIncident(
+            alarmId = alarmId,
+            fireId = fireId,
+            scheduledAt = scheduledAt,
+            type = AlarmIncidentEvent.TYPE_NOTIFICATION,
+            status = if (posted) AlarmIncidentEvent.STATUS_SUCCEEDED else AlarmIncidentEvent.STATUS_FAILED,
+            reasonCode = if (posted) "ALARM_FSI_FALLBACK" else "ALARM_FSI_FALLBACK_FAILED",
+            source = "AlarmReceiver"
+        )
     }
 }

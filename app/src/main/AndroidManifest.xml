@@ -38,6 +38,8 @@
     <!-- Foreground Service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- For the first minute after a restart: see RingForeground. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
 
     <!-- Audio & Hardware -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -331,13 +333,13 @@
         <service
             android:name=".service.AlarmService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="mediaPlayback|systemExempted" />
 
         <service
             android:name=".directboot.DirectBootAlarmService"
             android:directBootAware="true"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:foregroundServiceType="mediaPlayback|systemExempted" />
 
         <activity
             android:name=".directboot.DirectBootAlarmActivity"
