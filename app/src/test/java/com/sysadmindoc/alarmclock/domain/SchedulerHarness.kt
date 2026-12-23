@@ -1,0 +1,129 @@
+package com.sysadmindoc.alarmclock.domain
+
+import android.content.Context
+import androidx.work.Operation
+import androidx.work.WorkManager
+import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.preferences.AppSettings
+import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.data.remote.DailyWeather
+import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
+import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
+import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
+import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
+import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
+import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.widget.WidgetUpdater
+import io.mockk.Runs
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkAll
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.TimeZone
+import org.junit.Assert.assertTrue
+
+/**
+ * An [AlarmScheduler] with the real calculator over rows kept in memory, for
+ * tests about which day an alarm ends up on. Call [close] when done.
+ */
+internal class SchedulerHarness(private val context: Context) {
+    private val originalZone: TimeZone = TimeZone.getDefault()
+    val rows = mutableMapOf<Long, Alarm>()
+    var settings = AppSettings()
+    val holidays = mutableSetOf<LocalDate>()
+    val snowDays = mutableSetOf<LocalDate>()
+
+    val calculator = NextAlarmCalculator()
+    val preferencesManager = mockk<PreferencesManager>(relaxed = true)
+    val repository = mockk<AlarmRepository>(relaxed = true)
+    val scheduler: AlarmScheduler
+
+    init {
+        coEvery { repository.updateNextTrigger(any(), any()) } answers {
+            rows.computeIfPresent(firstArg()) { _, row -> row.copy(nextTriggerTime = secondArg()) }
+        }
+        coEvery { repository.setEnabled(any(), any(), any()) } answers {
+            rows.computeIfPresent(firstArg()) { _, row ->
+                row.copy(isEnabled = secondArg(), nextTriggerTime = thirdArg())
+            }
+        }
+        coEvery { repository.save(any()) } answers {
+            firstArg<Alarm>().also { rows[it.id] = it }.id
+        }
+        coEvery { repository.delete(any()) } answers { rows.remove(firstArg<Alarm>().id) }
+        coEvery { repository.getById(any()) } answers { rows[firstArg()] }
+        coEvery { repository.getEnabled() } answers { rows.values.filter { it.isEnabled } }
+
+        val workManager = mockk<WorkManager>(relaxed = true)
+        mockkObject(WorkManager.Companion)
+        every { WorkManager.getInstance(any<Context>()) } returns workManager
+        every { workManager.cancelUniqueWork(any()) } returns mockk<Operation>(relaxed = true)
+        mockkObject(WidgetUpdater)
+        every { WidgetUpdater.requestUpdate(any()) } just Runs
+        coEvery { preferencesManager.getCurrentSettings() } answers { settings }
+        every { preferencesManager.getCachedSettings() } answers { settings }
+
+        val holidayRepository = mockk<HolidayRepository>()
+        coEvery { holidayRepository.isHoliday(any()) } answers { firstArg<LocalDate>() in holidays }
+        val weatherRepository = mockk<WeatherRepository>(relaxed = true)
+        every { weatherRepository.getCachedWeather(any(), any()) } answers { snowForecast() }
+
+        scheduler = AlarmScheduler(
+            context = context,
+            repository = repository,
+            calculator = calculator,
+            preferencesManager = preferencesManager,
+            holidayRepository = holidayRepository,
+            alarmIncidentRepository = mockk<AlarmIncidentRepository>(relaxed = true),
+            weatherRepository = weatherRepository,
+            calendarRepository = mockk<CalendarRepository>().also {
+                every { it.hasReadPermission() } returns false
+            }
+        )
+    }
+
+    fun close() {
+        TimeZone.setDefault(originalZone)
+        rows.keys.forEach { AlarmRuntimeState.clear(context, it) }
+        unmockkAll()
+    }
+
+    fun moveTo(zone: ZoneId) = TimeZone.setDefault(TimeZone.getTimeZone(zone))
+
+    suspend fun save(alarm: Alarm): Alarm {
+        rows[alarm.id] = alarm
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+        assertTrue("the alarm was never armed", rows.getValue(alarm.id).nextTriggerTime > 0L)
+        return rows.getValue(alarm.id)
+    }
+
+    fun ring(id: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime =
+        Instant.ofEpochMilli(rows.getValue(id).nextTriggerTime).atZone(zone).toLocalDateTime()
+
+    private fun snowForecast(): WeatherResponse? {
+        if (snowDays.isEmpty()) return null
+        val days = snowDays.sorted()
+        return WeatherResponse(
+            current = null,
+            hourly = null,
+            daily = DailyWeather(
+                time = days.map { it.toString() },
+                maxTemp = days.map { 28.0 },
+                minTemp = days.map { 20.0 },
+                weatherCode = days.map { 71 },
+                precipChance = null,
+                sunrise = null,
+                sunset = null,
+                uvIndexMax = null
+            ),
+            currentUnits = null
+        )
+    }
+}

@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Recalculate alarms after a time-zone change instead of keeping the old zone's time
-  Why: flying west, every alarm rings early. A daily 7:00 AM alarm set in New York rings at 4:00 AM in Los Angeles, because any stored time earlier than the new one is taken for a live snooze.
-  Evidence: `domain/AlarmScheduler.kt:633-646`, reached from `receiver/BootReceiver.kt:88-95` with `forceRecalculate = true`. The same comparison sits in `rescheduleCalendarTaggedAlarms`. `AlarmSchedulerTest.forceRecalculatePreservesLiveSnoozeTrigger` covers only the snooze.
-  Touches: `domain/AlarmScheduler.kt`, `service/AlarmRuntimeState.kt` (its stored snooze time decides what is a live snooze), `worker/BootRescheduleWorker.kt`.
-  Acceptance: a unit test stores a trigger in America/New_York, recalculates in America/Los_Angeles and gets 7:00 AM Pacific. The live-snooze test still passes unchanged. On an emulator, changing the zone updates the next alarm.
-  Complexity: S
-
 - [ ] P0 — Remember a skipped occurrence so a reschedule can't bring it back
   Why: "Skip next" exists only as a later stored time. A clock correction, zone change, pause or vacation change, holiday setting or exact-alarm grant arms the skipped day again. Skipping from the list can also land on a holiday or vacation day, which the notification's skip already avoids.
   Evidence: `domain/AlarmScheduler.kt:647-654`, `ui/alarmlist/AlarmListViewModel.kt:642-676` (raw calculator plus `scheduleAt`) against `receiver/SkipNextReceiver.kt` (`schedule` with `notBeforeMillis`).

@@ -302,6 +302,7 @@ class AlarmScheduler @Inject constructor(
             }
         }
 
+        val occurrence = triggerTime
         var effectiveScheduleReason = scheduleReasonCode
         if (sanitizedAlarm.weatherEarlyMinutes > 0 && triggerTime > 0) {
             val weatherSettings = preferencesManager.getCurrentSettings()
@@ -340,6 +341,11 @@ class AlarmScheduler @Inject constructor(
             }
         }
 
+        ArmedOccurrences.set(
+            context,
+            sanitizedAlarm.id,
+            ArmedOccurrences.Record(triggerTime, occurrence, ArmedOccurrences.zoneIdFor(sanitizedAlarm))
+        )
         armOccurrence(sanitizedAlarm, triggerTime, effectiveScheduleReason)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         syncBedtimeDndRule()
@@ -581,6 +587,11 @@ class AlarmScheduler @Inject constructor(
             endSnoozeUnlessRinging(sanitizedAlarm.id)
         }
 
+        ArmedOccurrences.set(
+            context,
+            sanitizedAlarm.id,
+            ArmedOccurrences.forGivenTrigger(context, sanitizedAlarm, armAt)
+        )
         armOccurrence(sanitizedAlarm, armAt)
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         // Recorded before the bedtime sync, which tells a snoozed ring from a
@@ -594,7 +605,8 @@ class AlarmScheduler @Inject constructor(
     /**
      * Reschedule all enabled alarms. Called after boot and app update.
      * Preserves existing future nextTriggerTime (e.g., from skip-next or snooze)
-     * to avoid undoing user actions.
+     * to avoid undoing user actions, unless the phone has changed time zone since
+     * it was worked out: 7:00 AM means 7:00 AM where the phone is now.
      */
     suspend fun rescheduleAll(forceRecalculate: Boolean = false) {
         rescheduleAllInBatches(forceRecalculate = forceRecalculate)
@@ -623,22 +635,16 @@ class AlarmScheduler @Inject constructor(
                     clearSwitchedOffOneShot(alarm.id)
                     return@forEach
                 }
-                if (!forceRecalculate && alarm.nextTriggerTime > now) {
-                    // Existing future trigger is still valid - just re-register with AlarmManager
-                    scheduleExistingTrigger(
-                        alarm = alarm,
-                        triggerTime = alarm.nextTriggerTime,
-                        requestWidgetUpdate = false
-                    )
-                } else if (forceRecalculate && alarm.nextTriggerTime > now &&
-                    alarm.nextTriggerTime < calculator.calculate(alarm.sanitized())
-                ) {
+                if (alarm.nextTriggerTime > now && !needsNewClockTime(alarm, now) &&
                     // A stored trigger earlier than the natural next occurrence
                     // is a live snooze (or weather/smart early fire). Forced
                     // recalculation passes — including the automatic dashboard
                     // location/solar refresh — must not silently un-snooze it.
-                    // Snoozes are epoch-anchored, so they stay correct across
-                    // TIME_SET/TIMEZONE_CHANGED too.
+                    // Anything else a pass without force finds is still valid
+                    // and only has to be registered again.
+                    (!forceRecalculate || isSetForAnInstant(alarm) ||
+                        alarm.nextTriggerTime < calculator.calculate(alarm.sanitized()))
+                ) {
                     scheduleExistingTrigger(
                         alarm = alarm,
                         triggerTime = alarm.nextTriggerTime,
@@ -660,6 +666,22 @@ class AlarmScheduler @Inject constructor(
         rearmBedtimeReminder()
         return enabledAlarms.size
     }
+
+    /**
+     * True when [alarm]'s stored ring is the clock time of a zone the phone has
+     * left. A snooze counts minutes from the ring, so no zone change moves it.
+     */
+    private fun needsNewClockTime(alarm: Alarm, now: Long): Boolean =
+        ArmedOccurrences.isFromAnotherZone(context, alarm.sanitized(), alarm.nextTriggerTime) &&
+            AlarmRuntimeState.snoozedUntil(context, alarm.id) <= now
+
+    /**
+     * A quick alarm or the calendar row: due at a moment, not at a clock time.
+     * Its row holds a clock time too, but only as a copy, and working the ring
+     * out from that copy in another zone would move it by hours.
+     */
+    private fun isSetForAnInstant(alarm: Alarm): Boolean = !alarm.isRecurringSchedule &&
+        ArmedOccurrences.find(context, alarm.id, alarm.nextTriggerTime)?.zoneId?.isEmpty() == true
 
     /**
      * Boot, app updates, time and zone changes and exact alarm access all
@@ -923,7 +945,8 @@ class AlarmScheduler @Inject constructor(
         val tagged = repository.getEnabled()
             .filter { CalendarSkipPolicy.isActive(it.sanitized().skipCalendarTag) }
         tagged.forEach { alarm ->
-            val stored = alarm.nextTriggerTime
+            // A ring from another zone isn't one to keep or to count from.
+            val stored = alarm.nextTriggerTime.takeUnless { needsNewClockTime(alarm, now) } ?: 0L
             if (stored > now && stored < calculator.calculate(alarm.sanitized())) return@forEach
             val origin = CalendarSkipMarks.origin(context, alarm.id)
             val floor = when {

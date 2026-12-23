@@ -104,6 +104,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A calendar alarm moved hours early by a long commute or bad weather could count for the wrong day. Skipping the alarm for a meeting just after midnight didn't stick, a dismissed one could ring again when a later check saw a shorter route, and changing the lead could leave the next morning's meeting without an alarm. Each ring now remembers which meeting day it was set for.
 - Alarms come back on their own after "Pause alarms" runs out. They used to stay off past the end of the pause until the phone restarted or a setting changed, and the card said to turn them back on by hand. Now each alarm is already set for its first ring after the pause, so a restart in the middle keeps it too. A quick alarm made during a pause says when it'll first ring instead of claiming it's set for twenty minutes from now.
 - Editing an alarm no longer moves it to the top of the list when you sort it by hand. The editor saved every alarm without its list position, so an alarm you edited jumped back to the start.
+- Alarms follow the clock when you change time zones. Flying west used to leave them on the old zone's time, so a daily 7:00 AM alarm set in New York rang at 4:00 AM in Los Angeles. Quick alarms and calendar alarms still ring at the moment they were set for.
 
 ## [1.17.0] - 2026-12-05
 
