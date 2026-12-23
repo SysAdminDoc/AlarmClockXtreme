@@ -182,6 +182,9 @@ class AlarmEventRepository @Inject constructor(
     suspend fun hasEventBetween(alarmId: Long, fromMs: Long, untilMs: Long): Boolean =
         dao.countForAlarmBetween(alarmId, fromMs, untilMs) > 0
 
+    /** Takes back one entry, for an action that was undone. */
+    suspend fun delete(eventId: Long) = dao.deleteById(eventId)
+
     suspend fun clearHistory() = dao.deleteAll()
 
     companion object {

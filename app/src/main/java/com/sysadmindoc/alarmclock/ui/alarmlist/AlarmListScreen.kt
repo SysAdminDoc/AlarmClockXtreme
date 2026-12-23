@@ -340,6 +340,21 @@ fun AlarmListScreen(
         }
     }
 
+    val skipUndo by viewModel.skipUndo.collectAsStateWithLifecycle()
+    LaunchedEffect(skipUndo) {
+        val skipped = skipUndo ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = skipped.message,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoSkip(skipped)
+        } else {
+            viewModel.skipUndoShown(skipped)
+        }
+    }
+
     val searchContext = LocalContext.current
     val filteredAlarms = remember(state.alarms, searchQuery, state.selectedGroup, searchContext) {
         state.alarms

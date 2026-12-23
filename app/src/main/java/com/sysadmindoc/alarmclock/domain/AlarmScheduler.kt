@@ -156,7 +156,11 @@ class AlarmScheduler @Inject constructor(
         // alarm stayed silent until the next reboot or settings change. Armed
         // past the pause, it comes back by itself and a reboot keeps it there.
         val currentSettings = preferencesManager.getCurrentSettings()
-        val floor = maxOf(notBeforeMillis, pauseEnd(currentSettings, sanitizedAlarm))
+        val floor = maxOf(
+            notBeforeMillis,
+            pauseEnd(currentSettings, sanitizedAlarm),
+            skippedThrough(sanitizedAlarm)
+        )
 
         var triggerTime = if (floor > System.currentTimeMillis()) {
             calculator.calculate(
@@ -372,6 +376,7 @@ class AlarmScheduler @Inject constructor(
         // fresh ring open with snooze already withdrawn.
         AlarmRuntimeState.clear(context, alarmId)
         CalendarSkipMarks.clear(context, alarmId)
+        SkippedOccurrences.clear(context, alarmId)
         WidgetUpdater.requestUpdate(context)
         // Without this row the incident log only ever says "armed", so an app
         // closure report would count a deleted alarm as still due. Only a live
@@ -403,6 +408,47 @@ class AlarmScheduler @Inject constructor(
         val everyAlarm = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L
         val ownPause = if (alarm.isPausedAt(now)) alarm.pausedUntilMillis - 1L else 0L
         return maxOf(everyAlarm, ownPause)
+    }
+
+    /**
+     * Marks the ring a repeating [alarm] is set for as skipped, so no later
+     * pass arms it again, and returns the earliest time the next one may ring.
+     * Call it after [cancel], which forgets an older skip, and hand the result
+     * to [schedule] as its floor.
+     */
+    fun markSkipped(alarm: Alarm): Long {
+        val now = System.currentTimeMillis()
+        val skipped = occurrenceOf(alarm.id, alarm.nextTriggerTime)
+        if (skipped > now) rememberDone(alarm, skipped)
+        return maxOf(skipped, now) + 60_000L
+    }
+
+    /**
+     * The alarm's own time that a ring at [trigger] belongs to, or [trigger]
+     * itself when that is later (a snooze). A ring moved ahead for snow or from
+     * the widget comes before its own time, and looking for the next ring from
+     * the early one would find the same occurrence again.
+     */
+    private fun occurrenceOf(alarmId: Long, trigger: Long): Long =
+        maxOf(trigger, ArmedOccurrences.find(context, alarmId, trigger)?.occurrence ?: 0L)
+
+    private fun rememberDone(alarm: Alarm, occurrence: Long) {
+        if (!alarm.isRecurringSchedule) return
+        SkippedOccurrences.set(
+            context,
+            alarm.id,
+            Instant.ofEpochMilli(occurrence).atZone(alarm.schedulingZone(ZoneId.systemDefault())).toLocalDateTime()
+        )
+    }
+
+    /** Where the search for the next ring starts because of a skipped one, or 0. */
+    private fun skippedThrough(alarm: Alarm): Long {
+        if (!alarm.isRecurringSchedule) return 0L
+        val skipped = SkippedOccurrences.find(context, alarm.id) ?: return 0L
+        val through = skipped.atZone(alarm.schedulingZone(ZoneId.systemDefault())).toInstant().toEpochMilli() + 60_000L
+        if (through > System.currentTimeMillis()) return through
+        SkippedOccurrences.clear(context, alarm.id)
+        return 0L
     }
 
     private fun isRinging(alarmId: Long): Boolean {
@@ -795,9 +841,13 @@ class AlarmScheduler @Inject constructor(
         } else {
             // Repeating alarm: schedule next occurrence (FLAG_UPDATE_CURRENT
             // replaces any stale early-fire PendingIntent with the same requestCode).
+            // One that rang ahead of its time is remembered, or the next pass
+            // before that time would ring it again.
+            val occurrence = occurrenceOf(alarmId, firedScheduledAt)
+            if (occurrence > System.currentTimeMillis()) rememberDone(alarm, occurrence)
             schedule(
                 alarm,
-                notBeforeMillis = if (firedScheduledAt > 0L) firedScheduledAt + 60_000L else 0L
+                notBeforeMillis = if (firedScheduledAt > 0L) occurrence + 60_000L else 0L
             )
             AlarmRuntimeState.setLastEndedOccurrence(context, alarmId, firedScheduledAt)
         }

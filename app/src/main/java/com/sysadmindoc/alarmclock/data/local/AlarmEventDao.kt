@@ -79,6 +79,9 @@ interface AlarmEventDao {
     )
     suspend fun trimToLatest(maxRows: Int)
 
+    @Query("DELETE FROM alarm_events WHERE id = :eventId")
+    suspend fun deleteById(eventId: Long)
+
     @Query("DELETE FROM alarm_events")
     suspend fun deleteAll()
 }

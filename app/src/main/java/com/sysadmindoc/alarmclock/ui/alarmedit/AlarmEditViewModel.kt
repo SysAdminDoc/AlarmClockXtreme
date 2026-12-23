@@ -21,6 +21,7 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
@@ -1197,6 +1198,11 @@ class AlarmEditViewModel @Inject constructor(
                 val savedAlarm = toSave.copy(
                     id = if (s.isEditing) alarmId else savedId
                 )
+                if (stored != null && !stored.ringsOnTheSameScheduleAs(savedAlarm)) {
+                    // A skip belongs to the times the alarm had. A new sound or
+                    // label leaves it alone.
+                    SkippedOccurrences.clear(context, savedAlarm.id)
+                }
                 if (savedAlarm.isEnabled) {
                     scheduler.schedule(savedAlarm)
                 } else {

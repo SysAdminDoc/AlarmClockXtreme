@@ -221,11 +221,9 @@ class AlarmClockIntentHandler @Inject constructor(
             repository.setEnabled(alarm.id, enabled = false, nextTrigger = 0L)
             return
         }
-        val nextFromMillis = alarm.nextTriggerTime
-            .coerceAtLeast(System.currentTimeMillis()) + 60_000L
         // Route through the full scheduling policy so vacation mode, holiday
         // auto-skip, calendar-tag skip, and weather-early leads stay honored.
-        scheduler.schedule(alarm, notBeforeMillis = nextFromMillis)
+        scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
     }
 
     private fun timerLabel(totalSeconds: Int): String = buildString {

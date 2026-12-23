@@ -13,6 +13,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.VacationAlarmPolicy
@@ -68,6 +69,9 @@ private data class SelectionSnapshot(
     val selectedGroup: String?,
     val selectedProfile: String?
 )
+
+/** A skip that can still be taken back: [message] says what happened. */
+data class SkipUndo(val alarm: Alarm, val eventId: Long, val message: String)
 
 data class AlarmListUiState(
     val alarms: List<Alarm> = emptyList(),
@@ -127,6 +131,13 @@ class AlarmListViewModel @Inject constructor(
     // that comes with a delete clears that mark, and Undo puts it back so the
     // card keeps its "Skipped" badge and removing the event still restores it.
     private val undoSkipOrigins = mutableMapOf<Long, Long>()
+
+    // The ring a pending-undo alarm had skipped, kept for the same reason.
+    private val undoSkippedRings = mutableMapOf<Long, java.time.LocalDateTime>()
+
+    private val _skipUndo = MutableStateFlow<SkipUndo?>(null)
+    /** The last skip from the list while it can still be undone. */
+    val skipUndo: StateFlow<SkipUndo?> = _skipUndo.asStateFlow()
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _isSelectionMode = MutableStateFlow(false)
     private var lastSortCycleMillis = 0L
@@ -466,6 +477,7 @@ class AlarmListViewModel @Inject constructor(
     /** A second delete of the same alarm finds the mark gone and keeps the first one's. */
     private fun rememberSkipOrigin(alarmId: Long) {
         CalendarSkipMarks.origin(context, alarmId)?.let { undoSkipOrigins[alarmId] = it }
+        SkippedOccurrences.find(context, alarmId)?.let { undoSkippedRings[alarmId] = it }
     }
 
     /** Restores everything the last delete removed. A second call finds nothing to restore. */
@@ -475,10 +487,13 @@ class AlarmListViewModel @Inject constructor(
         _undoAlarms.value = emptyList()
         val skipOrigins = undoSkipOrigins.toMap()
         undoSkipOrigins.clear()
+        val skippedRings = undoSkippedRings.toMap()
+        undoSkippedRings.clear()
         viewModelScope.launch {
             alarms.forEach { alarm ->
                 // The ids are still set, so the REPLACE insert brings each alarm back under its old id.
                 val restored = alarm.copy(id = repository.save(alarm))
+                skippedRings[alarm.id]?.let { SkippedOccurrences.set(context, restored.id, it) }
                 if (restored.isEnabled) {
                     if (restored.nextTriggerTime > System.currentTimeMillis()) {
                         scheduler.scheduleAt(restored, restored.nextTriggerTime)
@@ -497,6 +512,7 @@ class AlarmListViewModel @Inject constructor(
     fun confirmDelete() {
         _undoAlarms.value = emptyList()
         undoSkipOrigins.clear()
+        undoSkippedRings.clear()
     }
 
     /**
@@ -636,8 +652,9 @@ class AlarmListViewModel @Inject constructor(
     }
 
     /**
-     * Skip the next occurrence of a repeating alarm.
-     * Cancels the current schedule and reschedules for the occurrence after next.
+     * Skip the next occurrence of a repeating alarm: it moves on to its next
+     * ring that no holiday, vacation or tagged day rules out. [undoSkip] takes
+     * it back.
      */
     fun skipNextOccurrence(alarm: Alarm) {
         if (!alarm.isRecurringSchedule) return
@@ -648,7 +665,7 @@ class AlarmListViewModel @Inject constructor(
         }
         viewModelScope.launch {
             // Record skip event
-            eventRepository.record(
+            val eventId = eventRepository.record(
                 AlarmEvent(
                     alarmId = alarm.id,
                     alarmLabel = alarm.label,
@@ -661,23 +678,41 @@ class AlarmListViewModel @Inject constructor(
                 )
             )
 
-            // Cancel current and schedule for the one after next (preserve any pending wake-up check)
+            // Cancel current and schedule the next allowed one (preserve any pending wake-up check)
             scheduler.cancel(alarm.id, keepFollowUps = true)
-            val afterSkipTime = java.time.Instant.ofEpochMilli(alarm.nextTriggerTime + 60_000)
-                .atZone(java.time.ZoneId.systemDefault())
-            val afterSkip = calculator.calculate(alarm, afterSkipTime)
-            val updated = alarm.copy(nextTriggerTime = afterSkip)
-            repository.updateNextTrigger(alarm.id, afterSkip)
-            scheduler.scheduleAt(updated, afterSkip)
+            scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
 
-            emitFeedback(
-                skippedNextFeedback(
-                    context,
-                    Instant.ofEpochMilli(afterSkip).atZone(ZoneId.systemDefault()),
-                    preferencesManager.getCachedSettings().is24HourFormat
-                )
+            val backOn = repository.getById(alarm.id)?.nextTriggerTime ?: 0L
+            _skipUndo.value = SkipUndo(
+                alarm = alarm,
+                eventId = eventId,
+                message = if (backOn > 0L) {
+                    skippedNextFeedback(
+                        context,
+                        Instant.ofEpochMilli(backOn).atZone(ZoneId.systemDefault()),
+                        preferencesManager.getCachedSettings().is24HourFormat
+                    )
+                } else {
+                    context.getString(R.string.stats_action_skipped)
+                }
             )
         }
+    }
+
+    /** Puts the skipped ring back. Does nothing once the alarm is off or gone. */
+    fun undoSkip(undo: SkipUndo) {
+        skipUndoShown(undo)
+        viewModelScope.launch {
+            val current = repository.getById(undo.alarm.id)?.takeIf { it.isEnabled } ?: return@launch
+            SkippedOccurrences.clear(context, current.id)
+            scheduler.schedule(current)
+            eventRepository.delete(undo.eventId)
+        }
+    }
+
+    /** The offer to undo went away. A newer skip's offer stays. */
+    fun skipUndoShown(undo: SkipUndo) {
+        _skipUndo.compareAndSet(undo, null)
     }
 
     /**

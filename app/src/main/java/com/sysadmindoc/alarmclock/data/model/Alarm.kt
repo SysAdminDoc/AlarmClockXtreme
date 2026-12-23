@@ -196,6 +196,16 @@ data class Alarm(
     val monthlyWeekdayOrdinal: Int = 0,
     val monthlyWeekday: Int = 0
 ) {
+    /** True when nothing that decides which days and times it rings differs. */
+    fun ringsOnTheSameScheduleAs(other: Alarm): Boolean =
+        sanitized().scheduleKey() == other.sanitized().scheduleKey()
+
+    private fun scheduleKey(): List<Any> = listOf(
+        hour, minute, repeatDays, specificDate, monthlyDay, monthlyWeekdayOrdinal, monthlyWeekday,
+        repeatWeekInterval, repeatWeekAnchorDate, shiftPattern, shiftPatternStartDate,
+        solarOffsetMinutes, solarAnchor, timezonePolicy, fixedTimezoneId
+    )
+
     /** Its own pause still holds at [now]. */
     fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now
 

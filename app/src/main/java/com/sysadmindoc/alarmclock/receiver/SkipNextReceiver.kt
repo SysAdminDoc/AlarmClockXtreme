@@ -32,8 +32,8 @@ import java.util.Locale
  * which incorrectly triggered TTS, the morning briefing, the wake-confirmation
  * worker and the dismiss webhook — none of which apply to "skip".
  *
- * For repeating alarms the next occurrence is recomputed from one minute past the
- * trigger we just skipped (via NextAlarmCalculator). For one-shot alarms it
+ * A repeating alarm moves on to its next allowed ring, and the skipped one is
+ * remembered so a later reschedule can't bring it back. For one-shot alarms it
  * disables the alarm entirely.
  *
  * The Quick Settings tile and the watch send their skips here too. A snoozed
@@ -114,9 +114,7 @@ class SkipNextReceiver : BroadcastReceiver() {
                         // replacement occurrence honors holiday auto-skip,
                         // vacation mode, and weather lead adjustments instead
                         // of landing raw on a policy-skipped day.
-                        val skipFloorMs = alarm.nextTriggerTime
-                            .coerceAtLeast(System.currentTimeMillis()) + 60_000L
-                        scheduler.schedule(alarm, notBeforeMillis = skipFloorMs)
+                        scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
                     }
                 }
             } catch (e: TimeoutCancellationException) {

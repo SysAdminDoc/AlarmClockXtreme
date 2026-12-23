@@ -91,7 +91,10 @@ internal class SchedulerHarness(private val context: Context) {
 
     fun close() {
         TimeZone.setDefault(originalZone)
-        rows.keys.forEach { AlarmRuntimeState.clear(context, it) }
+        rows.keys.forEach {
+            AlarmRuntimeState.clear(context, it)
+            SkippedOccurrences.clear(context, it)
+        }
         unmockkAll()
     }
 
@@ -102,6 +105,13 @@ internal class SchedulerHarness(private val context: Context) {
         scheduler.schedule(alarm, requestWidgetUpdate = false)
         assertTrue("the alarm was never armed", rows.getValue(alarm.id).nextTriggerTime > 0L)
         return rows.getValue(alarm.id)
+    }
+
+    /** What every skip does: the list, the notification, the tile and the watch. */
+    suspend fun skip(id: Long) {
+        val alarm = rows.getValue(id)
+        scheduler.cancel(id, keepFollowUps = true)
+        scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
     }
 
     fun ring(id: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime =

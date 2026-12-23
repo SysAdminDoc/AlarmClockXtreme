@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Remember a skipped occurrence so a reschedule can't bring it back
-  Why: "Skip next" exists only as a later stored time. A clock correction, zone change, pause or vacation change, holiday setting or exact-alarm grant arms the skipped day again. Skipping from the list can also land on a holiday or vacation day, which the notification's skip already avoids.
-  Evidence: `domain/AlarmScheduler.kt:647-654`, `ui/alarmlist/AlarmListViewModel.kt:642-676` (raw calculator plus `scheduleAt`) against `receiver/SkipNextReceiver.kt` (`schedule` with `notBeforeMillis`).
-  Touches: `domain/AlarmScheduler.kt`, `ui/alarmlist/AlarmListViewModel.kt`, `receiver/SkipNextReceiver.kt`, `service/SkipNextAlarmTileService.kt`. Store a per-alarm "skipped through" time the way `domain/CalendarSkipMarks.kt` keeps its marks, pass it as `notBeforeMillis`, clear it once passed or when the alarm is edited.
-  Acceptance: tests for skip then `rescheduleAll(forceRecalculate = true)`, and for skipping the day before a holiday from the list, both leave the alarm on the next allowed day. Undo clears the mark.
-  Complexity: M
-
 - [ ] P0 — Stop smart wake from ringing an alarm that was switched off, skipped or moved
   Why: once the smart window opens, switching the alarm off cancels only the pending start. The running service still rings it on the next light movement, and removes the exact alarm just set for the new time.
   Evidence: `domain/AlarmScheduler.kt:1400-1414`, `service/SmartAlarmService.kt:~255`, no `isEnabled` check in `service/AlarmService.kt`.
