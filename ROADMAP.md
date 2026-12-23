@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Give the last-resort alarm screen a sound
-  Why: when Android refuses the ring service, the fallback opens the ringing screen from a channel that is silent and has no vibration on purpose, and that screen never starts the ring. Someone asleep gets a lit, silent phone.
-  Evidence: `service/AlarmFullScreenFallback.kt`, channel at `service/AlarmService.kt:222-234`, the only service starts in `ui/alarmfiring/AlarmFiringActivity.kt` are snooze, dismiss and ducking (`:911`, `:956`, `:1097`). Code Verified, behavior Needs live validation.
-  Touches: `ui/alarmfiring/AlarmFiringActivity.kt` (start the ring service when it opens for a fire with no active ring), `service/AlarmFullScreenFallback.kt` (own channel with the alarm tone and vibration).
-  Acceptance: a test opens the screen from the fallback and sees the ring service started. On an emulator with the service start refused, the audio log shows an alarm player.
-  Complexity: M
-
 - [ ] P0 — Fall back to a tone when a radio stream ends
   Why: a station that closes the connection, or a link to a finite file, leaves the alarm silent until auto-silence.
   Evidence: `service/AlarmService.kt:1431` passes `onEnded = {}`, and the backup sound near `:965` waits for `alarmPlayback == null`.

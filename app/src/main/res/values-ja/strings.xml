@@ -4,6 +4,9 @@
     <string name="alarm_notification_channel">アラーム</string>
     <string name="upcoming_notification_channel">今後のアラーム</string>
     <string name="missed_notification_channel">未対応アラーム</string>
+    <string name="backup_tone_notification_channel">予備のアラーム音</string>
+    <string name="notif_channel_backup_tone_desc">Androidがアラームの鳴動を止めたときに鳴ります</string>
+    <string name="notif_backup_tone_text">タップしてアラームを開く</string>
     <string name="bedtime_notification_channel">就寝時刻のリマインダー</string>
     <string name="bedtime_dnd_rule_name">AlarmClockXtreme 就寝モード</string>
     <string name="bedtime_dnd_rule_type">就寝モード</string>

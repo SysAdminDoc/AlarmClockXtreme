@@ -247,7 +247,8 @@ class WakeConfirmWorker @AssistedInject constructor(
                 scheduledAt = scheduledAt,
                 fireId = fireId,
                 hideLabel = preferencesManager.getCurrentSettings()
-                    .hideAlarmLabelsOnPublicSurfaces
+                    .hideAlarmLabelsOnPublicSurfaces,
+                wakeConfirmRefireCount = refireCount + 1
             )
             recordIncident(
                 alarmId = alarmId,

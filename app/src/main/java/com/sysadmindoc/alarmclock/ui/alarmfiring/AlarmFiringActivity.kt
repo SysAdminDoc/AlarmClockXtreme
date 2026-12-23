@@ -39,6 +39,7 @@ import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
+import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.service.FiringScreenPresence
@@ -203,6 +204,7 @@ class AlarmFiringActivity : ComponentActivity() {
             status = AlarmIncidentEvent.STATUS_RECEIVED,
             reasonCode = if (earlyDismiss) "EARLY_DISMISS_SCREEN_CREATED" else "FIRING_ACTIVITY_CREATED"
         )
+        if (savedInstanceState == null) startRingLeftSilent(intent)
         val nfc = NfcAdapter.getDefaultAdapter(this)
         nfcAdapter = nfc
 
@@ -531,6 +533,20 @@ class AlarmFiringActivity : ComponentActivity() {
         ) {
             finish()
             startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } else {
+            startRingLeftSilent(intent)
+        }
+    }
+
+    /** Android refused the ring from the background and only this screen came up. */
+    private fun startRingLeftSilent(intent: Intent?) {
+        if (isTestRun || earlyDismiss) return
+        if (AlarmFullScreenFallback.startMissingRing(this, intent)) {
+            recordIncidentAsync(
+                type = AlarmIncidentEvent.TYPE_FOREGROUND_SERVICE,
+                status = AlarmIncidentEvent.STATUS_REQUESTED,
+                reasonCode = "FALLBACK_SCREEN_STARTED_RING"
+            )
         }
     }
 
@@ -907,6 +923,7 @@ class AlarmFiringActivity : ComponentActivity() {
             snoozeAtMillis = snoozeAtMillis,
             testRun = isTestRun
         )
+        AlarmFullScreenFallback.stopTone(this)
         try {
             startForegroundService(intent)
             AlarmService.releaseActiveAlarm(fireId)
@@ -949,6 +966,7 @@ class AlarmFiringActivity : ComponentActivity() {
             testRun = isTestRun
         )
         if (earlyDismiss) intent.putExtra(AlarmFireDismissContract.EXTRA_EARLY_DISMISS, true)
+        AlarmFullScreenFallback.stopTone(this)
         try {
             // Opened early the service isn't running, and a plain start from
             // this visible screen needs no foreground notification. A

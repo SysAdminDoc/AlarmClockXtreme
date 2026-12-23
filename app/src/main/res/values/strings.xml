@@ -6,6 +6,9 @@
     <string name="alarm_notification_channel">Alarm</string>
     <string name="upcoming_notification_channel">Upcoming Alarms</string>
     <string name="missed_notification_channel">Missed Alarms</string>
+    <string name="backup_tone_notification_channel">Backup alarm sound</string>
+    <string name="notif_channel_backup_tone_desc">Sounds when Android stops an alarm from ringing by itself</string>
+    <string name="notif_backup_tone_text">Tap to open the alarm</string>
     <string name="bedtime_notification_channel">Bedtime Reminder</string>
     <string name="bedtime_dnd_rule_name">AlarmClockXtreme Bedtime DND</string>
     <string name="bedtime_dnd_rule_type">Bedtime DND</string>

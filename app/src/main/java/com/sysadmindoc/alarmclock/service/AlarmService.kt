@@ -234,6 +234,25 @@ class AlarmService : Service() {
             }
             nm.createNotificationChannel(alarmChannel)
 
+            // For a ring whose service Android refused to start. The tone ships
+            // in the app, so it doesn't hang on the phone's default sound.
+            val backupToneChannel = NotificationChannel(
+                AlarmFullScreenFallback.CHANNEL_TONE,
+                context.getString(R.string.backup_tone_notification_channel),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = context.getString(R.string.notif_channel_backup_tone_desc)
+                setBypassDnd(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(
+                    AlarmToneFallback.bundledToneByName(context.packageName),
+                    AlarmAudioRouting.alarmSonificationAttributes()
+                )
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 600, 400, 600, 400)
+            }
+            nm.createNotificationChannel(backupToneChannel)
+
             val upcomingChannel = NotificationChannel(
                 CHANNEL_UPCOMING,
                 context.getString(R.string.upcoming_notification_channel),
@@ -422,6 +441,7 @@ class AlarmService : Service() {
         autoSilenceJob?.cancel()
         volumeJob?.cancel()
         stopAlarmPlayback()
+        AlarmFullScreenFallback.stopTone(this)
         currentAlarmId = alarmId
         currentScheduledAt = scheduledAt
         currentFireId = fireId

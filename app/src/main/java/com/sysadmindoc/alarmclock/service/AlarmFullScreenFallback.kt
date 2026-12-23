@@ -1,8 +1,11 @@
 package com.sysadmindoc.alarmclock.service
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
@@ -11,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 
 /**
  * Last resort when a background component cannot start the alarm service.
@@ -22,9 +26,24 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
  * used to swallow that failure and do nothing visible. A high-importance
  * full-screen-intent notification still gets through, so the alarm surfaces
  * over the lock screen and one tap opens the firing screen.
+ *
+ * That notification is on the alarm channel, which is silent because the
+ * service plays the ring. With no service, two things make the sound: the
+ * screen starts the ring once it opens, which Android allows from a screen
+ * that's showing, and until then a second notification plays a tone of its own.
  */
 object AlarmFullScreenFallback {
     private const val TAG = "AlarmFullScreenFallback"
+    const val CHANNEL_TONE = "alarm_backup_tone_channel"
+    const val TONE_NOTIFICATION_ID = 1007
+    private const val EXTRA_POSTED_AT = "com.sysadmindoc.alarmclock.extra.FALLBACK_POSTED_AT"
+
+    // Someone who finds the notification later is up already.
+    private const val START_RING_WINDOW_MILLIS = 5 * 60_000L
+
+    // The same ten minutes a ring gets by default. The notification with the
+    // alarm on it stays.
+    private const val TONE_LIMIT_MILLIS = 10 * 60_000L
 
     /**
      * Posts the fallback for [alarm]. Returns false when notifications are not
@@ -35,7 +54,8 @@ object AlarmFullScreenFallback {
         alarm: Alarm,
         scheduledAt: Long,
         fireId: String,
-        hideLabel: Boolean
+        hideLabel: Boolean,
+        wakeConfirmRefireCount: Int = 0
     ): Boolean {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -47,6 +67,8 @@ object AlarmFullScreenFallback {
             val firingIntent = AlarmFireDismissContract.firingActivityIntent(
                 context, alarm.id, scheduledAt, fireId
             )
+                .putExtra(EXTRA_POSTED_AT, System.currentTimeMillis())
+                .putExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, wakeConfirmRefireCount)
             val fullScreenPi = PendingIntent.getActivity(
                 context,
                 alarm.id.toInt() + 30000,
@@ -105,10 +127,71 @@ object AlarmFullScreenFallback {
             // does not exist.
             NotificationManagerCompat.from(context)
                 .notify(AlarmService.NOTIFICATION_ID, builder.build())
+            postTone(context, alarm, fullScreenPi)
             true
         } catch (e: Exception) {
             Log.e(TAG, "Full-screen fallback failed for ${alarm.id}", e)
             false
         }
+    }
+
+    /**
+     * Starts the ring for a screen this fallback opened. Returns false when the
+     * screen came from anywhere else, something already rings, or the start was
+     * refused again, in which case the tone keeps going.
+     */
+    fun startMissingRing(context: Context, intent: Intent?): Boolean {
+        val postedAt = intent?.getLongExtra(EXTRA_POSTED_AT, 0L) ?: 0L
+        if (intent == null || postedAt == 0L) return false
+        // One ring per notification, however often this screen is opened.
+        intent.removeExtra(EXTRA_POSTED_AT)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        if (System.currentTimeMillis() - postedAt !in 0..START_RING_WINDOW_MILLIS) return false
+        val alarmId = intent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L)
+        if (alarmId == -1L || AlarmService.activeAlarmId != -1L) return false
+        val scheduledAt = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
+        val start = AlarmFireDismissContract.startServiceIntent(
+            context = context,
+            alarmId = alarmId,
+            scheduledAt = scheduledAt,
+            fireId = intent.getStringExtra(AlarmScheduler.EXTRA_ALARM_FIRE_ID)
+                ?: AlarmFireDismissContract.fireId(alarmId, scheduledAt)
+        ).putExtra(
+            AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT,
+            intent.getIntExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0)
+        )
+        return try {
+            context.startForegroundService(start)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "The ringing screen couldn't start the ring for $alarmId", e)
+            false
+        }
+    }
+
+    /** The ring has its own sound, or the alarm was answered. */
+    fun stopTone(context: Context) {
+        runCatching { NotificationManagerCompat.from(context).cancel(TONE_NOTIFICATION_ID) }
+    }
+
+    @SuppressLint("MissingPermission") // post() checked it.
+    private fun postTone(context: Context, alarm: Alarm, open: PendingIntent) {
+        // An alarm set to make no sound keeps to that.
+        if (alarm.ringtoneUri == "silent" || AlarmHapticController.usesMutedAlarmAudio(alarm)) return
+        val notification = NotificationCompat.Builder(context, CHANNEL_TONE)
+            .setSmallIcon(R.drawable.ic_alarm)
+            .setContentTitle(context.getString(R.string.notif_alarm_ringing))
+            .setContentText(context.getString(R.string.notif_backup_tone_text))
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setGroup("acx_backup_tone_${alarm.id}")
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(TONE_LIMIT_MILLIS)
+            .build()
+        // Repeat the tone until someone answers it.
+        notification.flags = notification.flags or Notification.FLAG_INSISTENT
+        NotificationManagerCompat.from(context).notify(TONE_NOTIFICATION_ID, notification)
     }
 }

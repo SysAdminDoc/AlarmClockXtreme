@@ -671,7 +671,8 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 scheduledAt = scheduledAt,
                 fireId = fireId,
                 hideLabel = entryPoint.preferencesManager().getCurrentSettings()
-                    .hideAlarmLabelsOnPublicSurfaces
+                    .hideAlarmLabelsOnPublicSurfaces,
+                wakeConfirmRefireCount = refireCount + 1
             )
             recordIncident(
                 repo = incidentRepo,
