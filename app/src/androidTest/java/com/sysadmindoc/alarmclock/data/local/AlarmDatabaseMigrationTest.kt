@@ -407,6 +407,49 @@ class AlarmDatabaseMigrationTest {
         db.close()
     }
 
+    // A one-time alarm from before the switch existed stays in the list after it's dismissed.
+    @Test
+    fun migrationTwentyEightToTwentyNineKeepsAlarmsAfterDismiss() {
+        var db = helper.createDatabase("migration-28-to-29.db", 28)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-28-to-29.db",
+            29,
+            true,
+            AlarmDatabase.MIGRATION_28_29,
+        )
+
+        assertEquals(0L, db.queryLong("SELECT autoDeleteAfterDismiss FROM alarms LIMIT 1"))
+        db.close()
+    }
+
+    // An alarm from before the recurrence rules keeps ringing every week on its own days.
+    @Test
+    fun migrationTwentyNineToThirtyKeepsAlarmsWeekly() {
+        var db = helper.createDatabase("migration-29-to-30.db", 29)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-29-to-30.db",
+            30,
+            true,
+            AlarmDatabase.MIGRATION_29_30,
+        )
+
+        assertEquals(1L, db.queryLong("SELECT repeatWeekInterval FROM alarms LIMIT 1"))
+        assertEquals("", db.queryString("SELECT repeatWeekAnchorDate FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT monthlyWeekdayOrdinal FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT monthlyWeekday FROM alarms LIMIT 1"))
+        assertEquals(
+            "MONDAY,TUESDAY,WEDNESDAY",
+            db.queryString("SELECT repeatDays FROM alarms LIMIT 1"),
+        )
+        db.close()
+    }
+
     @Test
     fun freshInstallVersionMatchesLatestExportedSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -610,6 +653,6 @@ class AlarmDatabaseMigrationTest {
     )
 
     private companion object {
-        const val LATEST_SCHEMA_VERSION = 28
+        const val LATEST_SCHEMA_VERSION = 30
     }
 }
