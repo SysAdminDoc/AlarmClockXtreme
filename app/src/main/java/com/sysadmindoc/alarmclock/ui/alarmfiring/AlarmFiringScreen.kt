@@ -879,6 +879,23 @@ fun AlarmFiringScreen(
                     }
                 }
 
+                // Swipe only: "Hold to dismiss" refuses the swipe, so without this
+                // button nothing on the screen could end the ring.
+                if (!showButtonControls && holdToDismissEnabled) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .bringIntoViewRequester(exitButtonsRequester)
+                    ) {
+                        HoldToDismissButton(
+                            enabled = state.canDismiss,
+                            durationMillis = holdToDismissMillis.toLong(),
+                            onDismiss = onDismiss,
+                            buttonHeight = actionButtonHeight
+                        )
+                    }
+                }
+
                 // Buttons only: with swipe on, the hint under the challenge says this.
                 if (snoozeOff && !showSwipeControls && !earlyDismiss) {
                     val snoozeOffNote = when {

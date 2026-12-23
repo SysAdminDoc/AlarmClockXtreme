@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Show the hold button when ringing controls are set to swipe only
-  Why: "Swipe" hides every button, and "Hold to dismiss" refuses the swipe, so the ringing screen has no way to dismiss. With a challenge set, the notification has no Dismiss either.
-  Evidence: `ui/alarmfiring/AlarmFiringScreen.kt:209`, `:360-361`, `:737-752`, `ui/alarmfiring/AlarmFiringActivity.kt:868`. `AlarmFiringScreenLayoutTest` runs only "hybrid".
-  Touches: `ui/alarmfiring/AlarmFiringScreen.kt`.
-  Acceptance: a Compose test with mode "swipe", hold on and `canDismiss = true` finds the hold button and its callback fires.
-  Complexity: S
-
 - [ ] P0 — Save vacation dates as local days
   Why: the date picker's UTC midnight is stored as is. In US Eastern, Dec 24 to 28 becomes Dec 23 7 PM to Dec 27 7 PM: an alarm on the last day off rings and one the evening before is skipped.
   Evidence: `ui/settings/SettingsReadinessSections.kt:740`, `:775`, `ui/settings/SettingsViewModel.kt:912-926`, `domain/VacationAlarmPolicy.kt:40-50`. `ui/alarmedit/AlarmEditSupport.kt:1122-1142` already converts correctly. `VacationAlarmPolicyTest` uses UTC, so it can't see this.
