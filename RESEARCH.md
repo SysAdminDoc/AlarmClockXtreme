@@ -1,328 +1,256 @@
-# Research: AlarmClockXtreme
-Date: 2026-11-14. Replaces all prior research (previous pass: 2026-09-04).
+# Research — AlarmClockXtreme
+Date: 2026-12-21 — replaces all prior research.
 
 ## Executive Summary
+AlarmClockXtreme (`SysAdminDoc/AlarmClockXtreme`, Apache-2.0, `v1.17.0` + 72 unreleased commits on `main`, 63 stars, 16 forks) is an offline-first, zero-ad, zero-telemetry Android alarm clock for heavy sleepers built with Jetpack Compose, Room (v27), Hilt, WorkManager, and Media3 across two flavors (`play` and `fdroid`) plus a frozen Wear OS companion (`:wear`). Its strongest current shape is its wake-reliability engineering and breadth of local-first features: 19+ dismiss challenges (and chains), Direct Boot pre-unlock alarms, local Hue/IKEA DIRIGERA sunrise ramps, calendar/holiday auto-skip, Android 16 Live Updates countdowns, Keystore-encrypted integration secrets, and 263 test files with strict Gradle dependency locking. Its highest-value direction on 2026-12-21 is closing newly disclosed supply-chain security advisories, finishing Android 17 (API 37) audio/service parity before `targetSdk 37` (real users are already running GrapheneOS Android 17 on F-Droid builds), hardening CI against release-only R8 regressions (`#85`), and selectively adopting high-signal UX wins from the active 2026 FOSS and commercial ecosystem without bloating the F-Droid APK (9.8 MiB vs. 40 MiB budget).
 
-AlarmClockXtreme is a local-first Android alarm, bedtime and timer app. `main` is at v1.16.0 (versionCode 138, Room schema 25, backup format 20) and that version hasn't shipped. The last release is v1.15.35 from 2026-09-05, and 70 commits have landed since. The app module is 68,127 lines of Kotlin in 266 files, with 825 `@Test` methods across 149 JVM test files, 3 instrumented test files and no TODO or FIXME markers.
-
-The most important fact about the project right now isn't a missing feature. Every open issue on the tracker (#49, #53, #59, #60, #62, #63, #65) has a fix on `main`, and none of those fixes has reached a user yet. The F-Droid APK is the most downloaded v1.15.35 asset (750 downloads, against 487 for the Play APK and 118 for the AAB), so whatever ships next has to work without Google Play services.
-
-Two user reports have neither a fix nor a reply. Discussion #51 (2026-08-30) points out that the barcode challenge asks you to type the code instead of scanning it. Discussion #52 (same day, same person) asks why Photo Match can't use a picture from the gallery. Both are right about the code. `BarcodeScanChallengeView` (`ui/alarmfiring/challenges/ChallengeViews.kt:1066`) is a text field with a scanning animation drawn above it, and the editor takes a typed value (`ui/alarmedit/AlarmEditDismissSections.kt:399-415`). No barcode library is on either classpath. The README permission table says the camera is used for barcode challenges (`README.md:154`), which isn't true today. Photo Match registers its reference only through `ActivityResultContracts.TakePicturePreview()` (`ui/alarmedit/AlarmEditScreen.kt:290-292`).
-
-Top opportunities, in order:
-
-1. Scan barcodes and QR codes with the camera, both when you register one and when the alarm rings (#51). CameraX 1.6.2 with zxing-cpp 3.1.1 runs offline in both flavors with no Play services.
-2. Let Photo Match take its reference from the gallery through the Photo Picker (#52). The picker needs no permission, and the editor already has an `OpenDocument` launcher for the ringing-screen background to copy (`ui/alarmedit/AlarmEditScreen.kt:330-340`).
-3. Move the Jackson pin from 2.18.9 to 2.18.11 and Guava to 33.7.2-android. An OSV query over the lockfiles found seven Jackson advisories in the Play build and one HIGH Guava advisory in both builds.
-4. Check that the ringing screen really came back after the Spotify fallback. A background launch the system blocks doesn't throw, so the `catch` in `bringFiringScreenBack` (`service/AlarmService.kt:1353-1371`) never sees that failure.
-5. Make Photo Match compare shapes as well as colors. `util/PhotoMatcher.kt` scales both images to 64x64 and compares color histograms, nothing else.
-
-One finding changes the order of work already planned. On Android 17, alarm sound played through `MediaPlayer` without an audio focus request was measured muted despite the documented exact alarm waiver, and this app does exactly that in four places. The audio focus item already on ROADMAP.md (P2) now has to land before the targetSdk 37 bump.
-
-Plan by tier (each item is written out in ROADMAP.md under "Research-Driven Additions, 2026-11-14"):
-
-- Now: items 1 to 4 above.
-- Next: item 5, and a dependency refresh that doesn't wait on AGP 9.
-- Later: honest wording for the smart alarm notification.
-- Under consideration: weather on the ringing screen, awesome-list entries, NSD picker discovery for smart-home bridges (see Rejected Ideas).
-- Rejected: listed with reasons under Rejected Ideas.
-
-Confidence is Verified unless a line says otherwise. Verified means a tool returned it during this pass (a file read, an API response or a fetched page).
+Top opportunities in priority order:
+1. **Patch active CRITICAL/HIGH transitive advisories (Rhino `1.9.3`, Jackson `2.18.13`/`2.21.10`, Guava `33.8.0-android`) and extend security auditing beyond OSV** — `Verified`. Play executes untrusted YouTube JS inside `org.mozilla:rhino:1.8.1`, which is vulnerable to two CRITICAL advisories (`GHSA-xgh8-rfvw-459v`, `GHSA-f4j5-jgvj-7xmv`) published `2026-12-11`; ACX's `minSdk = 26` unblocks `1.9.3` immediately.
+2. **Upgrade Gradle wrapper `9.7.1` -> `9.9.4`** — `Verified`. Patches two CRITICAL (`GHSA-586q-8676-p43g`, `GHSA-3cfg-jpcr-gfp3`) and two HIGH (`GHSA-882j-w269-vr32`, `GHSA-99wf-vhq9-wm2x`) build-toolchain advisories.
+3. **Close `DirectBootAlarmService` and `TimerAlarmService` audio-focus, WakeLock, and `USAGE_ALARM` vibration gaps** — `Verified`. Neither service calls `AlarmAudioFocus` (risking silent Android 17 `MediaPlayer` playback), and `TimerAlarmService`/`TimerExpiryReceiver` hold no `WakeLock` and omit `USAGE_ALARM` vibration attributes.
+4. **Move `SleepSoundPlayer` into a `mediaPlayback` foreground service** — `Verified`. Android 17 enforces background audio hardening for *all* apps regardless of `targetSdk`, so plain-coroutine `USAGE_MEDIA` playback silences when the screen locks.
+5. **Gate CI on R8 release constructor/size checks and Android Lint** — `Verified`. `.github/workflows/ci.yml` never runs `:app:verifyFdroidReleaseConstructors` or `:app:verifyFdroidReleaseSize`, the exact checks introduced after `#85`.
+6. **Surface Keystore secret loss after Android Device-to-Device transfer** — `Verified`. `data_extraction_rules.xml` transfers `datastore/`, but hardware-backed Keystore keys do not transfer, causing silent `""` decryption for Hue, DIRIGERA, webhooks, and Google Routes.
+7. **Add bottom-edge torch toggle to `BarcodeCameraView`, low-battery overnight failsafe, auto-snooze on timeout, and one-shot auto-delete** — `Verified`. Four compact, high-demand reliability/UX upgrades validated across multiple 2026 competitor trackers.
+8. **Launch Weblate community localization and add World Clock time-zone converter slider** — `Likely`. Leverages ACX's existing 2,739-string `verifyLocalizedPrimaryScreens` discipline (`en` + `ja` only as of 2026-12-21) to serve European users already filing issues.
 
 ## Product Map
-
-| Area | What's there today | Where |
-|---|---|---|
-| Scheduling | `setAlarmClock()`, a Direct Boot cache, `USE_EXACT_ALARM` and `SCHEDULE_EXACT_ALARM` both declared, holidays, shift patterns, solar offsets, calendar-tag skip, skip next, global pause and vacation | `domain/AlarmScheduler.kt`, `domain/NextAlarmCalculator.kt`, `domain/VacationAlarmPolicy.kt`, `directboot/` |
-| Ringing | `mediaPlayback` foreground service on Media3 1.10.1, gradual volume, backup sound, Spotify with an 8 second watchdog and fallback tone, internet radio with HLS and station search, YouTube audio in the Play build, ringtone pools, TTS, flash and strobe | `service/AlarmService.kt` (2,628 lines) |
-| Dismissal | 30 challenge types plus NONE, chains, repeat counts, hold to dismiss, an accessibility bypass after a delay, wake confirmation | `ui/alarmfiring/challenges/`, `worker/WakeConfirmWorker.kt` |
-| Integrations | Philips Hue and IKEA DIRIGERA sunrise, webhooks with HMAC, Tasker, Guardian Angel calls and texts, Health Connect in the Play build | `integration/hue/`, `integration/dirigera/`, `worker/` |
-| Bedtime | reminders, sleep sounds, Sonar, a smart alarm window driven by phone motion, a chronotype estimate | `ui/bedtime/`, `domain/ChronotypeEstimator.kt` |
-| Other tools | concurrent timers with promoted ongoing notifications, stopwatch, world clock, a Today dashboard, Glance widgets | `ui/timer/`, `service/PromotedOngoingNotification.kt`, `widget/` |
-| Data | Room schema 25, DataStore, backup format 20 with an encrypted codec | `data/` |
-| Languages | English and Japanese. All 2,265 translatable keys have a Japanese entry (2,276 English strings, the rest marked untranslatable) | `res/values/`, `res/values-ja/` |
-| Distribution | GitHub Releases only: play, fdroid and wear APKs plus a Play AAB, with `SHA256SUMS.txt` and certificate fingerprints | |
+- **Core workflows**:
+  - Alarm scheduling & dismissal: exact `AlarmManager` scheduling (`USE_EXACT_ALARM` on API 33+, `SCHEDULE_EXACT_ALARM` on API 31–32), Direct Boot pre-unlock fallback (`directboot/`), full-screen lock-screen firing (`AlarmFiringActivity`), 19+ dismiss challenges and chains (`ui/alarmfiring/challenges/`), snooze-challenge lock + silent early dismiss (`#84`), wake-up confirmation (`WakeConfirmActivity`), and Guardian Angel SMS/call escalation (`Both flavors`).
+  - Wake environment & smart routines: smart-wake accelerometer window (`SmartAlarmService`), experimental ultrasonic sonar tracking (`SonarSleepService`), local Philips Hue & IKEA DIRIGERA sunrise fades (`integration/hue/`, `integration/dirigera/`), calendar first-meeting auto-alarm + Google Routes commute lead, holiday/calendar-tag skip, per-alarm pause until date, and HTTPS webhooks.
+  - Audio & media wake sources: Media3 ExoPlayer + HLS internet radio (`Radio Browser`), bundled fallback bell tone, folder random ringtones, Spotify deep-link + play-resume (`#82`), and Play-only YouTube search/download (`NewPipeExtractor` + `youtubedl-android`).
+  - Companion surfaces: Bedtime routine + DND `ConditionProviderService` + procedural sleep noise (`SleepSoundPlayer`), My Day dashboard (Open-Meteo weather/UV/AQI, NWS alerts, Windy radar WebView, calendar, RSS news), Timer (`TimerAlarmService` + `TimerFinishedActivity`), Stopwatch, World Clock, Night Clock, Stats, Glance widget, Quick Settings skip tile, and frozen Wear OS tile/complication (`:wear`).
+- **User personas**: Heavy sleepers needing bypass-resistant dismiss challenges; privacy-conscious Android/GrapheneOS/F-Droid users avoiding ad-heavy or subscription alarm apps; smart-home tinkerers (Hue, DIRIGERA, Home Assistant/Tasker webhooks); shift/irregular-schedule workers using calendar/holiday/monthly rules.
+- **Platforms and distribution**: Android phones, tablets, foldables (`minSdk 26`, `targetSdk 36`, `compileSdk 37`), plus frozen Wear OS companion (`:wear`). Distributed exclusively via GitHub Releases (`play` APK 83.6 MiB / AAB 92.2 MiB, `fdroid` APK 9.8 MiB, `wear` APK 1.76 MiB, `SHA256SUMS.txt`, `CERTIFICATE-FINGERPRINTS.txt`). F-Droid APK is the #1 downloaded artifact (`v1.17.0`: 332 F-Droid vs. 224 Play APK; `v1.16.0`: 400 vs. 293; `v1.15.35`: 770 vs. 505 — `Verified` via GitHub Releases API). Store listings (Google Play, F-Droid main repo, IzzyOnDroid) are explicitly out of scope per the local working notes.
+- **Key integrations and data flows**: Local Room DB (`alarm_clock.db`, schema v27) + DataStore Preferences (`PreferenceSecretCipher` AES-256-GCM via Android Keystore for 4 secrets) + plain/AES-256 encrypted JSON backup (v22) + `acx://alarm` QR/link sharing + Fossify JSON import. Outbound HTTPS calls go directly from device to Open-Meteo, NWS, Nager.Date, Radio Browser, Windy, RSS feeds, user webhooks, Google Routes (opt-in key), GitHub Releases API (opt-in update check), and Play-only YouTube/Health Connect.
 
 ## Competitive Landscape
-
-### Open source
-
-Checked through the GitHub API on 2026-11-14.
-
-| Project | Stars | Last push | Latest release | What matters here |
-|---|---|---|---|---|
-| BlackyHawky/Clock | 1,191 | 2026-11-14 | 2.34 (2026-10-16) | Most active rival. #202 "Add ability to Pause Alarms (for vacations)" (18 thumbs up) is closed |
-| vicolo-dev/chrono | 1,830 | 2025-01-13 | v0.6.0 (2025-01-05) | Dormant. #505 "PLEASE DON'T ABANDONED THIS APP!!!" (9 thumbs up, 2026-02-01) |
-| FossifyOrg/Clock | 731 | 2026-11-09 | 1.6.0 (2026-01-30) | Top request #13 "Disable an alarm once" (17 thumbs up, open since 2024-01-12) |
-| you-apps/ClockYou | 705 | 2026-11-14 | v12.1 (2026-10-08) | #405 "Pause alarm for some days" still open |
-| yuriykulikov/AlarmClock | 622 | 2026-06-03 | no GitHub release | #319 "[Feature-request] Challenge/Puzzle to dismiss the alarm" open since 2020-02-12 |
-| sweakpl/qralarm-android | 356 | 2026-11-14 | 2.11.5 (2026-11-09) | The whole app is "scan a QR or barcode to dismiss". #95 "Disable alarm until a given date" is open |
-| WrichikBasu/ShakeAlarmClock | 54 | 2026-08-15 | v5.0.0 (2026-08-15) | Shake to dismiss |
-| ahudson20/whakaara | 51 | 2026-07-27 | no GitHub release | Plain Compose alarm |
-| DarkAspect1/Lucid-Alarm | 29 | 2026-11-11 | 1.5.1 (2026-11-11) | New since the last pass. README lists a Wake Check |
-| izumisagirii/silent-alarm | 27 | 2026-10-05 | v2.1 (2026-10-05) | Earphone-only alarm |
-| riyadmondol2006/WakeNudge | 10 | 2026-11-09 | v1.0.85 (2026-11-07) | New since the last pass. QR and NFC missions plus a still-awake check |
-| RapidAppCoder/mighty-alarm-clock | 7 | 2026-10-12 | 2026.08.001 (2026-08-03) | #1 "QR/barcode alarm dismissal and interval reminders with spoken time" (2026-10-16) |
-
-What this says:
-
-- The most upvoted theme across the field is pausing or skipping alarms: Fossify #13 and #75 "One-time alarm", BlackyHawky #202, ClockYou #405 and qralarm #95. AlarmClockXtreme already has skip next and a global pause. A per-alarm pause is already on ROADMAP.md (P3), and these issues strengthen the case for it.
-- Every app that offers a barcode challenge scans it with the camera: qralarm, WakeNudge, Alarmy and Sleep as Android. A typed barcode is the outlier, which is exactly what #51 noticed.
-- Both newcomers since 2026-09 (WakeNudge and Lucid-Alarm) lead with a wake check, which AlarmClockXtreme already ships. Nothing in the newer projects is missing here except camera scanning.
-- offa/android-foss (11,705 stars) and Psyhackological/AAA (3,159 stars) both list Fossify Clock, Clock You and Chrono. Neither mentions AlarmClockXtreme.
-
-### Commercial
-
-- Alarmy's missions include a QR/Barcode mission, and it sells "Prevent Falling Back Asleep" as a premium feature. Its barcode mission works off something you register in advance, such as a toothpaste barcode or a book's QR code. Its watch-an-ad-to-snooze prompt drew press backlash on 2025-03-23.
-- Sleep as Android makes you prove you're up with a QR code, an NFC tag, shaking the phone or morning math. It also has an online radio alarm.
-- Sleep Cycle sells a Smart Alarm built on phone sleep tracking.
-- Samsung's One UI 8 Clock adds a home screen widget for an alarm group, and SamMobile (2025-05-30) notes the widget "makes it easier to turn it on or off". The One UI 8.5 beta adds weather backgrounds to alarms (Android Authority, 2025-12-08).
-- Google Clock on Pixels keeps drawing missed-alarm coverage. Android Police reported the "unknown reason" missed-alarm notification coming back. Android Authority (2026-10-27) covered alarms being "automatically silenced".
-- Name collision: Google Play lists "Alarm Clock Xtreme & Timer" by AVG Labs with 50M+ downloads (fetched 2026-11-14). Anyone searching for this project's name lands there first, and reviews or forum posts that mention "Alarm Clock Xtreme" are almost always about AVG's app (Likely). See Open Questions.
-
-### Research on waking
-
-- Snoozing: Sundelin et al. (J Sleep Res, 2024) found 30 minutes of snoozing cost about 6 minutes of sleep and improved or didn't affect cognitive tests on rising, in 31 habitual snoozers. Ogawa et al. (J Physiol Anthropol, 2022) found a snooze alarm prolonged sleep inertia compared with a single alarm, in 10 students. Mattingly et al. (Sleep, 2022) found 57% of participants snoozed, and snoozers didn't feel sleepier or sleep less. The evidence is mixed, which is why the app should keep snooze as a per-alarm choice rather than push either way.
-- Sleep inertia can be a real performance hit right after waking (Hilditch and McHill, Nat Sci Sleep, 2019). That supports the wake-confirmation feature the app already has.
-- Dawn simulation: Thompson et al. (Eur J Appl Physiol, 2014) found light during the last 30 minutes of sleep raised alertness ratings and performance after waking. Gabel et al. (Sleep, 2020) found no significant effect on subjective or objective alertness in middle-aged and older adults, and the dawn light cut the sleep before waking by 33%. The sunrise features are fine as comfort features. Don't claim they make you sharper.
-- Phone sleep tracking: Fino et al. (J Sleep Res, 2020) tested four phone sleep app modes against polysomnography in 21 people. Three of them weren't reliable enough at telling sleep from wake, and the best one still underestimated time awake. This backs the README's "no sleep-stage claims" stance and is why the smart alarm notification shouldn't say it monitors sleep quality.
-- Alarm sound: McFarlane et al. (PLOS ONE, 2020) linked melodic alarm sounds with less self-reported grogginess (questionnaire, 50 people). It's weak evidence, but it's a reasonable tiebreaker when picking the bundled fallback tone already on ROADMAP.md.
+- **BlackyHawky/Clock** (`1,264` stars, GPL-3.0, active `2026-12-21`, `2.41` on `2026-12-01`) — `Verified`:
+  - *Does well*: Rock-solid AOSP DeskClock lineage with extensive theming, screensaver polish, fast wake-lock regression fixes (`2.41` fixed premature WakeLock release on specific devices), multi-widget set, and broad translations.
+  - *Learn from*: Rotating to another random ringtone after a track ends (`#812`), delete-after-dismiss for bounded alarms (`#828`), and flexible repeat intervals (`#791`).
+  - *Avoid*: Legacy View/XML architecture and sprawling customization menus that bloat setup time.
+- **FossifyOrg/Clock** (`745` stars, GPL-3.0, `1.6.0` on `2026-01-30`, 107 open issues) — `Verified`:
+  - *Does well*: Clean minimalist suite, strong F-Droid/awesome-list visibility (`offa/android-foss`, `Psyhackological/AAA`), 40+ community languages.
+  - *Learn from*: Real user pain points visible in its top issues — silent timer vibration/sound when phone is in vibrate/silent mode (`#253`, +16), cover-screen alarm display on folded flip phones (`#545`), and disabling an alarm once (`#13`, +18 — ACX already covers skip-next).
+  - *Avoid*: Slow release cadence (no stable release since `2026-01-30`) and lack of dismiss challenges or wake-reliability diagnostics.
+- **you-apps/ClockYou** (`722` stars, GPL-3.0, `v13.0` on `2026-12-11`, 20 open issues) — `Verified`:
+  - *Does well*: Clean Material You Compose UI, fast community contributions, Weblate translations, configurable skip-alarm lead times.
+  - *Learn from*: Automatic snooze when an alarm times out (`#680`), clear manual ordering (`#684`), and concise Material 3 Expressive visual rhythm.
+  - *Avoid*: Dual-timer live notification flickering (`#670`) and sparse reliability tooling for aggressive OEMs.
+- **vicolo-dev/chrono** (`1,834` stars, GPL-3.0, stalled since `2025-01-13`, 193 open issues) — `Verified`:
+  - *Does well*: Popularized rich FOSS alarm features (directory random ringtones, card-matching challenges, multiselect) and accumulated a large userbase now stranded by abandonment (`#505`).
+  - *Learn from*: Its top failure reports validate ACX's architecture — alarms failing to sound when another audio app holds focus (`#523`), screen-off missed alarms (`#383`), and app startup crashes preventing alarms (`#448`).
+  - *Avoid*: Flutter overhead and unmaintained single-maintainer dependency rot.
+- **sweakpl/qralarm-android** (`362` stars, GPL-3.0, active `2026-12-21`, `2.11.10` on `2026-12-21`) — `Verified`:
+  - *Does well*: Laser-focused QR/barcode dismiss UX, reproducible build discipline (`#153`), continuous weekly releases.
+  - *Learn from*: Bottom-edge, large-target flashlight toggle inside the barcode scanner (`#152`) and the opt-in low-battery overnight failsafe request (`#154`).
+  - *Avoid*: Narrow single-challenge scope that requires a second app for routines or non-QR alarms.
+- **riyadmondol2006/WakeNudge** (`21` stars, Apache-2.0, active `2026-12-21`, `v1.0.170` on `2026-12-09`) — `Verified`:
+  - *Does well*: Direct-competitor mission-based FOSS alarm (math, QR, NFC, steps, squats, wake check), built-in self-update APK flow from GitHub Releases, Apache-2.0 license.
+  - *Learn from*: Frictionless self-updating UX for GitHub-Releases-only users and NFC-triggered bedtime/sleep tracking (`#12`).
+  - *Avoid*: Shipping an unsigned/rolling `WakeNudge.apk` without checksum transparency (ACX's `SHA256SUMS.txt` + `CERTIFICATE-FINGERPRINTS.txt` is stronger).
+- **LeeRuMax/hass-clock** (`15` stars, active `2026-12-15`, `v0.8.3` on `2026-12-15`) — `Verified`:
+  - *Does well*: Local-first Home Assistant integration (Music Assistant, direct local HA control without Node-RED, Doze-resilient pre-alarm Wi-Fi wake, graceful `onTimeout()` on FGS).
+  - *Learn from*: Native local Home Assistant entity/script triggering using a long-lived access token alongside ACX's existing webhook/Hue/DIRIGERA stack.
+  - *Avoid*: Coupling core alarm identity tightly to one smart-home platform.
+- **anka1981/WeckMich** (`9` stars, active `2026-10-18`, `v1.6` on `2026-10-12`) — `Verified`:
+  - *Does well*: Specialized scheduling rules absent from stock clocks (every Nth week / A-B weeks, Nth weekday of month like "1st Tuesday"), 7 European languages out of the box, local copying of custom sounds.
+  - *Learn from*: Alternating-week and Nth-weekday-of-month recurrence, auto-delete one-shot alarms (`#2`), and low-battery failsafe (`#7`).
+  - *Avoid*: Narrow scheduling-only UI without wake challenges or diagnostics.
+- **yuriykulikov/AlarmClock** (`624` stars, pushed `2026-06-03`, 85 open issues) — `Verified`:
+  - *Does well*: Long-standing reliability reputation on F-Droid/HN, gentle pre-alarm concept (`#803`, parked in ACX `Roadmap_Blocked.md` as `L-A10`).
+  - *Learn from*: Relentless focus on background reliability and direct APK availability (`#701`).
+  - *Avoid*: Legacy architecture and stalled feature velocity (no challenge system `#319`, no timers `#351`).
+- **Alarmy** (Commercial, `alar.my`, freemium + subscription) — `Verified`:
+  - *Does well*: Market leader (100M+ downloads) for heavy sleepers; polished mission UX (math, memory, typing, shake, squat, photo, barcode), Wake Up Check, morning streak visibility, sleep sounds.
+  - *Learn from*: Zero-friction mission entry and aggressive anti-bypass defaults (which ACX already matches or exceeds locally without paywalls).
+  - *Avoid*: Ads, subscription paywalls for Wake Up Check/missions, telemetry, and bloated social/content feeds.
+- **Sleep as Android** (Commercial, Urbandroid, 7-day trial + Unlock/subscription) — `Verified`:
+  - *Does well*: Power-user benchmark — sonar & wearable smart wake, CAPTCHA pack, configurable Wake Up Check repeat limit, Hue/IKEA sunrise, Health Connect HRV/respiratory tracking, AI snore/cough/talk classification.
+  - *Learn from*: Configurable wake-check/auto-snooze depth, local-first smart-home depth, and non-judgmental sleep analytics.
+  - *Avoid*: Overwhelming settings sprawl, proprietary cloud/AI add-ons, and clinical-adjacent apnea/sickness claims (explicitly out of bounds for ACX).
+- **Samsung One UI 8 / 8.5 Clock & Google Clock** (Commercial OEMs) — `Verified`:
+  - *Does well*: One UI 8.5 added a World Clock time-zone converter slider and live weather alarm backgrounds; Google Clock integrates tightly with Android 16/17 Live Updates.
+  - *Learn from*: World Clock time-zone converter slider (high utility, low complexity).
+  - *Avoid*: Google Clock's controversial 2025–2026 UI redesign (criticized on `r/androidapps` for cramped toggles and readability regressions) and One UI's stripped text-less floating nav bar that harms accessibility.
+- **Adjacent ecosystem benchmarks** (`breezy-weather`, `Obtainium`, `dontkillmyapp.com`, `Apple AlarmKit`) — `Verified`:
+  - *Learn from*: `breezy-weather`'s Hosted Weblate workflow for scaling to dozens of languages; `Obtainium`'s GitHub Releases APK pattern (ACX's consistent `*-fdroid-release.apk` / `*-play-release.apk` asset naming already plays cleanly with Obtainium); `dontkillmyapp.com`'s ongoing 5/5 killer ratings for Xiaomi, Samsung, OnePlus, and Huawei validating ACX's per-OEM battery checklist.
 
 ## Reported Issues
-
-Tracker state on 2026-11-14: 49 stars, 10 forks.
-
-Open issues, all fixed on `main` and waiting for a release:
-
-- #65 "Can you please add radio alarm" (2026-11-13). Station search, playlist links and HLS landed on `main`.
-- #63 "Connect app with ikea automation" (2026-11-02). DIRIGERA sunrise landed, and the reply asked the reporter to try it on their Kajplats lamp once it's out. No real DIRIGERA hub has run it yet (Needs live validation).
-- #62 "Feature request: test an existing alarm without changing its schedule" (2026-10-19).
-- #60 "Feature request: skip an alarm on days with a calendar event containing a tag (e.g. #holiday)" (2026-10-12).
-- #59 "App crashes when accessing integrations and safety section" (2026-10-05).
-- #53 "Spotify not ringing" (2026-08-30). Shared web links are normalized, the fallback tone plays after 8 seconds of silence, and the ringing screen comes back over Spotify. This was checked on a headless emulator, not yet on a phone.
-- #49 "Should be able to turn off Snooze, and other comments" (2026-08-10). Reopened, answered and fixed.
-
-Discussions without an answer:
-
-- #51 "[Question] For the barcode scan challenge , is the barcode scanner not being available intentional?" (2026-08-30). The reporter followed up the same day with "A response would be appreciated." The code confirms the report (see Executive Summary).
-- #52 "[Question] Is picture not being allowed from gallery for Photo Scan challenge intentional?" (2026-08-30). Also confirmed in code.
-
-Closed: #64, #61 ("[Withdrawn]"), #50, #48, #47, #44 (a German translation offer that asked for Weblate or Crowdin) and #43.
-
-Patterns in the history: of the 70 commit subjects since v1.15.35, translation and string work shows up in 11, the ringing screen in 7, DIRIGERA in 5, and Spotify and calendar skips in 4 each. Two of the seven open issues (#53 and #63) depend on another app or device, and that's where the remaining live checks are owed.
+All **9 open issues** on `SysAdminDoc/AlarmClockXtreme` (`#63`, `#78`, `#79`, `#80`, `#81`, `#82`, `#83`, `#84`, `#85`) have fixes or implementations landed on `main` (72 commits since `v1.17.0`) and are awaiting the next release + reporter confirmation — `Verified` via `gh issue list` + `CHANGELOG.md`:
+- **Bugs fixed on `main`, pending release & verification**:
+  - `#85` (`2026-12-17` EST, Pixel 8 / GrapheneOS Android 17 API 37 / F-Droid APK): Home screen widget stuck on "Loading…" because R8 full mode stripped `androidx.work.OverwritingInputMerger.<init>()`, silently breaking every one-time WorkManager job (widget, Hue/DIRIGERA sunrise, webhook retries, boot reschedule). Fixed in `82a20ab` (WorkManager `2.12.0`) + `verifyFdroidReleaseConstructors` in `app/build.gradle.kts:183-250`. **Residual gap**: CI never runs `verifyFdroidReleaseConstructors`.
+  - `#63` (`2026-11-02` EST): IKEA DIRIGERA `Test sunrise` worked in `v1.17.0`, but scheduled alarm sunrise failed in release builds due to the same `#85` WorkManager R8 stripping. Fixed on `main`; awaiting reporter confirmation after next release.
+  - `#82` (`2026-12-14` EST): Spotify alarm opened playlist paused and fell back to backup tone. Fixed in `4ba8b94` (wait for firing screen before launching Spotify, send media play if paused); awaiting real-device confirmation from reporter.
+  - `#79` (`2026-12-06` EST): Memory pattern challenge lit all squares at once instead of sequentially. Fixed on `main` (one-by-one playback + replay on scroll/wrong tap).
+- **Feature/UX requests implemented on `main`, pending release**:
+  - `#84` (`2026-12-17` EST): Silent early dismiss of a snoozed alarm by solving its challenge — implemented (`63144a3`).
+  - `#83` (`2026-12-17` EST): Configurable Live Update countdown lead time (15m–24h or Off) — implemented (`e86d5b1`).
+  - `#81` (`2026-12-06` EST): Dismiss/Snooze visible without scrolling on firing screen — implemented.
+  - `#80` (`2026-12-06` EST): Per-alarm memory/Simon/emoji grid customization + unified Math difficulty — implemented.
+  - `#78` (`2026-12-06` EST): Temporary mute during challenge interaction + idle re-ring (5–30 s) — implemented.
+- **Open Discussions (5)** — `Verified`:
+  - `#76` (`2026-12-01` EST): User asked for Play Store / F-Droid links (answered; confirms GitHub-only distribution needs clear README / Obtainium visibility).
+  - `#51` & `#52` (`2026-08-30` EDT): Barcode scanner & Photo Match gallery questions (both resolved in earlier releases; gallery import remains intentionally disallowed for Photo Match to prevent bypassing the out-of-bed requirement).
+  - `#45` & `#46` (`2026-07-30` EDT): Maintainer announcements/feedback threads (0 replies).
+- **Stale / already-closed tracker items**: `#53`, `#59`–`#62`, `#64`–`#75` are closed and shipped; no open PRs exist. Note: existing `ROADMAP.md:172-177` ("A ring that another alarm takes over while it's still starting keeps starting") was already fixed in `ee831e2` (`2026-12-18`) and verified by December 18 device pass check (22) — removed from `ROADMAP.md` in this pass.
 
 ## Security, Privacy, and Reliability
-
-### Dependency advisories
-
-An OSV batch query over the 270 release coordinates in `app/gradle.lockfile` and `wear/gradle.lockfile` (2026-11-14) returned 9 hits.
-
-| Package | Locked | Flavor | Advisories | Fixed in |
-|---|---|---|---|---|
-| jackson-databind | 2.18.9 | play | GHSA-cxp5-3px4-pw24, GHSA-gx83-3vf8-gh7j, GHSA-q4xh-88c3-wmh7, GHSA-wjgm-6hv5-3cvf, GHSA-wv8q-qhhj-9h54 | 2.18.11 |
-| jackson-core | 2.18.9 | play | GHSA-7hhh-6rmp-j9qf, GHSA-p6pp-m3f8-5c89 | 2.18.11 |
-| guava | 33.6.0-android | play | GHSA-xxph-c9ww-hj94 (HIGH, published 2026-10-27) | 33.7.2-android |
-| guava | 33.3.1-android | fdroid | GHSA-xxph-c9ww-hj94 | 33.7.2-android |
-
-Jackson only reaches the Play build, through the youtubedl-android and NewPipeExtractor graph that the constraint block in `app/build.gradle.kts:473-505` already pins. The Guava advisory is about Java deserialization of `CompactHashMap`, `CompactHashSet` and `MapMakerInternalMap`. The app doesn't appear to deserialize Java objects from outside input, so real exposure is probably low (Assumption), but the fix costs a version number. The fdroid flavor has no Guava constraint at all, because the existing one is `playImplementation` only. Jackson 2.18.11 and Guava 33.7.2-android are both on Maven Central.
-
-### Reliability
-
-- Blocked background launches are silent. The platform logs "Background activity launch blocked!" and doesn't throw. `bringFiringScreenBack` calls `startActivity` and only records an incident from its `catch`, so a blocked launch over Spotify leaves the fallback tone ringing with nothing on screen to dismiss it, and no incident row. In the #53 emulator checks the screen did come back, and the comment at `service/AlarmService.kt:111-115` says why: the launch lands inside Android's grace period of about 10 seconds after the ringing screen was last visible, which is why the watchdog is held at 8 seconds. Anything that pushes the launch past that window, or an OEM build that shortens it, turns it into a silent no-op, and Android 17 already extends background launch hardening to `IntentSender`.
-- Android 17 background audio hardening applies to apps targeting API 37. The requirement is waived for an app that holds the exact alarm permission and changes streams with `USAGE_ALARM`, and the app declares both `USE_EXACT_ALARM` and `SCHEDULE_EXACT_ALARM`. When a call is refused, playback and volume APIs "fail silently without throwing an exception". The page documents a test switch, `adb shell cmd audio set-enable-hardening <enable|disable|throw>`. Note that `enable` and `throw` apply the rule to every app and drop the alarm waiver, so a failure under them is expected and doesn't by itself prove a bug. That makes the existing Android 17 audio checks on ROADMAP.md concrete.
-- The waiver isn't as dependable as the page makes it sound. On an API 37 emulator (2026-11-06, AOSP `android-17.0.0_r1`), alarm-stream sound from a `MediaPlayer` in a service started in the background was muted (`mutedState:opControlAudio`) despite the exact alarm permission. The waiver checks a cached permission that only focus and volume calls refresh, and a `MediaPlayer` plays from mediaserver rather than the app's own uid. Requesting audio focus with alarm attributes first fixed it. This app rings through `MediaPlayer` in four places (`service/AlarmService.kt:1515`, `:1606` and `:1691`, `directboot/DirectBootAlarmService.kt:140`, `ui/timer/TimerAlarmService.kt:232`) and never requests audio focus, so the audio focus item already on ROADMAP.md has to land before the targetSdk 37 bump (Likely. This app's own paths still need live validation.).
-- Only `dataSync` and `mediaProcessing` foreground services have the 6 hour timeout, so the `mediaPlayback` ringing service isn't affected. Since Android 15, though, a `BOOT_COMPLETED` receiver can't start a `mediaPlayback` service. The ringing service has to keep starting from the alarm delivery itself.
-- `USE_EXACT_ALARM` is granted at install and can't be revoked, and alarm clock apps are explicitly allowed to use it. The app already declares it, so the revocation path matters only on Android 12 and 12L (API 31 and 32), where the emulator audit on ROADMAP.md is still owed.
-- The Android 17 memory limiter (`MemoryLimiter:AnonSwap` in `ApplicationExitInfo`) is real and documented. The `ApplicationExitInfo` item already on ROADMAP.md (P1) covers it.
-- Missed alarms are still the category's top complaint: the Pixel coverage above, a Samsung community thread from 2026-01-04 ("sometimes it rings and sometimes it doesn't"), and dontkillmyapp's Samsung page, which says an app not started in 3 days is put to sleep and "background tasks including alarms will stop working".
-
-### Privacy
-
-- The smart alarm's ongoing notification says "Monitoring sleep quality…" (`res/values/strings.xml:97`), while its own hint says it "Uses conservative phone-motion scoring" (`:612`) and the README FAQ says Smart wake and Sonar are not sleep-stage measurements. The notification promises more than the feature does.
-- A camera barcode scanner means a live camera preview at dismiss time. `CAMERA` is already declared for Photo Match. Frames should stay in memory and never be written to disk, and zxing-cpp decodes offline.
-- The Photo Picker hands back a single URI with no storage permission, which is the least access possible for #52.
+- **Active supply-chain vulnerabilities missed by OSV (`Verified`)**:
+  - Running OSV batch API over all 290 locked Maven artifacts in `app/gradle.lockfile` and `wear/gradle.lockfile` returned `0` hits on `2026-12-21`, **but** querying GitHub Security Advisories directly exposed **12 active advisories** hitting pinned versions:
+    - **Play flavor — `org.mozilla:rhino:1.8.1`** (`app/build.gradle.kts:659-663`, active untrusted-JS execution path via `NewPipeExtractor`): `GHSA-xgh8-rfvw-459v` (**CRITICAL**, `2026-12-11`, ClassShutter sandbox bypass, `<= 1.9.2` -> `1.9.3`), `GHSA-f4j5-jgvj-7xmv` (**CRITICAL**, `2026-12-11`, unsafe serialization, `1.7R3..1.9.1` -> `1.9.2`), `GHSA-xw97-gmxq-pqhm` (**HIGH**, `2026-12-11`, `Error.rhinoException` Java object leak, `1.7.6..1.9.2` -> `1.9.3`). `NewPipeExtractor v0.27.2` only pins `1.8.1` because `1.9.0+` requires `minSdk >= 26`; ACX already sets `minSdk = 26`, so constraining `rhino`/`rhino-engine` to `1.9.3` is directly unblocked.
+    - **Play flavor — `com.fasterxml.jackson.core:jackson-databind:2.18.11`** (`app/build.gradle.kts:641-652`): `GHSA-m8xf-2cr7-77ph` (**CRITICAL**, `CVE-2026-110879`, `2026-10-20`, fixed in `2.18.12`), `GHSA-6rrf-47c2-6jh9` (**MEDIUM**, `CVE-2026-150521`, `2026-12-13`, fixed in `2.18.13`), `GHSA-x6mh-m44j-q5vw` (**MEDIUM**, `CVE-2026-142548`, `2026-12-13`, fixed in `2.18.13`), `GHSA-wvjw-39xc-4jxc` (**MEDIUM**, `CVE-2026-142546`, `2026-12-13`, fixed in `2.21.10`/`2.23.1`; note Maven Central pairs `jackson-databind`/`jackson-core` `2.21.10` with `jackson-annotations:2.20`, since `jackson-annotations` froze at `2.20` for 2.20+).
+    - **Build toolchain — Gradle `9.7.1`** (`gradle/wrapper/gradle-wrapper.properties:4`): `GHSA-586q-8676-p43g` (**CRITICAL**, `2026-12-10`), `GHSA-882j-w269-vr32` (**HIGH**, `2026-12-10`), `GHSA-3cfg-jpcr-gfp3` (**CRITICAL**, `2026-11-10`), `GHSA-99wf-vhq9-wm2x` (**HIGH**, `2026-11-19`) — all patched in Gradle `9.9.4` (`2026-12-10`).
+    - **Both flavors — `com.google.guava:guava:33.7.2-android`** (`app/build.gradle.kts:669`): `GHSA-v5x9-67m3-7m56` (**LOW**, `CVE-2026-118042`, `2026-10-30`, hash flooding in `HashBiMap`/`LinkedHashMultimap`, fixed in `33.8.0-android`).
+- **Wake & timer audio reliability bugs (`Verified`)**:
+  - `directboot/DirectBootAlarmService.kt:157-161` and `ui/timer/TimerAlarmService.kt:252-268` **do not call `AlarmAudioFocus.request()`** (only `AlarmService.kt:1199` does). On Android 17, `MediaPlayer` playback from a background-started service risks silent `mutedState:opControlAudio` unless an audio-focus call refreshes the cached exact-alarm waiver.
+  - `ui/timer/TimerExpiryReceiver.kt:9-21` and `ui/timer/TimerAlarmService.kt` **acquire no `PARTIAL_WAKE_LOCK`**, unlike `AlarmReceiver`/`AlarmService` and `DirectBootAlarmService`, creating a Doze sleep race when a countdown timer expires with the screen off.
+  - `ui/timer/TimerAlarmService.kt:265` calls `vibrator.vibrate(effect)` **without `VibrationAttributes.USAGE_ALARM` / `AudioAttributes` (`USAGE_ALARM`)**, allowing DND or silent mode to suppress timer vibration (`FossifyOrg/Clock#253`).
+  - `service/SleepSoundPlayer.kt:17-82` plays `USAGE_MEDIA` on an unbacked coroutine scope with **no foreground service**. Per `developer.android.com/about/versions/17/behavior-changes-all`, Android 17 enforces background audio hardening for *all* apps regardless of `targetSdk`, so sleep sounds will be silenced when the screen turns off on API 37 devices (`#85` proves users are already on API 37).
+- **Android 17 `targetSdk 37` readiness (`Verified`)**:
+  - `ACCESS_LOCAL_NETWORK` (under `NEARBY_DEVICES`) is enforced when `targetSdk >= 37` (`developer.android.com/about/versions/17/behavior-changes-17`); `util/LocalNetworkPermission.kt:19` currently checks `Build.VERSION.SDK_INT >= 37` instead of gating behavior cleanly or validating both `targetSdk 36` and `37` paths, and `AndroidManifest.xml:24-27` still has stale `tools:ignore="UnknownPermission"` comments from `compileSdk 36`.
+  - Android 17 **Safer Native DCL—C** requires every native library loaded via `System.load()` to be read-only (`UnsatisfiedLinkError` otherwise) for `targetSdk >= 37` — directly impacting the Play flavor's `youtubedl-android` extraction (`app/build.gradle.kts:127-131`), while **Certificate Transparency** becomes enabled by default (verify Hue/DIRIGERA TOFU custom `X509TrustManager` is unaffected).
+  - `service/SmartAlarmService.kt:281` already overrides `onTimeout(startId, fgsType)` for `dataSync` FGS — good.
+- **Recovery & transfer gap (`Verified`)**:
+  - `app/src/main/res/xml/data_extraction_rules.xml:37` includes `datastore/` in `device-transfer`, copying Keystore-encrypted `enc:v1:...` secrets (`PreferenceSecretCipher.kt`) to a new phone whose Keystore cannot decrypt them. `PreferenceSecretCipher.kt:98-106` silently returns `""`, leaving Hue, DIRIGERA, signed webhooks, and Google Routes broken with zero UI feedback.
+- **Privacy & WebView posture (`Verified`)**:
+  - `WindyRadarCard.kt:161-195` properly enforces `MIXED_CONTENT_NEVER_ALLOW`, `allowFileAccess = false`, `allowContentAccess = false`, third-party cookies disabled, and host-allowlisted navigation.
+  - `PRIVACY_POLICY.html` is thorough and accurate on network endpoints, though its effective date (`2026-11-15`) predates `ACCESS_LOCAL_NETWORK` and Keystore encryption changes and should be bumped at next release.
 
 ## Architecture Assessment
-
-Largest source files in `app/src/main`:
-
-| File | Lines |
-|---|---|
-| `ui/alarmfiring/challenges/ChallengeViews.kt` | 2,771 |
-| `service/AlarmService.kt` | 2,628 |
-| `ui/alarmlist/AlarmListScreen.kt` | 1,916 |
-| `ui/settings/SettingsScreen.kt` | 1,849 |
-| `ui/alarmfiring/AlarmFiringScreen.kt` | 1,743 |
-| `ui/stats/StatsScreen.kt` | 1,604 |
-| `ui/alarmfiring/AlarmFiringViewModel.kt` | 1,395 |
-
-- `AlarmService.kt` was 2,400 lines when the audio extraction item went onto ROADMAP.md on 2026-09-04 and is 2,628 now. Seven commits have touched it since then (375 lines in, 147 out), two of them Spotify fixes for #53 in the very region that item wants to move out. The extraction gets more valuable with every Spotify fix.
-- `ChallengeViews.kt` holds every challenge's UI in one file. The camera scanner should go in its own file with a small shared camera composable that Photo Match can reuse, instead of adding another few hundred lines here.
-- Field drift between preferences and backups is the bug class this repo keeps hitting, and `BackupManagerSettingsDriftTest` plus the ChallengeType whitelist test guard it. Any new alarm field (a gallery reference, a scanned code format) has to go through `Alarm.VALID_CHALLENGE_TYPES`, the Room migration and the backup format together.
-- Supply chain: 874 components are pinned in `gradle/verification-metadata.xml`, and both modules have lockfiles. An OSV batch query straight against the lockfiles takes seconds and needs no Gradle run, which is how this pass found the Jackson and Guava advisories.
-
-Dependency currency, checked against official release pages on 2026-11-14:
-
-| Dependency | In the repo | Latest stable | Blocked on AGP 9? |
-|---|---|---|---|
-| Android Gradle Plugin | 9.3.3 (was 8.11.1) | 9.5.1 (9.5 needs Gradle 9.6.0) | it is the AGP 9 item |
-| Kotlin | 2.4.21 (was 2.1.0) | 2.4.21 | yes |
-| KSP | 2.3.12 (was 2.1.0-1.0.29) | 2.3.14 (2026-11-13) | yes |
-| Dagger and Hilt | 2.60.1 (was 2.56.2) | 2.60.1 (2026-07-06) | yes |
-| androidx.hilt | 1.3.0 (was 1.2.0) | 1.4.0 | 1.4.0 needs compileSdk 37 |
-| Room | 2.8.5 (was 2.6.1) | 2.8.5 | yes (KSP2) |
-| WorkManager | 2.9.1 | 2.12.0 | yes (existing note) |
-| Media3 | 1.10.1 | 1.11.1 | no |
-| DataStore | 1.1.1 | 1.3.0 (2026-10-21) | unknown (Assumption: no) |
-| Glance | 1.1.1 | 1.2.0 | no |
-| core | 1.15.0 | 1.19.1 | unknown |
-| lifecycle | 2.8.7 | 2.11.0 | 2.11.0 needs compileSdk 37 |
-| OkHttp | 5.4.0 | 5.5.1 | no |
-| NewPipeExtractor | v0.26.3 | v0.27.1 (2026-11-10). v0.26.5 is the last before 0.27.0 raised the Java target to 17 and changed `Description` to a record | no |
-| Robolectric | 4.14.1 | 4.18 (2026-11-13) | no |
-| CameraX (new) | none | 1.6.2 | no |
-| zxing-cpp Android (new) | none | 3.1.1 | no |
-
-`activity-compose` 1.13.0 is current. youtubedl-android 0.18.1 is the newest tag, though GitHub marks it a prerelease.
-
-The AGP 9 migration landed on 2026-11-15 with Gradle 9.7.1 and AGP's built-in Kotlin, and it stopped short of the newest versions on purpose. Kotlin 2.4.21's compatibility table lists AGP up to 9.3.1, so AGP 9.5 waits for a Kotlin release that lists it. KSP 2.3.13 has a concurrent-execution regression (google/ksp#3286), and 2.3.14 was two days old. androidx.hilt 1.4.0 and lifecycle 2.11.0 fail AGP's `checkAarMetadata` below compileSdk 37, so androidx.hilt went to 1.3.0, which also moved `hiltViewModel()` into `hilt-lifecycle-viewmodel-compose`.
+- **Monolithic hot spots (`Verified`)**:
+  - `service/AlarmService.kt` has grown to **2,969 lines** (up from 2,400 on `2026-09-04`; audio extraction already tracked in `ROADMAP.md`).
+  - `ui/alarmfiring/challenges/ChallengeViews.kt` is **2,793 lines** (19+ challenges in one file) — prime refactor candidate to split by challenge family (`MathChallenges.kt`, `MemoryChallenges.kt`, `SensorChallenges.kt`, `CameraNfcChallenges.kt`, etc.).
+  - `ui/alarmlist/AlarmListScreen.kt` (1,979 lines), `ui/settings/SettingsScreen.kt` (1,953 lines), `ui/alarmfiring/AlarmFiringScreen.kt` (1,790 lines), `ui/stats/StatsScreen.kt` (1,531 lines), and `domain/AlarmScheduler.kt` (1,363 lines) are secondary split candidates.
+- **Code & build hygiene gaps (`Verified`)**:
+  - Dead permission launchers in `ui/settings/SettingsScreen.kt:308-322` (`notificationPermissionLauncher`, `guardianSmsPermissionLauncher`, `guardianCallPermissionLauncher`) are registered on every composition and never called.
+  - `app/build.gradle.kts:127-131` sets `jniLibs.useLegacyPackaging = true` globally for both flavors even though only `play` bundles `yt-dlp`; `fdroid` only ships `zxing-cpp` native `.so` libraries and pays unnecessary install-time extraction overhead (verify whether `androidComponents` flavor-scoped packaging or `extractNativeLibs` override is cleaner).
+  - The local working notes have drifted from `main`: still lists `compileSdk 36`, DB `v23`, `SonarSleepService` lacking a wake lock, and Guardian SMS excluded from Play (actual: `compileSdk 37`, DB `v27`, `SonarSleepService` fixed, Guardian SMS in both flavors).
+- **CI, testing & dependency runway (`Verified`)**:
+  - `.github/workflows/ci.yml` runs debug unit tests, `verifyDependencyIntegrity`, and `verifyLocalizedPrimaryScreens`, but **omits** `:app:verifyFdroidReleaseConstructors`, `:app:verifyFdroidReleaseSize`, `:app:lintFdroidDebug`, and `scripts/osv_gradle_audit.py`.
+  - Test suite has 263 files, strong JVM/Robolectric coverage, and drift guards (`BackupManagerSettingsDriftTest`), but still lacks instrumented/emulator suites and Baseline Profile (already tracked in `ROADMAP.md`).
+  - **Dependency freshness (`2026-12-21`)**: `gradle` `9.7.1 -> 9.9.4` (security), `kotlin` `2.4.21 -> 2.5.0`, `ksp` `2.3.12 -> 2.3.16`, `agp` `9.3.3 -> 9.5.3` (note: KGP `2.5.0` officially supports AGP `8.8.2–9.4.1` and Gradle `8.14–9.8.1`), `compose-bom` `2026.06.00 -> 2026.12.00` (Material 3 `1.5.0`), `core-ktx` `1.18.0 -> 1.20.0`, `camera-*` `1.6.2 -> 1.7.0`, `navigation-compose` `2.8.5 -> 2.10.2`, `glance` `1.1.1 -> 1.2.0` (stable, unblocks `providePreview()`), `media3` `1.10.1 -> 1.11.2`, `room3` `3.0.3` (stable), `hilt` `2.60.1 -> 2.61`, `retrofit` `2.11.0 -> 3.0.0`, `NewPipeExtractor` `v0.26.5 -> v0.27.2` (Java 17 + `Description` record migration), `robolectric` `4.14.1 -> 4.18.1`, `mockk` `1.13.17 -> 1.14.13`.
+- **Accessibility & i18n assessment (`Verified`)**:
+  - Accessibility: 37 files use `semantics`, Dec 18 commits fixed 200% font-scaling clipping on firing/editor screens, and Material 3 `1.5.0` adds inset focus rings; 111 `contentDescription = null` call sites and full TalkBack/emulator checks remain covered by the existing Compose UI & accessibility suite item in `ROADMAP.md`.
+  - i18n: `verifyLocalizedPrimaryScreens` + pseudolocales (`en-XA`, `ar-XB`) + 2,739 strings / 60 plurals make the codebase translation-ready, yet only `en` and `ja` ship (`locales_config.xml`).
 
 ## Rejected Ideas
-
-- ML Kit barcode scanning or Google's code scanner. The code scanner needs Play services, and ML Kit is a proprietary Google library that the fdroid flavor keeps out (ML Kit digital ink is `playImplementation` only, `app/build.gradle.kts:468`). The F-Droid APK is the most downloaded build, and one scanner in both flavors keeps the challenge identical. zxing-cpp is Apache-2.0 and offline.
-- Keeping typed entry at dismiss time. If you can type the code at the ringing screen, the barcode is just a password you can recite in bed. Typing stays useful when registering a code you can't scan, and the existing accessibility bypass already covers people who can't do a physical challenge.
-- Sleep-stage smart wake. In Fino et al. 2020, three of four phone app modes weren't reliable at telling sleep from wake, and the README already promises no stage claims.
-- Making snooze punitive or removing it by default. The snooze studies point in different directions, and the app already lets each alarm turn snooze off or cap it.
-- Ad-gated snooze or any monetized wake-up step. Alarmy's version drew press backlash, and the app has no ads by design.
-- Store listings of any kind, including the main F-Droid repository, IzzyOnDroid and Google Play. The project ships through GitHub Releases only.
-- Wear OS feature work. The `:wear` module stays as it is.
-- Headphones-only alarms (yuriykulikov #678, silent-alarm). An alarm that only plays through earbuds fails silently when they disconnect or run flat, and the 2026-09-04 pass rejected it for the same reason.
-- Downsampling widget bitmaps for the Android 17 RemoteViews budget. The `widget/` package doesn't use bitmaps, so there's nothing to fix.
-- Live Updates for timers. Already shipped through `service/PromotedOngoingNotification.kt`.
-- Timer sound in silent or vibrate mode (Fossify #253, 16 thumbs up). The timer already plays with alarm attributes (`ui/timer/TimerAlarmService.kt:234`).
-- A one-tap switch for a whole alarm group, as in Samsung's group widget. The list already does it in three taps: pick the group chip, Select all, then Disable (`ui/alarmlist/AlarmListScreen.kt:409-413`), and nobody has asked for less.
-
-### Under consideration (not planned)
-
-- Live weather behind the ringing screen, as in One UI 8.5. The app already has a weather dashboard and custom ringing backgrounds, so it's possible, but nobody has asked for it.
-- Proposing AlarmClockXtreme to offa/android-foss and Psyhackological/AAA. These are public pull requests to other people's repos, so it's Matt's call.
-- Using the `NsdManager` picker to find a Hue or DIRIGERA bridge without the local network permission. Control still needs the permission, so this only saves a step during setup (Likely).
+- **Google Play, F-Droid main repo, or IzzyOnDroid store publishing** (Discussion `#76`, `offa/android-foss`) — Explicitly rejected by project philosophy; GitHub Releases (+ Obtainium compatibility) is the chosen distribution model.
+- **Wear OS new feature expansion** (Sleep as Android, `Wear` module) — Explicitly frozen by the project owner; keep `:wear` compiling and compatible only.
+- **Multi-user accounts, cloud sync, or cross-device alarm sync** (`r/androidapps`, Alarmy, `Roadmap_Blocked.md` `L-C1`/`L-H2`/`L-H5`) — Violates local-first, zero-account, zero-server privacy stance; `acx://alarm` QR/link sharing and SAF backups cover cross-device transfer without a backend.
+- **Headphones-only alarm playback** (`yuriykulikov/AlarmClock#678`, `Roadmap_Blocked.md` `L-A5`) — Rejected by wake-safety principle: accidentally unplugged/dead headphones cause silent missed alarms.
+- **Clinical sleep-stage / apnea / illness detection claims** (Sleep as Android, Sleep Cycle, `Roadmap_Blocked.md` `L-S1`/`L-S7`) — Violates non-medical accuracy boundary; phone microphones/accelerometers cannot validate clinical sleep staging or apnea.
+- **Punitive / hard-locked no-snooze removal or power-button blocking** (`EmilMelgaard/pathwake`, `vicolo-dev/chrono#524`) — ACX already offers per-alarm `snoozeEnabled = false` and snooze-challenge locking (`#67`); overriding Android's power button or trapping users is hostile and blocked by modern Android security boundaries.
+- **Full third-party plugin SDK** (Tasker plugin `Roadmap_Blocked.md`) — Maintaining a public IPC/plugin ABI expands attack and regression surface while HTTPS webhooks + `SET_ALARM`/`DISMISS_ALARM` intents already serve automation users.
+- **Gallery image import for Photo Match challenge** (Discussion `#52`) — Intentionally disallowed because picking a saved photo from bed defeats the out-of-bed dismiss guarantee.
+- **Google Clock-style stripped text-less floating nav bar or dense card redesign** (`r/androidapps`, One UI 8.5) — Community backlash confirms icon-only bars and dense toggles hurt half-asleep readability and accessibility.
 
 ## Sources
 
-### Open-source competitors
+### Direct OSS Competitors
 - https://github.com/BlackyHawky/Clock
-- https://github.com/vicolo-dev/chrono
+- https://github.com/BlackyHawky/Clock/releases
+- https://github.com/BlackyHawky/Clock/issues/791
+- https://github.com/BlackyHawky/Clock/issues/812
+- https://github.com/BlackyHawky/Clock/issues/828
 - https://github.com/FossifyOrg/Clock
+- https://github.com/FossifyOrg/Clock/issues/13
+- https://github.com/FossifyOrg/Clock/issues/253
+- https://github.com/FossifyOrg/Clock/issues/545
 - https://github.com/you-apps/ClockYou
-- https://github.com/yuriykulikov/AlarmClock
+- https://github.com/you-apps/ClockYou/releases
+- https://github.com/you-apps/ClockYou/issues/680
+- https://github.com/vicolo-dev/chrono
+- https://github.com/vicolo-dev/chrono/issues/383
+- https://github.com/vicolo-dev/chrono/issues/505
+- https://github.com/vicolo-dev/chrono/issues/523
 - https://github.com/sweakpl/qralarm-android
-- https://github.com/WrichikBasu/ShakeAlarmClock
-- https://github.com/ahudson20/whakaara
-- https://github.com/DarkAspect1/Lucid-Alarm
-- https://github.com/izumisagirii/silent-alarm
+- https://github.com/sweakpl/qralarm-android/issues/137
+- https://github.com/sweakpl/qralarm-android/issues/141
+- https://github.com/sweakpl/qralarm-android/issues/152
+- https://github.com/sweakpl/qralarm-android/issues/154
+- https://github.com/yuriykulikov/AlarmClock
+- https://github.com/yuriykulikov/AlarmClock/issues/678
 - https://github.com/riyadmondol2006/WakeNudge
-- https://github.com/RapidAppCoder/mighty-alarm-clock/issues/1
+- https://github.com/riyadmondol2006/WakeNudge/issues/12
+- https://github.com/LeeRuMax/hass-clock
+- https://github.com/anka1981/WeckMich
+- https://github.com/anka1981/WeckMich/issues/2
+- https://github.com/anka1981/WeckMich/issues/7
+- https://github.com/izumisagirii/silent-alarm
+- https://github.com/WrichikBasu/ShakeAlarmClock
+- https://github.com/DarkAspect1/Lucid-Alarm
+- https://github.com/rbouaf/material-clock
 
-### Commercial products
-- https://alar.my/en
-- https://alar.my/en/blog/alarmy-wake-up-mission
-- https://futurism.com/alarm-app-advertisement-snooze
-- https://sleep.urbandroid.org/
-- https://www.sleepcycle.com/
-- https://www.sammobile.com/news/samsung-one-ui-8-clock-app-alarm-group-improvements/
-- https://www.androidauthority.com/samsung-one-ui-8-5-beta-clock-changes-3623198/
-- https://play.google.com/store/apps/details?id=com.alarmclock.xtreme.free&hl=en_US
-
-### Adjacent tools and libraries
-- https://github.com/zxing-cpp/zxing-cpp/releases
-- https://repo1.maven.org/maven2/io/github/zxing-cpp/android/maven-metadata.xml
-- https://developers.google.com/ml-kit/vision/barcode-scanning/android
-- https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner
-- https://dontkillmyapp.com/samsung
-
-### Curated lists
+### Commercial & Adjacent Ecosystem
+- https://alar.my/
+- https://sleepcycle.com/the-app
+- https://amdroidapp.com/
+- https://developer.apple.com/documentation/AlarmKit
+- https://dontkillmyapp.com/
+- https://github.com/breezy-weather/breezy-weather
+- https://github.com/ImranR98/Obtainium
+- https://github.com/home-assistant/android
 - https://github.com/offa/android-foss
 - https://github.com/Psyhackological/AAA
 
-### Community and press
-- https://github.com/SysAdminDoc/AlarmClockXtreme/discussions/51
-- https://github.com/SysAdminDoc/AlarmClockXtreme/discussions/52
-- https://github.com/FossifyOrg/Clock/issues/13
-- https://www.androidauthority.com/google-pixel-alarm-bug-3728689/
-- https://www.androidpolice.com/pixel-alarm-bug-is-back/
-- https://www.howtogeek.com/google-pixel-phone-alarm-app-not-working-again/
-- https://piunikaweb.com/2025/12/02/poll-have-you-ever-experienced-the-missing-alarm-bug-on-a-google-pixel/
-- https://community.samsung.com/in/conversations/Galaxy-M/Alarm-not-ringing-consistently-on-my-Samsung-phone/r2_21341516
-- https://forum.f-droid.org/t/clocks-timers-and-sound/34973
-
-### Platform and standards
-- https://developer.android.com/about/versions/15/behavior-changes-15
-- https://developer.android.com/about/versions/16/behavior-changes-all
-- https://developer.android.com/about/versions/16/behavior-changes-16
+### Platform Specs & Standards
 - https://developer.android.com/about/versions/17/behavior-changes-all
 - https://developer.android.com/about/versions/17/behavior-changes-17
 - https://developer.android.com/about/versions/17/changes/bg-audio
 - https://developer.android.com/about/versions/17/features
-- https://developer.android.com/about/versions/17/release-notes
-- https://developer.android.com/develop/background-work/services/alarms
-- https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
-- https://developer.android.com/develop/background-work/services/fgs/timeout
-- https://developer.android.com/develop/background-work/services/fgs/service-types
-- https://developer.android.com/guide/components/activities/background-starts
-- https://developer.android.com/develop/ui/views/notifications/time-sensitive
-- https://developer.android.com/develop/ui/views/notifications/live-update
-- https://developer.android.com/privacy-and-security/local-network-permission
-- https://developer.android.com/training/data-storage/shared/photopicker
+- https://kotlinlang.org/docs/gradle-configure-project.html
 
-### Academic
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=37849039&rettype=abstract&retmode=text
-- https://research.monash.edu/en/publications/is-snoozing-losing-why-intermittent-morning-alarms-are-used-and-h/
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=36587230&rettype=abstract&retmode=text
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=35951011&rettype=abstract&retmode=text
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=31692489&rettype=abstract&retmode=text
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=24509892&rettype=abstract&retmode=text
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=32307533&rettype=abstract&retmode=text
-- https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=31674096&rettype=abstract&retmode=text
-- https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0215788
+### Academic Research
+- https://doi.org/10.1371/journal.pone.0215788
+- https://doi.org/10.3390/clockssleep2020017
+- https://doi.org/10.3390/clockssleep2040031
+- https://doi.org/10.1007/s00421-014-2831-z
+- https://doi.org/10.3109/07420528.2010.496912
 
-### Dependency changelogs
+### Dependency Releases & Changelogs
+- https://developer.android.com/jetpack/androidx/releases/core
+- https://developer.android.com/jetpack/androidx/releases/compose-material3
+- https://developer.android.com/jetpack/androidx/releases/glance
 - https://developer.android.com/jetpack/androidx/releases/media3
 - https://developer.android.com/jetpack/androidx/releases/room
-- https://developer.android.com/jetpack/androidx/releases/work
-- https://developer.android.com/jetpack/androidx/releases/datastore
-- https://developer.android.com/jetpack/androidx/releases/glance
-- https://developer.android.com/jetpack/androidx/releases/core
-- https://developer.android.com/jetpack/androidx/releases/lifecycle
-- https://developer.android.com/jetpack/androidx/releases/hilt
-- https://developer.android.com/jetpack/androidx/releases/camera
-- https://developer.android.com/jetpack/androidx/releases/activity
-- https://developer.android.com/build/releases/gradle-plugin
-- https://developer.android.com/build/migrate-to-built-in-kotlin
-- https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml
-- https://kotlinlang.org/docs/releases.html
+- https://developer.android.com/jetpack/androidx/releases/room3
+- https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- https://github.com/gradle/gradle/releases
 - https://github.com/google/ksp/releases
-- https://github.com/google/dagger/releases
 - https://github.com/TeamNewPipe/NewPipeExtractor/releases
 - https://github.com/robolectric/robolectric/releases
-- https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml
+- https://github.com/square/retrofit/releases
+- https://github.com/zxing-cpp/zxing-cpp/releases
 
-### Security advisories
-- https://osv.dev/vulnerability/GHSA-7hhh-6rmp-j9qf
-- https://osv.dev/vulnerability/GHSA-p6pp-m3f8-5c89
-- https://osv.dev/vulnerability/GHSA-cxp5-3px4-pw24
-- https://osv.dev/vulnerability/GHSA-gx83-3vf8-gh7j
-- https://osv.dev/vulnerability/GHSA-q4xh-88c3-wmh7
-- https://osv.dev/vulnerability/GHSA-wjgm-6hv5-3cvf
-- https://osv.dev/vulnerability/GHSA-wv8q-qhhj-9h54
-- https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94
-- https://github.com/advisories/GHSA-xxph-c9ww-hj94
-- https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/maven-metadata.xml
-- https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml
+### Security Advisories
+- https://github.com/mozilla/rhino/security/advisories/GHSA-xgh8-rfvw-459v
+- https://github.com/mozilla/rhino/security/advisories/GHSA-f4j5-jgvj-7xmv
+- https://github.com/mozilla/rhino/security/advisories/GHSA-xw97-gmxq-pqhm
+- https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-m8xf-2cr7-77ph
+- https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-6rrf-47c2-6jh9
+- https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-x6mh-m44j-q5vw
+- https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-wvjw-39xc-4jxc
+- https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g
+- https://github.com/gradle/gradle/security/advisories/GHSA-882j-w269-vr32
+- https://github.com/gradle/gradle/security/advisories/GHSA-3cfg-jpcr-gfp3
+- https://github.com/gradle/gradle/security/advisories/GHSA-99wf-vhq9-wm2x
+- https://github.com/google/guava/security/advisories/GHSA-v5x9-67m3-7m56
+
+### Project Tracker
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/63
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/78
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/79
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/80
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/81
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/82
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/83
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/84
+- https://github.com/SysAdminDoc/AlarmClockXtreme/issues/85
+- https://github.com/SysAdminDoc/AlarmClockXtreme/discussions/76
 
 ## Open Questions
-
-1. When does v1.16.0 ship? Every open issue's fix is sitting on `main`, and reporters can't see any of it until a release. Releases happen on Matt's word only.
-2. What to do about the name collision with AVG Labs' "Alarm Clock Xtreme & Timer" (50M+ downloads on Google Play)? Options run from a one-line "not affiliated" note in the README to a rename. It's a product and identity call, parked in Roadmap_Blocked.md.
-3. Should Discussions #51 and #52 get an answer now, or when the scanner and gallery work lands? Both have waited since 2026-08-30, and a short "you're right, it's coming" would close the gap without promising a version.
-4. How strict should Photo Match be? A shape-aware comparison needs a threshold, and only real photos taken in morning light versus the reference can set it (Needs live validation).
+1. **Release cut timing for `v1.18.0`**: 72 commits (including fixes for all 9 open issues `#63`, `#78`–`#85`) sit on `main`. Should the P0 Rhino/Jackson/Guava/Gradle security patches land before cutting `v1.18.0`, or ship immediately as `v1.18.1`?
+2. **Rhino `1.9.3` runtime compatibility with `NewPipeExtractor v0.26.5` / `v0.27.2`**: NewPipe pins `1.8.1` only because of `minSdk < 26`, and ACX requires `minSdk 26`, but `1.9.3` needs a live Play-flavor YouTube search + signature-decoding smoke test (`Needs live validation`) before locking.
+3. **Weblate hosting & reviewer cadence**: Setting up Hosted Weblate (free for Apache-2.0) requires maintainer sign-off on PR auto-merge vs. periodic review for community translations.
+4. **Name collision (`Roadmap_Blocked.md` `L-N1`)**: Still awaiting maintainer decision on adding a one-line "Not affiliated with AVG Labs' Alarm Clock Xtreme & Timer" note under the README title.

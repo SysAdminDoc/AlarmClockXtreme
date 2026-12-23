@@ -16,80 +16,28 @@ Cross-reference, not a new item: the Android 17 sleep-audio check in `Roadmap_Bl
   Next: rerun on the S22 with the screen off (no ring involved until the refire, so stop at the prompt), compare `dumpsys notification` FSI flags for 500002 vs 1001, check `WakeConfirmActivity` for `showWhenLocked`/`turnScreenOn`, and enable SystemUI's interruption decision logging.
   Touches: `receiver/WakeConfirmReceiver.kt`, `ui/alarmfiring/WakeConfirmActivity.kt`, manifest entry.
 
-- [ ] P2: Extract the alarm audio cluster out of AlarmService
-  Why: `service/AlarmService.kt` is 2400 lines and every residual audio defect in this research pass lives in one 470-line region of it: source selection, two watchdogs, escalation and volume management are interleaved with service lifecycle, so none of it can be tested without Robolectric standing up a service.
-  Evidence: `service/AlarmService.kt:841-1310`; the seam-extraction pattern already worked on `SettingsScreen.kt` (4129 to 1744) and on `AlarmHapticController` / `AlarmFlashlightController` / `AlarmPostDismissController`.
-  Touches: new `service/AlarmAudioDirector.kt`, `service/AlarmService.kt:841-1310`, new tests under `app/src/test/.../service/`.
-  Acceptance: source selection, watchdog arming and escalation decisions are pure functions or a class with an injected player interface, tested on the JVM without a service; `AlarmService` delegates to it; the existing audio tests still pass unchanged.
-  Complexity: L
-
 ### P3
-
-- [ ] P3: App closures: count the pre-unlock ring and the app's own re-arms
-  Why: two closure cases still read wrong. The backup alarm that rings before the first unlock writes no incident rows, so a closure after it reads "no ring recorded". And an arm the app moved itself (weather or commute lead) reads "changed" rather than owed.
-  Evidence: `directboot/DirectBootAlarmService.kt` has no `recordIncident` call (the incident database lives in credential-encrypted storage, which isn't readable before unlock). `ProcessExitReports.alarmOutcome` treats any later arm row for the same alarm at a different time as a user change.
-  Touches: `DirectBootAlarmService.kt` (a start row kept in device-protected storage and copied into the incident table after unlock), `AlarmScheduler` (a reason code for app-made re-arms), `ProcessExitRepository.kt`, `ProcessExitReportsTest.kt`.
-  Acceptance: a closure after a pre-unlock ring reads as rang; a weather or commute re-arm of the same occurrence after the exit reads as owed, not changed; unit tests cover both.
-  Complexity: M
-
-- [ ] P3: Per-alarm "pause until a date"
-  Why: `pauseUntilMillis` is a single global setting, so pausing one alarm for a fortnight means either disabling it and remembering to re-enable it, or pausing everything. Two competitor trackers carry the same request.
-  Evidence: `data/preferences/PreferencesManager.kt:156` (global `pauseUntilMillis`), `domain/VacationAlarmPolicy.kt` (also global and recurring-only); sweakpl/qralarm-android #95, you-apps/ClockYou #405.
-  Touches: new `Alarm.pausedUntilMillis`, Room migration, `domain/NextAlarmCalculator.kt`, `domain/AlarmScheduler.kt`, `ui/alarmedit/`, `ui/alarmlist/` card state, `data/backup/BackupManager.kt`.
-  Acceptance: a paused alarm shows its resume date on the card, does not fire before it, arms itself automatically afterwards without user action, and survives a reboot; a unit test covers the boundary at the resume instant and the reboot reschedule.
-  Complexity: M
-
-- [ ] P3: Bump Media3 to 1.11.0
-  Why: 1.11.0 (2026-08-05) is the current stable and adds a 100ms grace period in the audio renderers that debounces transient underruns during active playout, plus a fixed 500ms default PCM buffer that makes behaviour less device-dependent. Both reduce spurious not-ready transitions on the alarm ring path.
-  Evidence: `app/build.gradle.kts:443` pins 1.10.1; https://developer.android.com/jetpack/androidx/releases/media3
-  Touches: `app/build.gradle.kts:443`, `app/gradle.lockfile`, `gradle/verification-metadata.xml`.
-  Acceptance: both unit suites pass, the play and fdroid release builds shrink cleanly under R8, and a manual ring of a local tone, an internet radio stream and a Spotify alarm all behave as before.
-  Complexity: S
-
-- [ ] P3: Restart a ringing alarm quickly after a background kill
-  Why: AlarmService returns `START_REDELIVER_INTENT` while an alarm rings. With the ringing screen on top Android restarts it within a few seconds, but when the app is in the background the restart waits about twice as long as the service had been running (seen on the API 36 emulator, 2026-11-14). `START_STICKY` plus a persisted "currently ringing" alarm id read in `onStartCommand(null)` would bring it back without that backoff.
-  Complexity: M
 
 ## Toolchain
 
 Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks these.
 
-- [ ] P3: AGP 9.5 and KSP 2.3.14
-  Why: The repo is on AGP 9.3.3 and KSP 2.3.12. AGP 9.5.1 (needs Gradle 9.6.0 or newer) is current, but Kotlin 2.4.21's compatibility table only lists AGP up to 9.3.1. KSP 2.3.13 has a concurrent-execution regression (google/ksp#3286), and 2.3.14 came out on 2026-11-13.
-  Acceptance: move once a Kotlin release lists AGP 9.5 and KSP 2.3.14 is at least two weeks old, with all three unit suites green and both release builds shrinking under R8.
-  Complexity: S
-
-- [ ] P3: Room 3 SQLiteDriver migration runway
+- [ ] P3: Room 3 SQLiteDriver migration runway (2026-12-21 note: `androidx.room3:room3-runtime:3.0.3` reached stable on 2026-12-18; `3.1.0-rc01` is in RC)
   Complexity: M
 
 ### Android 17 follow-ons
 
 Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" blocker no longer holds (android-37.0 and android-37.1 images are installed). The app has compiled against SDK 37 since 2026-12-18.
 
-- [ ] P3: AdvancedProtectionManager awareness (privacy hardening)
-  Why: when the device is in Advanced Protection Mode, ACX should tighten up. Gate webhook egress and unknown-source ringtone imports, to match its privacy-first stance.
-  Needs: an API 37 emulator to verify. `AdvancedProtectionManager` is an Android 17 API, so check `SDK_INT` before calling it.
-  Where: `service/WebhookService.kt`, ringtone import path
-  Complexity: S
-
-- [ ] P1: Android 17 local-network runtime permission migration (smoke only)
+- [ ] P1: Android 17 local-network runtime permission migration (smoke only) (2026-12-21 note: official Android 17 docs confirm `ACCESS_LOCAL_NETWORK` is enforced for `targetSdk >= 37` under `NEARBY_DEVICES`, while `LocalNetworkPermission.isRuntimeRequired()` currently gates on `SDK_INT >= 37`; verify both `targetSdk 36` and `37` behavior on the API 37 emulator)
   Status: v1.14.11 declared `ACCESS_LOCAL_NETWORK`, added Settings request/recovery UI, gates local webhook/Hue tests. Keep open for targetSdk 37 / API 37 device smoke.
   Complexity: S (verification only)
 
-- [ ] P2: Android 17 native-loading smoke for Play YouTube engine
+- [ ] P2: Android 17 native-loading smoke for Play YouTube engine (2026-12-21 note: official Android 17 Safer Native DCL—C enforces read-only permissions on every file loaded via `System.load()` for `targetSdk >= 37`, throwing `UnsatisfiedLinkError` otherwise)
   Why: Android 17 hardens native dynamic loading. Needs API 37 smoke test before targetSdk bump.
   Complexity: S
 
-- [ ] P2: Android 17 semantic notification colors for alarm urgency
-  Why: `SEMANTIC_STYLE_SAFE/CAUTION/DANGER` notification spans need compileSdk 37.
-  Evidence: https://developer.android.com/about/versions/17/features
-  Complexity: S
-
-- [ ] P2: Android 17 Metric Style notification for timer countdown
-  Why: `Notification.MetricStyle` needs compileSdk 37.
-  Complexity: M
-
-- [ ] P3: Confirm non-alarm (sleep) audio survives Android 17 background-audio rules
+- [ ] P3: Confirm non-alarm (sleep) audio survives Android 17 background-audio rules (2026-12-21 note: `SleepSoundService` now hosts `SleepSoundPlayer` inside a `mediaPlayback` foreground service; only API 37 emulator smoke remains)
   Why: `SleepSoundPlayer` uses `USAGE_MEDIA` under a `mediaPlayback` FGS. Likely fine, but verify it before the targetSdk 37 bump.
   Complexity: S
 
@@ -99,11 +47,11 @@ Moved from Roadmap_Blocked.md on 2026-11-14. Each was parked as "needs a device 
 
 - [ ] P2: Device pass for the December 18 drain fixes
   Why: these shipped to `main` with Robolectric coverage but haven't run on a device yet.
-  Checks: (1) Editor: edit an alarm's time, open Photo Match's camera, `am kill` the app, take the photo and return. The editor shows the edited time and the new photo, saving keeps both, and a cancel in the same flow keeps the old photo with no "no photo" message. (2) Timer: PIN-locked API 34+ emulator, screen asleep, a timer finishes. The finished screen opens over the lock screen, Stop works without unlocking, Restart starts it again, and the screen closes when the notification's Stop is used. (3) Photo Match: register a reference of one spot, then try it later in different light and from a step to the side (passes), and against a different spot with similar colors (fails). Record the scores next to `PhotoMatcher.MATCH_THRESHOLD`. (4) Notification icons: each family shows its own glyph in the status bar. (5) Guardian on a Play build: with SMS allowed, the escalation text sends itself. (6) Reboot with a snoozed one-time alarm dismissed early: nothing rings at the old snooze time before or after unlock. (7) Ringing screen at font size 200% on a 360 dp wide screen: the alarm name and the date wrap between words, under the chip and the clock when there isn't room beside them. (8) Snooze notification: the text names the ring time ("Rings again at 7:40") from the first second, and the chronometer counts down. (9) Editor: a switched-off one-time alarm given a new time saves switched on and rings. (10) Memory challenge on a phone-size screen: let the order play below the fold, scroll to the board, and the order plays again from the start. The same for Simon Says and emoji memory. (11) Play build on NewPipeExtractor v0.26.5: a YouTube search returns results and a picked video plays as an alarm sound, and an internet radio station streams. (12) zxing-cpp 3.2.2: the barcode challenge reads a printed code through the camera. (13) Ringing screen after the required steps are done: with snooze switched off, and again with the snooze limit used up, the card at the top says to dismiss without offering a snooze, in both the tap and the hold-to-dismiss wording. (14) Pre-unlock backup alarm: unlock the phone while it rings. The message changes from "the phone is locked" to saying the regular alarms are set up again, and Stop still works. (15) Japanese: the alarm list, the editor's next-ring line, the snooze notification and the history read dates and times in Japanese order (month before day, 午前 or 午後 before the time), and English reads exactly as before. (16) Editor: add Barcode, Wi-Fi, Photo Match, Steps and Squats as chain steps on an alarm whose main type is Math. Each step's field shows, can be set, and the alarm saves without a missing-value warning. (17) Editor at font size 200% on a 360 dp wide screen: "Challenge type" and the other row labels stay whole words, with the value underneath when it doesn't fit beside. (18) Japanese: the stopwatch and breathing exercise Pause button, the memory challenge's Repeat and the welcome screen's Enable read as their own verbs, not the alarm list's 停止 or the share screen's noun. (19) Bedtime: opening the screen and coming back to it shows no green microphone dot. Tapping the room card shows "Listening…", then "Checked at …", and the dot shows only for that second. (20) App closures: start a test alarm, `am kill` the app while it rings, reopen Settings. The closures card says that alarm was ringing when the app closed. (21) Bundled tone: give an alarm a custom tone URI that no longer exists and clear the default alarm sound (`settings put system alarm_alert ''`) on a headless `-no-audio` emulator. The alarm still reaches a playing state, and the incident log shows `BUNDLED_FALLBACK_TONE_STARTED`. (22) Two alarms set for the same minute on an API 36 emulator: one notification, one ringing screen and one audio stream, all for the alarm that started last, and the incident log shows the first one as preempted. This is the acceptance for the takeover entry below, whose code fix is already in.
+  Checks: (1) Editor: edit an alarm's time, open Photo Match's camera, `am kill` the app, take the photo and return. The editor shows the edited time and the new photo, saving keeps both, and a cancel in the same flow keeps the old photo with no "no photo" message. (2) Timer: PIN-locked API 34+ emulator, screen asleep, a timer finishes. The finished screen opens over the lock screen, Stop works without unlocking, Restart starts it again, and the screen closes when the notification's Stop is used. (3) Photo Match: register a reference of one spot, then try it later in different light and from a step to the side (passes), and against a different spot with similar colors (fails). Record the scores next to `PhotoMatcher.MATCH_THRESHOLD`. (4) Notification icons: each family shows its own glyph in the status bar. (5) Guardian on a Play build: with SMS allowed, the escalation text sends itself. (6) Reboot with a snoozed one-time alarm dismissed early: nothing rings at the old snooze time before or after unlock. (7) Ringing screen at font size 200% on a 360 dp wide screen: the alarm name and the date wrap between words, under the chip and the clock when there isn't room beside them. (8) Snooze notification: the text names the ring time ("Rings again at 7:40") from the first second, and the chronometer counts down. (9) Editor: a switched-off one-time alarm given a new time saves switched on and rings. (10) Memory challenge on a phone-size screen: let the order play below the fold, scroll to the board, and the order plays again from the start. The same for Simon Says and emoji memory. (11) Play build on NewPipeExtractor v0.26.5: a YouTube search returns results and a picked video plays as an alarm sound, and an internet radio station streams. (12) zxing-cpp 3.2.2: the barcode challenge reads a printed code through the camera. (13) Ringing screen after the required steps are done: with snooze switched off, and again with the snooze limit used up, the card at the top says to dismiss without offering a snooze, in both the tap and the hold-to-dismiss wording. (14) Pre-unlock backup alarm: unlock the phone while it rings. The message changes from "the phone is locked" to saying the regular alarms are set up again, and Stop still works. (15) Japanese: the alarm list, the editor's next-ring line, the snooze notification and the history read dates and times in Japanese order (month before day, 午前 or 午後 before the time), and English reads exactly as before. (16) Editor: add Barcode, Wi-Fi, Photo Match, Steps and Squats as chain steps on an alarm whose main type is Math. Each step's field shows, can be set, and the alarm saves without a missing-value warning. (17) Editor at font size 200% on a 360 dp wide screen: "Challenge type" and the other row labels stay whole words, with the value underneath when it doesn't fit beside. (18) Japanese: the stopwatch and breathing exercise Pause button, the memory challenge's Repeat and the welcome screen's Enable read as their own verbs, not the alarm list's 停止 or the share screen's noun. (19) Bedtime: opening the screen and coming back to it shows no green microphone dot. Tapping the room card shows "Listening…", then "Checked at …", and the dot shows only for that second. (20) App closures: start a test alarm, `am kill` the app while it rings, reopen Settings. The closures card says that alarm was ringing when the app closed. (21) Bundled tone: give an alarm a custom tone URI that no longer exists and clear the default alarm sound (`settings put system alarm_alert ''`) on a headless `-no-audio` emulator. The alarm still reaches a playing state, and the incident log shows `BUNDLED_FALLBACK_TONE_STARTED`. (22) Two alarms set for the same minute on an API 36 emulator: one notification, one ringing screen and one audio stream, all for the alarm that started last, and the incident log shows the first one as preempted. This is the acceptance for the takeover entry below, whose code fix is already in. (23) Pause alarms for 1 day on a headless `-no-audio` emulator, then move the clock past the end of that day (`adb shell date`, auto time off) without opening the app: each alarm rings at its next time, and a reboot in the middle of the pause keeps it. (24) Pause until a date: from a repeating alarm's menu, pick a day two days out. The card reads "Paused, rings" with the first ring on or after that day, nothing rings before it, a reboot keeps it, it rings on the day by itself, and "End pause" before then puts the card back on the next ring. Japanese shows the same in Japanese. (25) Pocket guard: turn on "Ignore taps while covered", ring a test alarm on an emulator and cover the sensor (`adb emu sensor set proximity 0`). The chip says taps are paused and Dismiss and Snooze do nothing. Uncover it (`proximity 5`) and both work again.
   Touches: nothing unless a check fails.
 
 - [ ] Audit: Health Connect, YouTube engine update and NewPipe search against a live network
-  Why: all three are code-traced. Each depends on a remote service answering, and two of them are play-flavor only. Jackson 2.18.11 and Guava 33.7.2-android (moved 2026-11-15, OSV clean, both releases shrink under R8) ride the YouTube and NewPipe paths, so this run is also that bump's live check.
+  Why: all three are code-traced. Each depends on a remote service answering, and two of them are play-flavor only. Rhino 1.9.3, Jackson 2.23.1, and Guava 33.8.0-android (moved 2026-12-21, OSV + GitHub Advisories clean) ride the YouTube and NewPipe paths, so this run is also that bump's live check.
   Needs: a google_apis emulator with Play services and network (Health Connect is built in from API 34).
   Complexity: M
 
@@ -140,10 +88,6 @@ Moved from Roadmap_Blocked.md on 2026-11-14. Each was parked as "needs a device 
   Why: No rendered UI test suite. Needs instrumentation + emulator.
   Complexity: M
 
-- [ ] P3: Glance 1.2.0 widget picker preview (`providePreview()`)
-  Why: Needs Glance 1.2.0 dep bump + device verification.
-  Complexity: S
-
 - [ ] P3: Geofence "don't fire here" alarm suppression (opt-in, risk-gated)
   Why: L effort, complex risk gating, needs device testing.
   Complexity: L
@@ -157,17 +101,8 @@ Cross-references, not new items:
 - Media3 (P3 "Bump Media3 to 1.11.0" above): aim for 1.11.1 now.
 - "Confirm non-alarm (sleep) audio survives Android 17 background-audio rules" says `SleepSoundPlayer` runs under a `mediaPlayback` foreground service. It doesn't: `service/SleepSoundPlayer.kt` sets `USAGE_MEDIA`, never calls `startForeground`, and is only started from `ui/bedtime/BedtimeViewModel.kt`. The note at the top of the 2026-09-04 section has it right. The test switch is `adb shell cmd audio set-enable-hardening enable` on an API 37 emulator. `enable` also drops the waiver for alarm streams, so alarm audio failing under it is expected and not a bug (https://developer.android.com/about/versions/17/changes/bg-audio).
 - Audio focus (P2 "Request and monitor audio focus" above) should land before the targetSdk 37 bump, not after it. On an API 37 emulator (2026-11-06, AOSP `android-17.0.0_r1`), alarm-stream sound from a `MediaPlayer` in a service started in the background was muted even though the documentation says the exact alarm permission waives the rule. The waiver reads a cached permission that's refreshed by focus and volume calls, and a `MediaPlayer` plays from mediaserver, so the cache never refreshes on its own. Requesting audio focus with alarm attributes before playing fixed it. This app plays alarm audio through `MediaPlayer` at `service/AlarmService.kt:1515`, `:1606` and `:1691`, `directboot/DirectBootAlarmService.kt:140` and `ui/timer/TimerAlarmService.kt:232`, and never requests focus. Add to that item's acceptance: with a targetSdk 37 build on an API 37 emulator, an alarm fired while the app hasn't been opened since boot logs no `mutedState:opControlAudio` line (Needs live validation for this app's own paths).
-- Per-alarm pause (P3 above): FossifyOrg/Clock #13 "Disable an alarm once" has 17 thumbs up and has been open since 2024-01-12. That's more support than any other open request on the rival trackers checked.
-- Bundled fallback tone (P3 above): McFarlane et al. 2020 (PLOS ONE, a self-report survey of 50 people) linked melodic alarm sounds with less morning grogginess. That's weak evidence, but it's a fair tiebreaker for picking a melodic tone over a beep.
 
 ### P2
-
-- [ ] P2: Robolectric 4.18
-  Why: the unit suites run on Robolectric 4.14.1, and 4.18 came out on 2026-11-13. NewPipeExtractor v0.26.5, DataStore 1.3.0 and zxing-cpp 3.2.2 moved on 2026-12-18. NewPipe stays on 0.26.x, since 0.27.0 raised the Java target to 17 and turned `Description` into a record, so 0.27.x needs its own API pass.
-  Evidence: https://github.com/robolectric/robolectric/releases. From 4.17 every SDK 36+ test fails with "Failed to interact with raw FileDescriptor internals" unless the test JVM gets `--add-exports=java.base/jdk.internal.access=ALL-UNNAMED`.
-  Touches: `app/build.gradle.kts` and `wear/build.gradle.kts` (`unitTests.all { jvmArgs(...) }` in both, same commit), both lockfiles, `gradle/verification-metadata.xml`.
-  Acceptance: the whole unit suite of both modules green after 7pm EST, since the bump touches every Robolectric test.
-  Complexity: S
 
 ### P3
 
@@ -178,9 +113,19 @@ Cross-references, not new items:
   Acceptance: with at least four of the app's notifications showing and the screen asleep on a PIN-locked API 36 emulator, each of the two posts gets an "FSI allowed" decision in SystemUI's NotifInterruptLog and opens its screen.
   Complexity: M
 
-- [ ] P2: A ring that another alarm takes over while it's still starting keeps starting
-  Why: `startAlarm` runs on the IO dispatcher and never checks that its fire is still the current one. When a second alarm's start command preempts it during the alarm row read (two alarms set for the same minute arrive back to back), the first one carries on after the second has stopped playback and taken over `currentFireId`. It then posts its notification under the second fire's id, launches its ringing screen with that id, and starts its own audio on top. Traced in review, not reproduced yet.
-  Evidence: `service/AlarmService.kt`, `onStartCommand` ACTION_START (`serviceScope.launch { startAlarm(alarmId, testRun, fireId) }`) and `startAlarm` from the `repository.getById` read on. The first-launch check and the Spotify re-post already return once `currentFireId` isn't the ring's own `fireId`, the older steps don't. A real ring of the same alarm taking over from a test hits this too. Two smaller spots from the same review: `armSpotifyPlaybackWatchdog` still checks `currentAlarmId` and hands on `currentFireId`, so a test ring's late watchdog cancels the real ring's and runs its check, and the Spotify re-post sets `spotifyForcedFullScreen` after its fire-id check, so a takeover landing between the two leaves the flag set for the newer ring.
-  Touches: `service/AlarmService.kt` (`startAlarm` already has its `fireId`; return before each side effect once `currentFireId` has moved on, build the ringing screen's intent from `fireId` rather than `currentFireId`, pass `fireId` into `armSpotifyPlaybackWatchdog` and gate it the same way, and re-check the fire id after setting `spotifyForcedFullScreen`).
-  Acceptance: on an API 36 emulator, two alarms set for the same minute leave one notification, one ringing screen and one audio stream, all for the alarm that started last, and the incident log shows the first one as preempted. A unit test covers the stale-fire check.
-  Complexity: S
+## Research-Driven Additions, 2026-12-21
+
+Added from the 2026-12-21 research pass in RESEARCH.md. (Note: the previously listed `startAlarm` stale-takeover item was removed because commit `ee831e2` landed the code fix on 2026-12-18 and its device verification is already check (22) of the December 18 pass above.)
+
+Cross-reference, not a duplicate: "Confirm non-alarm (sleep) audio survives Android 17 background-audio rules" above is superseded in scope by the P1 `SleepSoundPlayer` foreground-service item below, because `developer.android.com/about/versions/17/behavior-changes-all` confirms background audio hardening applies to all apps on Android 17 regardless of `targetSdk`.
+
+### P2
+
+### P3
+
+- [ ] P3 — Migrate Play flavor to `NewPipeExtractor v0.27.2` and refresh stable AndroidX/Compose/Retrofit/MockK dependencies
+  Why: `NewPipeExtractor v0.27.2` (`2026-12-19`) carries YouTube extractor fixes, Jsoup `1.24.1`, and initial Kotlin migration, but `v0.27.0` moved to Java 17 and converted `Description` to a Java record requiring a small API pass. Meanwhile `compose-bom` `2026.12.00` (Material 3 `1.5.0` with inset focus rings), `core-ktx` `1.20.0`, `camera-*` `1.7.0`, `navigation-compose` `2.10.2`, `hilt` `2.61`, `kotlin` `2.5.0`, `retrofit` `3.0.0`, and `mockk` `1.14.13` are all stable on `2026-12-21`.
+  Evidence: `app/build.gradle.kts:531-698`, `build.gradle.kts:15-24`, live Google Maven / Maven Central / GitHub Releases verified `2026-12-21`.
+  Touches: `build.gradle.kts`, `app/build.gradle.kts`, `wear/build.gradle.kts`, Play-flavor NewPipe adapter call sites, `app/gradle.lockfile`, `wear/gradle.lockfile`, `gradle/verification-metadata.xml`.
+  Acceptance: All stable bumps pass `verifyDependencyIntegrity`, all three unit suites, and R8 release builds (both flavors), and a live Play-flavor YouTube search + download succeeds against `NewPipeExtractor v0.27.2`.
+  Complexity: M
