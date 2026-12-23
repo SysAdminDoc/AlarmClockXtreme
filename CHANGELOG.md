@@ -107,6 +107,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Alarms follow the clock when you change time zones. Flying west used to leave them on the old zone's time, so a daily 7:00 AM alarm set in New York rang at 4:00 AM in Los Angeles. Quick alarms and calendar alarms still ring at the moment they were set for.
 - A ring you skip stays skipped. A clock correction, a time-zone change, a pause or vacation change, or turning exact alarms back on could bring the skipped day back. Skipping from the list also steps over holidays, vacation days and tagged calendar days now, like the notification's skip already did, and it offers an Undo.
 - An alarm that rings early because of snow, or that you moved ahead from the widget, no longer rings a second time at its usual time after you dismiss it.
+- Smart wake leaves an alarm alone once you've switched it off, skipped, paused or moved it. If its window had already opened, it used to ring anyway and could cancel the alarm's new time.
 
 ## [1.17.0] - 2026-12-05
 

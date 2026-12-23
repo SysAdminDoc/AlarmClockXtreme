@@ -904,6 +904,10 @@ class AlarmScheduler @Inject constructor(
         pendingIntent.cancel()
     }
 
+    /** True while [alarmId] is switched on and [triggerAt] is still its next ring. */
+    suspend fun isStillDueAt(alarmId: Long, triggerAt: Long): Boolean =
+        repository.getById(alarmId)?.let { it.isEnabled && it.nextTriggerTime == triggerAt } == true
+
     /**
      * Keeps the app-owned bedtime DND condition aligned with whichever enabled
      * alarm currently wakes the user next. No-ops unless the user enabled the
@@ -1310,6 +1314,8 @@ class AlarmScheduler @Inject constructor(
             return
         }
 
+        // A window that opened for a ring this alarm no longer has.
+        SmartAlarmService.stopWatching(context, alarm.id, unlessTarget = triggerTime)
         val windowMs = alarm.smartAlarmWindowMinutes * 60_000L
         val serviceStartTime = triggerTime - windowMs
         val delayMs = (serviceStartTime - System.currentTimeMillis()).coerceAtLeast(0)
@@ -1471,6 +1477,7 @@ class AlarmScheduler @Inject constructor(
     }
 
     private fun cancelSmartAlarmStart(alarmId: Long) {
+        SmartAlarmService.stopWatching(context, alarmId)
         val smartIntent = Intent(context, SmartAlarmService::class.java).apply {
             action = SmartAlarmService.ACTION_START_SMART
         }

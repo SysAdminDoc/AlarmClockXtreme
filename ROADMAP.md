@@ -126,13 +126,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P0
 
-- [ ] P0 — Stop smart wake from ringing an alarm that was switched off, skipped or moved
-  Why: once the smart window opens, switching the alarm off cancels only the pending start. The running service still rings it on the next light movement, and removes the exact alarm just set for the new time.
-  Evidence: `domain/AlarmScheduler.kt:1400-1414`, `service/SmartAlarmService.kt:~255`, no `isEnabled` check in `service/AlarmService.kt`.
-  Touches: `domain/AlarmScheduler.kt`, `service/SmartAlarmService.kt`.
-  Acceptance: Robolectric tests start the service, then disable, skip, move and pause the alarm. No ring starts and the moved exact alarm stays armed.
-  Complexity: M
-
 - [ ] P0 — Show the hold button when ringing controls are set to swipe only
   Why: "Swipe" hides every button, and "Hold to dismiss" refuses the swipe, so the ringing screen has no way to dismiss. With a challenge set, the notification has no Dismiss either.
   Evidence: `ui/alarmfiring/AlarmFiringScreen.kt:209`, `:360-361`, `:737-752`, `ui/alarmfiring/AlarmFiringActivity.kt:868`. `AlarmFiringScreenLayoutTest` runs only "hybrid".

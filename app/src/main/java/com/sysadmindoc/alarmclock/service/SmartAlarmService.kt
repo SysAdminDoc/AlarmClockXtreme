@@ -22,6 +22,7 @@ import com.sysadmindoc.alarmclock.data.actigraphy.SmartWakeDecisionResult
 import com.sysadmindoc.alarmclock.data.repository.ActigraphyRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,13 +53,37 @@ class SmartAlarmService : Service(), SensorEventListener {
         const val NOTIF_ID_SMART = 2003
         private const val MAX_SMART_WAKELOCK_MS = 65 * 60 * 1000L
         private const val WAKELOCK_TEARDOWN_BUFFER_MS = 5 * 60 * 1000L
+
+        // Set once the service is in the foreground, so stopping it here can't
+        // break the promise startForegroundService() made.
+        @Volatile
+        private var watching: Watch? = null
+
+        /**
+         * Stops the running window of [alarmId], unless it already watches for
+         * [unlessTarget]. Cancelling the pending start does nothing for a
+         * window that has opened, and that window would ring an alarm that was
+         * switched off, skipped or moved in the meantime.
+         */
+        fun stopWatching(context: Context, alarmId: Long, unlessTarget: Long = 0L) {
+            val current = watching ?: return
+            if (current.alarmId != alarmId || current.targetTimeMs == unlessTarget) return
+            watching = null
+            context.stopService(Intent(context, SmartAlarmService::class.java))
+        }
     }
+
+    /** The ring a window was opened for. */
+    private data class Watch(val alarmId: Long, val targetTimeMs: Long)
 
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
-    private var alarmId: Long = -1L
+    internal var clock: () -> Long = System::currentTimeMillis
+
+    private var watch: Watch? = null
+    private var latestStartId = 0
     private var targetTimeMs: Long = 0L
     private var windowMotionMax = 0f
     private var windowStartMs = 0L
@@ -105,6 +130,7 @@ class SmartAlarmService : Service(), SensorEventListener {
         // even if the intent is malformed or missing extras, so Android 8-16
         // never throws ForegroundServiceDidNotStartInTimeException.
         startForeground(NOTIF_ID_SMART, buildMonitoringNotification())
+        latestStartId = startId
 
         if (intent?.action != ACTION_START_SMART) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -112,16 +138,25 @@ class SmartAlarmService : Service(), SensorEventListener {
             return START_NOT_STICKY
         }
 
-        alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
-        targetTimeMs = intent.getLongExtra(EXTRA_TARGET_TIME, 0L)
+        val requested = Watch(
+            alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L),
+            targetTimeMs = intent.getLongExtra(EXTRA_TARGET_TIME, 0L)
+        )
 
-        if (alarmId == -1L || targetTimeMs == 0L) {
+        if (requested.alarmId == -1L || requested.targetTimeMs == 0L) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
 
-        val now = System.currentTimeMillis()
+        // Every pass over the alarms starts an open window again. The motion
+        // seen so far belongs to the same ring, so keep it.
+        if (requested == watch && !sessionClosed.get()) return START_NOT_STICKY
+        watch = requested
+        watching = requested
+        targetTimeMs = requested.targetTimeMs
+
+        val now = clock()
         // v1.13.11 (roadmap A4): the UI/product cap is 60 minutes, so the
         // wake lock now follows the remaining smart window plus a small
         // teardown buffer instead of a stale 90-minute hard cap.
@@ -139,6 +174,7 @@ class SmartAlarmService : Service(), SensorEventListener {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
         windowStartMs = now
+        windowMotionMax = 0f
         sessionStartMs = now
         sessionClosed.set(false)
         latestDecision = null
@@ -152,7 +188,7 @@ class SmartAlarmService : Service(), SensorEventListener {
         event ?: return
         if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
 
-        val now = System.currentTimeMillis()
+        val now = clock()
 
         // If we've passed the scheduled alarm time, stop — regular alarm will fire
         if (now >= targetTimeMs) {
@@ -219,11 +255,14 @@ class SmartAlarmService : Service(), SensorEventListener {
     ) {
         if (!sessionClosed.compareAndSet(false, true)) return
         sensorManager?.unregisterListener(this)
-        val endedAt = System.currentTimeMillis()
+        val ended = watch ?: return stopSelf()
+        val startId = latestStartId
+        val startedAt = sessionStartMs
+        val endedAt = clock()
         val epochs = actigraphyEpochs.toList()
         if (epochs.isEmpty()) {
-            if (launchAlarm) startAlarmService()
-            stopSelf()
+            // Nothing was measured, so there's nothing to wake anyone early on.
+            stopSelf(startId)
             return
         }
         val scored = ActigraphySleepClassifier.classify(epochs)
@@ -232,13 +271,14 @@ class SmartAlarmService : Service(), SensorEventListener {
             ?: latestDecision
             ?: SmartWakeDecisionEngine.reachedTarget(scored)
         serviceScope.launch {
+            val ringNow = launchAlarm && isStillDue(ended)
             runCatching {
                 actigraphyRepository.record(
-                    alarmId = alarmId,
-                    startedAt = sessionStartMs,
+                    alarmId = ended.alarmId,
+                    startedAt = startedAt,
                     endedAt = endedAt,
-                    targetTime = targetTimeMs,
-                    firedEarly = firedEarly,
+                    targetTime = ended.targetTimeMs,
+                    firedEarly = firedEarly && ringNow,
                     summary = summary,
                     decisionReason = finalDecision.reasonCode,
                     observedMinutesBeforeDecision = finalDecision.observedMinutes,
@@ -246,13 +286,28 @@ class SmartAlarmService : Service(), SensorEventListener {
                 )
             }
             withContext(Dispatchers.Main) {
-                if (launchAlarm) startAlarmService()
-                stopSelf()
+                if (ringNow) startAlarmService(ended)
+                stopSelf(startId)
             }
         }
     }
 
-    private fun startAlarmService() {
+    /**
+     * False when the alarm was switched off, deleted, skipped, paused or moved
+     * while the window was open. When the row can't be read the exact alarm
+     * still rings at its own time, so the early ring is what gives way.
+     */
+    private suspend fun isStillDue(ring: Watch): Boolean = try {
+        alarmScheduler.isStillDueAt(ring.alarmId, ring.targetTimeMs)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("SmartAlarmService", "Couldn't check alarm ${ring.alarmId} before an early ring", e)
+        false
+    }
+
+    private fun startAlarmService(ring: Watch) {
+        val alarmId = ring.alarmId
         val intent = Intent(this, AlarmService::class.java).apply {
             action = AlarmService.ACTION_START_ALARM
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
@@ -260,7 +315,7 @@ class SmartAlarmService : Service(), SensorEventListener {
             // reschedule floors "next" past it. Without this a recurring
             // alarm dismissed after an early fire recomputes today's
             // still-future original minute and rings a second time.
-            putExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, targetTimeMs)
+            putExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, ring.targetTimeMs)
         }
         try {
             startForegroundService(intent)
@@ -291,6 +346,7 @@ class SmartAlarmService : Service(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     override fun onDestroy() {
+        if (watching === watch) watching = null
         sensorManager?.unregisterListener(this)
         wakeLock?.let { if (it.isHeld) it.release() }
         serviceScope.cancel()
