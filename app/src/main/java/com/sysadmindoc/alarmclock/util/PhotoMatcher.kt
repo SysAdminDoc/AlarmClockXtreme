@@ -54,13 +54,27 @@ object PhotoMatcher {
     private const val PICKED_TARGET_SIDE = 1024
 
     /**
+     * Whether the reference photo at [referenceUri] is there and opens as a
+     * picture. Nothing can match one that doesn't, so the ringing screen asks
+     * first and gives another challenge.
+     */
+    fun canRead(context: Context, referenceUri: String): Boolean {
+        if (referenceUri.isBlank()) return false
+        val file = File(referenceUri)
+        val uri = if (file.exists()) Uri.fromFile(file) else Uri.parse(referenceUri)
+        val small = decodePicked(context, uri, targetSide = THUMB_SIZE) ?: return false
+        small.recycle()
+        return true
+    }
+
+    /**
      * Compare [captured] bitmap against the reference photo stored at [referenceUri].
-     * @return similarity score 0.0–1.0
+     * @return similarity score 0.0–1.0, 0 when there is no reference to match
      */
     fun compare(context: Context, captured: Bitmap, referenceUri: String): Float {
-        if (referenceUri.isBlank()) return 1f // No reference registered — always pass
+        if (referenceUri.isBlank()) return 0f
 
-        val refBitmap = loadReference(context, referenceUri) ?: return 1f
+        val refBitmap = loadReference(context, referenceUri) ?: return 0f
 
         val capturedThumb = Bitmap.createScaledBitmap(captured, THUMB_SIZE, THUMB_SIZE, true)
         val refThumb = Bitmap.createScaledBitmap(refBitmap, THUMB_SIZE, THUMB_SIZE, true)
@@ -180,8 +194,7 @@ object PhotoMatcher {
     /**
      * True when [uri] is a photo the alarm shares with something else, so
      * saving the alarm has to give it a copy of its own. Retaking that photo
-     * or clearing the template would otherwise change or break this alarm,
-     * and [compare] passes any photo when its reference is gone.
+     * or clearing the template would otherwise change or break this alarm.
      */
     fun isSharedReference(context: Context, uri: String): Boolean {
         if (uri.isBlank()) return false

@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Substitute a challenge when Photo Match can't read its saved photo
-  Why: a missing or damaged reference counts as a perfect match, so any photo dismisses the alarm.
-  Evidence: `util/PhotoMatcher.kt:63` (`?: return 1f`). A blank reference already gets a math challenge (`ui/alarmfiring/AlarmFiringViewModel.kt:217`).
-  Touches: `util/PhotoMatcher.kt`, `ui/alarmfiring/AlarmFiringViewModel.kt`.
-  Acceptance: tests with a missing and a zero-byte file get the math challenge and a notice.
-  Complexity: S
-
 - [ ] P1 — Stop a sampler failure in the bedtime reminder from crashing the app
   Why: the noise sampler runs in a scope with no error handler, so a microphone failure ends the process. It also makes `AlarmStreamVolumeTest` fail at random with `UncaughtExceptionsBeforeTest` (one failure in 1,602 on 2026-12-22).
   Evidence: `receiver/BedtimeReceiver.kt:~271`, `service/BedtimeNoiseBaselineSampler.kt:58` (`getMinBufferSize` outside `runCatching`).

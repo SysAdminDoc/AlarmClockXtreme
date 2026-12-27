@@ -126,6 +126,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Restoring a backup with "Restore integrations" off no longer wipes the ones on your phone. Your webhook, Home Assistant, Hue, DIRIGERA, commute key and news feed stay as they are. Actions that run after an alarm is dismissed are now left out too, and the preview lists where each one would go.
 - Sharing an alarm no longer gives away your details. The Guardian number, saved place, Wi-Fi name, NFC and barcode values, webhook and radio addresses stay out of the link. You see what's left out before you share, and you can switch "Include private details" on.
 - Your emergency contact is no longer texted or called for an alarm that a second alarm took over from. Dismissing or snoozing the second one ends the wait. If only the first alarm had a contact, the second carries on with the time that was left, so someone still hears about it when nobody gets up.
+- Photo Match no longer turns off for any photo when its saved one is missing or damaged. You get a math problem instead, with a note to take the photo again.
 
 ## [1.17.0] - 2026-12-05
 

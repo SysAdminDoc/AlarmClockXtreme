@@ -19,8 +19,11 @@ import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import com.sysadmindoc.alarmclock.R
 
@@ -197,7 +200,8 @@ internal fun buildChallenge(
     type: ChallengeType,
     alarm: Alarm,
     customPhrases: String,
-    customPhrasesOnly: Boolean = false
+    customPhrasesOnly: Boolean = false,
+    photoReadable: Boolean = true
 ): Challenge? = when (type) {
     ChallengeType.NONE -> null
     ChallengeType.WALK_STEPS -> Challenge.WalkChallenge(requiredSteps = alarm.walkStepsRequired)
@@ -214,7 +218,7 @@ internal fun buildChallenge(
         if (alarm.barcodeValue.isBlank()) substituteChallenge(customPhrases)
         else Challenge.BarcodeChallenge(registeredValue = alarm.barcodeValue)
     ChallengeType.PHOTO_MATCH ->
-        if (alarm.photoMatchUri.isBlank()) substituteChallenge(customPhrases)
+        if (alarm.photoMatchUri.isBlank() || !photoReadable) substituteChallenge(customPhrases)
         else Challenge.PhotoMatchChallenge(referencePhotoUri = alarm.photoMatchUri)
     ChallengeType.SQUAT -> Challenge.SquatChallenge(requiredSquats = alarm.requiredSquats)
     ChallengeType.MEMORY_PATTERN ->
@@ -463,14 +467,16 @@ class AlarmFiringViewModel @Inject constructor(
         }
         challengeChainTypes = List(rounds) { adaptedChain }.flatten()
 
+        if (ChallengeType.PHOTO_MATCH in adaptedChain && alarm.photoMatchUri.isNotBlank()) {
+            photoReadable = canReadPhoto(alarm.photoMatchUri)
+        }
         val firstChallenge = if (adaptedChain.isNotEmpty()) {
             buildChallengeForType(adaptedChain[0], alarm)
         } else {
             null
         }
         val firstChallengeNotice = adaptedChain.firstOrNull()
-            ?.takeIf { challengeReferenceMissing(it, alarm) }
-            ?.let { appContext.getString(R.string.firing_challenge_reference_missing) }
+            ?.let { substituteNotice(it, alarm) }
             .orEmpty()
         val hasLocationDismissTarget = LocationDismissPolicy.hasTarget(
             alarm.locationDismissLat,
@@ -587,7 +593,26 @@ class AlarmFiringViewModel @Inject constructor(
     private var customPhrasesOnly: Boolean = false
 
     private fun buildChallengeForType(type: ChallengeType, alarm: Alarm): Challenge? =
-        buildChallenge(type, alarm, customPhrases, customPhrasesOnly)
+        buildChallenge(type, alarm, customPhrases, customPhrasesOnly, photoReadable)
+
+    /** False when the alarm's saved photo is gone or damaged, so no photo could match it. */
+    private var photoReadable = true
+
+    // Dismiss stays locked until this answers, so a photo behind a storage app
+    // that never does counts as unreadable.
+    private suspend fun canReadPhoto(uri: String): Boolean {
+        val reading = viewModelScope.async(Dispatchers.IO) { PhotoMatcher.canRead(appContext, uri) }
+        return withTimeoutOrNull(PHOTO_READ_TIMEOUT_MILLIS) { reading.await() } ?: false
+    }
+
+    /** Why [buildChallenge] gives a math problem in place of [type]; empty when it doesn't. */
+    private fun substituteNotice(type: ChallengeType, alarm: Alarm): String = when {
+        challengeReferenceMissing(type, alarm) ->
+            appContext.getString(R.string.firing_challenge_reference_missing)
+        type == ChallengeType.PHOTO_MATCH && !photoReadable ->
+            appContext.getString(R.string.firing_challenge_photo_unreadable)
+        else -> ""
+    }
 
     fun proceedToNextChallenge() {
         val nextIndex = _uiState.value.currentChallengeIndex + 1
@@ -602,11 +627,7 @@ class AlarmFiringViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(
             currentChallengeIndex = nextIndex,
             challenge = nextChallenge,
-            challengeNotice = if (challengeReferenceMissing(nextType, alarm)) {
-                appContext.getString(R.string.firing_challenge_reference_missing)
-            } else {
-                ""
-            },
+            challengeNotice = substituteNotice(nextType, alarm),
             challengeSolved = false,
             shakeCount = 0,
             squatCount = 0,
@@ -1387,6 +1408,18 @@ class AlarmFiringViewModel @Inject constructor(
         }
     }
 
+    /** The saved photo went missing after the alarm started ringing. */
+    fun onReferencePhotoUnreadable() {
+        val alarm = currentAlarm ?: return
+        if (_uiState.value.challenge !is Challenge.PhotoMatchChallenge) return
+        photoReadable = false
+        _uiState.value = _uiState.value.copy(
+            challenge = buildChallengeForType(ChallengeType.PHOTO_MATCH, alarm),
+            challengeNotice = substituteNotice(ChallengeType.PHOTO_MATCH, alarm),
+            photoMatchStatus = ""
+        )
+    }
+
     fun onPhotoCaptureUnavailable(message: String) {
         if (_uiState.value.challenge !is Challenge.PhotoMatchChallenge) return
         _uiState.value = _uiState.value.copy(photoMatchStatus = message)
@@ -1616,6 +1649,7 @@ class AlarmFiringViewModel @Inject constructor(
     companion object {
         /** Stand-in when the Wi-Fi check cannot run at all. */
         private val WIFI_SUBSTITUTE_CHALLENGE = ChallengeType.MATH_MEDIUM
+        private const val PHOTO_READ_TIMEOUT_MILLIS = 3_000L
 
         private const val FIRING_WEATHER_ATTEMPTS = 3
         private const val FIRING_WEATHER_WAIT_MILLIS = 10_000L

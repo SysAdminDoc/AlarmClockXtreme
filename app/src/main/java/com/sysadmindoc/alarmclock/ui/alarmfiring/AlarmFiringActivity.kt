@@ -113,6 +113,11 @@ class AlarmFiringActivity : ComponentActivity() {
         if (bitmap != null) {
             val challenge = viewModel.uiState.value.challenge as? Challenge.PhotoMatchChallenge ?: return@registerForActivityResult
             lifecycleScope.launch(Dispatchers.Default) {
+                // The saved photo can go missing while the alarm rings, too.
+                if (!PhotoMatcher.canRead(this@AlarmFiringActivity, challenge.referencePhotoUri)) {
+                    withContext(Dispatchers.Main) { viewModel.onReferencePhotoUnreadable() }
+                    return@launch
+                }
                 val score = PhotoMatcher.compare(this@AlarmFiringActivity, bitmap, challenge.referencePhotoUri)
                 withContext(Dispatchers.Main) {
                     viewModel.onPhotoTaken(score)
