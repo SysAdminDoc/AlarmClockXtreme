@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Stop declaring the local-network permission until the app targets SDK 37
-  Why: on Android 17 the permission comes free with INTERNET below target 37, but only when the app doesn't declare it. This app does, so Hue, DIRIGERA, Home Assistant and LAN webhooks are off on Android 17 until someone grants it in Settings, and the skipped calls say nothing. v1.17.0 has the same pair.
-  Evidence: `app/src/main/AndroidManifest.xml:22`, `targetSdk = 36` at `app/build.gradle.kts:25`. "For these lower target SDKs, don't add ACCESS_LOCAL_NETWORK to your manifest" (https://developer.android.com/privacy-and-security/local-network-permission). Verified in the documentation and the Android 17 source, device effect Needs live validation.
-  Touches: `app/src/main/AndroidManifest.xml`, `scripts/verify_api37_release.py:24-34`. Keep the recovery screen: someone who already denied it stays denied.
-  Acceptance: on an API 37 emulator a clean install reaches a LAN webhook with no prompt. An update from 1.17.0 does too, unless the permission was denied before. The line comes back in the targetSdk 37 commit.
-  Complexity: S
-
 - [ ] P1 — Truncate and read back a saved backup
   Why: saving over a larger backup leaves its old tail behind, and import then rejects the file. The success message comes from memory, so nobody finds out until they need it.
   Evidence: `data/backup/BackupManager.kt:761`, `:780` open with no mode. With no mode Android passes "w", which may or may not truncate depending on the storage app (https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r1/core/java/android/content/ContentResolver.java, https://developer.android.com/reference/android/content/ContentResolver).

@@ -121,6 +121,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Holiday skip only silences alarms on nationwide public holidays now. A US alarm used to stay quiet on Good Friday because ten states have it off. If your state or region has days of its own, add its code under Settings > Integrations > Public holidays and those are skipped too. The alarm's card names the holiday that was skipped.
 - Asking your assistant for an alarm at 7 always gives you one for the next 7:00. It used to reuse any alarm that said 7:00, even one dated next month, paused, or on its off week, and nothing rang in the morning.
 - The spoken morning announcement plays at alarm volume, so you hear it with media volume turned all the way down. Music steps aside while it speaks, a phone call or the next alarm ends it, and it uses a voice in the language the app is shown in.
+- On Android 17, Philips Hue, IKEA DIRIGERA, Home Assistant and webhooks on your own network work right after installing. They were switched off until you found the permission in Settings.
 
 ## [1.17.0] - 2026-12-05
 

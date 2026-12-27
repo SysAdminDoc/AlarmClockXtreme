@@ -9,6 +9,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /**
  * Android 17 adds ACCESS_LOCAL_NETWORK as a dangerous runtime permission.
  *
+ * Below targetSdk 37 the manifest must not list it: Android then grants it
+ * along with INTERNET, and only someone who turned it off is asked again.
+ *
  * Kept as a plain constant string so JVM unit tests and older-API code paths
  * can reference it without API-level gating.
  */

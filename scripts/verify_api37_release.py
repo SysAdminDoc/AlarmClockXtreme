@@ -21,10 +21,9 @@ DEFAULT_APKS = (
     Path("app/build/outputs/apk/fdroid/release/app-fdroid-release.apk"),
     Path("wear/build/outputs/apk/release/wear-release.apk"),
 )
-RUNTIME_PERMISSIONS = (
-    "android.permission.POST_NOTIFICATIONS",
-    "android.permission.ACCESS_LOCAL_NETWORK",
-)
+RUNTIME_PERMISSIONS = ("android.permission.POST_NOTIFICATIONS",)
+# ACCESS_LOCAL_NETWORK is never granted by hand here: below targetSdk 37 the
+# phone has to give it to a clean install by itself.
 READY_PERMISSIONS = (
     "android.permission.USE_EXACT_ALARM",
     "android.permission.POST_PROMOTED_NOTIFICATIONS",
