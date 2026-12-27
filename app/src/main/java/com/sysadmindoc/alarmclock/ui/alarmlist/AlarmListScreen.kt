@@ -1918,6 +1918,10 @@ private fun nextOccurrenceLabel(
     pausedUntilMillis: Long = 0L
 ): String {
     if (alarm.isEnabled && pausedUntilMillis > 0L) {
+        // Dated inside the pause, so there's no later ring to wait for.
+        if (alarm.nextTriggerTime <= 0L && !alarm.isRecurringSchedule) {
+            return stringResource(R.string.alarm_list_held_by_pause)
+        }
         // "Pause alarms for N days" zeroes every trigger, so the card used to
         // claim the alarm needed re-enabling by hand. It does not.
         val until = Instant.ofEpochMilli(pausedUntilMillis)

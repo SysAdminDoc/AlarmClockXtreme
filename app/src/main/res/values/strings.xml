@@ -98,6 +98,8 @@
     <string name="notif_missed_title">Missed alarm</string>
     <string name="notif_missed_while_off_title">Missed while the phone was off</string>
     <string name="notif_missed_while_off_item">%1$s at %2$s</string>
+    <string name="notif_held_by_pause_title">Alarm missed during a pause</string>
+    <string name="notif_held_by_pause_text">%1$s was set for %2$s at %3$s, while alarms were paused. It’s switched off now.</string>
     <string name="notif_smart_alarm_title">Smart alarm active</string>
     <string name="notif_smart_alarm_text">Watching for movement before your alarm…</string>
     <string name="notif_timer_finished_title">Timer finished</string>
@@ -1055,7 +1057,7 @@
     <string name="settings_off">Off</string>
     <string name="settings_pause_alarms">Pause alarms</string>
     <string name="settings_pause_until">Every alarm is paused through %1$s.</string>
-    <string name="settings_pause_description">Silence every alarm, one-time alarms too, until the time you pick is up.</string>
+    <string name="settings_pause_description">Silence every alarm, one-time alarms too, until the time you pick is up. An alarm dated inside the pause rings only if you end the pause first.</string>
     <string name="settings_paused">Paused</string>
     <string name="timer_paused">Paused</string>
     <string name="stopwatch_paused">Paused</string>
@@ -2498,6 +2500,7 @@
     <string name="settings_unusable_media_warning">These sounds and images belong to apps this phone can’t read, so they will fall back to the default:</string>
     <string name="ringtone_saved_to_alarms">Saved “%1$s” to your alarms.</string>
     <string name="alarm_list_all_alarms_paused_until">All alarms paused until %1$s</string>
+    <string name="alarm_list_held_by_pause">Won’t ring unless you end the pause</string>
     <string name="alarm_list_paused_until_reenabled">Paused until you re-enable this alarm</string>
     <string name="alarm_list_next_occurrence">Rings %1$s</string>
     <string name="alarm_list_paused_next_ring">Paused, rings %1$s</string>
@@ -3013,6 +3016,7 @@
     <string name="alarmlist_feedback_quick_alarm_set">Quick alarm set for %1$s</string>
     <string name="alarmlist_feedback_skipped_next">Skipped the next one. Back on %1$s at %2$s</string>
     <string name="alarmlist_feedback_waits_for_pause">Alarms are paused, so this one first rings %1$s at %2$s</string>
+    <string name="alarmlist_feedback_held_by_pause">Alarms are paused past this one’s date. End the pause to have it ring.</string>
     <string name="alarmlist_feedback_paused_until_date">Paused. It rings again %1$s at %2$s</string>
     <string name="alarmlist_feedback_pause_ended">Pause ended. It rings %1$s at %2$s</string>
     <string name="alarmlist_feedback_pause_ended_plain">Pause ended</string>

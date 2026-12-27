@@ -43,6 +43,7 @@ internal class SchedulerHarness(private val context: Context) {
     val calculator = NextAlarmCalculator()
     val preferencesManager = mockk<PreferencesManager>(relaxed = true)
     val repository = mockk<AlarmRepository>(relaxed = true)
+    val workManager = mockk<WorkManager>(relaxed = true)
     val scheduler: AlarmScheduler
 
     init {
@@ -61,7 +62,6 @@ internal class SchedulerHarness(private val context: Context) {
         coEvery { repository.getById(any()) } answers { rows[firstArg()] }
         coEvery { repository.getEnabled() } answers { rows.values.filter { it.isEnabled } }
 
-        val workManager = mockk<WorkManager>(relaxed = true)
         mockkObject(WorkManager.Companion)
         every { WorkManager.getInstance(any<Context>()) } returns workManager
         every { workManager.cancelUniqueWork(any()) } returns mockk<Operation>(relaxed = true)
@@ -94,6 +94,7 @@ internal class SchedulerHarness(private val context: Context) {
         rows.keys.forEach {
             AlarmRuntimeState.clear(context, it)
             SkippedOccurrences.clear(context, it)
+            HeldByPause.release(context, it)
         }
         unmockkAll()
     }

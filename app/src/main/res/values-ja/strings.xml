@@ -70,6 +70,8 @@
     <string name="notif_missed_title">未対応アラーム</string>
     <string name="notif_missed_while_off_title">電源オフ中に鳴らなかったアラーム</string>
     <string name="notif_missed_while_off_item">%2$s の %1$s</string>
+    <string name="notif_held_by_pause_title">一時停止中に過ぎたアラーム</string>
+    <string name="notif_held_by_pause_text">%2$s %3$s の %1$s は、一時停止中のため鳴りませんでした。アラームはオフになりました。</string>
     <string name="notif_smart_alarm_title">スマートアラーム作動中</string>
     <string name="notif_smart_alarm_text">アラーム前の体の動きを見守っています…</string>
     <string name="notif_timer_finished_title">タイマー終了</string>
@@ -1017,7 +1019,7 @@
     <string name="settings_off">オフ</string>
     <string name="settings_pause_alarms">アラームを一時停止</string>
     <string name="settings_pause_until">%1$s まですべてのアラームを停止中です。</string>
-    <string name="settings_pause_description">単発のアラームも含め、選んだ期間が終わるまですべてのアラームを止めます。</string>
+    <string name="settings_pause_description">単発のアラームも含め、選んだ期間が終わるまですべてのアラームを止めます。期間内の日付のアラームは、先に一時停止を終了した場合だけ鳴ります。</string>
     <string name="settings_paused">一時停止中</string>
     <string name="timer_paused">一時停止中</string>
     <string name="stopwatch_paused">一時停止中</string>
@@ -2368,6 +2370,7 @@
     <string name="settings_unusable_media_warning">これらのサウンドや画像はこの電話で読み取れないアプリに属しているため、デフォルトにフォールバックされます:</string>
     <string name="ringtone_saved_to_alarms">「%1$s」をアラームに保存しました。</string>
     <string name="alarm_list_all_alarms_paused_until">すべてのアラームは %1$s まで一時停止中です</string>
+    <string name="alarm_list_held_by_pause">一時停止を終了しないと鳴りません</string>
     <string name="alarm_list_paused_until_reenabled">再び有効にするまで一時停止中です</string>
     <string name="alarm_list_next_occurrence">次回：%1$s</string>
     <string name="alarm_list_paused_next_ring">一時停止中・次回：%1$s</string>
@@ -2909,6 +2912,7 @@
     <string name="alarmlist_feedback_quick_alarm_set">%1$s にクイックアラームをセットしました</string>
     <string name="alarmlist_feedback_skipped_next">次回をスキップしました。再開は %1$s %2$s です</string>
     <string name="alarmlist_feedback_waits_for_pause">アラームは一時停止中のため、最初に鳴るのは %1$s %2$s です</string>
+    <string name="alarmlist_feedback_held_by_pause">このアラームの日付は一時停止の期間内です。鳴らすには一時停止を終了してください。</string>
     <string name="alarmlist_feedback_paused_until_date">一時停止しました。次に鳴るのは %1$s %2$s です</string>
     <string name="alarmlist_feedback_pause_ended">一時停止を解除しました。次に鳴るのは %1$s %2$s です</string>
     <string name="alarmlist_feedback_pause_ended_plain">一時停止を解除しました</string>

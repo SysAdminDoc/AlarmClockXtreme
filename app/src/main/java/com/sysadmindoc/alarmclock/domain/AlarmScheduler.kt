@@ -157,11 +157,8 @@ class AlarmScheduler @Inject constructor(
         // alarm stayed silent until the next reboot or settings change. Armed
         // past the pause, it comes back by itself and a reboot keeps it there.
         val currentSettings = preferencesManager.getCurrentSettings()
-        val floor = maxOf(
-            notBeforeMillis,
-            pauseEnd(currentSettings, sanitizedAlarm),
-            skippedThrough(sanitizedAlarm)
-        )
+        val withoutPause = maxOf(notBeforeMillis, skippedThrough(sanitizedAlarm))
+        val floor = maxOf(withoutPause, pauseEnd(currentSettings, sanitizedAlarm))
 
         var triggerTime = if (floor > System.currentTimeMillis()) {
             calculator.calculate(
@@ -175,9 +172,14 @@ class AlarmScheduler @Inject constructor(
             disarm(sanitizedAlarm.id)
             if (sanitizedAlarm.isRecurringSchedule) {
                 repository.updateNextTrigger(sanitizedAlarm.id, 0)
-            } else {
+            } else if (!holdForPause(sanitizedAlarm, withoutPause, floor)) {
                 repository.setEnabled(sanitizedAlarm.id, enabled = false, nextTrigger = 0)
                 clearSwitchedOffOneShot(sanitizedAlarm.id)
+                val heldUntil = HeldByPause.dueAt(context, sanitizedAlarm.id)
+                HeldByPause.release(context, sanitizedAlarm.id)
+                if (heldUntil > 0L) {
+                    HeldByPause.postNotice(context, sanitizedAlarm, heldUntil, currentSettings)
+                }
             }
             requestWidgetUpdateIfNeeded(requestWidgetUpdate)
             return
@@ -378,6 +380,7 @@ class AlarmScheduler @Inject constructor(
         AlarmRuntimeState.clear(context, alarmId)
         CalendarSkipMarks.clear(context, alarmId)
         SkippedOccurrences.clear(context, alarmId)
+        HeldByPause.release(context, alarmId)
         WidgetUpdater.requestUpdate(context)
         // Without this row the incident log only ever says "armed", so an app
         // closure report would count a deleted alarm as still due. Only a live
@@ -409,6 +412,32 @@ class AlarmScheduler @Inject constructor(
         val everyAlarm = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L
         val ownPause = if (alarm.isPausedAt(now)) alarm.pausedUntilMillis - 1L else 0L
         return maxOf(everyAlarm, ownPause)
+    }
+
+    /**
+     * Keeps a one-time [alarm] switched on when only the pause stands between
+     * now and its date, with nothing armed. Returns false when its date is
+     * behind us or something else rules it out.
+     */
+    private suspend fun holdForPause(alarm: Alarm, withoutPause: Long, floor: Long): Boolean {
+        val now = System.currentTimeMillis()
+        if (floor <= now || floor <= withoutPause) return false
+        val dueAt = calculator.calculate(
+            alarm,
+            Instant.ofEpochMilli(maxOf(withoutPause, now)).atZone(ZoneId.systemDefault())
+        )
+        if (dueAt <= now) return false
+        repository.updateNextTrigger(alarm.id, 0)
+        HeldByPause.hold(context, alarm.id, dueAt)
+        return true
+    }
+
+    /** The date of an alarm held by a pause has come. Switches it off and says so. */
+    suspend fun settleHeldAlarm(alarmId: Long) {
+        // Ended or moved in the meantime: whatever did that has set it again.
+        if (HeldByPause.dueAt(context, alarmId) !in 1L..System.currentTimeMillis()) return
+        val alarm = repository.getById(alarmId)
+        if (alarm?.isEnabled == true) schedule(alarm) else HeldByPause.release(context, alarmId)
     }
 
     /**
@@ -1100,6 +1129,7 @@ class AlarmScheduler @Inject constructor(
         triggerTime: Long,
         scheduleReasonCode: String? = null
     ) {
+        HeldByPause.release(context, alarm.id)
         armLocks.getOrPut(alarm.id) { Mutex() }.withLock {
             val liveTrigger = liveArmTrigger(alarm.id)
             repository.updateNextTrigger(alarm.id, triggerTime)

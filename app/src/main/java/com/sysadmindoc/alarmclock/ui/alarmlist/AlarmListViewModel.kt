@@ -10,6 +10,7 @@ import com.sysadmindoc.alarmclock.data.preferences.isPaused
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.HeldByPause
 import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
@@ -413,8 +414,10 @@ class AlarmListViewModel @Inject constructor(
                 val nextTrigger = calculator.calculate(alarm)
                 repository.setEnabled(alarm.id, enabled = true, nextTrigger = nextTrigger)
                 scheduler.schedule(alarm.copy(isEnabled = true, nextTriggerTime = nextTrigger))
+                val armed = repository.getById(alarm.id)?.nextTriggerTime == nextTrigger
                 emitFeedback(
-                    context.getString(R.string.alarmlist_feedback_enabled_for, formatFeedbackTime(nextTrigger))
+                    waitsForPauseFeedback(armed, alarm.id)
+                        ?: context.getString(R.string.alarmlist_feedback_enabled_for, formatFeedbackTime(nextTrigger))
                 )
             } else {
                 if (SnoozedAlarmLock.isLocked(context, alarm)) {
@@ -775,13 +778,17 @@ class AlarmListViewModel @Inject constructor(
 
     /**
      * "Pause alarms" holds a new quick alarm back too, and it rings at its
-     * clock time on the first day after the pause. Says so, or null when the
-     * alarm was armed for the time asked.
+     * clock time on the first day after the pause. One with a date inside the
+     * pause has no such day. Says so, or null when the alarm was armed for the
+     * time asked.
      */
     private suspend fun waitsForPauseFeedback(armed: Boolean, alarmId: Long): String? {
         if (armed || !preferencesManager.getCurrentSettings().isPaused()) return null
         val firstRing = repository.getById(alarmId)?.nextTriggerTime ?: 0L
-        if (firstRing <= 0L) return null
+        if (firstRing <= 0L) {
+            return context.getString(R.string.alarmlist_feedback_held_by_pause)
+                .takeIf { HeldByPause.dueAt(context, alarmId) > 0L }
+        }
         return dateTimeFeedback(
             context,
             R.string.alarmlist_feedback_waits_for_pause,

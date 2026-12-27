@@ -117,6 +117,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - An alarm that comes due while the phone is off or restarting now rings when the phone comes back, up to 15 minutes late. Later than that, it goes into the history as missed and one notification names every alarm you missed. It used to move on to its next day, or switch itself off, without telling you.
 - Restarting the phone no longer ends an alarm that's ringing. It rings again within about half a minute, even before you unlock the phone, and keeps its snooze count and wake-up checks. An alarm that began more than an hour ago is listed as missed instead.
 - The "Show next-alarm status icon" switch says what turning it off costs: some phones then ring alarms a few minutes early or late. Wake Readiness lists it too. The wake check's second ring and both test alarms now use the same exact call as a normal alarm, so they come on time on those phones.
+- Pausing all alarms no longer switches off a one-time alarm whose date falls inside the pause. It stays on, the list says it won't ring unless you end the pause, and ending the pause early sets it for its date again. If the date goes by first, the alarm is switched off and a notification tells you which one it was.
 
 ## [1.17.0] - 2026-12-05
 

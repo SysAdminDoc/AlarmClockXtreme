@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Keep a dated alarm switched on through a global pause
-  Why: pausing everything turns off a one-time alarm dated inside the pause. Ending the pause early doesn't turn it back on, so Thursday's flight alarm never rings.
-  Evidence: `domain/AlarmScheduler.kt:158-178`.
-  Touches: `domain/AlarmScheduler.kt`, the pause toast in `ui/alarmlist/`.
-  Acceptance: a test pauses past a dated alarm, ends the pause early and finds the alarm armed for its date. One whose date passes during the pause is switched off and named in a notice.
-  Complexity: S
-
 - [ ] P1 — Only skip nationwide holidays, with an optional region
   Why: Holiday skip silences alarms on other states' holidays. The 2027 US list has 17 entries, 11 of them national. Friday, March 26, 2027 (Good Friday, 10 states) is skipped everywhere.
   Evidence: `data/remote/HolidayApi.kt` drops `global`, `counties` and `types`. https://date.nager.at/api/v3/PublicHolidays/2027/US.
