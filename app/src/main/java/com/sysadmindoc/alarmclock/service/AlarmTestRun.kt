@@ -5,7 +5,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -159,17 +158,11 @@ object AlarmTestRun {
         atMillis: Long
     ): Boolean {
         val appContext = context.applicationContext
-        val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return false
-        val pendingIntent = ringPendingIntent(appContext, alarmId, scheduledAt, fireId)
-        val scheduled = runCatching {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pendingIntent)
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pendingIntent)
-            }
-        }.recoverCatching {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pendingIntent)
-        }.isSuccess
+        val scheduled = RingArm.set(
+            context = appContext,
+            atMillis = atMillis,
+            ring = ringPendingIntent(appContext, alarmId, scheduledAt, fireId)
+        )
         if (scheduled) postSnoozedNotification(appContext, atMillis)
         return scheduled
     }

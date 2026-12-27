@@ -40,6 +40,7 @@ internal enum class ReadinessCheck(@StringRes val problemRes: Int) {
     ALARM_CATEGORY(R.string.readiness_alarm_category),
     EXACT_ALARMS(R.string.readiness_exact_alarms),
     FULL_SCREEN(R.string.readiness_full_screen),
+    STATUS_ICON(R.string.readiness_status_icon),
     BATTERY(R.string.readiness_battery),
     STANDBY(R.string.readiness_standby),
     GUARDIAN(R.string.readiness_guardian),
@@ -66,6 +67,7 @@ internal fun readinessChecks(
     check(ReadinessCheck.ALARM_CATEGORY, state.alarmCategoryOn)
     check(ReadinessCheck.EXACT_ALARMS, state.canScheduleExactAlarms)
     if (asksForFullScreen) check(ReadinessCheck.FULL_SCREEN, state.canUseFullScreenIntent == true)
+    check(ReadinessCheck.STATUS_ICON, state.settings.showAlarmClockIcon)
     check(ReadinessCheck.BATTERY, state.isIgnoringBatteryOptimizations)
     if (state.appStandbyBucket != AppStandbyBucket.UNKNOWN) {
         check(ReadinessCheck.STANDBY, !AppStandbyBucket.isDegraded(state.appStandbyBucket))
@@ -95,6 +97,7 @@ internal fun ReadinessProblemRow(
     state: SettingsUiState,
     onFixBattery: () -> Unit,
     onRunTestAlarm: () -> Unit,
+    onShowStatusIcon: () -> Unit,
     onPermissionAnswered: () -> Unit
 ) {
     val context = LocalContext.current
@@ -140,6 +143,7 @@ internal fun ReadinessProblemRow(
                     when (check) {
                         ReadinessCheck.BATTERY, ReadinessCheck.STANDBY -> onFixBattery()
                         ReadinessCheck.TEST_ALARM -> onRunTestAlarm()
+                        ReadinessCheck.STATUS_ICON -> onShowStatusIcon()
                         else -> openReadinessFix(context, check)
                     }
                 },

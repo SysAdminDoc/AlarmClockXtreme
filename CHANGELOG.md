@@ -116,6 +116,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - An alarm due in the first minute after the phone restarts keeps its notification, its buttons and its protection from being cut off. Android 15 and later could take all three away. If Android won't let an alarm start at all, its screen comes up with a repeating tone.
 - An alarm that comes due while the phone is off or restarting now rings when the phone comes back, up to 15 minutes late. Later than that, it goes into the history as missed and one notification names every alarm you missed. It used to move on to its next day, or switch itself off, without telling you.
 - Restarting the phone no longer ends an alarm that's ringing. It rings again within about half a minute, even before you unlock the phone, and keeps its snooze count and wake-up checks. An alarm that began more than an hour ago is listed as missed instead.
+- The "Show next-alarm status icon" switch says what turning it off costs: some phones then ring alarms a few minutes early or late. Wake Readiness lists it too. The wake check's second ring and both test alarms now use the same exact call as a normal alarm, so they come on time on those phones.
 
 ## [1.17.0] - 2026-12-05
 

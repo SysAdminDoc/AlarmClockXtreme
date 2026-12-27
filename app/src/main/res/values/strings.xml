@@ -847,7 +847,7 @@
     <string name="settings_alarm_defaults_description">Set the behavior new alarms start with so setup feels faster and more predictable.</string>
     <string name="settings_24h_description">Show times as 13:00 instead of 1:00 PM.</string>
     <string name="settings_alarm_status_icon">Show next-alarm status icon</string>
-    <string name="settings_alarm_status_icon_description">Keeps the next alarm visible in the status bar. Turning it off doesn’t change how alarms are scheduled.</string>
+    <string name="settings_alarm_status_icon_description">Keeps the next alarm visible in the status bar. With this off, some phones ring alarms a few minutes early or late.</string>
     <string name="settings_hide_public_labels">Hide public alarm and timer labels</string>
     <string name="settings_hide_public_labels_description">Use neutral text on lock screen, timer notifications, widget, quick settings, and Wear surfaces.</string>
     <string name="settings_phone_speakers">Use phone speakers</string>
@@ -1412,6 +1412,7 @@
     <string name="readiness_alarm_category">The “%1$s” notification category is off or set to silent</string>
     <string name="readiness_exact_alarms">Alarms aren’t allowed to ring at the exact time</string>
     <string name="readiness_full_screen">Alarms can’t open over the lock screen</string>
+    <string name="readiness_status_icon">The next-alarm status icon is off, so alarms can be a few minutes off on some phones</string>
     <string name="readiness_battery">Battery optimization can hold alarms back</string>
     <string name="readiness_standby">Android limits this app because you rarely open it</string>
     <string name="readiness_guardian">Texting or calling your emergency contact isn’t allowed yet</string>

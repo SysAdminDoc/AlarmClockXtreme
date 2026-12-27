@@ -810,7 +810,7 @@
     <string name="settings_alarm_defaults_description">新しいアラームの初期動作を設定し、セットアップを簡単・予測可能にします。</string>
     <string name="settings_24h_description">アプリ全体で24時間表記を使用します。</string>
     <string name="settings_alarm_status_icon">次回の通知アイコンを表示</string>
-    <string name="settings_alarm_status_icon_description">ステータスバーに次のアラームを常に表示します。静かにしたい場合はオフにしてください。正確なアイドルスケジューリングは有効です。</string>
+    <string name="settings_alarm_status_icon_description">ステータスバーに次のアラームを表示します。オフにすると、機種によってはアラームが数分ずれることがあります。</string>
     <string name="settings_hide_public_labels">公開ラベルを非表示にする</string>
     <string name="settings_hide_public_labels_description">ロック画面、タイマー通知、ウィジェット、クイック設定、Wearの各画面で中立的なテキストを使用します。</string>
     <string name="settings_phone_speakers">スマホのスピーカーを使用</string>
@@ -1369,6 +1369,7 @@
     <string name="readiness_alarm_category">通知カテゴリ「%1$s」がオフまたはサイレントです</string>
     <string name="readiness_exact_alarms">正確な時刻にアラームを鳴らす許可がありません</string>
     <string name="readiness_full_screen">ロック画面の上にアラームを表示できません</string>
+    <string name="readiness_status_icon">次のアラームのアイコンがオフのため、機種によってはアラームが数分ずれることがあります</string>
     <string name="readiness_battery">バッテリー最適化でアラームが遅れることがあります</string>
     <string name="readiness_standby">あまり開かれていないため、Androidがこのアプリを制限しています</string>
     <string name="readiness_guardian">緊急連絡先へのSMSまたは電話がまだ許可されていません</string>

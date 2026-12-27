@@ -20,6 +20,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
+import com.sysadmindoc.alarmclock.service.RingArm
 import com.sysadmindoc.alarmclock.ui.alarmfiring.WakeConfirmActivity
 import com.sysadmindoc.alarmclock.util.AlarmPublicText
 import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
@@ -37,7 +38,9 @@ import kotlinx.coroutines.withTimeout
  * via `setExactAndAllowWhileIdle` (falling back to `setAndAllowWhileIdle`
  * when exact alarms are disallowed). Posts the high-priority full-screen
  * notification opening [WakeConfirmActivity] with a [WakeConfirmWorker.CONFIRM_WAIT_SECONDS]
- * countdown and schedules [ACTION_REFIRE] for the end of that window.
+ * countdown and arms [ACTION_REFIRE] with [RingArm] for the end of that window.
+ * That step is an alarm in its own right; the prompt isn't, and stays off the
+ * phone's next-alarm display.
  *
  * Step 2 ([ACTION_REFIRE]): Fires when the confirmation window expires. If
  * the user has not confirmed, re-fires [AlarmService] (up to
@@ -566,7 +569,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
             refireCount = refireCount,
             testRun = testRun
         )
-        scheduleExactOrAllowWhileIdle(context, deadlineMillis, refirePi)
+        RingArm.set(context, deadlineMillis, refirePi)
         if (!testRun) {
             savePending(
                 context = context,

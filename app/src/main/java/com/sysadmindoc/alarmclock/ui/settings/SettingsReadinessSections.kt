@@ -429,6 +429,7 @@ internal fun WakeReadinessSection(
     state: SettingsUiState,
     onOpenOnboardingChecklist: () -> Unit,
     onFixBattery: () -> Unit,
+    onShowStatusIcon: () -> Unit,
     onPermissionAnswered: () -> Unit,
     onClearUndecryptableSecrets: (() -> Unit)? = null,
     // Set on the phone Settings home, where this card is the only way into
@@ -466,6 +467,7 @@ internal fun WakeReadinessSection(
                 state = state,
                 onFixBattery = onFixBattery,
                 onRunTestAlarm = onOpenOnboardingChecklist,
+                onShowStatusIcon = onShowStatusIcon,
                 onPermissionAnswered = onPermissionAnswered
             )
         }

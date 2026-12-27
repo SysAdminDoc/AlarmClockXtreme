@@ -58,6 +58,7 @@ class ReadinessRowsTest {
         ReadinessCheck.ALARM_CATEGORY to { copy(alarmCategoryOn = false) },
         ReadinessCheck.EXACT_ALARMS to { copy(canScheduleExactAlarms = false) },
         ReadinessCheck.FULL_SCREEN to { copy(canUseFullScreenIntent = false) },
+        ReadinessCheck.STATUS_ICON to { copy(settings = settings.copy(showAlarmClockIcon = false)) },
         ReadinessCheck.BATTERY to { copy(isIgnoringBatteryOptimizations = false) },
         ReadinessCheck.STANDBY to { copy(appStandbyBucket = 40) },
         ReadinessCheck.GUARDIAN to {
@@ -122,10 +123,11 @@ class ReadinessRowsTest {
                 assertEquals(AlarmService.CHANNEL_ALARM, opened.getStringExtra(Settings.EXTRA_CHANNEL_ID))
             }
         }
+        composeRule.onNode(fixFor(ReadinessCheck.STATUS_ICON)).performScrollTo().performClick()
         composeRule.onNode(fixFor(ReadinessCheck.BATTERY)).performScrollTo().performClick()
         composeRule.onNode(fixFor(ReadinessCheck.STANDBY)).performScrollTo().performClick()
         composeRule.onNode(fixFor(ReadinessCheck.TEST_ALARM)).performScrollTo().performClick()
-        assertEquals(listOf("battery", "battery", "test"), fixed)
+        assertEquals(listOf("status icon", "battery", "battery", "test"), fixed)
     }
 
     private fun title(check: ReadinessCheck): String =
@@ -148,6 +150,7 @@ class ReadinessRowsTest {
                     state = state,
                     onOpenOnboardingChecklist = { fixed += "test" },
                     onFixBattery = { fixed += "battery" },
+                    onShowStatusIcon = { fixed += "status icon" },
                     onPermissionAnswered = {}
                 )
             }

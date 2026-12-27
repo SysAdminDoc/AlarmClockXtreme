@@ -388,6 +388,7 @@ fun SettingsScreen(
                             state = state,
                             onOpenOnboardingChecklist = onOpenOnboardingChecklist,
                             onFixBattery = viewModel::requestBatteryExemption,
+                            onShowStatusIcon = { viewModel.toggleAlarmClockIcon(true) },
                             onPermissionAnswered = viewModel::refreshWakeReadiness,
                             onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets,
                             onOpenReadiness = { selectedPaneId = "readiness" }
@@ -415,6 +416,7 @@ fun SettingsScreen(
                 state = state,
                 onOpenOnboardingChecklist = onOpenOnboardingChecklist,
                 onFixBattery = viewModel::requestBatteryExemption,
+                onShowStatusIcon = { viewModel.toggleAlarmClockIcon(true) },
                 onPermissionAnswered = viewModel::refreshWakeReadiness,
                 onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets
             )

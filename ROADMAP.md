@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Correct the status-icon switch, and use the strongest alarm call for re-rings
-  Why: turning off "Show next-alarm status icon" moves every alarm to a weaker system call, while the switch says scheduling doesn't change. That call ran 2 to 5 minutes late on HyperOS 3 and 2 to 3 minutes early on an OPPO. Both were on time with the stronger one.
-  Evidence: `res/values/strings.xml:845`, `domain/AlarmScheduler.kt:1066-1077`. The wake check's re-ring (`receiver/WakeConfirmReceiver.kt:284`), "Test now" (`service/AlarmTestRun.kt:166`) and the welcome test (`ui/onboarding/OnboardingTestAlarm.kt:115`) always use the weaker one. https://github.com/BlackyHawky/Clock/issues/774, https://github.com/Futsch1/medTimer/issues/1798. Wrong timing in this app is Likely.
-  Touches: those files and the Japanese strings.
-  Acceptance: the switch says alarms can be a few minutes off on some phones when it's off, and the readiness list repeats it. Tests find the re-ring and both test rings set as alarm-clock alarms. The wake check's first prompt stays off the phone's next-alarm display, so `WakeConfirmReceiverTest` passes unchanged. Timers don't change.
-  Complexity: S
-
 - [ ] P1 — Keep a dated alarm switched on through a global pause
   Why: pausing everything turns off a one-time alarm dated inside the pause. Ending the pause early doesn't turn it back on, so Thursday's flight alarm never rings.
   Evidence: `domain/AlarmScheduler.kt:158-178`.
