@@ -2839,7 +2839,7 @@
     <string name="world_converter_offset_minutes_only">%1$s%2$d分</string>
     <string name="world_converter_offset_hours_minutes">%1$s%2$d時間%3$d分</string>
     <string name="settings_auto_snooze_on_timeout">未応答時に自動スヌーズ</string>
-    <string name="settings_auto_snooze_on_timeout_description">自動消音に達したとき、残りスヌーズ回数があれば不在通知の前に自動でスヌーズします</string>
+    <string name="settings_auto_snooze_on_timeout_description">自動消音に達したとき、残りスヌーズ回数があれば不在通知の前に自動でスヌーズします。スヌーズ回数が無制限の場合は、5回続けて応答がなければ止まります</string>
     <string name="alarm_edit_auto_delete_after_dismiss">解除後に自動削除</string>
     <string name="settings_low_battery_failsafe">就寝中の低バッテリー警告</string>
     <string name="settings_low_battery_failsafe_description">充電していない状態でアラーム前に電池残量が少なくなったとき、1回だけ警告します</string>

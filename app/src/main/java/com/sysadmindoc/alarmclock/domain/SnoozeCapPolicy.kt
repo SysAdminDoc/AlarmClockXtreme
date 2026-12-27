@@ -37,6 +37,9 @@ object SnoozeCapPolicy {
             alarm.challengeChain.isNotBlank() ||
             alarm.locationDismissEnabled
 
+    /** Auto-snoozes in a row, with nobody touching the phone, before an unlimited alarm ends as missed. */
+    const val MAX_UNANSWERED_ROUNDS = 5
+
     /** True when [alarm] limits snoozes at all (0 means unlimited). */
     fun isCapped(alarm: Alarm): Boolean = alarm.maxSnoozeCount > 0
 
@@ -57,14 +60,18 @@ object SnoozeCapPolicy {
     /**
      * True when an unanswered alarm hitting auto-silence should automatically
      * snooze rather than end as missed. Requires the global opt-in, snooze
-     * enabled on the alarm, and at least one snooze remaining.
+     * enabled on the alarm, and at least one snooze remaining. An alarm with
+     * unlimited snoozes gets [MAX_UNANSWERED_ROUNDS] of these in a row, or it
+     * would ring in an empty home until the battery died.
      */
     fun shouldAutoSnoozeOnTimeout(
         alarm: Alarm,
         snoozeCount: Int,
-        autoSnoozeOnTimeoutEnabled: Boolean
+        autoSnoozeOnTimeoutEnabled: Boolean,
+        unansweredRounds: Int = 0
     ): Boolean = autoSnoozeOnTimeoutEnabled &&
-        outcomeFor(alarm, snoozeCount) == SnoozeCapOutcome.SNOOZE
+        outcomeFor(alarm, snoozeCount) == SnoozeCapOutcome.SNOOZE &&
+        (isCapped(alarm) || unansweredRounds < MAX_UNANSWERED_ROUNDS)
 
     /**
      * With snooze switched off every request is refused, never turned into a

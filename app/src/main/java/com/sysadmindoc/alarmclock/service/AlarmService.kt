@@ -910,7 +910,8 @@ class AlarmService : Service() {
                     SnoozeCapPolicy.shouldAutoSnoozeOnTimeout(
                         alarm = missedAlarm,
                         snoozeCount = currentSnoozeCount,
-                        autoSnoozeOnTimeoutEnabled = autoSnoozeEnabled
+                        autoSnoozeOnTimeoutEnabled = autoSnoozeEnabled,
+                        unansweredRounds = AlarmRuntimeState.unansweredRounds(this@AlarmService, alarmId)
                     )
                 ) {
                     // Detach job reference before delegating to snoozeAlarm so
@@ -2376,6 +2377,10 @@ class AlarmService : Service() {
             // hit snooze. An unanswered auto-snooze leaves Guardian armed. An
             // alarm without a contact can hold the wait of one it took over from.
             if (!testRun && userInitiated) GuardianCountdown.cancel(applicationContext, alarm.id)
+            if (!testRun) {
+                val rounds = if (userInitiated) 0 else AlarmRuntimeState.unansweredRounds(this, alarm.id) + 1
+                AlarmRuntimeState.setUnansweredRounds(this, alarm.id, rounds)
+            }
             val nextSnoozeCount = currentSnoozeCount + 1
             // v1.6.3: Track which event was actually persisted so the webhook
             // emits the matching event name. The previous code recorded
@@ -2727,6 +2732,7 @@ class AlarmService : Service() {
         AlarmRuntimeState.rememberOccurrence(this, alarmId, scheduledAt)
         alarmScheduler.holdNextArmForSnooze(alarm, scheduledAt, wakeCheckRefire = false)
         AlarmRuntimeState.setSnoozeCount(this, alarmId, nextCount)
+        AlarmRuntimeState.setUnansweredRounds(this, alarmId, 0)
         val minutes = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
             SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, nextCount)
         } else {

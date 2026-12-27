@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Cap unanswered auto-snoozes
-  Why: with auto-snooze on and snoozes unlimited, an alarm in an empty home repeats until the battery dies.
-  Evidence: `domain/SnoozeCapPolicy.kt:62-84`, `0 = unlimited` in `data/model/Alarm.kt:38`.
-  Touches: `domain/SnoozeCapPolicy.kt`, `service/AlarmRuntimeState.kt`.
-  Acceptance: after 5 rounds in a row with no touch the alarm ends as missed. A manual snooze resets the count.
-  Complexity: S
-
 - [ ] P2 — End the wake check's screen when its time is up, and log each prompt once
   Why: the prompt keeps the screen on after its deadline, and one prompt can log two "opened" incidents.
   Evidence: `ui/alarmfiring/WakeConfirmActivity.kt:177`, `:218`, `:~264`. Comments on notification grouping at `receiver/WakeConfirmReceiver.kt:387` and `service/AlarmFullScreenFallback.kt:56` are also wrong.

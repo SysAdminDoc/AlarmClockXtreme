@@ -2939,7 +2939,7 @@
     <string name="world_converter_offset_minutes_only">%1$s%2$dm</string>
     <string name="world_converter_offset_hours_minutes">%1$s%2$dh %3$dm</string>
     <string name="settings_auto_snooze_on_timeout">Auto-snooze when unanswered</string>
-    <string name="settings_auto_snooze_on_timeout_description">Automatically snooze when auto-silence triggers while snoozes remain, before marking the alarm missed</string>
+    <string name="settings_auto_snooze_on_timeout_description">Automatically snooze when auto-silence triggers while snoozes remain, before marking the alarm missed. With unlimited snoozes it stops after 5 rounds nobody answers</string>
     <string name="alarm_edit_auto_delete_after_dismiss">Delete after dismissing</string>
     <string name="settings_low_battery_failsafe">Low-battery overnight warning</string>
     <string name="settings_low_battery_failsafe_description">Warn once when unplugged and battery drops low before an upcoming alarm</string>

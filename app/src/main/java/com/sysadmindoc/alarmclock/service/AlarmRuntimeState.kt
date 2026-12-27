@@ -50,6 +50,8 @@ object AlarmRuntimeState {
 
     private fun snoozeCountKey(alarmId: Long) = "snooze_count_$alarmId"
 
+    private fun unansweredRoundsKey(alarmId: Long) = "unanswered_rounds_$alarmId"
+
     private fun endedOccurrenceKey(alarmId: Long) = "ended_occurrence_$alarmId"
 
     private fun snoozedUntilKey(alarmId: Long) = "snoozed_until_$alarmId"
@@ -113,6 +115,20 @@ object AlarmRuntimeState {
         if (alarmId <= 0L) return
         prefs(context).edit()
             .putInt(snoozeCountKey(alarmId), count.coerceAtLeast(0))
+            .commit()
+    }
+
+    /** How many times in a row this ring snoozed itself with nobody touching the phone. */
+    fun unansweredRounds(context: Context, alarmId: Long): Int {
+        if (snoozeCount(context, alarmId) == 0) return 0
+        return prefs(context).getInt(unansweredRoundsKey(alarmId), 0).coerceAtLeast(0)
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun setUnansweredRounds(context: Context, alarmId: Long, rounds: Int) {
+        if (alarmId <= 0L) return
+        prefs(context).edit()
+            .putInt(unansweredRoundsKey(alarmId), rounds.coerceAtLeast(0))
             .commit()
     }
 
@@ -337,6 +353,7 @@ object AlarmRuntimeState {
                     .remove(ACTIVE_RING_BOOT_KEY)
             }
             edit.remove(snoozeCountKey(alarmId))
+                .remove(unansweredRoundsKey(alarmId))
                 .remove(snoozedUntilKey(alarmId))
                 .remove(occurrenceKey(alarmId))
                 .commit()
