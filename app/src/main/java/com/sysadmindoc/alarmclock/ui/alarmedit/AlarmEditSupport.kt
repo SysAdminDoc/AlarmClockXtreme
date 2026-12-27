@@ -2,6 +2,7 @@
 
 package com.sysadmindoc.alarmclock.ui.alarmedit
 
+import androidx.compose.ui.platform.LocalConfiguration
 import com.sysadmindoc.alarmclock.ui.components.BesideOrBelow
 import android.Manifest
 import android.content.Intent
@@ -820,7 +821,7 @@ internal fun AlarmEditUiState.repeatSummary(): String = when {
             else -> stringResource(R.string.alarm_monthly_ordinal_last)
         }
         val day = DayOfWeek.of(monthlyWeekday)
-            .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+            .getDisplayName(java.time.format.TextStyle.SHORT, LocalConfiguration.current.locales[0])
         stringResource(R.string.alarm_repeat_monthly_weekday, ordinal, day)
     }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_repeat_monthly_last)

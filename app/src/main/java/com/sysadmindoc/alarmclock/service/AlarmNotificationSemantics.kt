@@ -22,12 +22,8 @@ object AlarmNotificationSemantics {
         DANGER
     }
 
-    fun styled(
-        text: CharSequence,
-        urgency: Urgency,
-        sdkInt: Int = Build.VERSION.SDK_INT
-    ): CharSequence {
-        if (sdkInt < ANDROID_17_API || text.isEmpty()) return text
+    fun styled(text: CharSequence, urgency: Urgency): CharSequence {
+        if (Build.VERSION.SDK_INT < ANDROID_17_API || text.isEmpty()) return text
         return applySemanticAnnotation(text, semanticStyleFor(urgency))
     }
 

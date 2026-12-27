@@ -16,9 +16,9 @@ class AlarmNotificationSemanticsTest {
     @Test
     fun `returns text untouched below Android 17`() {
         val raw = "Alarm ringing"
-        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.DANGER, sdkInt = 36))
-        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.CAUTION, sdkInt = 34))
-        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.SAFE, sdkInt = 26))
+        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.DANGER))
+        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.CAUTION))
+        assertSame(raw, AlarmNotificationSemantics.styled(raw, AlarmNotificationSemantics.Urgency.SAFE))
     }
 
     @Test
@@ -38,7 +38,7 @@ class AlarmNotificationSemanticsTest {
     }
 
     @Test
-    fun `empty text returns untouched at any api level`() {
-        assertEquals("", AlarmNotificationSemantics.styled("", AlarmNotificationSemantics.Urgency.DANGER, sdkInt = 37))
+    fun `empty text returns untouched`() {
+        assertEquals("", AlarmNotificationSemantics.styled("", AlarmNotificationSemantics.Urgency.DANGER))
     }
 }

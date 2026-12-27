@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -75,7 +76,6 @@ import com.sysadmindoc.alarmclock.worker.GuardianEscalationPolicy
 import com.sysadmindoc.alarmclock.worker.GuardianReadiness
 import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
 import java.time.DayOfWeek
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun LazyListScope.alarmEditScheduleSections(
@@ -223,9 +223,10 @@ internal fun LazyListScope.alarmEditScheduleSections(
             var showWeekdayMenu by remember { mutableStateOf(false) }
             SettingsRow(label = stringResource(R.string.alarm_edit_monthly_weekday_day)) {
                 Box {
+                    val locale = LocalConfiguration.current.locales[0]
                     val currentDow = DayOfWeek.of(state.monthlyWeekday)
                     SettingsValueButton(
-                        label = currentDow.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()),
+                        label = currentDow.getDisplayName(java.time.format.TextStyle.FULL, locale),
                         onClick = { showWeekdayMenu = true }
                     )
                     DropdownMenu(
@@ -236,7 +237,7 @@ internal fun LazyListScope.alarmEditScheduleSections(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        dow.getDisplayName(java.time.format.TextStyle.FULL, Locale.getDefault()),
+                                        dow.getDisplayName(java.time.format.TextStyle.FULL, locale),
                                         color = if (dow.value == state.monthlyWeekday) MaterialTheme.colorScheme.primary else TextPrimary
                                     )
                                 },
@@ -446,7 +447,8 @@ private fun monthlyWeekdayRuleLabel(ordinal: Int, weekday: Int): String {
     if (ordinal !in 1..Alarm.MONTHLY_ORDINAL_LAST || weekday !in 1..7) {
         return stringResource(R.string.alarm_edit_off)
     }
-    val dowName = DayOfWeek.of(weekday).getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+    val locale = LocalConfiguration.current.locales[0]
+    val dowName = DayOfWeek.of(weekday).getDisplayName(java.time.format.TextStyle.SHORT, locale)
     return stringResource(R.string.alarm_repeat_monthly_weekday, monthlyOrdinalLabel(ordinal), dowName)
 }
 
