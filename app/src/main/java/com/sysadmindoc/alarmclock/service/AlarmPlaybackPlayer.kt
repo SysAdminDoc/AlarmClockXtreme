@@ -21,20 +21,23 @@ internal fun randomRingtoneStartOffsetMs(durationMs: Long, randomUnit: Double): 
     return (latestStart * randomUnit.coerceIn(0.0, 1.0)).toLong()
 }
 
+/** How much of its level an alarm keeps during a phone call: enough to wake someone, not to drown the call. */
+internal const val PHONE_CALL_GAIN = 1f / 8f
+
 internal fun alarmPlaybackGain(
-    callMuted: Boolean,
+    onCall: Boolean,
     challengeDuckingActive: Boolean,
     challengeDuckPercent: Int,
     rampGain: Float
 ): Float {
-    if (callMuted) return 0f
     val duckGain = if (challengeDuckingActive) {
         challengeDuckPercent.coerceIn(
             ChallengeAudioDuckLimits.MIN_PERCENT,
             ChallengeAudioDuckLimits.MAX_PERCENT
         ) / 100f
     } else 1f
-    return (rampGain.coerceIn(0f, 1f) * duckGain).coerceIn(0f, 1f)
+    val callGain = if (onCall) PHONE_CALL_GAIN else 1f
+    return rampGain.coerceIn(0f, 1f) * duckGain * callGain
 }
 
 private object PlaybackMainThread {

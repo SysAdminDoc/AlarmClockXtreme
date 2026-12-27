@@ -49,7 +49,7 @@ class MelodicChimeAndPoolRotationTest {
         )
         val plan = AlarmAudioDirector.planMedia3Tone(
             alarm = alarm,
-            callMuted = false,
+            onCall = false,
             challengeDuckingActive = false,
             challengeDuckPercent = 100,
             rotatePoolOnEnd = true

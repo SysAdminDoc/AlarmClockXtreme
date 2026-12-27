@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Play the alarm quietly during a phone call instead of muting it
-  Why: on a call the sound drops to zero and only the vibration and the screen are left, so someone who dozes off on the phone can sleep through it.
-  Evidence: `service/AlarmPlaybackPlayer.kt:30`, `service/AlarmService.kt:181-184`, `:3235-3253`. A BlackyHawky user misses alarms this way (https://github.com/BlackyHawky/Clock/issues/832), pathwake plays at 1/8 volume (https://github.com/EmilMelgaard/pathwake/pull/8).
-  Touches: `service/AlarmPlaybackPlayer.kt` and its tests. Internet calls already keep full volume and stay that way.
-  Acceptance: a unit test finds 1/8 of the current level during a call and the full level after it. On an emulator, `adb emu gsm call` during a ring lowers the player and hanging up restores it.
-  Complexity: S
-
 - [ ] P2 — Give the YouTube engine the phone's certificate list
   Why: the engine's bundled Python carries its own September 2025 root list, from before certifi dropped the emSign root over stolen keys. Updating the engine doesn't replace that list.
   Evidence: https://github.com/advisories/GHSA-6q48-6c7w-9gw2 (2026-10-20). That the bundled list predates the fix is Likely, from the library's September 2025 build. The app only asks the engine for a stream address, which limits the harm.

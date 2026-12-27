@@ -56,6 +56,6 @@ class ChallengeAudioDuckingTest {
         assertEquals(0f, alarmPlaybackGain(false, true, 0, 1f), 0f)
         assertEquals(0.35f, alarmPlaybackGain(false, true, 35, 1f), 0.0001f)
         assertEquals(1f, alarmPlaybackGain(false, false, 0, 1f), 0f)
-        assertEquals(0f, alarmPlaybackGain(true, false, 35, 1f), 0f)
+        assertEquals("a call doesn't make a muted challenge audible", 0f, alarmPlaybackGain(true, true, 0, 1f), 0f)
     }
 }

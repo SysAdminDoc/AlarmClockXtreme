@@ -133,7 +133,7 @@ internal object AlarmAudioDirector {
 
     fun planMedia3Tone(
         alarm: Alarm,
-        callMuted: Boolean,
+        onCall: Boolean,
         challengeDuckingActive: Boolean,
         challengeDuckPercent: Int,
         rotatePoolOnEnd: Boolean = false
@@ -144,7 +144,7 @@ internal object AlarmAudioDirector {
             0f
         } else {
             alarmPlaybackGain(
-                callMuted = callMuted,
+                onCall = onCall,
                 challengeDuckingActive = challengeDuckingActive,
                 challengeDuckPercent = challengeDuckPercent,
                 rampGain = 1f

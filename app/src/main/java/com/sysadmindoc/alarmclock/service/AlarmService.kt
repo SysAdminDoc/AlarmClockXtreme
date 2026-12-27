@@ -377,15 +377,15 @@ class AlarmService : Service() {
     private val audioStarting = AtomicBoolean(false)
 
     // v1.11.2 (roadmap N2): Telephony-aware muting. When a call is OFFHOOK or
-    // RINGING during alarm playback the player is muted (vibration and
-    // the firing screen are intentionally kept so the user still has wake
-    // cues that don't interrupt the call audio). On IDLE the player is
+    // RINGING during alarm playback the player drops to PHONE_CALL_GAIN,
+    // quiet enough to talk over and still enough to wake someone who dozed
+    // off on the phone. On IDLE the player is
     // restored to full volume. We register on first startAudio() and
     // unregister in stopAlarmPlayback()/onDestroy() so the listener only
     // exists while the alarm is actually ringing — registering globally
     // would mean every passive call state change touched the player ref.
     @Volatile
-    private var callMutedAudio: Boolean = false
+    private var phoneCallActive: Boolean = false
     @Volatile
     private var challengeAudioDuckingActive: Boolean = false
     @Volatile
@@ -990,10 +990,8 @@ class AlarmService : Service() {
                 AlarmVolumeEscalation.awaitDelayAfterFade(alarm.backupSoundDelaySec * 1000L) { volumeJob }
                 // Escalate: climb the system stream to max and make sure a
                 // tone is playing.
-                // v1.11.2: the call observer still has priority — if we're
-                // muted because of a call, escalate the *system* stream so the
-                // post-call audio is loud, but don't unmute the player
-                // mid-call.
+                // On a phone call the stream still climbs, so the alarm is
+                // loud once the call ends, but the player stays turned down.
                 recordIncident(
                     type = AlarmIncidentEvent.TYPE_AUDIO,
                     status = AlarmIncidentEvent.STATUS_SUCCEEDED,
@@ -1325,7 +1323,7 @@ class AlarmService : Service() {
     /**
      * The opt-in volume lock (#67): while the alarm rings, a turned-down
      * alarm stream goes back to the ring's level. It holds off while a
-     * challenge has the sound ducked or a call has it muted, and stops with
+     * challenge has the sound ducked or a call has it turned down, and stops with
      * the ring in [stopAlarmPlayback].
      */
     private fun startVolumeLock() {
@@ -1335,7 +1333,7 @@ class AlarmService : Service() {
         volumeLockJob = serviceScope.launch {
             AlarmVolumeLock.hold(
                 volume,
-                paused = { challengeAudioDuckingActive || callMutedAudio }
+                paused = { challengeAudioDuckingActive || phoneCallActive }
             )
         }
     }
@@ -1481,7 +1479,7 @@ class AlarmService : Service() {
                 audioAttributes = AlarmAudioRouting.media3AlarmMusicAttributes(),
                 repeatMode = Player.REPEAT_MODE_OFF,
                 initialVolume = alarmPlaybackGain(
-                    callMuted = callMutedAudio,
+                    onCall = phoneCallActive,
                     challengeDuckingActive = challengeAudioDuckingActive,
                     challengeDuckPercent = challengeAudioDuckPercent,
                     rampGain = 1f
@@ -1540,7 +1538,7 @@ class AlarmService : Service() {
             val rotatePoolOnEnd = poolEntries.size >= 2 && !alarm.dismissAtRingtoneEnd
             val tonePlan = AlarmAudioDirector.planMedia3Tone(
                 alarm = alarm,
-                callMuted = callMutedAudio,
+                onCall = phoneCallActive,
                 challengeDuckingActive = challengeAudioDuckingActive,
                 challengeDuckPercent = challengeAudioDuckPercent,
                 rotatePoolOnEnd = rotatePoolOnEnd
@@ -2124,11 +2122,10 @@ class AlarmService : Service() {
                 // For a fade-in we start at 0 so the first sample isn't the loud
                 // attack of the ringtone; otherwise start at full so the user
                 // hears the alarm immediately at the configured level.
-                // v1.11.2: callMutedAudio overrides both — a ringing call at
-                // alarm fire-time keeps audio at 0 until the call ends.
+                // A phone call turns either one down until it ends.
                 playbackRampGain = if (fadeInMs > 0) 0f else 1f
                 val initialGain = alarmPlaybackGain(
-                    callMuted = callMutedAudio,
+                    onCall = phoneCallActive,
                     challengeDuckingActive = challengeAudioDuckingActive,
                     challengeDuckPercent = challengeAudioDuckPercent,
                     rampGain = playbackRampGain
@@ -2228,7 +2225,7 @@ class AlarmService : Service() {
                 // v1.11.2: honour an active call right out of the gate.
                 playbackRampGain = 1f
                 val gain = alarmPlaybackGain(
-                    callMuted = callMutedAudio,
+                    onCall = phoneCallActive,
                     challengeDuckingActive = challengeAudioDuckingActive,
                     challengeDuckPercent = challengeAudioDuckPercent,
                     rampGain = playbackRampGain
@@ -3189,7 +3186,7 @@ class AlarmService : Service() {
         vibrator = null
         abandonAlarmAudioFocus()
         unregisterCallObserver()
-        callMutedAudio = false
+        phoneCallActive = false
         forceBuiltInSpeakerForFallback = false
         challengeAudioDuckingActive = false
         challengeAudioDuckPercent = 35
@@ -3213,8 +3210,8 @@ class AlarmService : Service() {
     }
 
     /**
-     * Watches for incoming or in-progress calls so alarm audio mutes cleanly
-     * without stopping the alarm session.
+     * Watches for incoming or in-progress calls so the alarm plays quietly
+     * under them instead of over them.
      *
      * On API 31+ uses [AudioManager.addOnModeChangedListener] which requires
      * zero runtime permissions (unlike `TelephonyManager.registerTelephonyCallback`
@@ -3227,11 +3224,11 @@ class AlarmService : Service() {
                 val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
                 if (audioModeChangedListener != null) return
                 val listener = AudioManager.OnModeChangedListener { mode ->
-                    applyCallMute(isCallAudioMode(mode))
+                    applyPhoneCall(isCallAudioMode(mode))
                 }
                 audioModeChangedListener = listener
                 audioManager.addOnModeChangedListener(mainExecutor, listener)
-                applyCallMute(isCallAudioMode(audioManager.mode))
+                applyPhoneCall(isCallAudioMode(audioManager.mode))
             } else {
                 val telephony = getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
                 @Suppress("DEPRECATION")
@@ -3240,7 +3237,7 @@ class AlarmService : Service() {
                 val listener = object : PhoneStateListener() {
                     @Deprecated("Pre-API-31 fallback")
                     override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                        applyCallStateMute(state)
+                        applyCallState(state)
                     }
                 }
                 @Suppress("DEPRECATION")
@@ -3249,7 +3246,7 @@ class AlarmService : Service() {
                 telephony.listen(listener, PhoneStateListener.LISTEN_CALL_STATE)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Call-state observer registration failed; alarm will not auto-mute on calls", e)
+            Log.w(TAG, "Call-state observer registration failed; alarm will play at full volume during calls", e)
             audioModeChangedListener = null
             legacyPhoneStateListener = null
         }
@@ -3283,25 +3280,25 @@ class AlarmService : Service() {
      * surprise the user post-call. Vibration is intentionally left alone —
      * tactile wake cues don't interrupt the call audio.
      */
-    private fun applyCallStateMute(state: Int) {
+    private fun applyCallState(state: Int) {
         val onCall = state == TelephonyManager.CALL_STATE_OFFHOOK ||
             state == TelephonyManager.CALL_STATE_RINGING
-        applyCallMute(onCall)
+        applyPhoneCall(onCall)
     }
 
-    private fun applyCallMute(onCall: Boolean) {
-        if (onCall && !callMutedAudio) {
-            callMutedAudio = true
+    private fun applyPhoneCall(onCall: Boolean) {
+        if (onCall && !phoneCallActive) {
+            phoneCallActive = true
             applyPlaybackGain()
-        } else if (!onCall && callMutedAudio) {
-            callMutedAudio = false
+        } else if (!onCall && phoneCallActive) {
+            phoneCallActive = false
             applyPlaybackGain()
         }
     }
 
     private fun applyPlaybackGain() {
         val gain = alarmPlaybackGain(
-            callMuted = callMutedAudio,
+            onCall = phoneCallActive,
             challengeDuckingActive = challengeAudioDuckingActive,
             challengeDuckPercent = challengeAudioDuckPercent,
             rampGain = playbackRampGain

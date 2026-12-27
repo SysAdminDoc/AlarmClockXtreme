@@ -6,8 +6,12 @@ import org.junit.Test
 class AlarmPlaybackGainTest {
 
     @Test
-    fun `call mute has priority over challenge ducking and ramp`() {
-        assertEquals(0f, alarmPlaybackGain(true, true, 35, 0.8f), 0.0001f)
+    fun `a phone call leaves an eighth of the level, and hanging up brings it back`() {
+        assertEquals(0.125f, alarmPlaybackGain(true, false, 35, 1f), 0.0001f)
+        assertEquals(1f, alarmPlaybackGain(false, false, 35, 1f), 0.0001f)
+        // Halfway through a fade-in, and with a challenge being worked on.
+        assertEquals(0.0625f, alarmPlaybackGain(true, false, 35, 0.5f), 0.0001f)
+        assertEquals(0.04375f, alarmPlaybackGain(true, true, 35, 1f), 0.0001f)
     }
 
     @Test

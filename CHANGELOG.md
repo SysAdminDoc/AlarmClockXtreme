@@ -51,6 +51,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Photo Match checks that you're at the same spot, not just looking at something the same color. It compares where the picture gets lighter and darker as well as its colors, so the right spot in dimmer or warmer light passes, and a different wall in the same beige no longer does.
 - Settings names each thing that can keep an alarm from ringing or showing, with a button that takes you to its fix. It used to say "7 of 9 ready" and leave you to guess. It also checks for a silenced or blocked Alarms notification category now, and so does the daily health check, which warns about missing full-screen access too.
 - A new install no longer wakes you at 6:00 AM on the next weekday. The starter alarm is switched off, and the last setup step shows its time and days with a switch to turn it on. Phones that already have the app keep their alarms as they are. The setup checklist also scrolls now, so its buttons stay reachable on a small screen or with large text.
+- An alarm that rings during a phone call plays at an eighth of its volume instead of going silent, so dozing off on the phone no longer means sleeping through it. It's back to full volume when the call ends. Internet calls still get the full volume.
 
 ### Fixed
 

@@ -13,7 +13,7 @@ internal object AlarmVolumeLock {
 
     /**
      * Runs until cancelled. [paused] holds it off while a challenge has the
-     * sound ducked or a call has it muted.
+     * sound ducked or a call has it turned down.
      */
     suspend fun hold(
         volume: AlarmStreamVolume,

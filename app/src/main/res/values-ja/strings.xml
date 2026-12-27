@@ -1253,7 +1253,7 @@
     <string name="settings_bypass_delay">バイパス遅延</string>
     <string name="settings_seconds_short">%1$ds</string>
     <string name="settings_challenge_audio_ducking">チャレンジ中の音量を下げる</string>
-    <string name="settings_challenge_audio_ducking_description">停止チャレンジを解いている間、このアラームの再生音量のみを下げます。通話中は完全に消音されます。</string>
+    <string name="settings_challenge_audio_ducking_description">停止チャレンジを解いている間、このアラームの再生音量のみを下げます。電話の通話中は8分の1の音量で鳴ります。</string>
     <string name="settings_challenge_volume">チャレンジ音量: %1$d%%</string>
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_challenge_volume_muted">チャレンジ音量: ミュート</string>

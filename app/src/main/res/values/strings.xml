@@ -1297,7 +1297,7 @@
     <string name="settings_bypass_delay">Bypass delay</string>
     <string name="settings_seconds_short">%1$ds</string>
     <string name="settings_challenge_audio_ducking">Quieter audio during challenges</string>
-    <string name="settings_challenge_audio_ducking_description">Turns down only this alarm’s volume while you solve a dismiss challenge. Calls still mute it completely.</string>
+    <string name="settings_challenge_audio_ducking_description">Turns down only this alarm’s volume while you solve a dismiss challenge. During a phone call it plays at an eighth of its volume.</string>
     <string name="settings_challenge_volume">Challenge volume: %1$d%%</string>
     <string name="settings_percent">%1$d%%</string>
     <string name="settings_challenge_volume_muted">Challenge volume: muted</string>

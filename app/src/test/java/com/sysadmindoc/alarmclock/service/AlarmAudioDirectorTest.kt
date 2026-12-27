@@ -72,18 +72,18 @@ class AlarmAudioDirectorTest {
     @Test
     fun `planMedia3Tone computes fade gain, ducking, and repeat mode`() {
         val fading = Alarm(id = 1, gradualVolumeSeconds = 30, dismissAtRingtoneEnd = false)
-        val fadePlan = AlarmAudioDirector.planMedia3Tone(fading, callMuted = false, challengeDuckingActive = false, challengeDuckPercent = 25)
+        val fadePlan = AlarmAudioDirector.planMedia3Tone(fading, onCall = false, challengeDuckingActive = false, challengeDuckPercent = 25)
         assertEquals(30_000L, fadePlan.fadeInMs)
         assertEquals(0f, fadePlan.initialGain, 0.0001f)
         assertEquals(Player.REPEAT_MODE_ONE, fadePlan.repeatMode)
 
         val instantDucked = Alarm(id = 2, gradualVolumeSeconds = 0, dismissAtRingtoneEnd = true)
-        val duckPlan = AlarmAudioDirector.planMedia3Tone(instantDucked, callMuted = false, challengeDuckingActive = true, challengeDuckPercent = 25)
+        val duckPlan = AlarmAudioDirector.planMedia3Tone(instantDucked, onCall = false, challengeDuckingActive = true, challengeDuckPercent = 25)
         assertEquals(0.25f, duckPlan.initialGain, 0.0001f)
         assertEquals(Player.REPEAT_MODE_OFF, duckPlan.repeatMode)
 
         val rotatingPool = Alarm(id = 3, gradualVolumeSeconds = 0, dismissAtRingtoneEnd = false)
-        val poolPlan = AlarmAudioDirector.planMedia3Tone(rotatingPool, callMuted = false, challengeDuckingActive = false, challengeDuckPercent = 100, rotatePoolOnEnd = true)
+        val poolPlan = AlarmAudioDirector.planMedia3Tone(rotatingPool, onCall = false, challengeDuckingActive = false, challengeDuckPercent = 100, rotatePoolOnEnd = true)
         assertEquals(Player.REPEAT_MODE_OFF, poolPlan.repeatMode)
     }
 
