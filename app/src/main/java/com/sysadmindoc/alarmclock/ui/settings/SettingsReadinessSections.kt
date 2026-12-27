@@ -99,7 +99,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -827,7 +829,8 @@ internal fun BatteryOptimizationSection(state: SettingsUiState, viewModel: Setti
                     stringResource(R.string.settings_manufacturer_battery_steps, state.manufacturerName)
                 },
                 color = accent,
-                style = MaterialTheme.typography.titleSmall
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() }
             )
             state.batteryGuidanceSteps.forEachIndexed { index, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

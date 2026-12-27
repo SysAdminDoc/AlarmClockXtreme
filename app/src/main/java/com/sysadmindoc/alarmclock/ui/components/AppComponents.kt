@@ -50,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.offset
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -222,7 +223,8 @@ fun AlarmClockHeroHeader(
                         color = TextPrimary,
                         style = MaterialTheme.typography.headlineMedium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (subtitle.isNotBlank()) {
                         // Two lines: one cut sentences off mid-word
@@ -447,7 +449,8 @@ private fun AppSectionTitleText(title: String, description: String?) {
             text = title,
             color = TextPrimary,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
         )
         if (!description.isNullOrBlank()) {
             Text(

@@ -102,6 +102,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -392,7 +393,8 @@ internal fun BackupRestoreSection(viewModel: SettingsViewModel, is24HourFormat: 
                 text = stringResource(R.string.settings_encrypted_backup),
                 color = TextPrimary,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = stringResource(R.string.settings_encrypted_backup_description),

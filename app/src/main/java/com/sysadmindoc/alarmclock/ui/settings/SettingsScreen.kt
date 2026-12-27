@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.heading
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -1434,7 +1435,8 @@ private fun SettingsPaneRail(
                 text = stringResource(R.string.settings_title),
                 color = TextPrimary,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
                 text = stringResource(R.string.settings_choose_group_hint),

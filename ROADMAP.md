@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Mark section titles as headings
-  Why: there are no headings anywhere in the app, so a screen reader user has to step through every row of Settings and the editor.
-  Evidence: zero `heading()` calls under `ui/`. `ui/components/AppComponents.kt:217`, `:440` cover most screens.
-  Touches: `ui/components/AppComponents.kt`.
-  Acceptance: a semantics test finds a heading per settings section. TalkBack heading navigation works on a phone.
-  Complexity: S
-
 - [ ] P2 — Open app settings when a permission has been denied twice
   Why: after two denials the welcome screen's and calendar toggle's buttons do nothing.
   Evidence: `ui/onboarding/OnboardingScreen.kt:316`, `:413`. `ui/permissions/PermissionRequestButton.kt:43-72` already handles it.
