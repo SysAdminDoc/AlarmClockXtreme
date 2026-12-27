@@ -17,6 +17,8 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -107,10 +109,17 @@ class BedtimeRoomMeasureTest {
 
     @Test
     fun `tapping the room card measures once and clears the listening state`() {
+        // Listening lasts until both taps are in, or a fast machine finishes the first one early.
+        val bothTapped = CountDownLatch(1)
+        every { BedtimeNoiseBaselineSampler.sampleAndPersist(any()) } answers {
+            bothTapped.await(5, TimeUnit.SECONDS)
+            null
+        }
         val vm = viewModel()
 
         vm.measureRoomNoise()
         vm.measureRoomNoise() // a second tap while it listens does nothing
+        bothTapped.countDown()
         settle { !vm.uiState.value.measuringRoomNoise }
 
         verify(exactly = 1) { BedtimeNoiseBaselineSampler.sampleAndPersist(any()) }
