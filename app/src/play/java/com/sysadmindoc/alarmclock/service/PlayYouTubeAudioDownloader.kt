@@ -8,7 +8,6 @@ import android.provider.MediaStore
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
-import org.json.JSONObject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +15,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -78,14 +74,9 @@ class PlayYouTubeAudioDownloader @Inject constructor(
 
     override fun isAvailable(): Boolean = initialized.get()
 
-    override fun engineVersionName(): String? =
-        runCatching {
-            if (!isAvailable()) return@runCatching null
-            YoutubeDL.getInstance()
-                .versionName(context)
-                ?.trim()
-                ?.ifBlank { null }
-        }.getOrNull()
+    internal var engine = YtDlpEngine(context) { httpClient }
+
+    override fun engineVersionName(): String? = if (isAvailable()) engine.version() else null
 
     override suspend fun updateEngine(): Result<YouTubeEngineUpdateResult> = withContext(Dispatchers.IO) {
         if (!engineUpdateInFlight.compareAndSet(false, true)) {
@@ -98,39 +89,20 @@ class PlayYouTubeAudioDownloader @Inject constructor(
                 require(isAvailable()) {
                     "YouTube engine is still warming up. Try again in a moment."
                 }
-                val before = engineVersionName()
-                var updateSource = "library"
-                val status = try {
-                    YoutubeDL.getInstance().updateYoutubeDL(
-                        context,
-                        YoutubeDL.UpdateChannel._STABLE
-                    )
-                } catch (libraryError: Exception) {
-                    if (libraryError is CancellationException) throw libraryError
-                    Log.d(TAG, "Library updater failed, trying manual OkHttp path", libraryError)
-                    updateSource = "manual_okhttp"
-                    manualUpdateViaOkHttp()
-                }
-                val after = engineVersionName()
-                val result = when (status) {
-                    YoutubeDL.UpdateStatus.DONE -> YouTubeEngineUpdateResult(
-                        state = YouTubeEngineUpdateState.Updated,
-                        beforeVersionName = before,
-                        afterVersionName = after
-                    )
-                    YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> YouTubeEngineUpdateResult(
-                        state = YouTubeEngineUpdateState.AlreadyCurrent,
-                        beforeVersionName = before,
-                        afterVersionName = after ?: before
-                    )
-                    else -> throw IllegalStateException("Unexpected yt-dlp update status: $status")
-                }
+                val before = engine.version()
+                val replaced = engine.update()
+                val after = engine.version()
+                val result = YouTubeEngineUpdateResult(
+                    state = if (replaced) YouTubeEngineUpdateState.Updated else YouTubeEngineUpdateState.AlreadyCurrent,
+                    beforeVersionName = before,
+                    afterVersionName = after
+                )
                 preferencesManager.update {
                     it.copy(
-                        ytEngineActiveVersion = after ?: before ?: "",
+                        ytEngineActiveVersion = after.orEmpty(),
                         ytEngineLastUpdateMs = System.currentTimeMillis(),
                         ytEngineLastUpdateStatus = result.state.name.lowercase(),
-                        ytEngineLastUpdateSource = updateSource,
+                        ytEngineLastUpdateSource = "verified_release",
                         ytEngineLastFailureReason = ""
                     )
                 }
@@ -161,11 +133,8 @@ class PlayYouTubeAudioDownloader @Inject constructor(
         try {
             runCatching {
                 require(isAvailable()) { "YouTube engine is still warming up." }
-                val packagesDir = File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
-                val binaryFile = File(packagesDir, "yt-dlp")
-                if (binaryFile.exists()) binaryFile.delete()
-                YoutubeDL.getInstance().init(context)
-                val version = engineVersionName() ?: ""
+                engine.restoreBundled()
+                val version = engine.version().orEmpty()
                 preferencesManager.update {
                     it.copy(
                         ytEngineActiveVersion = version,
@@ -179,106 +148,6 @@ class PlayYouTubeAudioDownloader @Inject constructor(
         } finally {
             engineUpdateInFlight.set(false)
         }
-    }
-
-    /**
-     * The `youtubedl-android` library's built-in updater uses bare
-     * `java.net.URL.openStream()` to hit the GitHub API. GitHub rejects
-     * those requests (no Accept header, inadequate UA) with 403/504,
-     * surfaced as `FileNotFoundException` by Android's HttpURLConnection.
-     *
-     * This fallback downloads the `yt-dlp` release binary ourselves using
-     * OkHttp (which sets proper headers), verifies its SHA-256 digest against
-     * the release's `SHA2-256SUMS` asset, writes it atomically into the
-     * library's internal package directory, and returns [YoutubeDL.UpdateStatus.DONE].
-     */
-    private fun manualUpdateViaOkHttp(): YoutubeDL.UpdateStatus {
-        val apiReq = Request.Builder()
-            .url(GITHUB_RELEASES_LATEST)
-            .header("Accept", "application/vnd.github.v3+json")
-            .header("User-Agent", "AlarmClockXtreme/${com.sysadmindoc.alarmclock.BuildConfig.VERSION_NAME}")
-            .build()
-        val releaseJson = httpClient.newCall(apiReq).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("GitHub API returned ${resp.code}")
-            resp.body?.string() ?: throw IllegalStateException("Empty GitHub API response")
-        }
-        val release = JSONObject(releaseJson)
-        val remoteTag = release.optString("tag_name", "")
-        val currentVersion = engineVersionName()
-        if (remoteTag.isNotBlank() && remoteTag == currentVersion) {
-            return YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE
-        }
-
-        val assets = release.getJSONArray("assets")
-        var downloadUrl: String? = null
-        var checksumsUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val asset = assets.getJSONObject(i)
-            when (asset.getString("name")) {
-                "yt-dlp" -> downloadUrl = asset.getString("browser_download_url")
-                "SHA2-256SUMS" -> checksumsUrl = asset.getString("browser_download_url")
-            }
-        }
-        if (downloadUrl == null || !isAllowedReleaseAssetUrl(downloadUrl)) {
-            throw IllegalStateException("No verified yt-dlp asset found in release $remoteTag")
-        }
-        if (checksumsUrl == null || !isAllowedReleaseAssetUrl(checksumsUrl)) {
-            throw IllegalStateException("No SHA2-256SUMS asset found in release $remoteTag")
-        }
-
-        val sumsReq = Request.Builder()
-            .url(checksumsUrl)
-            .header("User-Agent", "AlarmClockXtreme/${com.sysadmindoc.alarmclock.BuildConfig.VERSION_NAME}")
-            .build()
-        val checksumsText = httpClient.newCall(sumsReq).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("Checksum download failed: ${resp.code}")
-            resp.body?.string() ?: throw IllegalStateException("Empty checksum file")
-        }
-        val expectedSha256 = parseSha256ForAsset(checksumsText, "yt-dlp")
-            ?: throw IllegalStateException("SHA2-256SUMS missing yt-dlp entry for release $remoteTag")
-
-        val binaryReq = Request.Builder()
-            .url(downloadUrl)
-            .header("User-Agent", "AlarmClockXtreme/${com.sysadmindoc.alarmclock.BuildConfig.VERSION_NAME}")
-            .build()
-        val binaryBytes = httpClient.newCall(binaryReq).execute().use { resp ->
-            if (!resp.isSuccessful) throw IllegalStateException("Asset download failed: ${resp.code}")
-            val body = resp.body ?: throw IllegalStateException("Empty asset body")
-            val advertised = body.contentLength()
-            if (advertised > MAX_ENGINE_BYTES) {
-                throw IllegalStateException("yt-dlp asset exceeds size limit")
-            }
-            val bytes = body.bytes()
-            if (bytes.size > MAX_ENGINE_BYTES) {
-                throw IllegalStateException("yt-dlp asset exceeds size limit")
-            }
-            bytes
-        }
-
-        val actualSha256 = sha256Hex(binaryBytes)
-        if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
-            throw SecurityException("yt-dlp SHA-256 verification failed for release $remoteTag")
-        }
-
-        val packagesDir = File(context.getDir("youtubedl-android", Context.MODE_PRIVATE), "yt-dlp")
-        packagesDir.mkdirs()
-        val binaryFile = File(packagesDir, "yt-dlp")
-        val tempFile = File.createTempFile("yt-dlp-update-", ".tmp", packagesDir)
-        try {
-            tempFile.writeBytes(binaryBytes)
-            tempFile.setExecutable(true)
-            Files.move(
-                tempFile.toPath(),
-                binaryFile.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE
-            )
-        } finally {
-            tempFile.delete()
-        }
-
-        Log.i(TAG, "Manual yt-dlp update verified: $currentVersion -> $remoteTag (${binaryBytes.size / 1024} KB)")
-        return YoutubeDL.UpdateStatus.DONE
     }
 
     override suspend fun getPreviewStreamUrl(youtubeUrl: String): Result<String> = withContext(Dispatchers.IO) {
@@ -493,12 +362,9 @@ class PlayYouTubeAudioDownloader @Inject constructor(
         // reasonable alarm clip needs. Defends against a hostile or
         // mis-resolved CDN URL writing endlessly.
         private const val MAX_BYTES = 60L * 1024 * 1024
-        private const val MAX_ENGINE_BYTES = 20L * 1024 * 1024
 
         // Half of YouTube's typical 6-hour signed-URL TTL.
         private const val PREVIEW_TTL_MS = 3L * 60 * 60 * 1000
-        private const val GITHUB_RELEASES_LATEST =
-            "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
 
         private val ALLOWED_RELEASE_HOSTS = setOf(
             "github.com",

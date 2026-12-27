@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Write YouTube engine updates where the engine is read from
-  Why: the checksum-verified fallback saves the new engine to a folder the library never opens, then reports success. The bundled engine is from November 2025, so when YouTube breaks it the fallback changes nothing.
-  Evidence: `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeAudioDownloader.kt:164`, `:263` use `getDir`, the library uses `noBackupFilesDir` (https://github.com/yausername/youtubedl-android/blob/d725d5c/library/src/main/java/com/yausername/youtubedl_android/YoutubeDL.kt). The "below minimum safe version" warning in `data/support/SupportDiagnosticsFormatter.kt:446` can't fire: a blank version is skipped and "yt-dlp 2026..." sorts above the digits it's compared with.
-  Touches: those files, `service/YouTubeAudioDownloader.kt:77`. Build the path from the library's own constants, try the verified download first, store digits only.
-  Acceptance: a JVM test with a fake release server finds the new bytes in the library's path, and fails on today's code. Version tests cover blank, "yt-dlp 2026.12.12" and "2025.11.12".
-  Complexity: M
-
 - [ ] P1 — Get CI past dependency verification and keep it there
   Why: no CI run has reached lint, R8 or the unit suites on `main`. Checksums were written from a warm Windows cache, so a clean Linux runner misses files.
   Evidence: run 51222213722 (2026-12-22): `guava-parent-33.4.0-jre.pom`, `junit-bom-5.10.2.module`, `junit-bom-5.11.0-M2.module`, `kotlinx-coroutines-bom-1.8.0.pom`. `gradle/verification-metadata.xml:4456` has only the Windows `aapt2` jar.

@@ -25,17 +25,19 @@ class PlayYouTubeDownloadInitializer @Inject constructor(
 
     override suspend fun initialize() {
         try {
+            val firstUnpack = !downloader.engine.file.exists()
             YoutubeDL.getInstance().init(context)
+            downloader.engine.deleteUnreadCopies()
             try {
                 org.schabi.newpipe.extractor.NewPipe.init(NewPipeDownloader)
             } catch (e: Exception) {
                 Log.w("YtDlpInit", "NewPipe init failed; search will be unavailable", e)
             }
+            // Read before anyone can ask for it, since the dialog asks on the main thread.
+            val version = downloader.engine.version().orEmpty()
             downloader.markInitialized()
-            val version = downloader.engineVersionName() ?: ""
             preferencesManager.update { current ->
-                val bundled = if (current.ytEngineBundledVersion.isBlank()) version
-                    else current.ytEngineBundledVersion
+                val bundled = if (firstUnpack) version else current.ytEngineBundledVersion
                 current.copy(
                     ytEngineBundledVersion = bundled,
                     ytEngineActiveVersion = version

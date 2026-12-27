@@ -75,6 +75,18 @@ interface YouTubeAudioDownloader {
 
     companion object {
         const val MIN_SAFE_VERSION = "2026.06.09"
+
+        private val VERSION_DATE = Regex("(\\d{4})\\.(\\d{1,2})\\.(\\d{1,2})")
+
+        /** Reads the date out of "2025.11.12" and "yt-dlp 2026.12.12" alike. False when there is none. */
+        fun isBelowMinimumSafe(version: String): Boolean {
+            val date = dateOf(version) ?: return false
+            val minimum = dateOf(MIN_SAFE_VERSION) ?: return false
+            return date.zip(minimum).firstOrNull { (a, b) -> a != b }?.let { (a, b) -> a < b } == true
+        }
+
+        private fun dateOf(version: String): List<Int>? =
+            VERSION_DATE.find(version)?.groupValues?.drop(1)?.map(String::toInt)
     }
 
     /**
