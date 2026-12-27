@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Skip the next alarm from the tile without a broadcast
-  Why: from Android 17 QPR2 a broadcast an app sends itself doesn't keep it running and can be delayed or lost. Tap Skip, close the shade, and the alarm might still ring.
-  Evidence: `service/SkipNextAlarmTileService.kt:63-73`, https://developer.android.com/about/versions/17/qpr2/release-notes. Effect in this app Likely.
-  Touches: `service/SkipNextAlarmTileService.kt`, `receiver/SkipNextReceiver.kt` (one shared function that both call).
-  Acceptance: a test skips through the tile's path with no broadcast and the tile shows the new time once, without the 600 ms wait.
-  Complexity: S
-
 - [ ] P2 — Cap unanswered auto-snoozes
   Why: with auto-snooze on and snoozes unlimited, an alarm in an empty home repeats until the battery dies.
   Evidence: `domain/SnoozeCapPolicy.kt:62-84`, `0 = unlimited` in `data/model/Alarm.kt:38`.

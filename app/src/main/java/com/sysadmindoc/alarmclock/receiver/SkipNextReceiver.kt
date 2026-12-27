@@ -36,7 +36,7 @@ import java.util.Locale
  * remembered so a later reschedule can't bring it back. For one-shot alarms it
  * disables the alarm entirely.
  *
- * The Quick Settings tile and the watch send their skips here too. A snoozed
+ * The Quick Settings tile and the watch skip through [skip] too. A snoozed
  * alarm that needs a challenge to stop is refused with a toast, since a skip
  * would end it without the challenge.
  */
@@ -51,6 +51,21 @@ class SkipNextReceiver : BroadcastReceiver() {
         // Null when onReceive is called outside a real broadcast.
         val pending: PendingResult? = goAsync()
         scope.launch {
+            try {
+                skip(context, alarmId)
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * Skips [alarmId]'s next ring. The tile and the watch call this rather
+         * than send the broadcast: from Android 17 QPR2 a broadcast an app sends
+         * itself doesn't keep it running, and the skip could come too late.
+         */
+        suspend fun skip(context: Context, alarmId: Long) {
             try {
                 // Match BootReceiver / MissedAlarmUnlockReceiver: goAsync()'s
                 // BroadcastReceiver window is ~10 s on most Android versions;
@@ -121,8 +136,6 @@ class SkipNextReceiver : BroadcastReceiver() {
                 Log.e("SkipNextReceiver", "Timed out skipping alarm $alarmId", e)
             } catch (e: Exception) {
                 Log.e("SkipNextReceiver", "Failed to skip alarm $alarmId", e)
-            } finally {
-                pending?.finish()
             }
         }
     }

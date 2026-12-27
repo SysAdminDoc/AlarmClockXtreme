@@ -1,39 +1,40 @@
 package com.sysadmindoc.alarmclock.service
 
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.R
-import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.receiver.SkipNextReceiver
 import com.sysadmindoc.alarmclock.util.AlarmPublicText
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * v1.4.0: Quick Settings tile that shows the next scheduled alarm and
  * skips it with one tap from the system shade.
  *
  * Inactive = no upcoming alarm. Active (bell icon highlighted) = alarm is next.
- * Tap delegates the skip logic to [SkipNextReceiver] so skip/dismiss semantics
- * stay consistent with the persistent next-alarm notification action.
+ * A tap skips through [SkipNextReceiver.skip], the same code the next-alarm
+ * notification's action runs.
  */
 class SkipNextAlarmTileService : TileService() {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val skipping = AtomicBoolean(false)
 
     override fun onStartListening() {
         super.onStartListening()
@@ -42,36 +43,30 @@ class SkipNextAlarmTileService : TileService() {
 
     override fun onDestroy() {
         // The system creates/destroys tile service instances around the QS shade;
-        // cancel the scope so in-flight DB reads (onClick/refreshTile) can't leak.
-        // Cancel here rather than in onStopListening so a skip started on tap
-        // isn't killed when the shade closes mid-broadcast.
+        // cancel the scope so in-flight DB reads can't leak. A skip that has
+        // started runs to its end anyway.
         scope.cancel()
         super.onDestroy()
     }
 
     override fun onClick() {
         super.onClick()
+        // A second tap before the new time shows would skip the same ring again.
+        if (!skipping.compareAndSet(false, true)) return
         scope.launch {
-            val ep = EntryPointAccessors.fromApplication(
-                applicationContext,
-                AlarmClockApp.AppEntryPoint::class.java
-            )
-            val next = ep.alarmRepository().getNextAlarm() ?: return@launch
-            // Route through SkipNextReceiver so skip semantics stay identical to
-            // the persistent notification path (records event, recomputes next
-            // occurrence for repeating, disables one-shot).
-            val skip = Intent(applicationContext, SkipNextReceiver::class.java).apply {
-                putExtra(AlarmScheduler.EXTRA_ALARM_ID, next.id)
+            try {
+                // Closing the shade cancels the scope, but never a skip under way.
+                withContext(NonCancellable) {
+                    val ep = EntryPointAccessors.fromApplication(
+                        applicationContext,
+                        AlarmClockApp.AppEntryPoint::class.java
+                    )
+                    ep.alarmRepository().getNextAlarm()?.let { SkipNextReceiver.skip(applicationContext, it.id) }
+                }
+                refreshTile()
+            } finally {
+                skipping.set(false)
             }
-            applicationContext.sendBroadcast(skip)
-            // v1.5.1: Refresh twice — once immediately (optimistic "skipped"
-            // state) and once after the broadcast has realistically
-            // propagated through SkipNextReceiver -> repository -> DAO.
-            // Without the second refresh the tile shows the pre-skip time
-            // until the user next swipes the shade.
-            refreshTile()
-            delay(600L)
-            refreshTile()
         }
     }
 

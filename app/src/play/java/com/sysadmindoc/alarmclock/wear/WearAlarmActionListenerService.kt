@@ -15,9 +15,11 @@ import com.sysadmindoc.alarmclock.service.AlarmService
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class WearAlarmActionListenerService : WearableListenerService() {
 
@@ -49,9 +51,9 @@ class WearAlarmActionListenerService : WearableListenerService() {
 
         when (messageEvent.path) {
             WearAlarmData.PATH_ACTION_SKIP -> {
-                sendBroadcast(Intent(applicationContext, SkipNextReceiver::class.java).apply {
-                    putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
-                })
+                scope.launch {
+                    withContext(NonCancellable) { SkipNextReceiver.skip(applicationContext, alarmId) }
+                }
             }
             WearAlarmData.PATH_ACTION_SNOOZE -> forwardFiringOnly(
                 alarmId = alarmId,
