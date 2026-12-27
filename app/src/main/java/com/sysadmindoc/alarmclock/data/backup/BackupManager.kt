@@ -20,6 +20,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
+import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.worker.SettingsWork
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
@@ -159,7 +160,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 29,
+    val version: Int = 30,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -218,6 +219,8 @@ data class SettingsBackup(
     val holidayCountryCode: String = "",
     // v29: the state or region whose own holidays count too.
     val holidayRegionCode: String = "",
+    // v30: the automation apps that get alarm events.
+    val alarmEventPackages: String = "",
     val hueBridgeIp: String = "",
     val hueApiKey: String = "",
     val hueLightIds: String = "",
@@ -370,7 +373,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 29
+        const val MAX_SUPPORTED_BACKUP_VERSION = 30
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -490,6 +493,8 @@ class BackupManager @Inject constructor(
                 if (settings.homeAssistantBaseUrl.isNotBlank()) {
                     add(context.getString(R.string.backup_risky_home_assistant, hostOf(settings.homeAssistantBaseUrl)))
                 }
+                AutomationApps.parse(settings.alarmEventPackages).takeIf { it.isNotEmpty() }
+                    ?.let { add(context.getString(R.string.backup_risky_event_apps, it.joinToString())) }
                 if (settings.hueBridgeIp.isNotBlank()) {
                     add(context.getString(R.string.backup_risky_hue_bridge, settings.hueBridgeIp))
                 }
@@ -540,6 +545,7 @@ class BackupManager @Inject constructor(
             homeAssistantRingService = current.homeAssistantRingService,
             homeAssistantSnoozeService = current.homeAssistantSnoozeService,
             homeAssistantDismissService = current.homeAssistantDismissService,
+            alarmEventPackages = current.alarmEventPackages,
             hueBridgeIp = current.hueBridgeIp,
             hueApiKey = current.hueApiKey,
             hueLightIds = current.hueLightIds,
@@ -722,6 +728,7 @@ class BackupManager @Inject constructor(
                 holidayAutoSkipEnabled = settings.holidayAutoSkipEnabled,
                 holidayCountryCode = settings.holidayCountryCode,
                 holidayRegionCode = settings.holidayRegionCode,
+                alarmEventPackages = settings.alarmEventPackages,
                 hueBridgeIp = settings.hueBridgeIp,
                 hueApiKey = settings.hueApiKey,
                 hueLightIds = settings.hueLightIds,
@@ -1044,6 +1051,7 @@ class BackupManager @Inject constructor(
         holidayAutoSkipEnabled = s.holidayAutoSkipEnabled,
         holidayCountryCode = s.holidayCountryCode,
         holidayRegionCode = s.holidayRegionCode,
+        alarmEventPackages = s.alarmEventPackages,
         hueBridgeIp = s.hueBridgeIp,
         hueApiKey = s.hueApiKey,
         hueLightIds = s.hueLightIds,

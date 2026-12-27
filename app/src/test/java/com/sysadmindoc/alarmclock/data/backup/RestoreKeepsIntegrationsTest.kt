@@ -144,6 +144,7 @@ class RestoreKeepsIntegrationsTest {
         webhookUrl = "https://$owner.example.net/hook",
         webhookIncludeLabel = owner == "theirs",
         webhookSigningSecret = "$owner-secret",
+        alarmEventPackages = "com.$owner.automation",
         homeAssistantEnabled = owner == "mine",
         homeAssistantBaseUrl = "https://$owner.local:8123",
         homeAssistantRingService = "script.${owner}_ring",
@@ -161,7 +162,7 @@ class RestoreKeepsIntegrationsTest {
 
     private fun outgoing(settings: AppSettings) = with(settings) {
         listOf(
-            webhookEnabled, webhookUrl, webhookIncludeLabel, webhookSigningSecret,
+            webhookEnabled, webhookUrl, webhookIncludeLabel, webhookSigningSecret, alarmEventPackages,
             homeAssistantEnabled, homeAssistantBaseUrl,
             homeAssistantRingService, homeAssistantSnoozeService, homeAssistantDismissService,
             hueBridgeIp, hueApiKey, hueLightIds, hueBridgeCertFingerprint,

@@ -691,8 +691,9 @@
     <string name="alarm_edit_dismiss_action_broadcast">Send a broadcast</string>
     <string name="alarm_edit_dismiss_action_payload_webhook">https://…</string>
     <string name="alarm_edit_dismiss_action_payload_hue_scene">Scene ID</string>
-    <string name="alarm_edit_dismiss_action_payload_broadcast">Intent action</string>
-    <string name="alarm_edit_dismiss_action_hint">Runs once, right after you dismiss this alarm. Webhooks must be HTTPS. A Hue scene needs the bridge set up in Settings. A broadcast action is for automation apps such as Tasker.</string>
+    <string name="alarm_edit_dismiss_action_payload_broadcast">App package/action</string>
+    <string name="alarm_edit_dismiss_action_hint">Runs once, right after you dismiss this alarm. Webhooks must be HTTPS. A Hue scene needs the bridge set up in Settings. A broadcast goes to an automation app: type its package, a slash and the action, like net.dinglisch.android.taskerm/com.example.WAKE.</string>
+    <string name="alarm_edit_dismiss_action_broadcast_no_app">No app gets this yet. Put the app’s package and a slash in front, or name the app under Automation apps in Settings.</string>
     <string name="alarm_edit_dismiss_action_invalid">That value won’t be accepted. Check the format for the action you picked.</string>
     <string name="alarm_edit_hue_sunrise">Sunrise lights</string>
     <string name="alarm_edit_hue_start">Start lights before alarm</string>
@@ -2680,7 +2681,13 @@
     <string name="ringtone_search_terms_melodic">melodic chime gentle built-in offline wake</string>
     <string name="backup_private_home_assistant">Home Assistant server URL</string>
     <string name="backup_risky_home_assistant">Home Assistant server (%1$s)</string>
+    <string name="backup_risky_event_apps">Apps that get alarm events (%1$s)</string>
     <string name="settings_secret_kind_home_assistant">Home Assistant access token</string>
+    <string name="settings_event_apps_title">Automation apps</string>
+    <string name="settings_event_apps_description">Let Tasker, MacroDroid or another app on this phone react when an alarm rings, is snoozed, dismissed, missed or skipped. It gets the alarm’s name and time.</string>
+    <string name="settings_event_apps_field">Send alarm events to</string>
+    <string name="settings_event_apps_hint">App package names, with commas between them. In that app, listen for %1$s and the others listed in the README.</string>
+    <string name="settings_event_apps_invalid">“%1$s” isn’t an app package name. Tasker’s is net.dinglisch.android.taskerm.</string>
     <string name="settings_ha_title">Home Assistant</string>
     <string name="settings_ha_description">Call local Home Assistant scripts, scenes, or services directly over HTTPS when alarms ring, snooze, or dismiss.</string>
     <string name="settings_ha_enable">Enable Home Assistant</string>

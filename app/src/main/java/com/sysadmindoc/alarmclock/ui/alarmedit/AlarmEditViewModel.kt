@@ -26,6 +26,7 @@ import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
+import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import com.squareup.moshi.JsonClass
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -314,6 +315,12 @@ class AlarmEditViewModel @Inject constructor(
         .map { SunriseLightHub.configured(it) }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Whether Settings names an app for a broadcast that names none itself. */
+    val hasEventApps: StateFlow<Boolean> = preferencesManager.settings
+        .map { AutomationApps.parse(it.alarmEventPackages).isNotEmpty() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     /** Tags, codes, networks and photos saved in Settings, for the dismiss fields' Pick saved. */
     val savedReferences: StateFlow<List<SavedReference>> = preferencesManager.settings

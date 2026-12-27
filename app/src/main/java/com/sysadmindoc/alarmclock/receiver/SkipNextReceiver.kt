@@ -119,6 +119,13 @@ class SkipNextReceiver : BroadcastReceiver() {
                         scheduledForMillis = alarm.nextTriggerTime.takeIf { it > 0L },
                         fireId = null
                     )
+                    ep.alarmEventBroadcaster().fireAsync(
+                        event = WebhookEvent.AlarmSkipped,
+                        alarmId = alarm.id,
+                        label = alarm.label,
+                        displayTime = "%02d:%02d".format(Locale.US, alarm.hour, alarm.minute),
+                        fireId = null
+                    )
 
                     if (!alarm.isRecurringSchedule) {
                         repo.setEnabled(alarm.id, enabled = false, nextTrigger = 0)

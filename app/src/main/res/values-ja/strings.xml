@@ -659,8 +659,9 @@
     <string name="alarm_edit_dismiss_action_broadcast">ブロードキャストを送信</string>
     <string name="alarm_edit_dismiss_action_payload_webhook">https://…</string>
     <string name="alarm_edit_dismiss_action_payload_hue_scene">シーンID</string>
-    <string name="alarm_edit_dismiss_action_payload_broadcast">インテントアクション</string>
-    <string name="alarm_edit_dismiss_action_hint">停止直後に1回実行。WebhookはHTTPS必須。Hueはブリッジ設定、ブロードキャストはTasker等向けです。</string>
+    <string name="alarm_edit_dismiss_action_payload_broadcast">アプリのパッケージ名/アクション</string>
+    <string name="alarm_edit_dismiss_action_hint">停止直後に1回実行。WebhookはHTTPS必須。Hueはブリッジ設定が必要です。ブロードキャストは自動化アプリに届きます。net.dinglisch.android.taskerm/com.example.WAKE のように、パッケージ名、スラッシュ、アクションの順に入力してください。</string>
+    <string name="alarm_edit_dismiss_action_broadcast_no_app">まだどのアプリにも届きません。先頭にアプリのパッケージ名とスラッシュを付けるか、設定の「自動化アプリ」でアプリを指定してください。</string>
     <string name="alarm_edit_dismiss_action_invalid">その値は受け入れられません。選択したアクションの形式を確認してください。</string>
     <string name="alarm_edit_hue_sunrise">サンライズ照明</string>
     <string name="alarm_edit_hue_start">アラームの前に点灯を開始</string>
@@ -2541,7 +2542,13 @@
     <string name="ringtone_search_terms_melodic">メロディ チャイム 穏やか 内蔵 オフライン 目覚まし</string>
     <string name="backup_private_home_assistant">Home Assistant サーバーURL</string>
     <string name="backup_risky_home_assistant">Home Assistant サーバー (%1$s)</string>
+    <string name="backup_risky_event_apps">アラームの通知先アプリ (%1$s)</string>
     <string name="settings_secret_kind_home_assistant">Home Assistant アクセストークン</string>
+    <string name="settings_event_apps_title">自動化アプリ</string>
+    <string name="settings_event_apps_description">アラームが鳴ったとき、スヌーズ、停止、応答なし、スキップのときに、TaskerやMacroDroidなどこのスマートフォンのアプリが反応できます。アラームの名前と時刻が渡されます。</string>
+    <string name="settings_event_apps_field">アラームの通知先アプリ</string>
+    <string name="settings_event_apps_hint">アプリのパッケージ名をカンマで区切って入力します。そのアプリ側で %1$s などのアクション（READMEに一覧があります）を受け取るよう設定してください。</string>
+    <string name="settings_event_apps_invalid">「%1$s」はアプリのパッケージ名ではありません。Taskerの場合は net.dinglisch.android.taskerm です。</string>
     <string name="settings_ha_title">Home Assistant</string>
     <string name="settings_ha_description">アラームの鳴動・スヌーズ・解除時に、HTTPS経由でローカルのHome Assistantスクリプトやシーンを直接呼び出します。</string>
     <string name="settings_ha_enable">Home Assistant を有効にする</string>

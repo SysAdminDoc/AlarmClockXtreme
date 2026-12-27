@@ -33,6 +33,7 @@ class AlarmOutcomeEffectsTest {
     private val dismissActionExecutor = mockk<DismissActionExecutor>(relaxed = true)
     private val alarmScheduler = mockk<AlarmScheduler>(relaxed = true)
     private val wearBridge = mockk<WearNextAlarmBridge>(relaxed = true)
+    private val eventBroadcaster = mockk<AlarmEventBroadcaster>(relaxed = true)
 
     private val effects = AlarmOutcomeEffects(
         eventRepository = eventRepository,
@@ -40,7 +41,8 @@ class AlarmOutcomeEffectsTest {
         webhookService = webhookService,
         dismissActionExecutor = dismissActionExecutor,
         alarmScheduler = alarmScheduler,
-        wearBridge = wearBridge
+        wearBridge = wearBridge,
+        eventBroadcaster = eventBroadcaster
     )
 
     private val alarm = Alarm(id = 7L, hour = 6, minute = 30, label = "Gym", isEnabled = true)
@@ -83,7 +85,8 @@ class AlarmOutcomeEffectsTest {
             webhookService,
             dismissActionExecutor,
             alarmScheduler,
-            wearBridge
+            wearBridge,
+            eventBroadcaster
         )
         assertFalse("the history row was built for a test", eventBuilt)
         // The test snooze still rings again, just on its own timer.
@@ -129,6 +132,7 @@ class AlarmOutcomeEffectsTest {
             verify(exactly = 1) {
                 webhookService.fireAsync(event, 7L, "Gym", "6:30", 1_000L, "fire-7")
             }
+            verify(exactly = 1) { eventBroadcaster.fireAsync(event, 7L, "Gym", "6:30", "fire-7") }
         }
         verify(exactly = 1) { dismissActionExecutor.executeAsync(alarm) }
         verify(exactly = 1) { wearBridge.publishAlarmFiring(alarm) }

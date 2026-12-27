@@ -66,13 +66,13 @@ class DismissActionExecutorTest {
     @Test
     fun broadcastIntentIsPackageScopedAndCarriesAlarmFields() {
         val intent = DismissActionExecutor.buildBroadcastIntent(
-            context = context,
+            packageName = "net.dinglisch.android.taskerm",
             alarm = Alarm(id = 7, label = "Gym"),
             action = "com.example.ALARM_DISMISSED"
         )
 
         assertEquals("com.example.ALARM_DISMISSED", intent.action)
-        assertEquals(context.packageName, intent.`package`)
+        assertEquals("net.dinglisch.android.taskerm", intent.`package`)
         assertEquals(7L, intent.getLongExtra("alarmId", -1))
         assertEquals("Gym", intent.getStringExtra("label"))
     }

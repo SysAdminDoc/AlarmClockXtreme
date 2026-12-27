@@ -10,8 +10,8 @@ import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
 
 /**
  * Everything a ring leaves behind outside the ringing itself: the history row
- * that stats and streaks are built from, the incident log, webhooks, the
- * post-dismiss action, the watch, and the alarm's schedule.
+ * that stats and streaks are built from, the incident log, webhooks,
+ * broadcasts to automation apps, the post-dismiss action, the watch, and the alarm's schedule.
  *
  * A test run rings exactly like the real alarm but must leave every one of
  * these untouched, so [AlarmService] routes them through here with the run's
@@ -25,7 +25,8 @@ internal class AlarmOutcomeEffects(
     private val dismissActionExecutor: DismissActionExecutor,
     private val alarmScheduler: AlarmScheduler,
     private val wearBridge: WearNextAlarmBridge,
-    private val homeAssistantClient: HomeAssistantClient? = null
+    private val homeAssistantClient: HomeAssistantClient? = null,
+    private val eventBroadcaster: AlarmEventBroadcaster? = null
 ) {
 
     suspend fun recordEvent(testRun: Boolean, event: () -> AlarmEvent) {
@@ -100,6 +101,7 @@ internal class AlarmOutcomeEffects(
             label = alarm.label,
             displayTime = timeFormatted
         )
+        eventBroadcaster?.fireAsync(event, alarm.id, alarm.label, timeFormatted, fireId)
     }
 
     fun runDismissAction(testRun: Boolean, alarm: Alarm) {

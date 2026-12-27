@@ -115,11 +115,13 @@ class DismissActionExecutor @Inject constructor(
         return executeRequest(requestBuilder.build(), webhookClient)
     }
 
-    private fun executeBroadcast(alarm: Alarm, action: String): DismissActionResult {
-        if (!isAllowedBroadcastAction(action)) {
-            return DismissActionResult.Failure("BROADCAST_ACTION_REJECTED")
-        }
-        context.sendBroadcast(buildBroadcastIntent(context, alarm, action))
+    private suspend fun executeBroadcast(alarm: Alarm, payload: String): DismissActionResult {
+        val target = BroadcastTarget.parse(payload)
+            ?: return DismissActionResult.Failure("BROADCAST_ACTION_REJECTED")
+        val apps = target.packageName?.let(::listOf)
+            ?: AutomationApps.parse(preferencesManager.getCurrentSettings().alarmEventPackages)
+        if (apps.isEmpty()) return DismissActionResult.Failure("BROADCAST_APP_MISSING")
+        apps.forEach { context.sendBroadcast(buildBroadcastIntent(it, alarm, target.action)) }
         return DismissActionResult.Success
     }
 
@@ -190,11 +192,11 @@ class DismissActionExecutor @Inject constructor(
     companion object {
         private val JSON = "application/json".toMediaType()
 
-        internal fun buildBroadcastIntent(context: Context, alarm: Alarm, action: String): Intent =
-            Intent(action.trim()).apply {
-                putExtra("alarmId", alarm.id)
-                putExtra("label", alarm.label)
-                setPackage(context.packageName)
+        internal fun buildBroadcastIntent(packageName: String, alarm: Alarm, action: String): Intent =
+            Intent(action).apply {
+                putExtra(AlarmBroadcastContract.EXTRA_ALARM_ID, alarm.id)
+                putExtra(AlarmBroadcastContract.EXTRA_LABEL, alarm.label)
+                setPackage(packageName)
             }
 
         internal fun buildHueSceneRequestV2(bridgeIp: String, apiKey: String, sceneId: String): Request {
@@ -218,7 +220,7 @@ class DismissActionExecutor @Inject constructor(
             return when (type.trim().uppercase(Locale.US)) {
                 "NONE" -> true
                 "WEBHOOK" -> WebhookService.isAllowedWebhookUrl(trimmed)
-                "BROADCAST" -> isAllowedBroadcastAction(trimmed)
+                "BROADCAST" -> BroadcastTarget.parse(trimmed) != null
                 "HUE_SCENE" -> HueSceneTarget.parse(trimmed) != null
                 else -> false
             }
@@ -237,6 +239,20 @@ class DismissActionExecutor @Inject constructor(
 
         internal fun sanitiseToken(raw: String): String? {
             return HueBridgeClient.sanitiseToken(raw)
+        }
+    }
+}
+
+/** `package/ACTION`, or only an action for the apps named in Settings. */
+data class BroadcastTarget(val packageName: String?, val action: String) {
+    companion object {
+        fun parse(raw: String): BroadcastTarget? {
+            val typed = raw.trim()
+            val packageName = typed.substringBefore('/', missingDelimiterValue = "").trim()
+            val action = typed.substringAfter('/').trim()
+            if (!DismissActionExecutor.isAllowedBroadcastAction(action)) return null
+            if ('/' !in typed) return BroadcastTarget(null, action)
+            return if (AutomationApps.isPackageName(packageName)) BroadcastTarget(packageName, action) else null
         }
     }
 }

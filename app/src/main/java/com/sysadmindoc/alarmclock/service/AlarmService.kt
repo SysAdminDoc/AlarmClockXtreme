@@ -78,6 +78,7 @@ class AlarmService : Service() {
     @Inject lateinit var preferencesManager: com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
     @Inject lateinit var webhookService: WebhookService
     @Inject lateinit var homeAssistantClient: HomeAssistantClient
+    @Inject lateinit var alarmEventBroadcaster: AlarmEventBroadcaster
     @Inject lateinit var wearNextAlarmBridge: WearNextAlarmBridge
     @Inject lateinit var dismissActionExecutor: DismissActionExecutor
     @Inject lateinit var weatherRepository: WeatherRepository
@@ -353,7 +354,8 @@ class AlarmService : Service() {
             dismissActionExecutor = dismissActionExecutor,
             alarmScheduler = alarmScheduler,
             wearBridge = wearNextAlarmBridge,
-            homeAssistantClient = if (::homeAssistantClient.isInitialized) homeAssistantClient else null
+            homeAssistantClient = if (::homeAssistantClient.isInitialized) homeAssistantClient else null,
+            eventBroadcaster = if (::alarmEventBroadcaster.isInitialized) alarmEventBroadcaster else null
         )
     }
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -887,13 +889,6 @@ class AlarmService : Service() {
             scheduledForMillis = currentScheduledAt.takeIf { it > 0L },
             fireId = fireId
         )
-        if (!testRun) {
-            AlarmBroadcastContract.send(
-                this, AlarmBroadcastContract.ACTION_ALARM_FIRED,
-                alarmId = alarm.id, label = alarm.label,
-                displayTime = wireAlarmTime(alarm), fireId = fireId
-            )
-        }
 
         // Auto-silence after timeout - records as missed. A test that times
         // out just goes quiet: it was never a missed alarm.
@@ -962,11 +957,6 @@ class AlarmService : Service() {
                             timeFormatted = wireAlarmTime(missedAlarm),
                             scheduledForMillis = currentScheduledAt.takeIf { it > 0L },
                             fireId = currentFireId
-                        )
-                        AlarmBroadcastContract.send(
-                            this@AlarmService, AlarmBroadcastContract.ACTION_ALARM_MISSED,
-                            alarmId = missedAlarm.id, label = missedAlarm.label,
-                            displayTime = wireAlarmTime(missedAlarm), fireId = currentFireId
                         )
                         showMissedNotification(missedAlarm, autoSilenceMinutes)
                         // v1.4.0/v1.15.20: Repeat missed alarms — record the alarm
@@ -2503,13 +2493,6 @@ class AlarmService : Service() {
                 scheduledForMillis = webhookScheduledAt.takeIf { it > 0L },
                 fireId = webhookFireId
             )
-            if (!testRun) {
-                AlarmBroadcastContract.send(
-                    this, AlarmBroadcastContract.ACTION_ALARM_SNOOZED,
-                    alarmId = alarm.id, label = alarm.label,
-                    displayTime = wireAlarmTime(alarm), fireId = webhookFireId
-                )
-            }
             outcomes.publishIdle(testRun, alarm.id)
         } else {
             recordIncident(
@@ -2576,13 +2559,6 @@ class AlarmService : Service() {
                 scheduledForMillis = wakeConfirmScheduledAt.takeIf { it > 0L },
                 fireId = wakeConfirmFireId
             )
-            if (!testRun) {
-                AlarmBroadcastContract.send(
-                    this, AlarmBroadcastContract.ACTION_ALARM_DISMISSED,
-                    alarmId = alarm.id, label = alarm.label,
-                    displayTime = wireAlarmTime(alarm), fireId = wakeConfirmFireId
-                )
-            }
 
             // v1.15.1: Per-alarm dismiss action (AlarmKit pattern)
             outcomes.runDismissAction(testRun, alarm)
@@ -2699,11 +2675,6 @@ class AlarmService : Service() {
             scheduledForMillis = scheduledAt.takeIf { it > 0L },
             fireId = fireId
         )
-        AlarmBroadcastContract.send(
-            this, AlarmBroadcastContract.ACTION_ALARM_DISMISSED,
-            alarmId = alarm.id, label = alarm.label,
-            displayTime = wireAlarmTime(alarm), fireId = fireId
-        )
         outcomes.runDismissAction(false, alarm)
         if (AlarmPostDismissController.shouldScheduleWakeConfirmation(alarm)) {
             scheduleWakeConfirmation(
@@ -2808,11 +2779,6 @@ class AlarmService : Service() {
             timeFormatted = wireAlarmTime(alarm),
             scheduledForMillis = scheduledAt.takeIf { it > 0L },
             fireId = fireId
-        )
-        AlarmBroadcastContract.send(
-            this, AlarmBroadcastContract.ACTION_ALARM_SNOOZED,
-            alarmId = alarm.id, label = alarm.label,
-            displayTime = wireAlarmTime(alarm), fireId = fireId
         )
     }
 

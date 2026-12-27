@@ -172,7 +172,19 @@ Example payload:
 }
 ```
 
-For local automation, choose a package-scoped broadcast dismiss action and target your Tasker or MacroDroid package. The app validates the package and action before saving it.
+Tasker, MacroDroid and similar apps on the same phone can react to alarms too. In Settings > Integrations, add the app's package name under **Send alarm events to** (`net.dinglisch.android.taskerm` for Tasker, `com.arlosoft.macrodroid` for MacroDroid). In that app, listen for one of these intent actions:
+
+| Action | When |
+| --- | --- |
+| `com.sysadmindoc.alarmclock.action.ALARM_FIRED` | An alarm starts ringing |
+| `com.sysadmindoc.alarmclock.action.ALARM_SNOOZED` | It's snoozed |
+| `com.sysadmindoc.alarmclock.action.ALARM_DISMISSED` | It's dismissed |
+| `com.sysadmindoc.alarmclock.action.ALARM_MISSED` | It rang out with no answer |
+| `com.sysadmindoc.alarmclock.action.ALARM_SKIPPED` | Its next ring is skipped from a notification, the tile or the watch |
+
+Each one carries `alarmId`, `label`, `displayTime` and `occurredAt`, plus a `fireId` that ties the events of one ring together. Only the apps you name get them.
+
+A single alarm can also send a broadcast of your own when you dismiss it. In its editor, set **Run when dismissed** to **Send a broadcast** and enter the app's package, a slash and the action, like `net.dinglisch.android.taskerm/com.example.WAKE`.
 
 ## FAQ
 

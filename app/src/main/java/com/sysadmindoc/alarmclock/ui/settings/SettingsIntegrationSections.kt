@@ -151,6 +151,8 @@ import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
+import com.sysadmindoc.alarmclock.service.AlarmBroadcastContract
+import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestButton
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
@@ -329,6 +331,11 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
             )
         }
     }
+
+    AutomationAppsSection(
+        packages = state.settings.alarmEventPackages,
+        onCommit = viewModel::updateAlarmEventPackages
+    )
 
     val haTestState by viewModel.homeAssistantTestState.collectAsStateWithLifecycle()
     SettingsGroup(
@@ -1358,5 +1365,34 @@ internal fun ConnectionsSection(state: SettingsUiState) {
                 }
             }
         }
+    }
+}
+
+/** Tasker, MacroDroid and other apps on this phone that react to what an alarm does. */
+@Composable
+internal fun AutomationAppsSection(packages: String, onCommit: (String) -> Unit) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_event_apps_title),
+        description = stringResource(R.string.settings_event_apps_description)
+    ) {
+        val invalid = AutomationApps.firstInvalid(packages)
+        BufferedSettingsTextField(
+            value = packages,
+            onCommit = onCommit,
+            label = { Text(stringResource(R.string.settings_event_apps_field)) },
+            placeholder = { Text(AutomationApps.EXAMPLE) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            isError = invalid != null,
+            supportingText = {
+                Text(
+                    if (invalid != null) {
+                        stringResource(R.string.settings_event_apps_invalid, invalid)
+                    } else {
+                        stringResource(R.string.settings_event_apps_hint, AlarmBroadcastContract.ACTION_ALARM_FIRED)
+                    }
+                )
+            }
+        )
     }
 }

@@ -609,6 +609,8 @@ class SettingsViewModel @Inject constructor(
         updateSettings { it.copy(homeAssistantSnoozeService = service) }
     fun updateHomeAssistantDismissService(service: String) =
         updateSettings { it.copy(homeAssistantDismissService = service) }
+    fun updateAlarmEventPackages(packages: String) =
+        updateSettings { it.copy(alarmEventPackages = packages) }
     fun testHomeAssistant() {
         viewModelScope.launch(Dispatchers.IO) {
             _homeAssistantTestState.value = IntegrationTestState(

@@ -135,7 +135,7 @@ data class Alarm(
     // "NONE" / "WEBHOOK" / "HUE_SCENE" / "BROADCAST"
     val dismissActionType: String = "NONE",
     // Payload for the dismiss action: URL for webhook, scene name for Hue,
-    // or action string for broadcast. Empty when dismissActionType is NONE.
+    // or package/ACTION for broadcast. Empty when dismissActionType is NONE.
     val dismissActionPayload: String = "",
     // v1.15.12: Optional per-alarm firing-screen image. Disabled by default
     // and ignored unless a persisted image URI is present.

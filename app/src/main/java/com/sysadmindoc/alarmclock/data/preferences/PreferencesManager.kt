@@ -19,6 +19,7 @@ import com.sysadmindoc.alarmclock.domain.JetLagDirection
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.VacationDates
+import com.sysadmindoc.alarmclock.service.AutomationApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -122,6 +123,8 @@ data class AppSettings(
     val homeAssistantRingService: String = "",
     val homeAssistantSnoozeService: String = "",
     val homeAssistantDismissService: String = "",
+    // Automation apps, like Tasker, that get a broadcast for every alarm event.
+    val alarmEventPackages: String = "",
     // F13: Public holiday auto-skip
     val holidayAutoSkipEnabled: Boolean = false,
     val holidayCountryCode: String = "",  // ISO 3166-1 alpha-2 (e.g. "US", "GB")
@@ -342,6 +345,7 @@ private fun AppSettings.sanitized(): AppSettings {
         homeAssistantRingService = homeAssistantRingService.trim().lowercase(Locale.US).take(128),
         homeAssistantSnoozeService = homeAssistantSnoozeService.trim().lowercase(Locale.US).take(128),
         homeAssistantDismissService = homeAssistantDismissService.trim().lowercase(Locale.US).take(128),
+        alarmEventPackages = alarmEventPackages.trim().take(AutomationApps.MAX_CHARS),
         webhookDeliveryLog = normalizedWebhookLog,
         holidayCountryCode = normalizedHolidayCountryCode,
         holidayRegionCode = normalizedHolidayRegionCode,
@@ -469,6 +473,7 @@ class PreferencesManager @Inject constructor(
         val HOME_ASSISTANT_RING_SERVICE = stringPreferencesKey("home_assistant_ring_service")
         val HOME_ASSISTANT_SNOOZE_SERVICE = stringPreferencesKey("home_assistant_snooze_service")
         val HOME_ASSISTANT_DISMISS_SERVICE = stringPreferencesKey("home_assistant_dismiss_service")
+        val ALARM_EVENT_PACKAGES = stringPreferencesKey("alarm_event_packages")
         val HOLIDAY_AUTO_SKIP = booleanPreferencesKey("holiday_auto_skip")
         val HOLIDAY_COUNTRY_CODE = stringPreferencesKey("holiday_country_code")
         val HOLIDAY_REGION_CODE = stringPreferencesKey("holiday_region_code")
@@ -707,6 +712,7 @@ class PreferencesManager @Inject constructor(
         homeAssistantRingService = this[Keys.HOME_ASSISTANT_RING_SERVICE] ?: "",
         homeAssistantSnoozeService = this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] ?: "",
         homeAssistantDismissService = this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] ?: "",
+        alarmEventPackages = this[Keys.ALARM_EVENT_PACKAGES] ?: "",
         holidayAutoSkipEnabled = this[Keys.HOLIDAY_AUTO_SKIP] ?: false,
         holidayCountryCode = this[Keys.HOLIDAY_COUNTRY_CODE] ?: "",
         holidayRegionCode = this[Keys.HOLIDAY_REGION_CODE] ?: "",
@@ -840,6 +846,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.HOME_ASSISTANT_RING_SERVICE] = s.homeAssistantRingService
         this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] = s.homeAssistantSnoozeService
         this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] = s.homeAssistantDismissService
+        this[Keys.ALARM_EVENT_PACKAGES] = s.alarmEventPackages
         this[Keys.HOLIDAY_AUTO_SKIP] = s.holidayAutoSkipEnabled
         this[Keys.HOLIDAY_COUNTRY_CODE] = s.holidayCountryCode
         this[Keys.HOLIDAY_REGION_CODE] = s.holidayRegionCode

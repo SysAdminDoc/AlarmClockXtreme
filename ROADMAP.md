@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Let Tasker and MacroDroid receive the app's broadcasts
-  Why: alarm events and the "Broadcast" dismiss action are sent only to this app itself, though the README and the editor promise automation apps. The action still reports success.
-  Evidence: `service/DismissActionExecutor.kt:197`, `service/AlarmBroadcastContract.kt:34`, README lines 67 and 175. `DismissActionExecutorTest` pins the wrong package, so that test is itself wrong. BlackyHawky 2.40 made its alarm start and end broadcasts public for the same apps (https://github.com/BlackyHawky/Clock/releases/tag/2.40).
-  Touches: both files, a "Send alarm events to" app setting, README. Keep the broadcast explicit: an open one would show alarm names to every app.
-  Acceptance: the executor accepts `package/ACTION` and targets that package. A receiver in a test package gets fired, snoozed and dismissed events.
-  Complexity: M
-
 - [ ] P2 — Show whether Home Assistant accepted the last call, and let a service name its target
   Why: failed calls leave no trace, and "domain.service" sends an empty body, so `light.turn_on` does nothing.
   Evidence: `integration/homeassistant/HomeAssistantClient.kt:100-153`, `:228-267`, hint at `res/values/strings.xml:2668`. https://contributors.home-assistant.io/core/internals/rest-api/

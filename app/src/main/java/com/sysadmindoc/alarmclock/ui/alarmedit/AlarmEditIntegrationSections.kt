@@ -63,6 +63,7 @@ import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
+import com.sysadmindoc.alarmclock.service.BroadcastTarget
 import com.sysadmindoc.alarmclock.service.DismissActionExecutor
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -194,6 +195,16 @@ internal fun LazyListScope.alarmEditIntegrationSections(
             ) {
                 SettingsHint(
                     stringResource(R.string.alarm_edit_dismiss_action_invalid),
+                    tone = HintTone.Warning
+                )
+            }
+            val hasEventApps by viewModel.hasEventApps.collectAsStateWithLifecycle()
+            if (state.dismissActionType == "BROADCAST" && !hasEventApps &&
+                BroadcastTarget.parse(state.dismissActionPayload)?.packageName == null &&
+                DismissActionExecutor.isAcceptablePayload("BROADCAST", state.dismissActionPayload)
+            ) {
+                SettingsHint(
+                    stringResource(R.string.alarm_edit_dismiss_action_broadcast_no_app),
                     tone = HintTone.Warning
                 )
             }

@@ -139,6 +139,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - When Android won't let an alarm run protected, you can dismiss or snooze it without the app closing. If Android cuts that ring off after you leave the screen, a notification with a repeating tone takes over until you answer it.
 - The "Are you actually up?" check closes when its minute is over. It used to keep the screen on and could come back after you dismissed the next ring. The last check no longer says the alarm will ring again.
 - The live preview in the widget picker is still there after a restart on Android 15 and later.
+- Tasker, MacroDroid and similar apps now receive alarm events. The app's broadcasts were addressed only to itself, so nothing else ever got one. Name the apps under Automation apps in Settings and they hear when an alarm rings, is snoozed, dismissed, missed or skipped. An alarm's own "Send a broadcast" action can now name its app too, as `package/action`.
 
 ## [1.17.0] - 2026-12-05
 
