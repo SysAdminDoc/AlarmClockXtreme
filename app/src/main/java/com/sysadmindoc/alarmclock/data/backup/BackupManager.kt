@@ -24,9 +24,12 @@ import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.sysadmindoc.alarmclock.R
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.delay
 
 @JsonClass(generateAdapter = true)
 data class AlarmBackup(
@@ -375,6 +378,9 @@ class BackupManager @Inject constructor(
          */
         const val MAX_IMPORT_CHARS = 4 * 1_048_576
         const val MAX_IMPORT_ALARMS = 1_000
+
+        private const val READ_BACK_ATTEMPTS = 5
+        private const val READ_BACK_WAIT_MILLIS = 600L
 
         /**
          * Media a backup can still resolve on this device.
@@ -757,18 +763,10 @@ class BackupManager @Inject constructor(
 
     suspend fun exportToUri(uri: Uri): Result<Int> {
         return try {
-            // Open the output stream FIRST so a permission-denied / cancelled
-            // SAF intent fails fast without doing any DB work. Previously we
-            // read every alarm and built the JSON before discovering the URI
-            // was unwritable.
-            val stream = context.contentResolver.openOutputStream(uri)
-                ?: return Result.failure(java.io.IOException("Unable to open file for writing"))
+            // The text comes first: opening the file empties it, so nothing
+            // may fail between that and the write.
             val json = export()
-            stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-            // Re-parse the JSON we just wrote to count alarms — cheap and avoids
-            // a second DB query that could race with a concurrent edit.
-            val alarmCount = adapter.fromJson(json)?.alarms?.size ?: 0
-            Result.success(alarmCount)
+            Result.success(alarmsIn(writeAndReadBack(uri, json)))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -780,17 +778,64 @@ class BackupManager @Inject constructor(
         }
 
         return try {
-            val stream = context.contentResolver.openOutputStream(uri)
-                ?: return Result.failure(java.io.IOException("Unable to open file for writing"))
-            val json = export()
-            val encryptedJson = EncryptedBackupCodec.encrypt(json, passphrase)
-            stream.use { it.write(encryptedJson.toByteArray(Charsets.UTF_8)) }
-            val alarmCount = adapter.fromJson(json)?.alarms?.size ?: 0
-            Result.success(alarmCount)
+            val encryptedJson = EncryptedBackupCodec.encrypt(export(), passphrase)
+            Result.success(alarmsIn(decryptJson(writeAndReadBack(uri, encryptedJson), passphrase)))
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
+    /**
+     * Saves [text] over whatever [uri] holds and returns what the file holds
+     * afterwards. Throws unless that is exactly [text]. When the write itself
+     * breaks off, the old contents go back.
+     */
+    private suspend fun writeAndReadBack(uri: Uri, text: String): String {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val before = runCatching { contentsOf(uri) }.getOrNull()?.takeIf { it.isNotEmpty() }
+        try {
+            write(uri, bytes)
+        } catch (e: Exception) {
+            if (before != null) runCatching { write(uri, before) }
+            throw e
+        }
+        // A cloud folder can take a moment to show what it was handed.
+        repeat(READ_BACK_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(READ_BACK_WAIT_MILLIS)
+            val saved = runCatching { contentsOf(uri) }.getOrNull()
+            if (saved != null && saved.contentEquals(bytes)) return String(saved, Charsets.UTF_8)
+        }
+        throw IOException("The saved backup reads back differently")
+    }
+
+    /** The whole file, or null when it's larger than any backup. */
+    private fun contentsOf(uri: Uri): ByteArray? = context.contentResolver.openInputStream(uri)?.use { input ->
+        val contents = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            contents.write(buffer, 0, read)
+            if (contents.size() > MAX_IMPORT_CHARS) return@use null
+        }
+        contents.toByteArray()
+    }
+
+    private fun write(uri: Uri, bytes: ByteArray) {
+        // "wt" empties the file first. A plain "w" may leave the end of a
+        // longer old backup behind, which import then refuses. A storage app
+        // that doesn't know "wt" gets "w", and the read-back judges the result.
+        val stream = try {
+            context.contentResolver.openOutputStream(uri, "wt")
+        } catch (e: SecurityException) {
+            throw e
+        } catch (_: Exception) {
+            context.contentResolver.openOutputStream(uri, "w")
+        } ?: throw IOException("Unable to open file for writing")
+        stream.use { it.write(bytes) }
+    }
+
+    private fun alarmsIn(json: String): Int = adapter.fromJson(json)?.alarms?.size ?: 0
 
     suspend fun inspectImportFromUri(uri: Uri): Result<BackupImportPreview> {
         return try {

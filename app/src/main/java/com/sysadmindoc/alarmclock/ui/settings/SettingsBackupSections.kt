@@ -159,6 +159,7 @@ import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -302,8 +303,8 @@ internal fun BackupRestoreSection(viewModel: SettingsViewModel, is24HourFormat: 
 
     fun launchBackupExport(kind: BackupExportKind) {
         when (kind) {
-            BackupExportKind.Plain -> exportLauncher.launch("alarmclock_backup.json")
-            BackupExportKind.Encrypted -> encryptedExportLauncher.launch("alarmclock_backup_encrypted.json")
+            BackupExportKind.Plain -> exportLauncher.launch(backupFileName(encrypted = false))
+            BackupExportKind.Encrypted -> encryptedExportLauncher.launch(backupFileName(encrypted = true))
         }
     }
 
@@ -574,6 +575,10 @@ private data class PendingFossifyImport(
 )
 
 /** Maps a sanitized Fossify inspect failure to its fixed user-facing copy. */
+/** Dated, so a new backup lands beside the last one instead of on top of it. */
+internal fun backupFileName(encrypted: Boolean, today: LocalDate = LocalDate.now()): String =
+    if (encrypted) "alarmclock_backup_encrypted_$today.json" else "alarmclock_backup_$today.json"
+
 private fun fossifyPreviewFailureRes(error: Throwable): Int =
     when ((error as? FossifyImportException)?.kind) {
         FossifyImportErrorKind.UNREADABLE -> R.string.settings_fossify_preview_unreadable

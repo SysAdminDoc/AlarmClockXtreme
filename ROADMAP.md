@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Truncate and read back a saved backup
-  Why: saving over a larger backup leaves its old tail behind, and import then rejects the file. The success message comes from memory, so nobody finds out until they need it.
-  Evidence: `data/backup/BackupManager.kt:761`, `:780` open with no mode. With no mode Android passes "w", which may or may not truncate depending on the storage app (https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r1/core/java/android/content/ContentResolver.java, https://developer.android.com/reference/android/content/ContentResolver).
-  Touches: `data/backup/BackupManager.kt` (build the text first, open with "wt", parse the file back before reporting success), `ui/settings/SettingsBackupSections.kt` (dated file name).
-  Acceptance: a test saves a long backup, then a short one to the same URI, and imports it. A failed export leaves the old file as it was.
-  Complexity: S
-
 - [ ] P1 — Keep this phone's integrations when a restore leaves them out
   Why: with "Restore integrations" off, the import writes blanks over the current webhook, Home Assistant, Hue, DIRIGERA, Routes key and feed settings. Per-alarm webhooks come in anyway, so a file from someone else can send each dismissal to them.
   Evidence: `data/backup/BackupManager.kt:516-545`, `:1085`, and `prepareForImport` near `:1215`, which strips only Guardian fields. `BackupManagerImportConsentTest` starts from blank settings.
