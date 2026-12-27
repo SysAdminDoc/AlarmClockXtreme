@@ -1,5 +1,8 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.annotation.StringRes
 import android.os.SystemClock
@@ -57,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -308,61 +312,64 @@ fun WordleChallengeView(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            (0 until challenge.maxGuesses).forEach { row ->
-                val guess = guesses.getOrNull(row)
-                val tileStates = if (guess != null) computeWordleTileStates(guess, challenge.target) else null
-                val isCurrentRow = row == guesses.size && !gameOver
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val tileSize = challengeCellSize(maxWidth, count = 5, gap = 6.dp, max = 48.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (0 until challenge.maxGuesses).forEach { row ->
+                    val guess = guesses.getOrNull(row)
+                    val tileStates = if (guess != null) computeWordleTileStates(guess, challenge.target) else null
+                    val isCurrentRow = row == guesses.size && !gameOver
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    (0 until 5).forEach { col ->
-                        val guessedCh = guess?.getOrNull(col) ?: ' '
-                        val displayCh = if (isCurrentRow) currentInput.getOrNull(col) ?: ' ' else guessedCh
-                        val state = tileStates?.getOrNull(col)
-                        val bgColor = when (state) {
-                            WordleLetterState.CORRECT -> DismissGreen
-                            WordleLetterState.PRESENT -> SnoozeYellow
-                            WordleLetterState.ABSENT  -> SurfaceCard
-                            null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
-                        }
-                        val borderColor = when {
-                            state != null -> Color.Transparent
-                            isCurrentRow  -> AccentBlue.copy(alpha = 0.6f)
-                            else          -> TextMuted.copy(alpha = 0.3f)
-                        }
-                        // Letter state is also signalled by color (green/yellow/dim),
-                        // so expose it to TalkBack / colorblind users as text instead of
-                        // relying on the tile background alone.
-                        val tileDescription = when {
-                            displayCh == ' ' -> stringResource(R.string.alarmfiring_empty)
-                            state == WordleLetterState.CORRECT -> stringResource(R.string.alarmfiring_correct_position, displayCh)
-                            state == WordleLetterState.PRESENT -> stringResource(R.string.alarmfiring_in_the_word_wrong_position, displayCh)
-                            state == WordleLetterState.ABSENT -> stringResource(R.string.alarmfiring_not_in_the_word, displayCh)
-                            else -> "$displayCh"
-                        }
-                        Card(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clearAndSetSemantics { contentDescription = tileDescription },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = CardDefaults.cardColors(containerColor = bgColor),
-                            border = BorderStroke(1.dp, borderColor)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(48.dp),
-                                contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        (0 until 5).forEach { col ->
+                            val guessedCh = guess?.getOrNull(col) ?: ' '
+                            val displayCh = if (isCurrentRow) currentInput.getOrNull(col) ?: ' ' else guessedCh
+                            val state = tileStates?.getOrNull(col)
+                            val bgColor = when (state) {
+                                WordleLetterState.CORRECT -> DismissGreen
+                                WordleLetterState.PRESENT -> SnoozeYellow
+                                WordleLetterState.ABSENT  -> SurfaceCard
+                                null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
+                            }
+                            val borderColor = when {
+                                state != null -> Color.Transparent
+                                isCurrentRow  -> AccentBlue.copy(alpha = 0.6f)
+                                else          -> TextMuted.copy(alpha = 0.3f)
+                            }
+                            // Letter state is also signalled by color (green/yellow/dim),
+                            // so expose it to TalkBack / colorblind users as text instead of
+                            // relying on the tile background alone.
+                            val tileDescription = when {
+                                displayCh == ' ' -> stringResource(R.string.alarmfiring_empty)
+                                state == WordleLetterState.CORRECT -> stringResource(R.string.alarmfiring_correct_position, displayCh)
+                                state == WordleLetterState.PRESENT -> stringResource(R.string.alarmfiring_in_the_word_wrong_position, displayCh)
+                                state == WordleLetterState.ABSENT -> stringResource(R.string.alarmfiring_not_in_the_word, displayCh)
+                                else -> "$displayCh"
+                            }
+                            Card(
+                                modifier = Modifier
+                                    .size(tileSize)
+                                    .clearAndSetSemantics { contentDescription = tileDescription },
+                                shape = RoundedCornerShape(8.dp),
+                                colors = CardDefaults.cardColors(containerColor = bgColor),
+                                border = BorderStroke(1.dp, borderColor)
                             ) {
-                                if (displayCh != ' ') {
-                                    Text(
-                                        text = displayCh.toString(),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (state != null) TextPrimary else TextSecondary
-                                    )
+                                Box(
+                                    modifier = Modifier.size(tileSize),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (displayCh != ' ') {
+                                        Text(
+                                            text = displayCh.toString(),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (state != null) TextPrimary else TextSecondary
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -397,28 +404,31 @@ fun WordleChallengeView(
 }
 
 
+/**
+ * Six fixed colors that look different from each other. The user's accent isn't
+ * one of them: it could be any of the rest, and then the changed tile didn't change.
+ */
+internal val SPOT_DIFFERENCE_COLORS = listOf(
+    Color(0xFF2F6FDB),
+    DismissGreen,
+    SnoozeYellow,
+    Color(0xFFE5534F),
+    Color(0xFFD07BE6),
+    TextPrimary
+)
+
 @Composable
 fun SpotDifferenceChallengeView(
     challenge: Challenge.SpotDifferenceChallenge,
     wrongAttempts: Int,
     onPick: (Int) -> Unit
 ) {
-    val palette = listOf(
-        AccentBlue,
-        DismissGreen,
-        SnoozeYellow,
-        AccentRed,
-        MaterialTheme.colorScheme.primary,
-        TextSecondary
-    )
     val changedTiles = remember(challenge) {
         challenge.baseTiles.toMutableList().also { it[challenge.changedIndex] = challenge.changedTile }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -433,7 +443,6 @@ fun SpotDifferenceChallengeView(
                 modifier = Modifier.weight(1f),
                 gridSize = challenge.gridSize,
                 tiles = challenge.baseTiles,
-                palette = palette,
                 enabled = false,
                 onPick = {}
             )
@@ -442,7 +451,6 @@ fun SpotDifferenceChallengeView(
                 modifier = Modifier.weight(1f),
                 gridSize = challenge.gridSize,
                 tiles = changedTiles,
-                palette = palette,
                 enabled = true,
                 onPick = onPick
             )
@@ -464,7 +472,6 @@ private fun DifferenceGrid(
     modifier: Modifier = Modifier,
     gridSize: Int,
     tiles: List<Int>,
-    palette: List<Color>,
     enabled: Boolean,
     onPick: (Int) -> Unit
 ) {
@@ -474,9 +481,9 @@ private fun DifferenceGrid(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(title, color = TextSecondary, style = MaterialTheme.typography.labelMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             tiles.chunked(gridSize).forEachIndexed { rowIndex, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEachIndexed { columnIndex, tile ->
                         val index = rowIndex * gridSize + columnIndex
                         val tileDescription = stringResource(
@@ -486,9 +493,9 @@ private fun DifferenceGrid(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(34.dp)
+                                .height(40.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(palette[tile % palette.size].copy(alpha = 0.9f))
+                                .background(SPOT_DIFFERENCE_COLORS[tile % SPOT_DIFFERENCE_COLORS.size])
                                 .clickable(enabled = enabled) { onPick(index) }
                                 .semantics { contentDescription = tileDescription }
                         )
@@ -508,9 +515,7 @@ fun ChessMateChallengeView(
 ) {
     val puzzle = challenge.puzzle
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -539,7 +544,7 @@ fun ChessMateChallengeView(
                             onClick = { onPick(move) },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(52.dp),
+                                .heightIn(min = 52.dp),
                             shape = AppButtonShape,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = SurfaceCard.copy(alpha = 0.84f),
@@ -558,7 +563,7 @@ fun ChessMateChallengeView(
                 accent = AccentRed,
                 icon = Icons.Default.WarningAmber
             )
-        } else {
+            // Names the mating square, so it's a hint, not part of the question.
             Text(
                 stringResource(puzzle.explanationRes),
                 color = TextMuted,
@@ -569,39 +574,61 @@ fun ChessMateChallengeView(
     }
 }
 
+/** Both squares have to stand apart and still carry white's pale and black's red letters. */
+internal val CHESS_LIGHT_SQUARE = Color(0xFF2A394D)
+internal val CHESS_DARK_SQUARE = SurfaceDark
+
 @Composable
 private fun ChessBoard(board: List<String>) {
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(SurfaceDark)
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        board.chunked(8).forEachIndexed { rowIndex, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                row.forEachIndexed { columnIndex, piece ->
-                    val light = (rowIndex + columnIndex) % 2 == 0
-                    Box(
-                        modifier = Modifier
-                            .size(31.dp)
-                            .background(
-                                if (light) SurfaceCard else SurfaceCard.copy(alpha = 0.52f),
-                                RoundedCornerShape(4.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (piece == ".") "" else piece,
-                            color = if (piece.firstOrNull()?.isUpperCase() == true) TextPrimary else AccentRed,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
+    // Everything here is sized in dp: letters that grew with the text size
+    // would outgrow their squares.
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val labelWidth = 16.dp
+        val square = challengeCellSize(maxWidth - labelWidth, count = 8, gap = 0.dp, max = 34.dp)
+        Column {
+            board.chunked(8).forEachIndexed { rowIndex, row ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChessLetter("${8 - rowIndex}", TextSecondary, 11.dp, Modifier.width(labelWidth))
+                    row.forEachIndexed { columnIndex, piece ->
+                        val light = (rowIndex + columnIndex) % 2 == 0
+                        Box(
+                            modifier = Modifier
+                                .size(square)
+                                .background(if (light) CHESS_LIGHT_SQUARE else CHESS_DARK_SQUARE),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece != ".") {
+                                ChessLetter(
+                                    text = piece,
+                                    color = if (piece[0].isUpperCase()) TextPrimary else AccentRed,
+                                    size = square * 0.55f
+                                )
+                            }
+                        }
                     }
+                }
+            }
+            Row(modifier = Modifier.padding(start = labelWidth, top = 4.dp)) {
+                ('a'..'h').forEach { file ->
+                    ChessLetter(file.toString(), TextSecondary, 11.dp, Modifier.width(square))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ChessLetter(text: String, color: Color, size: Dp, modifier: Modifier = Modifier) {
+    val fontSize = with(LocalDensity.current) { size.toSp() }
+    Text(
+        text = text,
+        color = color,
+        fontWeight = FontWeight.Bold,
+        fontSize = fontSize,
+        lineHeight = fontSize * 1.2f,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+    )
 }
 
 

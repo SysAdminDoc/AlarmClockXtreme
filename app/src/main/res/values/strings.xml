@@ -1698,7 +1698,7 @@
     <string name="challenge_original">Original</string>
     <string name="challenge_changed">Changed</string>
     <string name="challenge_tile_matches_look_single_color">That tile matches. Look for the single color swap.</string>
-    <string name="challenge_not_mate_yet_find_move">Not mate yet. Find the move marked with checkmate.</string>
+    <string name="challenge_not_mate_yet_find_move">Not mate yet. Look for another move.</string>
     <string name="challenge_rapid_reading">Rapid reading</string>
     <string name="challenge_word_was_not_stream_pick">That word was not in this stream. Pick the word you remember seeing.</string>
     <!-- Stats screen -->

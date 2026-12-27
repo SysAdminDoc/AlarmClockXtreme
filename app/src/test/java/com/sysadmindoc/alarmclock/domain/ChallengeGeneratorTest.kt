@@ -115,7 +115,10 @@ class ChallengeGeneratorTest {
             assertEquals(ChallengeType.CHESS_MATE, challenge.type)
             assertEquals(64, challenge.puzzle.board.size)
             assertTrue(challenge.puzzle.answer in challenge.puzzle.choices)
-            assertTrue(challenge.puzzle.answer.endsWith("#"))
+            assertTrue(
+                "a + or # gives the answer away",
+                challenge.puzzle.choices.none { it.endsWith("#") || it.endsWith("+") }
+            )
         }
     }
 

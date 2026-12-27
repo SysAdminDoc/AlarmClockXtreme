@@ -143,6 +143,9 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The live preview in the widget picker is still there after a restart on Android 15 and later.
 - Tasker, MacroDroid and similar apps now receive alarm events. The app's broadcasts were addressed only to itself, so nothing else ever got one. Name the apps under Automation apps in Settings and they hear when an alarm rings, is snoozed, dismissed, missed or skipped. An alarm's own "Send a broadcast" action can now name its app too, as `package/action`.
 - Large text, landscape or a cover screen can't push the buttons off the wake check, the timer finished screen, the welcome pages or the test alarm any more. The text above them scrolls, and every button is at least 56 dp tall.
+- Challenges fit narrow phones. The fourth Stroop color, the right edge of the maze, the chess board, the emoji cards and the Wordle tiles were cut off or squeezed on a 360 dp screen, and some sheep stood outside the field when animations are off.
+- Two of the three chess puzzles had no correct answer, and the hint under the board named the winning move before you'd tried. Every puzzle now has exactly one mating move, the board shows its ranks and files with squares you can tell apart, and the hint waits for a wrong try.
+- Spot the Difference could "change" a tile to the color it already had. It now uses six fixed colors that look different.
 
 ## [1.17.0] - 2026-12-05
 

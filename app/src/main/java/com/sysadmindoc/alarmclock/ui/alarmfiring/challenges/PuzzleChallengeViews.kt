@@ -1,5 +1,8 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.res.pluralStringResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.RepeatMode
@@ -110,44 +113,47 @@ fun MazeChallengeView(
             AppStatusChip(label = stringResource(R.string.challenge_exit), color = AccentRed)
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (row in 0 until size) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (col in 0 until size) {
-                        val idx = row * size + col
-                        val isWall = idx in challenge.walls
-                        val isStart = idx == challenge.startPos
-                        val isEnd = idx == challenge.endPos
-                        val isCurrent = idx == currentPos
-                        val isInvalidFlash = idx == invalidFlashIdx
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val cellSize = challengeCellSize(maxWidth, count = size, gap = 4.dp, max = 52.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (row in 0 until size) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (col in 0 until size) {
+                            val idx = row * size + col
+                            val isWall = idx in challenge.walls
+                            val isStart = idx == challenge.startPos
+                            val isEnd = idx == challenge.endPos
+                            val isCurrent = idx == currentPos
+                            val isInvalidFlash = idx == invalidFlashIdx
 
-                        val bgColor = when {
-                            isInvalidFlash -> AccentRed.copy(alpha = 0.38f)
-                            isWall -> SurfaceDark
-                            isCurrent -> AccentBlue
-                            isStart -> DismissGreen.copy(alpha = 0.28f)
-                            isEnd -> AccentRed.copy(alpha = 0.42f)
-                            else -> SurfaceCard
-                        }
+                            val bgColor = when {
+                                isInvalidFlash -> AccentRed.copy(alpha = 0.38f)
+                                isWall -> SurfaceDark
+                                isCurrent -> AccentBlue
+                                isStart -> DismissGreen.copy(alpha = 0.28f)
+                                isEnd -> AccentRed.copy(alpha = 0.42f)
+                                else -> SurfaceCard
+                            }
 
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(bgColor)
-                                .clickable(enabled = !isWall) {
-                                    if (!isAdjacent(currentPos, idx)) {
-                                        invalidFlashIdx = idx
-                                    } else {
-                                        onTapCell(idx)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when {
-                                isCurrent -> Icon(Icons.Default.Person, contentDescription = stringResource(R.string.challenge_position), tint = TextPrimary, modifier = Modifier.size(22.dp))
-                                isStart -> Text(stringResource(R.string.challenge_s), color = DismissGreen, fontWeight = FontWeight.Bold)
-                                isEnd -> Text(stringResource(R.string.challenge_e), color = AccentRed, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier
+                                    .size(cellSize)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(bgColor)
+                                    .clickable(enabled = !isWall) {
+                                        if (!isAdjacent(currentPos, idx)) {
+                                            invalidFlashIdx = idx
+                                        } else {
+                                            onTapCell(idx)
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                when {
+                                    isCurrent -> Icon(Icons.Default.Person, contentDescription = stringResource(R.string.challenge_position), tint = TextPrimary, modifier = Modifier.size(22.dp))
+                                    isStart -> Text(stringResource(R.string.challenge_s), color = DismissGreen, fontWeight = FontWeight.Bold)
+                                    isEnd -> Text(stringResource(R.string.challenge_e), color = AccentRed, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
@@ -177,7 +183,8 @@ fun CountSheepChallengeView(
     onGoatTap: () -> Unit
 ) {
     val progress = (tapped.toFloat() / challenge.targetCount).coerceIn(0f, 1f)
-    val drift = if (LocalMotionEnabled.current) {
+    val moving = LocalMotionEnabled.current
+    val drift = if (moving) {
         rememberInfiniteTransition(label = "sheep-drift").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
@@ -223,7 +230,7 @@ fun CountSheepChallengeView(
     ) {
         ChallengeSupportText(stringResource(R.string.challenge_sheep_instructions))
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(260.dp)
@@ -238,13 +245,20 @@ fun CountSheepChallengeView(
                 )
         ) {
             val rowHeight = 40.dp
+            val fieldWidth = maxWidth
             creatures.forEach { c ->
-                // Phase-shifted horizontal drift per creature
-                val x = (((drift + c.phase) % 1f) * 1.4f) - 0.2f
+                // Phase-shifted horizontal drift per creature, in from one edge
+                // and out past the other. With animations off they all stand
+                // inside the field.
+                val x = if (moving) {
+                    fieldWidth * ((((drift + c.phase) % 1f) * 1.4f) - 0.2f)
+                } else {
+                    (fieldWidth - rowHeight) * (c.phase / 0.8f).coerceAtMost(1f)
+                }
                 Box(
                     modifier = Modifier
                         .offset(
-                            x = (x * 320f).dp,
+                            x = x,
                             y = (c.row * 40).dp + 8.dp
                         )
                         .size(rowHeight)
@@ -364,21 +378,30 @@ fun StroopChallengeView(
                 .background(SurfaceCard),
             contentAlignment = Alignment.Center
         ) {
+            // Large text shrinks to fit: a word broken in two is hard to read.
             Text(
                 text = names[challenge.wordIndex].uppercase(),
                 color = palette[challenge.inkColorIndex],
-                fontSize = 48.sp,
-                lineHeight = 56.sp,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 48.sp),
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = 318.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             challenge.choices.forEach { idx ->
                 val choiceDescription = stringResource(R.string.alarmfiring_choice, names[idx])
                 Box(
                     modifier = Modifier
-                        .size(width = 72.dp, height = 56.dp)
+                        .weight(1f)
+                        .height(56.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette[idx])
                         .clickable { onPick(idx) }

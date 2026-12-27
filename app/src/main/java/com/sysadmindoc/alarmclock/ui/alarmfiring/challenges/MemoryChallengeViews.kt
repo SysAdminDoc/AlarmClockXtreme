@@ -360,56 +360,59 @@ fun EmojiMemoryChallengeView(
         val cols = 4
         // A pair count that isn't a multiple of two leaves the last row short (#80).
         val rows = (challenge.cards.size + cols - 1) / cols
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (0 until rows).forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    (0 until cols).forEach { col ->
-                        val idx = row * cols + col
-                        if (idx >= challenge.cards.size) return@forEach
-                        val isFaceUp = phase == EmojiMemoryPhase.REVEALING ||
-                                idx in matchedIndices || idx in flippedIndices
-                        val isMatched = idx in matchedIndices
-                        val bgColor = when {
-                            isMatched -> DismissGreen.copy(alpha = 0.25f)
-                            isFaceUp  -> SurfaceCard
-                            else      -> SurfaceDark
-                        }
-                        val borderColor = when {
-                            isMatched                 -> DismissGreen
-                            isFaceUp && !isMatched    -> AccentBlue
-                            else                      -> TextMuted.copy(alpha = 0.3f)
-                        }
-                        Card(
-                            modifier = Modifier
-                                .size(62.dp)
-                                .clickable(
-                                    enabled = phase == EmojiMemoryPhase.INPUT &&
-                                            !isMatched && idx !in flippedIndices
-                                ) { onCardFlip(idx) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = bgColor),
-                            border = BorderStroke(1.dp, borderColor)
-                        ) {
-                            Box(
-                                modifier = Modifier.size(62.dp),
-                                contentAlignment = Alignment.Center
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val cardSize = challengeCellSize(maxWidth, count = cols, gap = 8.dp, max = 62.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (0 until rows).forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        (0 until cols).forEach { col ->
+                            val idx = row * cols + col
+                            if (idx >= challenge.cards.size) return@forEach
+                            val isFaceUp = phase == EmojiMemoryPhase.REVEALING ||
+                                    idx in matchedIndices || idx in flippedIndices
+                            val isMatched = idx in matchedIndices
+                            val bgColor = when {
+                                isMatched -> DismissGreen.copy(alpha = 0.25f)
+                                isFaceUp  -> SurfaceCard
+                                else      -> SurfaceDark
+                            }
+                            val borderColor = when {
+                                isMatched                 -> DismissGreen
+                                isFaceUp && !isMatched    -> AccentBlue
+                                else                      -> TextMuted.copy(alpha = 0.3f)
+                            }
+                            Card(
+                                modifier = Modifier
+                                    .size(cardSize)
+                                    .clickable(
+                                        enabled = phase == EmojiMemoryPhase.INPUT &&
+                                                !isMatched && idx !in flippedIndices
+                                    ) { onCardFlip(idx) },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = bgColor),
+                                border = BorderStroke(1.dp, borderColor)
                             ) {
-                                if (isFaceUp) {
-                                    Text(
-                                        text = EMOJI_MEMORY_SYMBOLS[challenge.cards[idx]],
-                                        fontSize = 26.sp
-                                    )
-                                } else {
-                                    Text(
-                                        text = "?",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = TextMuted,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                Box(
+                                    modifier = Modifier.size(cardSize),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isFaceUp) {
+                                        Text(
+                                            text = EMOJI_MEMORY_SYMBOLS[challenge.cards[idx]],
+                                            fontSize = 26.sp
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "?",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = TextMuted,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
@@ -101,6 +102,10 @@ fun computeWordleTileStates(guess: String, target: String): List<WordleLetterSta
     return result
 }
 
+
+/** The side of one of [count] equal cells in a row [width] wide, never more than [max]. */
+internal fun challengeCellSize(width: Dp, count: Int, gap: Dp, max: Dp): Dp =
+    ((width - gap * (count - 1)) / count).coerceAtMost(max)
 
 @Composable
 internal fun ChallengeSupportText(

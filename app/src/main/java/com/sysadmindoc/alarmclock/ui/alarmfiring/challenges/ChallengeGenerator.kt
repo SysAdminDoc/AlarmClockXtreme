@@ -285,12 +285,14 @@ internal val WORDLE_WORDS = listOf(
     "POISE", "TRUST", "SIREN", "EMBER", "FLINT", "CLOUD", "STORM", "PRIME", "RAISE", "EAGLE"
 )
 
-private val CHESS_MATE_PUZZLES = listOf(
+// Exactly one choice mates and the others are legal moves. They carry no + or #,
+// which would give the answer away.
+internal val CHESS_MATE_PUZZLES = listOf(
     ChessMatePuzzle(
         titleRes = R.string.chess_puzzle_back_rank_net_title,
         board = listOf(
             ".", ".", ".", ".", ".", "r", "k", ".",
-            ".", ".", ".", ".", ".", "p", "p", "p",
+            "p", ".", ".", ".", ".", ".", "p", "p",
             ".", ".", ".", ".", ".", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
@@ -299,42 +301,42 @@ private val CHESS_MATE_PUZZLES = listOf(
             ".", ".", ".", ".", ".", "R", "K", "."
         ),
         sideToMoveRes = R.string.chess_side_white,
-        choices = listOf("Qxf8#", "Qg8#", "Qe8+", "Rf8+"),
-        answer = "Qxf8#",
+        choices = listOf("Qxf8", "Qf7", "Qxa7", "Qb6"),
+        answer = "Qxf8",
         explanationRes = R.string.chess_puzzle_back_rank_net_explanation
     ),
     ChessMatePuzzle(
         titleRes = R.string.chess_puzzle_corner_squeeze_title,
         board = listOf(
             "k", ".", ".", ".", ".", ".", ".", ".",
-            "p", "p", "Q", ".", ".", ".", ".", ".",
-            "K", ".", ".", ".", ".", ".", ".", ".",
+            ".", "p", ".", ".", ".", ".", ".", ".",
+            ".", "K", ".", ".", ".", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
-            ".", ".", ".", ".", ".", ".", ".", ".",
+            ".", ".", ".", ".", "Q", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", "."
         ),
         sideToMoveRes = R.string.chess_side_white,
-        choices = listOf("Qb7#", "Qc8#", "Qxa7+", "Kb5"),
-        answer = "Qb7#",
+        choices = listOf("Qxb7", "Qa4", "Qe5", "Kc7"),
+        answer = "Qxb7",
         explanationRes = R.string.chess_puzzle_corner_squeeze_explanation
     ),
     ChessMatePuzzle(
         titleRes = R.string.chess_puzzle_battery_finish_title,
         board = listOf(
-            ".", ".", ".", ".", "r", ".", "k", ".",
-            ".", ".", ".", ".", ".", "p", "p", "p",
+            ".", ".", ".", "q", "k", "b", ".", ".",
+            ".", ".", ".", "p", ".", "p", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
-            ".", ".", ".", ".", ".", ".", ".", ".",
+            ".", ".", ".", ".", "p", ".", ".", ".",
             ".", ".", "B", ".", ".", ".", ".", ".",
+            ".", ".", ".", ".", ".", "Q", ".", ".",
             ".", ".", ".", ".", ".", ".", ".", ".",
-            ".", ".", ".", ".", ".", "Q", "P", "P",
-            ".", ".", ".", ".", ".", ".", "K", "."
+            ".", ".", ".", ".", "K", ".", ".", "."
         ),
         sideToMoveRes = R.string.chess_side_white,
-        choices = listOf("Qxf7#", "Bxf7+", "Qe8+", "Qg8+"),
-        answer = "Qxf7#",
+        choices = listOf("Qxf7", "Bxf7", "Qh5", "Qa8"),
+        answer = "Qxf7",
         explanationRes = R.string.chess_puzzle_battery_finish_explanation
     )
 )
@@ -598,7 +600,7 @@ object ChallengeGenerator {
 
     private fun generateSpotDifference(): Challenge.SpotDifferenceChallenge {
         val gridSize = 4
-        val paletteSize = 6
+        val paletteSize = SPOT_DIFFERENCE_COLORS.size
         val baseTiles = List(gridSize * gridSize) { Random.nextInt(0, paletteSize) }
         val changedIndex = baseTiles.indices.random()
         val changedTile = ((baseTiles[changedIndex] + Random.nextInt(1, paletteSize)) % paletteSize)

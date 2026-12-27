@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Fix challenges that clip or can't be told apart on a 360 dp phone
-  Why: Stroop needs 318 dp and gets 268, so the fourth color is a sliver. The chess board overflows and its squares barely differ. Spot the difference can show the same blue twice.
-  Evidence: `ui/alarmfiring/challenges/PuzzleChallengeViews.kt:376-388` (four 72 dp pads), `:180-257`, `BoardWordChallengeViews.kt:406-413` (`AccentBlue` and the theme's primary), `:572-604` (31 dp squares), `ChallengeGenerator.kt:599-610`.
-  Touches: those files.
-  Acceptance: layout tests at 360 and 320 dp find every choice fully visible. A generator test finds the changed tile's color different in 1,000 puzzles. Chess squares contrast at least 1.5:1 and show coordinates.
-  Complexity: M
-
 - [ ] P2 — Use readable text on bright challenge colors
   Why: "Submit guess" is 1.94:1, Wordle letters are 1.62:1 on green and 1.43:1 on yellow. WCAG AA asks for 4.5:1.
   Evidence: `ui/alarmfiring/challenges/BoardWordChallengeViews.kt:326-364`, `:393`, `MathChallengeViews.kt:~569`, ratios computed from `ui/theme/Color.kt`. `ui/theme/AccentContrast.kt:28` already picks a readable color.
