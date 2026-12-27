@@ -113,6 +113,8 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - When Android refuses to let an alarm ring by itself, the backup screen that lights up now starts the ring, and a repeating tone plays until it does. It used to be a lit, silent phone. Alarms set to be silent stay silent.
 - An internet radio alarm switches to a regular alarm tone when the station closes the stream. It used to go quiet and stay that way until the alarm gave up.
 - An alarm due in the first minute after the phone restarts keeps its notification, its buttons and its protection from being cut off. Android 15 and later could take all three away. If Android won't let an alarm start at all, its screen comes up with a repeating tone.
+- An alarm that comes due while the phone is off or restarting now rings when the phone comes back, up to 15 minutes late. Later than that, it goes into the history as missed and one notification names every alarm you missed. It used to move on to its next day, or switch itself off, without telling you.
+- Restarting the phone no longer ends an alarm that's ringing. It rings again within about half a minute, even before you unlock the phone, and keeps its snooze count and wake-up checks. An alarm that began more than an hour ago is listed as missed instead.
 
 ## [1.17.0] - 2026-12-05
 

@@ -96,6 +96,8 @@
     <string name="notif_skip_action">Skip this alarm</string>
     <string name="notif_next_alarm_title">Next: %1$s</string>
     <string name="notif_missed_title">Missed alarm</string>
+    <string name="notif_missed_while_off_title">Missed while the phone was off</string>
+    <string name="notif_missed_while_off_item">%1$s at %2$s</string>
     <string name="notif_smart_alarm_title">Smart alarm active</string>
     <string name="notif_smart_alarm_text">Watching for movement before your alarm…</string>
     <string name="notif_timer_finished_title">Timer finished</string>

@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.directboot
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.SharedPreferences
 import android.text.format.DateFormat
 import android.util.Log
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -30,6 +31,30 @@ object DirectBootAlarmCache {
     private const val KEY_INCIDENT_ENDED_AT = "pending_incident_ended_at"
     private const val KEY_INCIDENT_AUTO_STOPPED = "pending_incident_auto_stopped"
     private const val DIRECT_BOOT_SHOW_REQUEST_CODE = 91_700
+
+    // The ring that is going, in a file of its own: the cache above moves on to
+    // the next alarm while this one still rings.
+    private const val RINGING_PREFS_NAME = "direct_boot_ringing"
+    private const val KEY_RING_STARTED_AT = "started_at"
+    private const val KEY_RING_ENDED_AT = "ended_at"
+    private const val KEY_RING_STOPPED_BY_HAND = "stopped_by_hand"
+
+    /** A ring a restart cut off comes back for this long after it began. */
+    const val CUT_OFF_RING_MAX_AGE_MS = 60 * 60_000L
+
+    /** An alarm that came due while the phone was off still rings this late. */
+    const val LATE_RING_MAX_AGE_MS = 15 * 60_000L
+
+    // A phone without a screen lock is unlocked within seconds of starting, and
+    // then the real ring takes over.
+    private const val RING_AFTER_RESTART_DELAY_MS = 20_000L
+
+    data class Ringing(
+        val snapshot: DirectBootAlarmSnapshot,
+        val startedAt: Long,
+        val endedAt: Long = 0L,
+        val stoppedByHand: Boolean = false
+    )
 
     data class DirectBootFiredRecord(
         val alarmId: Long,
@@ -124,23 +149,100 @@ object DirectBootAlarmCache {
         return true
     }
 
+    /**
+     * Arms what has to ring before the first unlock: the next alarm at its
+     * time, and shortly from now a ring the restart cut off or one that came
+     * due while the phone was off.
+     */
     fun scheduleCachedAlarm(context: Context, now: Long = System.currentTimeMillis()): Boolean {
         val snapshot = read(context)
-        if (snapshot?.isSchedulable(now) != true) {
-            clear(context)
-            return false
-        }
+        val upcoming = snapshot?.takeIf { it.isSchedulable(now) }
+        val late = snapshot?.takeIf { it.isLate(now) }
+        if (upcoming == null && late == null) clear(context)
+        val cutOff = readRinging(context)
+            ?.takeIf { it.endedAt == 0L && now - it.startedAt in 0L..CUT_OFF_RING_MAX_AGE_MS }
+            ?.snapshot
+        val overdue = listOfNotNull(cutOff, late).maxByOrNull { it.triggerTime }
 
         return try {
-            scheduleFallback(context, snapshot)
-            true
+            upcoming?.let { scheduleFallback(context, it, it.triggerTime) }
+            overdue?.let {
+                scheduleFallback(context, it, now + RING_AFTER_RESTART_DELAY_MS, afterRestart = true)
+            }
+            upcoming != null || overdue != null
         } catch (e: Exception) {
             Log.e(TAG, "Failed to schedule direct-boot fallback alarm", e)
             false
         }
     }
 
-    fun cancelScheduledFallback(context: Context, alarmId: Long) {
+    private fun DirectBootAlarmSnapshot.isLate(now: Long): Boolean =
+        schemaVersion == DirectBootAlarmSnapshot.CURRENT_SCHEMA_VERSION &&
+            now - triggerTime in 0L..LATE_RING_MAX_AGE_MS
+
+    /** Once the phone is unlocked the full ring takes over from an overdue one that hasn't begun. */
+    fun cancelRingAfterRestart(context: Context) {
+        listOfNotNull(read(context), readRinging(context)?.snapshot).forEach {
+            cancelFallback(context, it.alarmId, afterRestart = true)
+        }
+    }
+
+    /** Keeps what the screen before first unlock needs, should the phone restart during this ring. */
+    fun saveRinging(
+        context: Context,
+        alarm: Alarm,
+        scheduledAt: Long,
+        startedAt: Long,
+        now: Long = System.currentTimeMillis()
+    ) {
+        if (alarm.id <= 0L || scheduledAt <= 0L) return
+        writeRinging(context, snapshotOf(context, alarm, scheduledAt, now), startedAt)
+    }
+
+    fun clearRinging(context: Context, alarmId: Long) {
+        val prefs = ringingPrefs(context)
+        if (prefs.getLong(KEY_ALARM_ID, -1L) == alarmId) prefs.edit().clear().apply()
+    }
+
+    fun readRinging(context: Context): Ringing? {
+        val prefs = ringingPrefs(context)
+        val snapshot = snapshotFrom(prefs) ?: return null
+        return Ringing(
+            snapshot = snapshot,
+            startedAt = prefs.getLong(KEY_RING_STARTED_AT, 0L),
+            endedAt = prefs.getLong(KEY_RING_ENDED_AT, 0L),
+            stoppedByHand = prefs.getBoolean(KEY_RING_STOPPED_BY_HAND, false)
+        )
+    }
+
+    /** True when the alarm set for [triggerTime] already rang before the first unlock. */
+    fun rangBeforeUnlock(context: Context, alarmId: Long, triggerTime: Long): Boolean {
+        val prefs = prefs(context)
+        return prefs.getLong(KEY_FIRED_ALARM_ID, -1L) == alarmId &&
+            prefs.getLong(KEY_FIRED_TRIGGER_TIME, 0L) == triggerTime
+    }
+
+    /** For a ring that starts over after the unlock, so its end is what counts. */
+    fun forgetRangBeforeUnlock(context: Context, alarmId: Long) {
+        val prefs = prefs(context)
+        if (prefs.getLong(KEY_FIRED_ALARM_ID, -1L) != alarmId) return
+        prefs.edit()
+            .remove(KEY_FIRED_ALARM_ID)
+            .remove(KEY_FIRED_TRIGGER_TIME)
+            .remove(KEY_FIRED_AT)
+            .apply()
+    }
+
+    private fun writeRinging(context: Context, snapshot: DirectBootAlarmSnapshot, startedAt: Long) {
+        put(ringingPrefs(context).edit().clear(), snapshot)
+            .putLong(KEY_RING_STARTED_AT, startedAt)
+            .apply()
+    }
+
+    fun cancelScheduledFallback(context: Context, alarmId: Long) =
+        cancelFallback(context, alarmId, afterRestart = false)
+
+    private fun cancelFallback(context: Context, alarmId: Long, afterRestart: Boolean) {
         val protectedContext = protectedContext(context)
         val pendingIntent = DirectBootAlarmReceiver.pendingIntent(
             context = protectedContext,
@@ -153,7 +255,8 @@ object DirectBootAlarmCache {
                 vibrationEnabled = true,
                 updatedAt = 0L
             ),
-            flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            afterRestart = afterRestart
         ) ?: return
         val alarmManager = protectedContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.cancel(pendingIntent)
@@ -170,8 +273,13 @@ object DirectBootAlarmCache {
             .putLong(KEY_INCIDENT_FIRED_AT, firedAt)
             .remove(KEY_INCIDENT_ENDED_AT)
             .remove(KEY_INCIDENT_AUTO_STOPPED)
-        read(context)?.let { current ->
-            if (current.alarmId == alarmId) {
+        // A ring brought back after a restart keeps the time it first began.
+        val ringing = readRinging(context)?.snapshot
+        val known = ringing?.alarmId == alarmId && ringing.triggerTime == triggerTime
+        read(context)?.takeIf { it.alarmId == alarmId }?.let { current ->
+            if (!known) writeRinging(context, current.copy(triggerTime = triggerTime), firedAt)
+            // It may already hold this alarm's next day, which is still to come.
+            if (current.triggerTime <= triggerTime) {
                 edit
                     .remove(KEY_SCHEMA_VERSION)
                     .remove(KEY_ALARM_ID)
@@ -196,6 +304,13 @@ object DirectBootAlarmCache {
         autoStopped: Boolean
     ) {
         if (alarmId <= 0L || endedAt <= 0L) return
+        val ringing = ringingPrefs(context)
+        if (ringing.getLong(KEY_ALARM_ID, -1L) == alarmId) {
+            ringing.edit()
+                .putLong(KEY_RING_ENDED_AT, endedAt)
+                .putBoolean(KEY_RING_STOPPED_BY_HAND, !autoStopped)
+                .apply()
+        }
         val p = prefs(context)
         if (p.getLong(KEY_INCIDENT_ALARM_ID, -1L) != alarmId) return
         p.edit()
@@ -276,8 +391,9 @@ object DirectBootAlarmCache {
         return true
     }
 
-    fun read(context: Context): DirectBootAlarmSnapshot? {
-        val prefs = prefs(context)
+    fun read(context: Context): DirectBootAlarmSnapshot? = snapshotFrom(prefs(context))
+
+    private fun snapshotFrom(prefs: SharedPreferences): DirectBootAlarmSnapshot? {
         val alarmId = prefs.getLong(KEY_ALARM_ID, -1L)
         val triggerTime = prefs.getLong(KEY_TRIGGER_TIME, 0L)
         if (alarmId <= 0L || triggerTime <= 0L) return null
@@ -302,9 +418,11 @@ object DirectBootAlarmCache {
         )
     }
 
-    private fun write(context: Context, snapshot: DirectBootAlarmSnapshot) {
-        prefs(context).edit()
-            .putInt(KEY_SCHEMA_VERSION, snapshot.schemaVersion)
+    private fun write(context: Context, snapshot: DirectBootAlarmSnapshot) =
+        put(prefs(context).edit(), snapshot).apply()
+
+    private fun put(edit: SharedPreferences.Editor, snapshot: DirectBootAlarmSnapshot) =
+        edit.putInt(KEY_SCHEMA_VERSION, snapshot.schemaVersion)
             .putLong(KEY_ALARM_ID, snapshot.alarmId)
             .putLong(KEY_TRIGGER_TIME, snapshot.triggerTime)
             .putString(KEY_LABEL, snapshot.label)
@@ -314,18 +432,24 @@ object DirectBootAlarmCache {
             .putLong(KEY_UPDATED_AT, snapshot.updatedAt)
             .putString(KEY_TIMEZONE_POLICY, snapshot.timezonePolicy)
             .putString(KEY_FIXED_TIMEZONE_ID, snapshot.fixedTimezoneId)
-            .apply()
-    }
 
-    private fun scheduleFallback(context: Context, snapshot: DirectBootAlarmSnapshot) {
+    private fun scheduleFallback(
+        context: Context,
+        snapshot: DirectBootAlarmSnapshot,
+        ringAt: Long,
+        afterRestart: Boolean = false
+    ) {
         val protectedContext = protectedContext(context)
         val alarmManager = protectedContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val operation = DirectBootAlarmReceiver.pendingIntent(protectedContext, snapshot)
-            ?: return
+        val operation = DirectBootAlarmReceiver.pendingIntent(
+            protectedContext,
+            snapshot,
+            afterRestart = afterRestart
+        ) ?: return
 
         try {
             alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(snapshot.triggerTime, showIntent(protectedContext)),
+                AlarmManager.AlarmClockInfo(ringAt, showIntent(protectedContext)),
                 operation
             )
         } catch (e: SecurityException) {
@@ -333,7 +457,7 @@ object DirectBootAlarmCache {
             try {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
-                    snapshot.triggerTime,
+                    ringAt,
                     operation
                 )
             } catch (fallback: Exception) {
@@ -361,6 +485,11 @@ object DirectBootAlarmCache {
 
     private fun prefs(context: Context) = protectedContext(context).getSharedPreferences(
         PREFS_NAME,
+        Context.MODE_PRIVATE
+    )
+
+    private fun ringingPrefs(context: Context) = protectedContext(context).getSharedPreferences(
+        RINGING_PREFS_NAME,
         Context.MODE_PRIVATE
     )
 

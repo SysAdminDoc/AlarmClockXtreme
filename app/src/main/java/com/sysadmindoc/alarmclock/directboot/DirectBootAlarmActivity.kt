@@ -32,6 +32,12 @@ class DirectBootAlarmActivity : Activity() {
         render(intent)
     }
 
+    // Its Stop button does nothing once the full alarm screen covers it.
+    override fun onStop() {
+        super.onStop()
+        if (getSystemService(UserManager::class.java)?.isUserUnlocked == true) finish()
+    }
+
     private fun configureLockScreenWindow() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)

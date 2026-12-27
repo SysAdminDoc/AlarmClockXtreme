@@ -39,6 +39,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
+import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
@@ -95,6 +96,9 @@ class AlarmService : Service() {
         const val EXTRA_CHALLENGE_RETRY_COUNT = "challenge_retry_count"
         const val EXTRA_CHALLENGE_SOLVE_TIME_MS = "challenge_solve_time_ms"
         const val EXTRA_WAKE_CONFIRM_REFIRE_COUNT = "wake_confirm_refire_count"
+
+        /** When a ring brought back after a restart first began. */
+        const val EXTRA_RING_STARTED_AT = "ring_started_at"
         const val EXTRA_CHALLENGE_DUCKING_ACTIVE = "challenge_ducking_active"
         const val EXTRA_CHALLENGE_DUCK_PERCENT = "challenge_duck_percent"
         private const val MIN_CUSTOM_SNOOZE_MINUTES = 1
@@ -550,7 +554,9 @@ class AlarmService : Service() {
                         wakeConfirmRefireCount = intent.getIntExtra(
                             EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0
                         ),
-                        redelivered = flags and START_FLAG_REDELIVERY != 0
+                        redelivered = flags and START_FLAG_REDELIVERY != 0,
+                        startedAtMillis = intent.getLongExtra(EXTRA_RING_STARTED_AT, 0L)
+                            .takeIf { it > 0L } ?: System.currentTimeMillis()
                     )
                     // Launch preemption finalization AFTER beginAlarmRing commits
                     // the new active ring id so finalizing the old alarm on IO
@@ -755,6 +761,11 @@ class AlarmService : Service() {
         val notification = buildAlarmNotification(alarm)
         if (currentFireId != fireId) return
         outcomes.publishFiring(testRun, alarm)
+        if (!testRun) {
+            AlarmRuntimeState.readActiveRing(this)?.takeIf { it.alarmId == alarmId }?.let {
+                DirectBootAlarmCache.saveRinging(this, alarm, it.scheduledAt, it.startedAtMillis)
+            }
+        }
         try {
             if (isForeground.compareAndSet(false, true)) {
                 try {

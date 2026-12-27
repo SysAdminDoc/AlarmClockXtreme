@@ -128,20 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Ring or report an alarm that came due while the phone was off
-  Why: after a boot the missed ring is recalculated without a word, even when it's one minute late, and a dated alarm is just switched off. An overnight update restart is enough. The Flutter `alarm` plugin settled on ringing up to 15 minutes late and dropping anything older.
-  Evidence: `receiver/BootReceiver.kt:66-76`, `domain/AlarmScheduler.kt:648-654`, `directboot/DirectBootAlarmCache.kt:127-132` (drops every past trigger). Missed events are written only inside `service/AlarmService.kt`. https://github.com/gdelataillade/alarm/issues/418
-  Touches: `worker/BootRescheduleWorker.kt`, `domain/AlarmScheduler.kt`, `directboot/DirectBootAlarmCache.kt`, the missed-alarm notification. Needs the first-minute item above, since a late ring starts inside that window. Build it with "Bring a ring back after the phone restarts".
-  Acceptance: boot tests with a trigger 1 and 14 minutes old ring once. At 16 minutes and 3 hours they record one MISSED event and post one notice. A trigger older than 24 hours posts nothing.
-  Complexity: M
-
-- [ ] P1 — Bring a ring back after the phone restarts
-  Why: restarting mid-ring ends the alarm for good, which covers a dead battery, a crash and a known dodge. Wake checks already survive a restart, the ring doesn't.
-  Evidence: `service/AlarmRuntimeState.kt:222-228` drops the record after a reboot, `receiver/BootReceiver.kt:66-76` clears the missed state. https://news.ycombinator.com/item?id=39753474 describes the dodge.
-  Touches: `receiver/BootReceiver.kt`, `service/AlarmRuntimeState.kt`, `directboot/DirectBootAlarmCache.kt`. If the ring began under 60 minutes ago, wasn't dismissed or snoozed and the alarm still exists, re-arm it with the same fire ID, snooze count and challenge, as `WakeConfirmReceiver.restorePending` does.
-  Acceptance: tests for a young, old, dismissed, snoozed and deleted ring across a boot. On an emulator, a reboot mid-ring rings again for a dated, an undated and a repeating alarm.
-  Complexity: M
-
 - [ ] P1 — Correct the status-icon switch, and use the strongest alarm call for re-rings
   Why: turning off "Show next-alarm status icon" moves every alarm to a weaker system call, while the switch says scheduling doesn't change. That call ran 2 to 5 minutes late on HyperOS 3 and 2 to 3 minutes early on an OPPO. Both were on time with the stronger one.
   Evidence: `res/values/strings.xml:845`, `domain/AlarmScheduler.kt:1066-1077`. The wake check's re-ring (`receiver/WakeConfirmReceiver.kt:284`), "Test now" (`service/AlarmTestRun.kt:166`) and the welcome test (`ui/onboarding/OnboardingTestAlarm.kt:115`) always use the weaker one. https://github.com/BlackyHawky/Clock/issues/774, https://github.com/Futsch1/medTimer/issues/1798. Wrong timing in this app is Likely.

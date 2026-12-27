@@ -94,6 +94,7 @@ class AlarmScheduler @Inject constructor(
         const val EXTRA_ALARM_FIRE_ID = "alarm_fire_id"
         const val EXTRA_SCHEDULED_AT = "scheduled_at"
         private const val ACTION_ALARM_FIRE = "com.sysadmindoc.alarmclock.ALARM_FIRE"
+        private const val ACTION_RING_AFTER_RESTART = "com.sysadmindoc.alarmclock.RING_AFTER_RESTART"
         // The countdown stores the end it was given and the scheduler may
         // nudge a snooze to at least a second out, so match loosely.
         private const val SNOOZE_COUNTDOWN_MATCH_MILLIS = 2_000L
@@ -667,7 +668,8 @@ class AlarmScheduler @Inject constructor(
      */
     suspend fun rescheduleAllInBatches(
         forceRecalculate: Boolean = false,
-        batchSize: Int = 25
+        batchSize: Int = 25,
+        leaveAlone: Long? = null
     ): Int {
         val now = System.currentTimeMillis()
         val enabledAlarms = repository.getEnabled()
@@ -675,6 +677,9 @@ class AlarmScheduler @Inject constructor(
         DirectBootAlarmCache.clear(context)
         enabledAlarms.chunked(safeBatchSize).forEach { batch ->
             batch.forEach { alarm ->
+                // About to ring again after a restart. The end of that ring
+                // sets the next one, or switches the alarm off.
+                if (alarm.id == leaveAlone) return@forEach
                 if (DirectBootAlarmCache.consumeFiredOneShotMarker(context, alarm, now)) {
                     repository.setEnabled(alarm.id, enabled = false, nextTrigger = 0)
                     disarm(alarm.id)
@@ -1509,6 +1514,47 @@ class AlarmScheduler @Inject constructor(
             alarmId.toInt(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /**
+     * Rings [ring] again in a moment, after a restart cut it off or kept it
+     * from ringing at all. An exact alarm may start the ring from the
+     * background, which work that runs at startup may not. The alarm's own arm
+     * and stored time stay as they are.
+     */
+    fun ringAfterRestart(ring: AlarmRuntimeState.ActiveRingState) {
+        val fireId = ring.fireId.ifBlank { AlarmIncidentEvent.fireIdFor(ring.alarmId, ring.scheduledAt) }
+        val ringAt = System.currentTimeMillis() + 1_000L
+        val operation = PendingIntent.getBroadcast(
+            context,
+            ring.alarmId.toInt(),
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(ACTION_RING_AFTER_RESTART)
+                .putExtra(EXTRA_ALARM_ID, ring.alarmId)
+                .putExtra(EXTRA_SCHEDULED_AT, ring.scheduledAt)
+                .putExtra(EXTRA_ALARM_FIRE_ID, fireId)
+                .putExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, ring.wakeConfirmRefireCount)
+                .putExtra(AlarmService.EXTRA_RING_STARTED_AT, ring.startedAtMillis),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        var reason = "RING_AFTER_RESTART"
+        try {
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(ringAt, createShowIntent(ring.alarmId)),
+                operation
+            )
+        } catch (e: SecurityException) {
+            android.util.Log.w("AlarmScheduler", "Exact alarms are off, so the ring comes back a little later", e)
+            reason = "RING_AFTER_RESTART_INEXACT"
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ringAt, operation)
+        }
+        recordScheduleIncident(
+            alarmId = ring.alarmId,
+            fireId = fireId,
+            triggerTime = ring.scheduledAt,
+            status = AlarmIncidentEvent.STATUS_SUCCEEDED,
+            reasonCode = reason
         )
     }
 

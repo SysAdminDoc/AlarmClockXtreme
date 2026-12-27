@@ -9,6 +9,7 @@ import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
+import com.sysadmindoc.alarmclock.service.AlarmService
 
 /**
  * Receives the alarm broadcast from AlarmManager and starts the foreground
@@ -35,7 +36,13 @@ class AlarmReceiver : BroadcastReceiver() {
             )
         )
 
+        val refires = intent.getIntExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, 0)
         val serviceIntent = AlarmFireDismissContract.startServiceIntent(context, alarmId, scheduledAt, fireId)
+            .putExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, refires)
+            .putExtra(
+                AlarmService.EXTRA_RING_STARTED_AT,
+                intent.getLongExtra(AlarmService.EXTRA_RING_STARTED_AT, 0L)
+            )
         val deliveryWakeLock = AlarmDeliveryWakeLock.acquire(context)
         var serviceStartSucceeded = false
         try {
@@ -71,7 +78,7 @@ class AlarmReceiver : BroadcastReceiver() {
             } else {
                 recordAlarmIncidentsAsync(context, incidents) { entryPoint ->
                     try {
-                        listOf(postFallback(context, entryPoint, alarmId, scheduledAt, fireId))
+                        listOf(postFallback(context, entryPoint, alarmId, scheduledAt, fireId, refires))
                     } finally {
                         AlarmDeliveryWakeLock.release(deliveryWakeLock)
                     }
@@ -85,7 +92,8 @@ class AlarmReceiver : BroadcastReceiver() {
         entryPoint: AlarmClockApp.AppEntryPoint,
         alarmId: Long,
         scheduledAt: Long,
-        fireId: String
+        fireId: String,
+        refires: Int
     ): ReceiverAlarmIncident {
         val alarm = entryPoint.alarmRepository().getById(alarmId)
         val posted = alarm != null && AlarmFullScreenFallback.post(
@@ -94,7 +102,8 @@ class AlarmReceiver : BroadcastReceiver() {
             scheduledAt = scheduledAt,
             fireId = fireId,
             hideLabel = entryPoint.preferencesManager().getCurrentSettings()
-                .hideAlarmLabelsOnPublicSurfaces
+                .hideAlarmLabelsOnPublicSurfaces,
+            wakeConfirmRefireCount = refires
         )
         return ReceiverAlarmIncident(
             alarmId = alarmId,

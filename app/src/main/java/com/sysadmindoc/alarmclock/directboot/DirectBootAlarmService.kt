@@ -260,6 +260,13 @@ class DirectBootAlarmService : Service() {
         private const val NOTIFICATION_ID = 1011
         private const val AUTO_STOP_MS = 10 * 60 * 1000L
 
+        /** The full ring takes over: no more sound, screen or Stop button from here. */
+        fun giveWay(context: Context) {
+            context.stopService(Intent(context, DirectBootAlarmService::class.java))
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            AlarmFullScreenFallback.stopTone(context)
+        }
+
         /**
          * For when Android won't start this service at all. The screen and its
          * Stop button come up, and a repeating tone stands in for the ring.

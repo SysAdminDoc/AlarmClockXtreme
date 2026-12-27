@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
+import com.sysadmindoc.alarmclock.domain.RestartCatchUp
 import com.sysadmindoc.alarmclock.ui.timer.TimerNotifications
 import com.sysadmindoc.alarmclock.ui.timer.TimerStore
 import com.sysadmindoc.alarmclock.util.ReliabilityDoctor
@@ -82,6 +83,8 @@ class BootReceiver : BroadcastReceiver() {
                     // reboot; put it back. Only on a real boot: an app update
                     // keeps AlarmManager alarms, so restoring then would prompt twice.
                     if (action == Intent.ACTION_BOOT_COMPLETED) {
+                        RestartCatchUp.markOwed(appContext)
+                        DirectBootAlarmCache.cancelRingAfterRestart(appContext)
                         runCatching { WakeConfirmReceiver.restorePending(appContext) }
                             .onFailure { Log.e("BootReceiver", "Failed to restore wake checks", it) }
                     }

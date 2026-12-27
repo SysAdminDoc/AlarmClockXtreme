@@ -12,6 +12,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
+import com.sysadmindoc.alarmclock.domain.RestartCatchUp
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -26,7 +27,8 @@ import java.util.concurrent.TimeUnit
 class BootRescheduleWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted workerParams: WorkerParameters,
-    private val alarmScheduler: AlarmScheduler
+    private val alarmScheduler: AlarmScheduler,
+    private val restartCatchUp: RestartCatchUp
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -34,9 +36,19 @@ class BootRescheduleWorker @AssistedInject constructor(
         val forceRecalculate = inputData.getBoolean(KEY_FORCE_RECALCULATE, false)
 
         return try {
+            // First, while each alarm still holds the time it was due.
+            val ringingAgain = try {
+                restartCatchUp.run()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "The restart's missed rings weren't settled", e)
+                null
+            }
             val count = alarmScheduler.rescheduleAllInBatches(
                 forceRecalculate = forceRecalculate,
-                batchSize = RESCHEDULE_BATCH_SIZE
+                batchSize = RESCHEDULE_BATCH_SIZE,
+                leaveAlone = ringingAgain
             )
             Log.i(TAG, "Rescheduled $count enabled alarms after $sourceAction")
             // The snooze came back with its alarm above; its countdown didn't.

@@ -10,7 +10,7 @@ import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 class DirectBootAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_FIRE_DIRECT_BOOT_ALARM) return
+        if (intent.action != ACTION_FIRE_DIRECT_BOOT_ALARM && intent.action != ACTION_RING_AFTER_RESTART) return
 
         val serviceIntent = Intent(context, DirectBootAlarmService::class.java).apply {
             action = DirectBootAlarmService.ACTION_START
@@ -39,6 +39,11 @@ class DirectBootAlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_FIRE_DIRECT_BOOT_ALARM =
             "com.sysadmindoc.alarmclock.directboot.FIRE_ALARM"
+
+        // An overdue ring has an arm of its own: the same alarm may also be
+        // the next one due.
+        private const val ACTION_RING_AFTER_RESTART =
+            "com.sysadmindoc.alarmclock.directboot.RING_AFTER_RESTART"
         const val EXTRA_ALARM_ID = "direct_boot_alarm_id"
         const val EXTRA_TRIGGER_TIME = "direct_boot_trigger_time"
         const val EXTRA_LABEL = "direct_boot_label"
@@ -51,10 +56,11 @@ class DirectBootAlarmReceiver : BroadcastReceiver() {
         fun pendingIntent(
             context: Context,
             snapshot: DirectBootAlarmSnapshot,
-            flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            afterRestart: Boolean = false
         ): PendingIntent? {
             val intent = Intent(context, DirectBootAlarmReceiver::class.java).apply {
-                action = ACTION_FIRE_DIRECT_BOOT_ALARM
+                action = if (afterRestart) ACTION_RING_AFTER_RESTART else ACTION_FIRE_DIRECT_BOOT_ALARM
                 putExtra(EXTRA_ALARM_ID, snapshot.alarmId)
                 putExtra(EXTRA_TRIGGER_TIME, snapshot.triggerTime)
                 putExtra(EXTRA_LABEL, snapshot.label)

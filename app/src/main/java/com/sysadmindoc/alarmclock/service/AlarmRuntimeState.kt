@@ -3,6 +3,8 @@ package com.sysadmindoc.alarmclock.service
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings
+import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 
 /**
  * Per-occurrence state that has to survive the service being killed and
@@ -23,6 +25,7 @@ object AlarmRuntimeState {
     private const val ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY = "active_ring_wake_confirm_refire"
     private const val ACTIVE_RING_STARTED_AT_KEY = "active_ring_started_at"
     private const val ACTIVE_RING_STARTED_ELAPSED_KEY = "active_ring_started_elapsed"
+    private const val ACTIVE_RING_BOOT_KEY = "active_ring_boot"
 
     /**
      * Maximum age for a persisted active ring to be revived on a START_STICKY
@@ -199,13 +202,15 @@ object AlarmRuntimeState {
                 .putInt(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY, wakeConfirmRefireCount.coerceAtLeast(0))
                 .putLong(ACTIVE_RING_STARTED_AT_KEY, startedAtMillis)
                 .putLong(ACTIVE_RING_STARTED_ELAPSED_KEY, startedElapsedMillis.coerceAtLeast(0L))
+                .putInt(ACTIVE_RING_BOOT_KEY, bootCount(context))
                 .commit()
         }
     }
 
     /**
      * Reads the persisted active ring if it is still from the current boot and
-     * within [maxAgeMillis]. Clears stale/prior-boot records automatically.
+     * within [maxAgeMillis]. Clears stale records automatically. One from an
+     * earlier boot stays for [ringCutOffByRestart].
      */
     @SuppressLint("ApplySharedPref")
     fun readActiveRing(
@@ -215,30 +220,66 @@ object AlarmRuntimeState {
         maxAgeMillis: Long = ACTIVE_RING_MAX_AGE_MS
     ): ActiveRingState? = synchronized(activeRingLock) {
         val prefs = prefs(context)
-        val alarmId = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
-        if (alarmId <= 0L) return@synchronized null
-        val startedAt = prefs.getLong(ACTIVE_RING_STARTED_AT_KEY, 0L)
-        val startedElapsed = prefs.getLong(ACTIVE_RING_STARTED_ELAPSED_KEY, -1L)
-        val rebooted = startedElapsed >= 0L && elapsedRealtimeMillis < startedElapsed
-        val expired = startedAt <= 0L ||
-            (nowMillis - startedAt) > maxAgeMillis ||
-            (startedAt - nowMillis) > 60_000L
-        if (rebooted || expired) {
-            clearActiveRingLocked(prefs, expectedAlarmId = null)
+        val ring = storedRing(prefs) ?: return@synchronized null
+        if (isFromEarlierBoot(context, prefs, elapsedRealtimeMillis)) return@synchronized null
+        val expired = ring.startedAtMillis <= 0L ||
+            (nowMillis - ring.startedAtMillis) > maxAgeMillis ||
+            (ring.startedAtMillis - nowMillis) > 60_000L
+        if (expired) {
+            clearActiveRingLocked(context, expectedAlarmId = null)
             return@synchronized null
         }
-        val scheduledAt = prefs.getLong(ACTIVE_RING_SCHEDULED_AT_KEY, 0L).coerceAtLeast(0L)
-        val fireId = prefs.getString(ACTIVE_RING_FIRE_ID_KEY, null).orEmpty()
-        val refireCount = prefs.getInt(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY, 0).coerceAtLeast(0)
-        ActiveRingState(
+        ring
+    }
+
+    /** The ring that was going when the phone went down, until [forgetRingCutOffByRestart]. */
+    fun ringCutOffByRestart(
+        context: Context,
+        elapsedRealtimeMillis: Long = SystemClock.elapsedRealtime()
+    ): ActiveRingState? = synchronized(activeRingLock) {
+        val prefs = prefs(context)
+        storedRing(prefs)?.takeIf { isFromEarlierBoot(context, prefs, elapsedRealtimeMillis) }
+    }
+
+    /** Leaves a ring that has started since alone. */
+    fun forgetRingCutOffByRestart(
+        context: Context,
+        elapsedRealtimeMillis: Long = SystemClock.elapsedRealtime()
+    ) {
+        synchronized(activeRingLock) {
+            if (isFromEarlierBoot(context, prefs(context), elapsedRealtimeMillis)) {
+                clearActiveRingLocked(context, expectedAlarmId = null)
+            }
+        }
+    }
+
+    private fun storedRing(prefs: android.content.SharedPreferences): ActiveRingState? {
+        val alarmId = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
+        if (alarmId <= 0L) return null
+        return ActiveRingState(
             alarmId = alarmId,
-            scheduledAt = scheduledAt,
-            fireId = fireId,
-            wakeConfirmRefireCount = refireCount,
-            startedAtMillis = startedAt,
-            startedElapsedMillis = startedElapsed.coerceAtLeast(0L)
+            scheduledAt = prefs.getLong(ACTIVE_RING_SCHEDULED_AT_KEY, 0L).coerceAtLeast(0L),
+            fireId = prefs.getString(ACTIVE_RING_FIRE_ID_KEY, null).orEmpty(),
+            wakeConfirmRefireCount = prefs.getInt(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY, 0).coerceAtLeast(0),
+            startedAtMillis = prefs.getLong(ACTIVE_RING_STARTED_AT_KEY, 0L),
+            startedElapsedMillis = prefs.getLong(ACTIVE_RING_STARTED_ELAPSED_KEY, 0L).coerceAtLeast(0L)
         )
     }
+
+    // Time since boot alone misses a ring that began soon after one start and
+    // is looked at later in the next.
+    private fun isFromEarlierBoot(
+        context: Context,
+        prefs: android.content.SharedPreferences,
+        elapsedRealtimeMillis: Long
+    ): Boolean {
+        val boot = bootCount(context)
+        return prefs.getInt(ACTIVE_RING_BOOT_KEY, boot) != boot ||
+            elapsedRealtimeMillis < prefs.getLong(ACTIVE_RING_STARTED_ELAPSED_KEY, 0L)
+    }
+
+    private fun bootCount(context: Context): Int =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
     /**
      * Clears the persisted active ring. When [expectedAlarmId] is provided,
@@ -248,19 +289,16 @@ object AlarmRuntimeState {
     @SuppressLint("ApplySharedPref")
     fun clearActiveRing(context: Context, expectedAlarmId: Long? = null) {
         synchronized(activeRingLock) {
-            clearActiveRingLocked(prefs(context), expectedAlarmId)
+            clearActiveRingLocked(context, expectedAlarmId)
         }
     }
 
     @SuppressLint("ApplySharedPref")
-    private fun clearActiveRingLocked(
-        prefs: android.content.SharedPreferences,
-        expectedAlarmId: Long?
-    ) {
-        if (expectedAlarmId != null) {
-            val current = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
-            if (current != expectedAlarmId) return
-        }
+    private fun clearActiveRingLocked(context: Context, expectedAlarmId: Long?) {
+        val prefs = prefs(context)
+        val current = prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L)
+        if (expectedAlarmId != null && current != expectedAlarmId) return
+        if (current > 0L) DirectBootAlarmCache.clearRinging(context, current)
         prefs.edit()
             .remove(ACTIVE_RING_ALARM_ID_KEY)
             .remove(ACTIVE_RING_SCHEDULED_AT_KEY)
@@ -268,6 +306,7 @@ object AlarmRuntimeState {
             .remove(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY)
             .remove(ACTIVE_RING_STARTED_AT_KEY)
             .remove(ACTIVE_RING_STARTED_ELAPSED_KEY)
+            .remove(ACTIVE_RING_BOOT_KEY)
             .commit()
     }
 
@@ -288,12 +327,14 @@ object AlarmRuntimeState {
                     .putLong(endedFirstRingKey(alarmId), firstRingAt)
             }
             if (prefs.getLong(ACTIVE_RING_ALARM_ID_KEY, -1L) == alarmId) {
+                DirectBootAlarmCache.clearRinging(context, alarmId)
                 edit.remove(ACTIVE_RING_ALARM_ID_KEY)
                     .remove(ACTIVE_RING_SCHEDULED_AT_KEY)
                     .remove(ACTIVE_RING_FIRE_ID_KEY)
                     .remove(ACTIVE_RING_WAKE_CONFIRM_REFIRE_KEY)
                     .remove(ACTIVE_RING_STARTED_AT_KEY)
                     .remove(ACTIVE_RING_STARTED_ELAPSED_KEY)
+                    .remove(ACTIVE_RING_BOOT_KEY)
             }
             edit.remove(snoozeCountKey(alarmId))
                 .remove(snoozedUntilKey(alarmId))
