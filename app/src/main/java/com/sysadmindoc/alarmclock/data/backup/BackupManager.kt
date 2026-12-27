@@ -20,6 +20,7 @@ import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
+import com.sysadmindoc.alarmclock.worker.SettingsWork
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.sysadmindoc.alarmclock.R
@@ -1251,14 +1252,20 @@ class BackupManager @Inject constructor(
                     )
                 }
             }
+            if (options.importSettings && backup.settings != null) {
+                // Vacation, pause and holidays also decide when the alarms that
+                // were already here ring next.
+                afterRestore("reschedule the alarms already here") {
+                    scheduler.rescheduleAll(forceRecalculate = true)
+                }
+                afterRestore("start the background checks") {
+                    SettingsWork.sync(context, preferencesManager.getCurrentSettings(), "restore")
+                }
+            }
             // The restored settings can turn bedtime on or move it, and its
             // reminder is armed outside the alarm rows.
-            try {
+            afterRestore("arm the bedtime reminder") {
                 BedtimeReminderScheduler.rearm(context, preferencesManager.getCurrentSettings())
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("BackupManager", "Restored but failed to arm the bedtime reminder", e)
             }
 
             val skipped = importedAlarms.size - count
@@ -1268,6 +1275,17 @@ class BackupManager @Inject constructor(
             Result.success(count)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    /** The restore itself is saved by now, so a failing [step] is logged and the rest still runs. */
+    private suspend fun afterRestore(what: String, step: suspend () -> Unit) {
+        try {
+            step()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("BackupManager", "Restored but failed to $what", e)
         }
     }
 

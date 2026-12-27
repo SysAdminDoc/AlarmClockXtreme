@@ -133,6 +133,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A filter that hides alarms now says so. If a group or profile filter leaves nothing to show, the list tells you your other alarms are still set and offers "Clear filter" instead of claiming "No alarms yet". Deleting or moving a group's last alarm clears that filter by itself. The count at the top always covers every alarm.
 - "Paused until vacation ends" now appears on the repeating alarms vacation mode has moved to after your return. It used to appear on one-time alarms that were still going to ring, and could stay around after you switched vacation off.
 - Updating the YouTube engine now replaces the engine the app actually uses. The update used to be able to save the new one in a folder nothing read and still say it worked, and resetting to the original engine did nothing at all. Every update is checked against the published checksum before it's put in place, and the downloader shows the engine's version right from the first launch.
+- Restoring a backup now applies its vacation, pause, holiday and low-battery settings to the alarms already on the phone. They used to keep ringing on the old schedule until the next restart or until you changed something.
 
 ## [1.17.0] - 2026-12-05
 

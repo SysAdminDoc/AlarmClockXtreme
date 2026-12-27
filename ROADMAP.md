@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Apply restored settings to the alarms already on the phone
-  Why: a restore changes vacation, pause, holiday and low-battery settings but nothing recalculates until the next event or restart.
-  Evidence: `ui/settings/SettingsViewModel.kt:1117-1160`. Needs the P0 time-zone and skip items first, since a forced pass has those bugs.
-  Touches: `ui/settings/SettingsViewModel.kt`.
-  Acceptance: a test appends a backup with a vacation covering tomorrow. An existing repeating alarm moves past it, and the low-battery check is armed.
-  Complexity: S
-
 - [ ] P2 — Skip the next alarm from the tile without a broadcast
   Why: from Android 17 QPR2 a broadcast an app sends itself doesn't keep it running and can be delayed or lost. Tap Skip, close the shade, and the alarm might still ring.
   Evidence: `service/SkipNextAlarmTileService.kt:63-73`, https://developer.android.com/about/versions/17/qpr2/release-notes. Effect in this app Likely.

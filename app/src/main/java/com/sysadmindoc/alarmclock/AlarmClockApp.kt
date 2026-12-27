@@ -25,10 +25,8 @@ import com.sysadmindoc.alarmclock.util.LegacyPhotoMigration
 import com.sysadmindoc.alarmclock.util.ReliabilityDoctor
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
 import com.sysadmindoc.alarmclock.worker.AlarmHealthWorker
-import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import com.sysadmindoc.alarmclock.worker.HolidaySyncWorker
-import com.sysadmindoc.alarmclock.worker.LowBatteryFailsafeWorker
-import com.sysadmindoc.alarmclock.worker.UpdateCheckWorker
+import com.sysadmindoc.alarmclock.worker.SettingsWork
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -166,12 +164,6 @@ class AlarmClockApp : Application(), Configuration.Provider {
                         }
                     }
             }
-            runCatching {
-                LowBatteryFailsafeWorker.syncSchedule(
-                    this@AlarmClockApp,
-                    preferencesManager.getCurrentSettings().lowBatteryFailsafeEnabled
-                )
-            }
             com.sysadmindoc.alarmclock.widget.WidgetUpdater.publishPreviewIfNeeded(this@AlarmClockApp)
         }
 
@@ -193,23 +185,9 @@ class AlarmClockApp : Application(), Configuration.Provider {
             healthCheck
         )
 
-        // v1.10.6: Keep the first-meeting auto-alarm responsive without
-        // running periodic calendar reads when the feature is disabled.
         appScope.launch {
             val settings = preferencesManager.getCurrentSettings()
-            if (settings.calendarAutoAlarmEnabled) {
-                CalendarAutoAlarmWorker.schedulePeriodic(this@AlarmClockApp)
-            } else {
-                CalendarAutoAlarmWorker.cancelPeriodic(this@AlarmClockApp)
-            }
-            CalendarAutoAlarmWorker.enqueueRefresh(this@AlarmClockApp, "app_start")
-            // Off by default. Syncing here also picks the setting up after a
-            // backup restore, which writes it without touching WorkManager.
-            if (settings.updateCheckEnabled) {
-                UpdateCheckWorker.schedule(this@AlarmClockApp)
-            } else {
-                UpdateCheckWorker.cancel(this@AlarmClockApp)
-            }
+            SettingsWork.sync(this@AlarmClockApp, settings, "app_start")
         }
 
         // Start persistent next-alarm notification observer
