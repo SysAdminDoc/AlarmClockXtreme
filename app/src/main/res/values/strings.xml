@@ -1941,6 +1941,7 @@
     <string name="chronotype_chronotype_estimate">Chronotype estimate</string>
     <!-- Wake confirmation -->
     <string name="wake_confirm_ui_time_s_up_alarm_ringing">Time’s up. The alarm is ringing again.</string>
+    <string name="wake_confirm_ui_time_s_up_final">Time’s up. The alarm won’t ring again.</string>
     <string name="wake_confirm_ui_quick_second_check_alarms_need">A quick second check for alarms that need extra accountability.</string>
     <!-- Templated challenge and stats text -->
     <string name="challenge_answer_choice">Answer: %1$s</string>
@@ -1964,7 +1965,10 @@
     <string name="stats_sleep_score">Sleep score %1$s</string>
     <string name="stats_sleep_debt">Sleep debt %1$s</string>
     <!-- Templated text across the secondary screens -->
-    <string name="wake_confirm_keep_protection">Closing this screen keeps wake-check protection active. The alarm can ring up to %1$d more times if you don’t confirm.</string>
+    <plurals name="wake_confirm_keep_protection">
+        <item quantity="one">Closing this screen keeps wake-check protection active. The alarm can ring %1$d more time if you don’t confirm.</item>
+        <item quantity="other">Closing this screen keeps wake-check protection active. The alarm can ring up to %1$d more times if you don’t confirm.</item>
+    </plurals>
     <string name="breathing_cycle_progress">Cycle %1$d/%2$d</string>
     <string name="bedtime_dnd_sync_error">Do Not Disturb sync needs attention: %1$s</string>
     <string name="bedtime_battery_warning">Battery at %1$d%%. Plug in before sleep so the alarm can’t fail.</string>
@@ -3093,6 +3097,10 @@
     <plurals name="wake_confirm_ui_confirm_within_seconds">
         <item quantity="one">Confirm within %1$d second or the alarm will ring again.</item>
         <item quantity="other">Confirm within %1$d seconds or the alarm will ring again.</item>
+    </plurals>
+    <plurals name="wake_confirm_ui_final_within_seconds">
+        <item quantity="one">Final check. Confirm within %1$d second.</item>
+        <item quantity="other">Final check. Confirm within %1$d seconds.</item>
     </plurals>
     <string name="guardian_sms_message">AlarmClockXtreme Guardian Alert: %1$s was not dismissed. Please check on the user.</string>
     <string name="calendar_auto_alarm_label">Before: %1$s</string>

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +42,7 @@ import com.sysadmindoc.alarmclock.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -74,7 +77,9 @@ import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
 import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 
 class WakeConfirmActivity : ComponentActivity() {
@@ -92,6 +97,16 @@ class WakeConfirmActivity : ComponentActivity() {
          */
         const val EXTRA_DEADLINE_MILLIS = "deadline_millis"
         const val EXTRA_REFIRE_COUNT = "refire_count"
+
+        /**
+         * How long the screen outlives its deadline. The next ring opens its
+         * own screen, which Android allows most reliably while one of ours is
+         * still showing.
+         */
+        internal const val HAND_OVER_MILLIS = 5_000L
+
+        private const val PREFS = "wake_confirm"
+        private const val KEY_OPENED_PROMPT = "opened_prompt"
     }
 
     private data class PromptArgs(
@@ -108,22 +123,26 @@ class WakeConfirmActivity : ComponentActivity() {
     private var isTestRun = false
     private var promptArgs by mutableStateOf<PromptArgs?>(null)
 
+    // The deadline on the clock that keeps running while the phone sleeps.
+    private var endsAt by mutableLongStateOf(0L)
+    private var closeJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         applyLockScreenAndDisplayFlags()
-        updateFromIntent(intent, recordOpened = savedInstanceState == null)
+        updateFromIntent(intent)
 
         setContent {
             val args = promptArgs ?: return@setContent
             AlarmClockXtremeTheme {
                 WakeConfirmScreen(
                     countdownSeconds = args.countdownSeconds,
-                    deadlineMillis = args.deadlineMillis,
+                    endsAt = endsAt,
                     remainingRefires = args.remainingRefires,
                     onConfirmAwake = {
                         if (args.alarmId != -1L) {
-                            val prefs = getSharedPreferences("wake_confirm", Context.MODE_PRIVATE)
+                            val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                             prefs.edit()
                                 .putBoolean(AlarmTestRun.wakeConfirmKey(args.alarmId, args.isTestRun), true)
                                 .apply()
@@ -160,7 +179,32 @@ class WakeConfirmActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        updateFromIntent(intent, recordOpened = true)
+        updateFromIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (SystemClock.elapsedRealtime() >= endsAt + HAND_OVER_MILLIS) finish()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The next ring's screen covers this one. Left open, it came back once
+        // that ring was dismissed.
+        if (!isChangingConfigurations && SystemClock.elapsedRealtime() >= endsAt) finish()
+    }
+
+    /** Nothing here can be answered once the time is up, and it keeps the screen on. */
+    private fun closeWhenTimeIsUp() {
+        closeJob?.cancel()
+        closeJob = lifecycleScope.launch {
+            while (true) {
+                val left = endsAt + HAND_OVER_MILLIS - SystemClock.elapsedRealtime()
+                if (left <= 0) break
+                delay(left)
+            }
+            finish()
+        }
     }
 
     private fun applyLockScreenAndDisplayFlags() {
@@ -186,7 +230,7 @@ class WakeConfirmActivity : ComponentActivity() {
         }
     }
 
-    private fun updateFromIntent(intent: Intent, recordOpened: Boolean) {
+    private fun updateFromIntent(intent: Intent) {
         val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         val scheduledAt = intent.getLongExtra(EXTRA_SCHEDULED_AT, 0L)
         val fireId = intent.getStringExtra(EXTRA_ALARM_FIRE_ID)
@@ -199,12 +243,12 @@ class WakeConfirmActivity : ComponentActivity() {
         val deadlineMillis = intent.getLongExtra(EXTRA_DEADLINE_MILLIS, 0L)
             .takeIf { it > 0L }
             ?: (System.currentTimeMillis() + countdownSeconds * 1_000L)
+                .also { intent.putExtra(EXTRA_DEADLINE_MILLIS, it) }
         val refireCount = intent.getIntExtra(EXTRA_REFIRE_COUNT, 0)
         val remainingRefires = WakeConfirmWorker.MAX_REFIRES - refireCount
         isTestRun = AlarmTestRun.isTestRun(intent)
 
-        val previous = promptArgs
-        val next = PromptArgs(
+        promptArgs = PromptArgs(
             alarmId = alarmId,
             scheduledAt = scheduledAt,
             fireId = fireId,
@@ -213,9 +257,10 @@ class WakeConfirmActivity : ComponentActivity() {
             remainingRefires = remainingRefires,
             isTestRun = isTestRun
         )
-        promptArgs = next
+        endsAt = SystemClock.elapsedRealtime() + (deadlineMillis - System.currentTimeMillis())
+        closeWhenTimeIsUp()
 
-        if (recordOpened && next != previous) {
+        if (!isTestRun && isFirstOpening("$fireId#$refireCount#$deadlineMillis")) {
             recordIncidentAsync(
                 alarmId = alarmId,
                 fireId = fireId,
@@ -224,6 +269,14 @@ class WakeConfirmActivity : ComponentActivity() {
                 reasonCode = "WAKE_CONFIRM_ACTIVITY_OPENED"
             )
         }
+    }
+
+    /** One prompt can be opened again, by a rotation or from its notification. */
+    private fun isFirstOpening(prompt: String): Boolean {
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_OPENED_PROMPT, null) == prompt) return false
+        prefs.edit().putString(KEY_OPENED_PROMPT, prompt).apply()
+        return true
     }
 
     private fun recordIncidentAsync(
@@ -252,10 +305,11 @@ class WakeConfirmActivity : ComponentActivity() {
     }
 }
 
+/** [endsAt] is on [SystemClock.elapsedRealtime]'s clock. */
 @Composable
-private fun WakeConfirmScreen(
+internal fun WakeConfirmScreen(
     countdownSeconds: Int,
-    deadlineMillis: Long,
+    endsAt: Long,
     remainingRefires: Int,
     onConfirmAwake: () -> Unit,
     onKeepChecking: () -> Unit
@@ -263,16 +317,23 @@ private fun WakeConfirmScreen(
     // Counted against the worker's own deadline. Before this the screen
     // restarted a full countdown on every open and on every rotation, so it
     // could promise a minute while the alarm was seconds from re-firing.
-    var secondsLeft by remember(deadlineMillis) { mutableIntStateOf(countdownSeconds) }
+    var secondsLeft by remember(endsAt) { mutableIntStateOf(countdownSeconds) }
 
-    LaunchedEffect(deadlineMillis) {
+    LaunchedEffect(endsAt) {
         while (true) {
-            val remainingMs = deadlineMillis - System.currentTimeMillis()
+            val remainingMs = endsAt - SystemClock.elapsedRealtime()
             secondsLeft = ((remainingMs + 999L) / 1_000L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
             if (secondsLeft <= 0) break
             delay(250L)
         }
     }
+
+    // After the last check nothing rings again, whatever the answer.
+    val isFinalCheck = remainingRefires <= 0
+    val timeUpText = stringResource(
+        if (isFinalCheck) R.string.wake_confirm_ui_time_s_up_final
+        else R.string.wake_confirm_ui_time_s_up_alarm_ringing
+    )
 
     val progress = if (countdownSeconds > 0) {
         secondsLeft.toFloat() / countdownSeconds
@@ -331,7 +392,8 @@ private fun WakeConfirmScreen(
                     )
                     val countdownDescription = if (secondsLeft > 0) {
                         pluralStringResource(
-                            R.plurals.wake_confirm_ui_confirm_within_seconds,
+                            if (isFinalCheck) R.plurals.wake_confirm_ui_final_within_seconds
+                            else R.plurals.wake_confirm_ui_confirm_within_seconds,
                             secondsLeft,
                             secondsLeft
                         )
@@ -340,9 +402,13 @@ private fun WakeConfirmScreen(
                     }
                     Text(
                         text = if (secondsLeft > 0) {
-                            stringResource(R.string.wake_confirm_ui_confirm_within, secondsLeft)
+                            stringResource(
+                                if (isFinalCheck) R.string.wake_confirm_notif_final
+                                else R.string.wake_confirm_ui_confirm_within,
+                                secondsLeft
+                            )
                         } else {
-                            stringResource(R.string.wake_confirm_ui_time_s_up_alarm_ringing)
+                            timeUpText
                         },
                         color = TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
@@ -359,7 +425,7 @@ private fun WakeConfirmScreen(
                     // The one transition worth interrupting for.
                     if (secondsLeft <= 0) {
                         Text(
-                            text = stringResource(R.string.wake_confirm_ui_time_s_up_alarm_ringing),
+                            text = timeUpText,
                             color = SnoozeYellow,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
@@ -384,7 +450,7 @@ private fun WakeConfirmScreen(
                         icon = Icons.Default.CheckCircle,
                         color = DismissGreen
                     )
-                    if (remainingRefires > 0) {
+                    if (!isFinalCheck) {
                         AppStatusChip(
                             label = pluralStringResource(
                                 R.plurals.alarmfiring_more_checks_left,
@@ -432,16 +498,19 @@ private fun WakeConfirmScreen(
                     )
                 }
 
-                Text(
-                    text = stringResource(
-                        R.string.wake_confirm_keep_protection,
-                        WakeConfirmWorker.MAX_REFIRES
-                    ),
-                    color = TextMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (!isFinalCheck) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.wake_confirm_keep_protection,
+                            remainingRefires,
+                            remainingRefires
+                        ),
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }

@@ -387,9 +387,10 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 WakeConfirmWorker.CONFIRM_WAIT_SECONDS,
                 WakeConfirmWorker.MAX_REFIRES - refireCount
             )
-            // Explicit unique group + GROUP_ALERT_ALL prevents Android 16
-            // GroupHelper from sweeping this plain notify() post into a silent
-            // auto-group, which would suppress its full-screen intent.
+            // Android 16 groups a post with no group of its own as it goes up,
+            // and a grouped post is silent and opens no screen. One in its own
+            // group, with no summary, is only moved three seconds later, after
+            // its screen has opened.
             val groupKey = "acx_wake_confirm_${alarmId}_${if (testRun) "test" else "real"}"
             val notification = NotificationCompat.Builder(context, WakeConfirmWorker.CHANNEL_WAKE_CONFIRM)
                 .setSmallIcon(R.drawable.ic_notif_wake_check)

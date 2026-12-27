@@ -1863,6 +1863,7 @@
     <string name="wind_down_tick_each_step_as_settle">夜の準備を整えながら、各ステップにチェックを入れます。</string>
     <string name="chronotype_chronotype_estimate">クロノタイプの推定</string>
     <string name="wake_confirm_ui_time_s_up_alarm_ringing">時間です。アラームが再び鳴っています。</string>
+    <string name="wake_confirm_ui_time_s_up_final">時間です。アラームはもう鳴りません。</string>
     <string name="wake_confirm_ui_quick_second_check_alarms_need">さらなる責任が必要なアラームのための、素早い2回目のチェック。</string>
     <string name="challenge_answer_choice">答え: %1$s</string>
     <string name="challenge_heard_transcript">聞き取り: %1$s</string>
@@ -1883,7 +1884,9 @@
     <string name="stats_sleep_average">睡眠平均 %1$s</string>
     <string name="stats_sleep_score">睡眠スコア %1$s</string>
     <string name="stats_sleep_debt">睡眠負債 %1$s</string>
-    <string name="wake_confirm_keep_protection">この画面を閉じても起床チェック保護は有効なままです。確認しない場合は、アラームはあと %1$d 回まで鳴ることがあります。</string>
+    <plurals name="wake_confirm_keep_protection">
+        <item quantity="other">この画面を閉じても起床チェック保護は有効なままです。確認しない場合は、アラームはあと %1$d 回まで鳴ることがあります。</item>
+    </plurals>
     <string name="breathing_cycle_progress">サイクル %1$d/%2$d</string>
     <string name="bedtime_dnd_sync_error">「応答不可」同期に注意が必要です: %1$s</string>
     <string name="bedtime_battery_warning">バッテリー残量 %1$d%%。次のアラームが失敗しないよう、寝る前に充電器に繋いでください。</string>
@@ -2987,6 +2990,9 @@
     <string name="wake_confirm_ui_confirm_within">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります。</string>
     <plurals name="wake_confirm_ui_confirm_within_seconds">
         <item quantity="other">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります。</item>
+    </plurals>
+    <plurals name="wake_confirm_ui_final_within_seconds">
+        <item quantity="other">最終確認です。%1$d 秒以内に確認してください。</item>
     </plurals>
     <string name="guardian_sms_message">AlarmClockXtreme 緊急連絡: %1$s が解除されませんでした。ご本人の様子を確認してください。</string>
     <string name="calendar_auto_alarm_label">予定の前: %1$s</string>

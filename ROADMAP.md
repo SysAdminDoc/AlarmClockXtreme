@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — End the wake check's screen when its time is up, and log each prompt once
-  Why: the prompt keeps the screen on after its deadline, and one prompt can log two "opened" incidents.
-  Evidence: `ui/alarmfiring/WakeConfirmActivity.kt:177`, `:218`, `:~264`. Comments on notification grouping at `receiver/WakeConfirmReceiver.kt:387` and `service/AlarmFullScreenFallback.kt:56` are also wrong.
-  Touches: those files.
-  Acceptance: a virtual-time test sees the activity finish at the deadline. Recreating it adds no second incident.
-  Complexity: S
-
 - [ ] P2 — Publish widget previews again after a reboot
   Why: Android 15 keeps generated previews in memory only, but a saved stamp blocks publishing them again. The stamp also travels in backups to a new phone.
   Evidence: `widget/WidgetUpdater.kt:54-85`, `app/src/main/res/xml/data_extraction_rules.xml`, `backup_rules.xml`.
