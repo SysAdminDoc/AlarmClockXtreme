@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Leave private fields out of shared alarm links
-  Why: a shared link carries the Guardian phone number, dismiss location, Wi-Fi name, NFC and barcode values, webhook and radio addresses. Only the person receiving it is offered to strip them.
-  Evidence: `ui/alarmlist/AlarmListScreen.kt:1781`, `data/share/AlarmShareCodec.kt:46`, `:119`.
-  Touches: `ui/alarmlist/AlarmListScreen.kt`, `data/share/AlarmShareCodec.kt`.
-  Acceptance: a test decodes a shared link from an alarm with all of them set and finds none, unless the sender switched on "Include private details".
-  Complexity: S
-
 - [ ] P1 — Cancel the emergency contact alert when another alarm takes over
   Why: alarm B replaces ringing alarm A, the person gets up and dismisses B, and the contact is still texted or called for A.
   Evidence: `service/AlarmService.kt:2914-2952` doesn't cancel `guardian_<id>`, every other ending does (`:2326`, `:2529`, `:2639`, `:2725`), and `worker/GuardianWorker.kt:40` checks no state.

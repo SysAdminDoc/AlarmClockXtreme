@@ -3040,6 +3040,10 @@
     <string name="share_risk_morning_routine">Morning routine text</string>
     <string name="share_risk_reference_challenge">Reference-backed challenge</string>
     <string name="share_risk_challenge_chain">Challenge chain reference</string>
+    <string name="share_risk_dismiss_action">Action after dismissal</string>
+    <string name="share_private_left_out">Anyone with the link can read what’s in it, so these are left out:</string>
+    <string name="share_private_included">Anyone with the link will be able to read these:</string>
+    <string name="share_private_include">Include private details</string>
     <string name="ringtone_preview_failed">Could not preview that tone. You can still select it for the alarm.</string>
     <string name="ringtone_search_terms_default">default recommended</string>
     <string name="ringtone_search_terms_silent">silent quiet</string>

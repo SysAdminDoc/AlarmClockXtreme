@@ -2936,6 +2936,10 @@
     <string name="share_risk_morning_routine">朝のルーティンの文章</string>
     <string name="share_risk_reference_challenge">参照データを使うチャレンジ</string>
     <string name="share_risk_challenge_chain">チャレンジチェーンの参照</string>
+    <string name="share_risk_dismiss_action">アラーム停止後のアクション</string>
+    <string name="share_private_left_out">リンクを受け取った人は中身を読めるため、次の項目は含めません:</string>
+    <string name="share_private_included">リンクを受け取った人は次の項目を読めるようになります:</string>
+    <string name="share_private_include">個人的な情報も含める</string>
     <string name="ringtone_preview_failed">このサウンドを試聴できませんでした。アラーム音として選ぶことはできます。</string>
     <string name="ringtone_search_terms_default">デフォルト おすすめ</string>
     <string name="ringtone_search_terms_silent">サイレント 無音</string>

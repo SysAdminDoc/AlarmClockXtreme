@@ -381,8 +381,9 @@ internal fun Alarm.sharedImportRiskLabelRes(): List<Int> = buildList {
     if (barcodeValue.isNotBlank()) add(R.string.share_risk_barcode)
     if (photoMatchUri.isNotBlank()) add(R.string.share_risk_photo)
     if (wifiDismissSsid.isNotBlank()) add(R.string.share_risk_wifi)
-    if (locationDismissEnabled) add(R.string.share_risk_location)
+    if (hasDismissLocation()) add(R.string.share_risk_location)
     if (morningRoutine.isNotBlank()) add(R.string.share_risk_morning_routine)
+    if (dismissActionPayload.isNotBlank()) add(R.string.share_risk_dismiss_action)
     if (challengeType.uppercase(Locale.US) in referenceBackedChallenges) {
         add(R.string.share_risk_reference_challenge)
     }

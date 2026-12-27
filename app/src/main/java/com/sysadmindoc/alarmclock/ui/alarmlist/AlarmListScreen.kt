@@ -148,6 +148,8 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.share.ShareAlarmDialog
+import com.sysadmindoc.alarmclock.ui.share.privateDetailLabelRes
 import com.sysadmindoc.alarmclock.ui.templates.TemplatePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.ClockTimeSmall
@@ -201,6 +203,25 @@ fun AlarmListScreen(
             },
             onDismiss = { pauseAlarmId = null }
         )
+    }
+
+    var shareAlarmId by rememberSaveable { mutableStateOf<Long?>(null) }
+    state.alarms.firstOrNull { it.id == shareAlarmId }?.let { sharing ->
+        ShareAlarmDialog(
+            alarm = sharing,
+            onShare = { shared ->
+                shareAlarmId = null
+                shareAlarm(context, shared, state.is24HourFormat)
+            },
+            onDismiss = { shareAlarmId = null }
+        )
+    }
+    val requestShare: (Alarm) -> Unit = { alarm ->
+        if (alarm.privateDetailLabelRes().isEmpty()) {
+            shareAlarm(context, alarm, state.is24HourFormat)
+        } else {
+            shareAlarmId = alarm.id
+        }
     }
 
     var statsAlarmLabel by remember { mutableStateOf<String?>(null) }
@@ -711,7 +732,7 @@ fun AlarmListScreen(
                                             onPauseUntil = { pauseAlarmId = alarm.id },
                                             onEndPause = { viewModel.endAlarmPause(alarm) },
                                             onDuplicate = { viewModel.duplicateAlarm(alarm) },
-                                            onShare = { shareAlarm(context, alarm, state.is24HourFormat) },
+                                            onShare = { requestShare(alarm) },
                                             onTestNow = { testNow(alarm) },
                                             onShowHistory = {
                                                 statsAlarmLabel = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }
@@ -806,7 +827,7 @@ fun AlarmListScreen(
                             onPauseUntil = { alarm -> pauseAlarmId = alarm.id },
                             onEndPause = { alarm -> viewModel.endAlarmPause(alarm) },
                             onDuplicate = { alarm -> viewModel.duplicateAlarm(alarm) },
-                            onShare = { alarm -> shareAlarm(context, alarm, state.is24HourFormat) },
+                            onShare = requestShare,
                             onTestNow = testNow,
                             onShowHistory = { alarm ->
                                 statsAlarmLabel = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }

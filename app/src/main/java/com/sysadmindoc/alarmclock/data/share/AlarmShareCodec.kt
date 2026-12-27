@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.data.share
 
 import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.data.backup.AlarmBackup
+import com.sysadmindoc.alarmclock.data.backup.BackupManager
 import com.sysadmindoc.alarmclock.data.backup.toAlarmBackup
 import com.sysadmindoc.alarmclock.data.backup.toAlarmOrNull
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -116,17 +117,34 @@ object AlarmShareCodec {
         ).sanitized()
     }
 
-    fun stripRiskyImportedFields(alarm: Alarm): Alarm {
-        return alarm.copy(
-            ringtoneUri = "",
-            spotifyUri = "",
+    /** What the receiving side keeps when it doesn't trust the sender: nothing that points anywhere. */
+    fun stripRiskyImportedFields(alarm: Alarm): Alarm =
+        withoutPrivateDetails(
+            alarm.copy(
+                ringtoneUri = "",
+                spotifyUri = "",
+                hueEnabled = false,
+                ringtonePool = "",
+                firingBackgroundImageEnabled = false,
+                firingBackgroundImageUri = "",
+                firingBackgroundBlurEnabled = true
+            )
+        )
+
+    /**
+     * What a link holds unless the sender chooses otherwise. A link gets
+     * forwarded and stays in chats, so the phone numbers, places, networks,
+     * codes and addresses of the person who made the alarm stay out of it.
+     */
+    fun withoutPrivateDetails(alarm: Alarm): Alarm {
+        // A sound or photo picked from a folder carries the folder's name.
+        return BackupManager.withoutUnportableMedia(alarm).copy(
             nfcTagId = "",
             barcodeValue = "",
             // Nothing left to open once the code is gone, and a shared alarm
             // must never point this phone at a stranger's address.
             barcodeOpenLink = false,
             photoMatchUri = "",
-            hueEnabled = false,
             guardianEnabled = false,
             guardianPhone = "",
             locationDismissEnabled = false,
@@ -136,10 +154,6 @@ object AlarmShareCodec {
             wifiDismissSsid = "",
             internetRadioUrl = "",
             morningRoutine = "",
-            ringtonePool = "",
-            firingBackgroundImageEnabled = false,
-            firingBackgroundImageUri = "",
-            firingBackgroundBlurEnabled = true,
             challengeType = alarm.challengeType
                 .takeUnless { it.uppercase(Locale.US) in REFERENCE_BACKED_CHALLENGES }
                 ?: "NONE",
