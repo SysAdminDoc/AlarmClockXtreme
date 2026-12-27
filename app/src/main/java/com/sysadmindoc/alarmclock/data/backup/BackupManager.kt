@@ -468,6 +468,14 @@ class BackupManager @Inject constructor(
                 alarms.mapNotNull { it.guardianPhone.trim().takeIf { p -> p.isNotBlank() } }
                     .distinct()
                     .forEach { add(context.getString(R.string.backup_risky_guardian_alarm, it)) }
+                val template = settings?.newAlarmTemplate
+                (
+                    alarms.map { dismissTargetOf(it.dismissActionType, it.dismissActionPayload) } +
+                        template?.let { dismissTargetOf(it.dismissActionType, it.dismissActionPayload) }
+                    )
+                    .filterNotNull()
+                    .distinct()
+                    .forEach { add(context.getString(R.string.backup_risky_dismiss_action, it)) }
                 if (settings == null) return@buildList
                 settings.newAlarmTemplate?.guardianPhone?.trim()
                     ?.takeIf { it.isNotBlank() }
@@ -518,35 +526,46 @@ class BackupManager @Inject constructor(
             runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: url
 
         /**
-         * Blanks everything an untrusted file could use to reach out on the
-         * user's behalf, leaving the rest of the restored settings intact.
+         * Puts back everything the app reaches out with, so what this phone
+         * had set up stays and nothing in an untrusted file takes its place.
          */
-        fun withoutIntegrationsAndContacts(settings: SettingsBackup): SettingsBackup =
-            settings.copy(
-                webhookEnabled = false,
-                webhookUrl = "",
-                webhookSigningSecret = "",
-                homeAssistantEnabled = false,
-                homeAssistantBaseUrl = "",
-                homeAssistantRingService = "",
-                homeAssistantSnoozeService = "",
-                homeAssistantDismissService = "",
-                hueBridgeIp = "",
-                hueApiKey = "",
-                hueLightIds = "",
-                dirigeraHubIp = "",
-                dirigeraLightIds = "",
-                googleRoutesApiKey = "",
-                // The app fetches and renders this feed unattended, so a
-                // crafted backup must not be able to point it somewhere else.
-                newsFeedUrl = AppSettings().newsFeedUrl,
-                // Alarms made from the template would inherit its guardian
-                // contact, so it goes the same way as on imported alarms.
-                newAlarmTemplate = settings.newAlarmTemplate?.copy(
-                    guardianEnabled = false,
-                    guardianPhone = ""
-                )
-            )
+        private fun AppSettings.keepingIntegrationsOf(current: AppSettings): AppSettings = copy(
+            webhookEnabled = current.webhookEnabled,
+            webhookUrl = current.webhookUrl,
+            webhookIncludeLabel = current.webhookIncludeLabel,
+            webhookSigningSecret = current.webhookSigningSecret,
+            homeAssistantEnabled = current.homeAssistantEnabled,
+            homeAssistantBaseUrl = current.homeAssistantBaseUrl,
+            homeAssistantRingService = current.homeAssistantRingService,
+            homeAssistantSnoozeService = current.homeAssistantSnoozeService,
+            homeAssistantDismissService = current.homeAssistantDismissService,
+            hueBridgeIp = current.hueBridgeIp,
+            hueApiKey = current.hueApiKey,
+            hueLightIds = current.hueLightIds,
+            // Goes with the bridge: another one's certificate would lock it out.
+            hueBridgeCertFingerprint = current.hueBridgeCertFingerprint,
+            dirigeraHubIp = current.dirigeraHubIp,
+            dirigeraLightIds = current.dirigeraLightIds,
+            googleRoutesApiKey = current.googleRoutesApiKey,
+            // The app fetches and renders this feed unattended, so a
+            // crafted backup must not be able to point it somewhere else.
+            newsFeedUrl = current.newsFeedUrl
+        )
+
+        /** What an alarm sends out by itself: the Guardian contact and the action after a dismissal. */
+        private fun Alarm.withoutContactsAndActions(): Alarm = copy(
+            guardianEnabled = false,
+            guardianPhone = "",
+            dismissActionType = "NONE",
+            dismissActionPayload = ""
+        )
+
+        /** Where a dismissal of this alarm goes, or null when it goes nowhere. */
+        private fun dismissTargetOf(type: String, payload: String): String? = when {
+            payload.isBlank() || type.equals("NONE", ignoreCase = true) -> null
+            type.equals("WEBHOOK", ignoreCase = true) -> hostOf(payload.trim())
+            else -> payload.trim()
+        }
 
         fun assessExportWarning(
             context: Context,
@@ -608,6 +627,9 @@ class BackupManager @Inject constructor(
                     saved.any { it.type == SavedReferenceType.NFC.name || it.type == SavedReferenceType.BARCODE.name }
                 ) {
                     add(context.getString(R.string.backup_private_challenge_values))
+                }
+                if (alarmsAndTemplate.any { dismissTargetOf(it.dismissActionType, it.dismissActionPayload) != null }) {
+                    add(context.getString(R.string.backup_private_dismiss_actions))
                 }
             }
             return BackupExportWarning(categories)
@@ -963,14 +985,19 @@ class BackupManager @Inject constructor(
         )
     }
 
-    private fun AppSettings.applyBackup(s: SettingsBackup): AppSettings = copy(
+    private fun AppSettings.applyBackup(
+        s: SettingsBackup,
+        // Alarms made from the template inherit what it holds, so it is
+        // cleaned the same way as an imported alarm.
+        forTemplate: (Alarm) -> Alarm = { it }
+    ): AppSettings = copy(
         is24HourFormat = s.is24HourFormat,
         defaultSnoozeDuration = s.defaultSnoozeDuration,
         defaultGradualVolume = s.defaultGradualVolume,
         // Same media rule as an imported alarm: a file path from another
         // install can't be opened here.
         newAlarmTemplate = s.newAlarmTemplate?.toAlarmOrNull()
-            ?.let { NewAlarmTemplate.encode(withoutUnportableMedia(it)) }
+            ?.let { NewAlarmTemplate.encode(withoutUnportableMedia(forTemplate(it))) }
             .orEmpty(),
         // A saved photo follows that rule too. Rather than keep a name with
         // no picture behind it, the entry goes.
@@ -1128,13 +1155,13 @@ class BackupManager @Inject constructor(
             // Import settings
             if (options.importSettings) {
                 backup.settings?.let { s ->
-                    val safeSettings = if (options.keepIntegrationsAndContacts) {
-                        s
-                    } else {
-                        withoutIntegrationsAndContacts(s)
-                    }
-                    preferencesManager.update {
-                        it.applyBackup(safeSettings)
+                    preferencesManager.update { current ->
+                        if (options.keepIntegrationsAndContacts) {
+                            current.applyBackup(s)
+                        } else {
+                            current.applyBackup(s, forTemplate = { it.withoutContactsAndActions() })
+                                .keepingIntegrationsOf(current)
+                        }
                     }
                 }
             }
@@ -1261,9 +1288,7 @@ class BackupManager @Inject constructor(
             nextTriggerTime = 0L
         )
         if (!options.keepIntegrationsAndContacts) {
-            // Per-alarm Guardian escalation carries its own number, so blanking
-            // the global contact is not enough.
-            imported = imported.copy(guardianEnabled = false, guardianPhone = "")
+            imported = imported.withoutContactsAndActions()
         }
         // Not tied to that switch. Whether this install can open a provider is
         // a fact about the device, not a question of trusting the file, and

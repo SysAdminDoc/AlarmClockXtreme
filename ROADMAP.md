@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Keep this phone's integrations when a restore leaves them out
-  Why: with "Restore integrations" off, the import writes blanks over the current webhook, Home Assistant, Hue, DIRIGERA, Routes key and feed settings. Per-alarm webhooks come in anyway, so a file from someone else can send each dismissal to them.
-  Evidence: `data/backup/BackupManager.kt:516-545`, `:1085`, and `prepareForImport` near `:1215`, which strips only Guardian fields. `BackupManagerImportConsentTest` starts from blank settings.
-  Touches: `data/backup/BackupManager.kt`, the import preview and export warning in `ui/settings/SettingsBackupSections.kt`.
-  Acceptance: a test imports with integrations declined onto a phone that has them set and finds every value unchanged. `dismissActionType` and `dismissActionPayload` are dropped and listed in the preview.
-  Complexity: S
-
 - [ ] P1 — Leave private fields out of shared alarm links
   Why: a shared link carries the Guardian phone number, dismiss location, Wi-Fi name, NFC and barcode values, webhook and radio addresses. Only the person receiving it is offered to strip them.
   Evidence: `ui/alarmlist/AlarmListScreen.kt:1781`, `data/share/AlarmShareCodec.kt:46`, `:119`.

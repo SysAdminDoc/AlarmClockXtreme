@@ -1367,7 +1367,7 @@
     <string name="settings_import_settings">Also restore app settings</string>
     <string name="settings_keep_integrations">Restore integrations and Guardian contacts</string>
     <string name="settings_keep_integrations_warning">This file would install:</string>
-    <string name="settings_keep_integrations_hint">Leave this off unless the file is your own backup. These values send alarm events to a server and text or call a phone number for you.</string>
+    <string name="settings_keep_integrations_hint">Leave this off unless the file is your own backup. These values send alarm events to a server and text or call a phone number for you. Left off, this phone keeps the integrations it has now.</string>
     <string name="settings_append_alarms">Append alarms</string>
     <string name="settings_replace_alarms">Replace alarms</string>
     <string name="settings_export_time_unknown">Export time unknown</string>
@@ -3107,6 +3107,7 @@
     <string name="oem_vivo_step_auto_start">Open Settings &gt; Apps &gt; Auto-start and enable AlarmClockXtreme</string>
     <string name="backup_risky_guardian_alarm">Guardian contact on an alarm: %1$s</string>
     <string name="backup_risky_guardian_template">Guardian contact on the template for new alarms: %1$s</string>
+    <string name="backup_risky_dismiss_action">Runs after an alarm is dismissed: %1$s</string>
     <string name="backup_risky_webhook_endpoint">Webhook endpoint %1$s</string>
     <string name="backup_risky_hue_bridge">Philips Hue bridge %1$s</string>
     <string name="backup_risky_hue_api_key">Philips Hue API key</string>
@@ -3123,6 +3124,7 @@
     <string name="backup_private_local_uris">Device-local ringtone or image URIs</string>
     <string name="backup_private_contact_details">Wi-Fi, location, or guardian contact details</string>
     <string name="backup_private_challenge_values">NFC or barcode challenge values</string>
+    <string name="backup_private_dismiss_actions">Actions that run after an alarm is dismissed</string>
     <string name="backup_fossify_import_group">Imported</string>
     <string name="alarmfiring_location_confirmed">Location confirmed: %1$d m from the saved place. Dismiss is unlocked.</string>
     <string name="alarmfiring_location_still_inside">Still inside the saved area: %1$d m away. Move about %2$d m farther to unlock dismiss.</string>

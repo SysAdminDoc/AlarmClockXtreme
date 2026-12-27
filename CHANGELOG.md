@@ -123,6 +123,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The spoken morning announcement plays at alarm volume, so you hear it with media volume turned all the way down. Music steps aside while it speaks, a phone call or the next alarm ends it, and it uses a voice in the language the app is shown in.
 - On Android 17, Philips Hue, IKEA DIRIGERA, Home Assistant and webhooks on your own network work right after installing. They were switched off until you found the permission in Settings.
 - Saving a backup over an older, larger one no longer ruins it. The app now reads the saved file back before it says the backup worked, and if a save breaks off, your old backup is put back. The suggested file name has the date in it.
+- Restoring a backup with "Restore integrations" off no longer wipes the ones on your phone. Your webhook, Home Assistant, Hue, DIRIGERA, commute key and news feed stay as they are. Actions that run after an alarm is dismissed are now left out too, and the preview lists where each one would go.
 
 ## [1.17.0] - 2026-12-05
 
