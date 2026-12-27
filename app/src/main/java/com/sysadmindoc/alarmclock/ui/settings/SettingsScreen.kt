@@ -242,12 +242,16 @@ private val settingsPaneCategories = listOf(
     )
 )
 
-private fun LazyListScope.settingsItem(
+/** A section may hold several cards, so they go in a column: in a box they drew over each other. */
+internal fun LazyListScope.settingsItem(
     key: String,
     content: @Composable () -> Unit
 ) {
     item(key = key) {
-        Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             content()
         }
     }
