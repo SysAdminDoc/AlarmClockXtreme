@@ -90,5 +90,26 @@ object VacationDates {
         }
     )
 
+    /**
+     * The same days and times of day in [zone], for a window saved while the
+     * phone was in [savedIn]. A trip picked before a flight still runs from
+     * midnight to midnight at the destination. A window saved before the zone
+     * was kept has no [savedIn] and stays as it is.
+     */
+    fun follow(
+        startMillis: Long,
+        endMillis: Long,
+        savedIn: ZoneId?,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): Window {
+        if (savedIn == null || savedIn == zone) return Window(startMillis, endMillis)
+        fun moved(millis: Long) = if (millis <= 0) {
+            millis
+        } else {
+            Instant.ofEpochMilli(millis).atZone(savedIn).toLocalDateTime().atZone(zone).toInstant().toEpochMilli()
+        }
+        return Window(moved(startMillis), moved(endMillis))
+    }
+
     private fun isPickerValue(millis: Long) = millis > 0 && millis % DAY_MILLIS == 0L
 }

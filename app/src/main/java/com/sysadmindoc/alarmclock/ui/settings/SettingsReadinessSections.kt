@@ -688,7 +688,11 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
 
         if (lastDayRefused) {
             AppInlineNotice(
-                message = stringResource(R.string.settings_vacation_last_day_refused, startDate),
+                message = stringResource(
+                    R.string.settings_vacation_last_day_refused,
+                    // With no first day picked yet, the trip would start today.
+                    (firstDay ?: LocalDate.now()).format(dateFormat)
+                ),
                 icon = Icons.Default.Warning,
                 color = SnoozeYellow
             )

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import java.io.IOException
+import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -431,6 +432,8 @@ class PreferencesManager @Inject constructor(
         val VACATION_ENABLED = booleanPreferencesKey("vacation_enabled")
         val VACATION_START = longPreferencesKey("vacation_start")
         val VACATION_END = longPreferencesKey("vacation_end")
+        /** The zone the two instants above were saved in, so the days can follow the phone. */
+        val VACATION_ZONE = stringPreferencesKey("vacation_zone")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val SHOW_CALENDAR = booleanPreferencesKey("show_calendar")
         val POST_DISMISS_SUMMARY = booleanPreferencesKey("post_dismiss_summary")
@@ -662,8 +665,8 @@ class PreferencesManager @Inject constructor(
         liveCountdownMinutes = this[Keys.LIVE_COUNTDOWN_MINUTES]
             ?: DEFAULT_LIVE_COUNTDOWN_MINUTES,
         vacationModeEnabled = this[Keys.VACATION_ENABLED] ?: false,
-        vacationStartMillis = this[Keys.VACATION_START] ?: 0,
-        vacationEndMillis = this[Keys.VACATION_END] ?: 0,
+        vacationStartMillis = vacationHere().startMillis,
+        vacationEndMillis = vacationHere().endMillis,
         showWeatherOnDashboard = this[Keys.SHOW_WEATHER] ?: true,
         showCalendarOnDashboard = this[Keys.SHOW_CALENDAR] ?: true,
         postDismissSummaryEnabled = this[Keys.POST_DISMISS_SUMMARY] ?: false,
@@ -769,6 +772,13 @@ class PreferencesManager @Inject constructor(
         dirigeraSunriseEndKelvin = this[Keys.DIRIGERA_SUNRISE_END_KELVIN] ?: SUNRISE_NEUTRAL_KELVIN,
     )
 
+    /** The saved vacation days, in the zone the phone is in now. */
+    private fun Preferences.vacationHere(): VacationDates.Window = VacationDates.follow(
+        startMillis = this[Keys.VACATION_START] ?: 0,
+        endMillis = this[Keys.VACATION_END] ?: 0,
+        savedIn = this[Keys.VACATION_ZONE]?.let { id -> runCatching { ZoneId.of(id) }.getOrNull() }
+    )
+
     /** [before] is what this write read back; secrets it didn't change keep their stored bytes. */
     private fun MutablePreferences.applySettings(s: AppSettings, before: AppSettings) {
         this[Keys.IS_24_HOUR] = s.is24HourFormat
@@ -785,6 +795,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.VACATION_ENABLED] = s.vacationModeEnabled
         this[Keys.VACATION_START] = s.vacationStartMillis
         this[Keys.VACATION_END] = s.vacationEndMillis
+        this[Keys.VACATION_ZONE] = ZoneId.systemDefault().id
         this[Keys.SHOW_WEATHER] = s.showWeatherOnDashboard
         this[Keys.SHOW_CALENDAR] = s.showCalendarOnDashboard
         this[Keys.POST_DISMISS_SUMMARY] = s.postDismissSummaryEnabled
