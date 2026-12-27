@@ -1554,7 +1554,7 @@ class AlarmService : Service() {
             var playbackRef: AlarmPlaybackPlayer? = null
             val playbackStarted = AtomicBoolean(false)
             val playback = createMedia3Playback(
-                mediaItem = MediaItem.fromUri(uri),
+                mediaItem = MediaItem.fromUri(AlarmToneFallback.forMedia3(this, uri)),
                 audioAttributes = AlarmAudioRouting.media3AlarmSonificationAttributes(),
                 repeatMode = tonePlan.repeatMode,
                 initialVolume = initialVolume,

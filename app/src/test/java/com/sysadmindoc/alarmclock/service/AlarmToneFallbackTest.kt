@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.service
 
 import android.app.Application
 import android.content.ContentResolver
+import android.media.RingtoneManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
@@ -50,6 +51,16 @@ class AlarmToneFallbackTest {
         assertEquals(custom, AlarmToneFallback.firstChoice(custom.toString(), systemDefault, bundled))
         assertEquals(systemDefault, AlarmToneFallback.firstChoice("", systemDefault, bundled))
         assertEquals(bundled, AlarmToneFallback.firstChoice(" ", null, bundled))
+    }
+
+    @Test
+    fun `Media3 gets the sound behind the phone's default`() {
+        val cesium = Uri.parse("content://media/internal/audio/media/9")
+        RingtoneManager.setActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM, cesium)
+
+        assertEquals(cesium, AlarmToneFallback.forMedia3(context, systemDefault))
+        assertEquals(custom, AlarmToneFallback.forMedia3(context, custom))
+        assertEquals(bundled, AlarmToneFallback.forMedia3(context, bundled))
     }
 
     @Test

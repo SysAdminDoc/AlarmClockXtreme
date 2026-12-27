@@ -48,6 +48,17 @@ internal object AlarmToneFallback {
     fun systemDefault(): Uri? = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
+    /**
+     * The sound behind the phone's default tone. MediaPlayer looks it up by itself,
+     * but ExoPlayer opens `content://settings/system/alarm_alert` as a file, which
+     * Android refuses, so every ring on the default tone failed once first.
+     */
+    fun forMedia3(context: Context, tone: Uri): Uri {
+        val type = RingtoneManager.getDefaultType(tone)
+        if (type == -1) return tone
+        return runCatching { RingtoneManager.getActualDefaultRingtoneUri(context, type) }.getOrNull() ?: tone
+    }
+
     /** The alarm's own tone, else the phone's default, else the tone inside the app. */
     fun firstChoice(configured: String, systemDefault: Uri?, bundled: Uri): Uri =
         configured.takeIf { it.isNotBlank() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
