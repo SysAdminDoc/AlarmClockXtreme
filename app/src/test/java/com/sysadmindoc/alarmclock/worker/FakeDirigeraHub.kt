@@ -75,6 +75,10 @@ class FakeDirigeraHub(
     val patches = CopyOnWriteArrayList<Patch>()
     val listings = CopyOnWriteArrayList<Long>()
 
+    /** False takes every request and never answers one, like a server still busy with it. */
+    @Volatile var answers = true
+    val unanswered = CopyOnWriteArrayList<String>()
+
     private val keyStore: KeyStore = KeyStore.getInstance("PKCS12").apply {
         hubKeyStoreFile.inputStream().use { load(it, PASSWORD) }
     }
@@ -175,6 +179,10 @@ class FakeDirigeraHub(
                     read += n
                 }
                 val (method, path) = requestLine.split(' ').let { it[0] to it[1] }
+                if (!answers) {
+                    unanswered += "$method $path"
+                    continue
+                }
                 val (status, response) = handle(method, path, headers["authorization"], String(body, Charsets.UTF_8))
                 respond(output, status, response)
             }

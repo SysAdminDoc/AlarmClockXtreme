@@ -27,6 +27,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Local Home Assistant integration in Settings: enter an HTTPS Home Assistant URL and Keystore-encrypted long-lived access token (never exported in backups), test connectivity directly over LAN, and trigger configured scripts, scenes, or services on alarm ring, snooze, or dismiss.
 - Advanced recurrence rules in the alarm editor's Schedule page: repeating weekly alarms can run every 2–4 weeks from a chosen start week, and monthly alarms now support Nth-weekday-of-month rules (1st–4th or last weekday of each month, including monthly notice and heads-up reminders), with full backup v28 and Direct Boot support.
 - Upgraded Jetpack Glance to `1.2.0` and added generated widget picker previews (`providePreview()` + rate-limit-aware `setWidgetPreviews()`) on Android 15+ so the system widget picker renders the real dark/accent Next Alarm widget layout instead of a placeholder icon.
+- Home Assistant services can name what they act on, like `light.turn_on light.bedroom`. Before, that call went out empty and did nothing. Settings now shows when the last call was made and what came of it, Test checks that Home Assistant has every service and entity you named, and a call that can't connect is tried twice more.
 
 ### Changed
 

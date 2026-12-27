@@ -151,6 +151,9 @@ import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepSummary
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantClient
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantLastCall
+import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantTestResult
 import com.sysadmindoc.alarmclock.service.AlarmBroadcastContract
 import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestButton
@@ -393,48 +396,47 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
             )
         }
 
-        BufferedSettingsTextField(
+        Text(
+            text = stringResource(R.string.settings_ha_service_hint),
+            color = TextMuted,
+            style = MaterialTheme.typography.bodySmall
+        )
+        HomeAssistantServiceField(
             value = state.settings.homeAssistantRingService,
             onCommit = viewModel::updateHomeAssistantRingService,
-            label = { Text(stringResource(R.string.settings_ha_ring_service)) },
-            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
-            enabled = state.settings.homeAssistantEnabled,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            label = stringResource(R.string.settings_ha_ring_service),
+            enabled = state.settings.homeAssistantEnabled
         )
-
-        BufferedSettingsTextField(
+        HomeAssistantServiceField(
             value = state.settings.homeAssistantSnoozeService,
             onCommit = viewModel::updateHomeAssistantSnoozeService,
-            label = { Text(stringResource(R.string.settings_ha_snooze_service)) },
-            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
-            enabled = state.settings.homeAssistantEnabled,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            label = stringResource(R.string.settings_ha_snooze_service),
+            enabled = state.settings.homeAssistantEnabled
         )
-
-        BufferedSettingsTextField(
+        HomeAssistantServiceField(
             value = state.settings.homeAssistantDismissService,
             onCommit = viewModel::updateHomeAssistantDismissService,
-            label = { Text(stringResource(R.string.settings_ha_dismiss_service)) },
-            placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
-            enabled = state.settings.homeAssistantEnabled,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            label = stringResource(R.string.settings_ha_dismiss_service),
+            enabled = state.settings.homeAssistantEnabled
         )
 
+        val lastCall = HomeAssistantLastCall.decode(state.settings.homeAssistantLastCall)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = haTestState.message ?: stringResource(R.string.settings_ha_service_hint),
+                text = haTestState.message
+                    ?: lastCall?.let { homeAssistantLastCallText(LocalContext.current, it) }
+                    ?: stringResource(R.string.settings_ha_no_calls),
                 color = when {
                     haTestState.isRunning -> MaterialTheme.colorScheme.primary
                     haTestState.succeeded == true -> DismissGreen
                     haTestState.message != null -> AccentRed
-                    else -> TextMuted
+                    lastCall?.result == HomeAssistantTestResult.Success -> DismissGreen
+                    lastCall == null || lastCall.result == HomeAssistantTestResult.NoAnswer -> TextMuted
+                    else -> AccentRed
                 },
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
@@ -1366,6 +1368,27 @@ internal fun ConnectionsSection(state: SettingsUiState) {
             }
         }
     }
+}
+
+/** One of the three Home Assistant services, marked when it can't be one. */
+@Composable
+private fun HomeAssistantServiceField(value: String, onCommit: (String) -> Unit, label: String, enabled: Boolean) {
+    val invalid = value.isNotBlank() && HomeAssistantClient.parseServiceCall(value) == null
+    BufferedSettingsTextField(
+        value = value,
+        onCommit = onCommit,
+        label = { Text(label) },
+        placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        isError = invalid,
+        supportingText = if (invalid) {
+            { Text(stringResource(R.string.settings_ha_not_a_service, value)) }
+        } else {
+            null
+        }
+    )
 }
 
 /** Tasker, MacroDroid and other apps on this phone that react to what an alarm does. */

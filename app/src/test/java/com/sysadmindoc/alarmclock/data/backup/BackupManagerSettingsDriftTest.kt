@@ -33,6 +33,8 @@ class BackupManagerSettingsDriftTest {
         "webhookLastDeliveryStatus",
         "webhookLastDeliveryAtMillis",
         "webhookDeliveryLog",
+        // What came of this phone's own last call.
+        "homeAssistantLastCall",
         // Device-local audio comfort settings should not silently change alarm
         // loudness when a backup moves to hardware with different speakers.
         "challengeAudioDuckingEnabled",

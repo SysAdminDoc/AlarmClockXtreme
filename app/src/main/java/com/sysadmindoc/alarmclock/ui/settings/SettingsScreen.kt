@@ -1893,7 +1893,9 @@ internal fun requiresLocalNetworkAccess(state: SettingsUiState): Boolean {
     if (!LocalNetworkPermission.isRuntimeRequired()) return false
     return state.settings.hueBridgeIp.isNotBlank() ||
         state.settings.dirigeraHubIp.isNotBlank() ||
-        LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.webhookUrl)
+        LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.webhookUrl) ||
+        (state.settings.homeAssistantEnabled &&
+            LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.homeAssistantBaseUrl))
 }
 
 @Composable

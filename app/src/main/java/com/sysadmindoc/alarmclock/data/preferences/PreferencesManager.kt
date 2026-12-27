@@ -123,6 +123,8 @@ data class AppSettings(
     val homeAssistantRingService: String = "",
     val homeAssistantSnoozeService: String = "",
     val homeAssistantDismissService: String = "",
+    /** What came of the last call, as [com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantLastCall] writes it. */
+    val homeAssistantLastCall: String = "",
     // Automation apps, like Tasker, that get a broadcast for every alarm event.
     val alarmEventPackages: String = "",
     // F13: Public holiday auto-skip
@@ -342,9 +344,10 @@ private fun AppSettings.sanitized(): AppSettings {
         webhookLastDeliveryAtMillis = webhookLastDeliveryAtMillis.coerceAtLeast(0),
         homeAssistantBaseUrl = homeAssistantBaseUrl.trim().trimEnd('/'),
         homeAssistantAccessToken = homeAssistantAccessToken.trim().take(512),
-        homeAssistantRingService = homeAssistantRingService.trim().lowercase(Locale.US).take(128),
-        homeAssistantSnoozeService = homeAssistantSnoozeService.trim().lowercase(Locale.US).take(128),
-        homeAssistantDismissService = homeAssistantDismissService.trim().lowercase(Locale.US).take(128),
+        homeAssistantRingService = homeAssistantRingService.trim().lowercase(Locale.US).take(256),
+        homeAssistantSnoozeService = homeAssistantSnoozeService.trim().lowercase(Locale.US).take(256),
+        homeAssistantDismissService = homeAssistantDismissService.trim().lowercase(Locale.US).take(256),
+        homeAssistantLastCall = homeAssistantLastCall.trim().take(320),
         alarmEventPackages = alarmEventPackages.trim().take(AutomationApps.MAX_CHARS),
         webhookDeliveryLog = normalizedWebhookLog,
         holidayCountryCode = normalizedHolidayCountryCode,
@@ -473,6 +476,7 @@ class PreferencesManager @Inject constructor(
         val HOME_ASSISTANT_RING_SERVICE = stringPreferencesKey("home_assistant_ring_service")
         val HOME_ASSISTANT_SNOOZE_SERVICE = stringPreferencesKey("home_assistant_snooze_service")
         val HOME_ASSISTANT_DISMISS_SERVICE = stringPreferencesKey("home_assistant_dismiss_service")
+        val HOME_ASSISTANT_LAST_CALL = stringPreferencesKey("home_assistant_last_call")
         val ALARM_EVENT_PACKAGES = stringPreferencesKey("alarm_event_packages")
         val HOLIDAY_AUTO_SKIP = booleanPreferencesKey("holiday_auto_skip")
         val HOLIDAY_COUNTRY_CODE = stringPreferencesKey("holiday_country_code")
@@ -712,6 +716,7 @@ class PreferencesManager @Inject constructor(
         homeAssistantRingService = this[Keys.HOME_ASSISTANT_RING_SERVICE] ?: "",
         homeAssistantSnoozeService = this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] ?: "",
         homeAssistantDismissService = this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] ?: "",
+        homeAssistantLastCall = this[Keys.HOME_ASSISTANT_LAST_CALL] ?: "",
         alarmEventPackages = this[Keys.ALARM_EVENT_PACKAGES] ?: "",
         holidayAutoSkipEnabled = this[Keys.HOLIDAY_AUTO_SKIP] ?: false,
         holidayCountryCode = this[Keys.HOLIDAY_COUNTRY_CODE] ?: "",
@@ -846,6 +851,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.HOME_ASSISTANT_RING_SERVICE] = s.homeAssistantRingService
         this[Keys.HOME_ASSISTANT_SNOOZE_SERVICE] = s.homeAssistantSnoozeService
         this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] = s.homeAssistantDismissService
+        this[Keys.HOME_ASSISTANT_LAST_CALL] = s.homeAssistantLastCall
         this[Keys.ALARM_EVENT_PACKAGES] = s.alarmEventPackages
         this[Keys.HOLIDAY_AUTO_SKIP] = s.holidayAutoSkipEnabled
         this[Keys.HOLIDAY_COUNTRY_CODE] = s.holidayCountryCode

@@ -593,7 +593,7 @@ class SettingsViewModel @Inject constructor(
     fun toggleHomeAssistant(enabled: Boolean) =
         updateSettings { it.copy(homeAssistantEnabled = enabled) }
     fun updateHomeAssistantBaseUrl(url: String) =
-        updateSettings { it.copy(homeAssistantBaseUrl = url) }
+        updateHomeAssistant { it.copy(homeAssistantBaseUrl = url) }
     fun updateHomeAssistantAccessToken(token: String) {
         val trimmed = token.trim()
         if (trimmed.isEmpty()) {
@@ -601,14 +601,20 @@ class SettingsViewModel @Inject constructor(
                 preferencesManager.clearSecret(EncryptedSecretKind.HOME_ASSISTANT_TOKEN)
             }
         }
-        updateSettings { it.copy(homeAssistantAccessToken = trimmed) }
+        updateHomeAssistant { it.copy(homeAssistantAccessToken = trimmed) }
     }
     fun updateHomeAssistantRingService(service: String) =
-        updateSettings { it.copy(homeAssistantRingService = service) }
+        updateHomeAssistant { it.copy(homeAssistantRingService = service) }
     fun updateHomeAssistantSnoozeService(service: String) =
-        updateSettings { it.copy(homeAssistantSnoozeService = service) }
+        updateHomeAssistant { it.copy(homeAssistantSnoozeService = service) }
     fun updateHomeAssistantDismissService(service: String) =
-        updateSettings { it.copy(homeAssistantDismissService = service) }
+        updateHomeAssistant { it.copy(homeAssistantDismissService = service) }
+
+    /** A failed test's message stays up until something it could be about changes. */
+    private fun updateHomeAssistant(change: (AppSettings) -> AppSettings) {
+        if (!_homeAssistantTestState.value.isRunning) _homeAssistantTestState.value = IntegrationTestState()
+        updateSettings(change)
+    }
     fun updateAlarmEventPackages(packages: String) =
         updateSettings { it.copy(alarmEventPackages = packages) }
     fun testHomeAssistant() {
@@ -618,31 +624,29 @@ class SettingsViewModel @Inject constructor(
                 isRunning = true
             )
             val settings = preferencesManager.getCurrentSettings()
+            val services = listOf(
+                settings.homeAssistantRingService,
+                settings.homeAssistantSnoozeService,
+                settings.homeAssistantDismissService
+            )
             val outcome = homeAssistantClient.testConnection(
                 rawBaseUrl = settings.homeAssistantBaseUrl,
-                rawToken = settings.homeAssistantAccessToken
+                rawToken = settings.homeAssistantAccessToken,
+                services = services
             )
-            val message = when (outcome) {
-                HomeAssistantTestResult.Success -> appContext.getString(R.string.settings_ha_ok)
-                HomeAssistantTestResult.MissingUrl -> appContext.getString(R.string.settings_ha_missing_url)
-                HomeAssistantTestResult.PlainHttpBlocked -> appContext.getString(R.string.settings_ha_plain_http)
-                HomeAssistantTestResult.InvalidUrl -> appContext.getString(R.string.settings_ha_invalid_url)
-                HomeAssistantTestResult.MissingToken -> appContext.getString(R.string.settings_ha_missing_token)
-                HomeAssistantTestResult.LocalNetworkPermissionRequired ->
-                    appContext.getString(R.string.settings_webhook_failed_allow_local_network_access)
-                HomeAssistantTestResult.AdvancedProtectionBlocked ->
-                    appContext.getString(R.string.settings_ha_advanced_protection)
-                HomeAssistantTestResult.Unauthorized -> appContext.getString(R.string.settings_ha_unauthorized)
-                is HomeAssistantTestResult.HttpError ->
-                    appContext.getString(R.string.settings_ha_http_error, outcome.code)
-                HomeAssistantTestResult.NetworkError -> appContext.getString(R.string.settings_ha_network_error)
-            }
             val succeeded = outcome == HomeAssistantTestResult.Success
+            val message = when {
+                !succeeded -> homeAssistantResultText(appContext, outcome)
+                services.all { it.isBlank() } -> appContext.getString(R.string.settings_ha_ok)
+                else -> appContext.getString(R.string.settings_ha_ok_services)
+            }
             _homeAssistantTestState.value = IntegrationTestState(
                 message = message,
                 isRunning = false,
                 succeeded = succeeded
             )
+            // What went wrong stays up: it takes longer to read, and names what to fix.
+            if (!succeeded) return@launch
             kotlinx.coroutines.delay(5000)
             if (_homeAssistantTestState.value.message == message) {
                 _homeAssistantTestState.value = IntegrationTestState()

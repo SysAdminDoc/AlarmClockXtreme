@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Show whether Home Assistant accepted the last call, and let a service name its target
-  Why: failed calls leave no trace, and "domain.service" sends an empty body, so `light.turn_on` does nothing.
-  Evidence: `integration/homeassistant/HomeAssistantClient.kt:100-153`, `:228-267`, hint at `res/values/strings.xml:2668`. https://contributors.home-assistant.io/core/internals/rest-api/
-  Touches: `integration/homeassistant/HomeAssistantClient.kt`, `ui/settings/SettingsIntegrationSections.kt`.
-  Acceptance: `light.turn_on light.bedroom` posts that entity ID. A call that can't connect is tried twice more within 10 seconds. Settings shows the last call's time and result, and Test checks that each named service exists.
-  Complexity: M
-
 - [ ] P2 — Play the alarm quietly during a phone call instead of muting it
   Why: on a call the sound drops to zero and only the vibration and the screen are left, so someone who dozes off on the phone can sleep through it.
   Evidence: `service/AlarmPlaybackPlayer.kt:30`, `service/AlarmService.kt:181-184`, `:3235-3253`. A BlackyHawky user misses alarms this way (https://github.com/BlackyHawky/Clock/issues/832), pathwake plays at 1/8 volume (https://github.com/EmilMelgaard/pathwake/pull/8).
