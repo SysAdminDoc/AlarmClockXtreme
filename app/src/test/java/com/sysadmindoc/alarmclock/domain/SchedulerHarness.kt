@@ -40,8 +40,8 @@ internal class SchedulerHarness(private val context: Context) {
     val holidays = mutableSetOf<LocalDate>()
     val snowDays = mutableSetOf<LocalDate>()
 
-    val calculator = NextAlarmCalculator()
     val preferencesManager = mockk<PreferencesManager>(relaxed = true)
+    val calculator = NextAlarmCalculator(preferencesManager)
     val repository = mockk<AlarmRepository>(relaxed = true)
     val workManager = mockk<WorkManager>(relaxed = true)
     val scheduler: AlarmScheduler

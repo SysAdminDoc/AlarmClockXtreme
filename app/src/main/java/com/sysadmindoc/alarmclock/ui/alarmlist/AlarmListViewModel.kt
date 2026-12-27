@@ -19,6 +19,8 @@ import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.VacationAlarmPolicy
+import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.ui.templates.AlarmTemplate
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +75,16 @@ private data class SelectionSnapshot(
 )
 
 /** A skip that can still be taken back: [message] says what happened. */
-data class SkipUndo(val alarm: Alarm, val eventId: Long, val message: String)
+data class SkipUndo(
+    val alarm: Alarm,
+    val eventId: Long,
+    val message: String,
+    /** A ring that was skipped or done before this one, and stays that way. */
+    val doneBefore: java.time.LocalDateTime? = null,
+    /** When the snoozed ring this skip ended was due, or 0. */
+    val snoozedUntil: Long = 0L,
+    val snoozes: Int = 0
+)
 
 data class AlarmListUiState(
     /** What the list shows: every alarm, or those in the picked group and profile. */
@@ -699,6 +710,11 @@ class AlarmListViewModel @Inject constructor(
                 )
             )
 
+            val doneBefore = SkippedOccurrences.find(context, alarm.id)
+            val snoozedUntil = AlarmRuntimeState.snoozedUntil(context, alarm.id)
+                .takeIf { it > System.currentTimeMillis() } ?: 0L
+            val snoozes = AlarmRuntimeState.snoozeCount(context, alarm.id)
+
             // Cancel current and schedule the next allowed one (preserve any pending wake-up check)
             scheduler.cancel(alarm.id, keepFollowUps = true)
             scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
@@ -715,7 +731,10 @@ class AlarmListViewModel @Inject constructor(
                     )
                 } else {
                     context.getString(R.string.stats_action_skipped)
-                }
+                },
+                doneBefore = doneBefore,
+                snoozedUntil = snoozedUntil,
+                snoozes = snoozes
             )
         }
     }
@@ -726,9 +745,23 @@ class AlarmListViewModel @Inject constructor(
         viewModelScope.launch {
             val current = repository.getById(undo.alarm.id)?.takeIf { it.isEnabled } ?: return@launch
             SkippedOccurrences.clear(context, current.id)
-            scheduler.schedule(current)
+            undo.doneBefore?.let { SkippedOccurrences.set(context, current.id, it) }
+            if (undo.snoozedUntil > 0L) snoozeAgain(current, undo) else scheduler.schedule(current)
             eventRepository.delete(undo.eventId)
         }
+    }
+
+    private suspend fun snoozeAgain(alarm: Alarm, undo: SkipUndo) {
+        AlarmRuntimeState.rememberOccurrence(context, alarm.id, undo.snoozedUntil)
+        AlarmRuntimeState.setSnoozeCount(context, alarm.id, undo.snoozes)
+        if (!scheduler.scheduleSnoozeAt(alarm, undo.snoozedUntil)) return
+        SnoozeCountdownReceiver.schedule(
+            context = context,
+            startAtMillis = System.currentTimeMillis(),
+            endAtMillis = undo.snoozedUntil,
+            alarmId = alarm.id,
+            is24Hour = preferencesManager.getCachedSettings().is24HourFormat
+        )
     }
 
     /** The offer to undo went away. A newer skip's offer stays. */

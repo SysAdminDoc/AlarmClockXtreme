@@ -100,6 +100,9 @@ class AlarmScheduler @Inject constructor(
         // nudge a snooze to at least a second out, so match loosely.
         private const val SNOOZE_COUNTDOWN_MATCH_MILLIS = 2_000L
 
+        // Well past any move of one day's sunrise, well short of the next day's.
+        private const val SOLAR_SKIP_MARGIN_MS = 12 * 60 * 60_000L
+
         private val SNOW_ICE_CODES = setOf(56, 57, 66, 67, 71, 73, 75, 77, 85, 86)
         fun isSnowOrIceCode(code: Int): Boolean = code in SNOW_ICE_CODES
     }
@@ -490,7 +493,10 @@ class AlarmScheduler @Inject constructor(
     private fun skippedThrough(alarm: Alarm): Long {
         if (!alarm.isRecurringSchedule) return 0L
         val skipped = SkippedOccurrences.find(context, alarm.id) ?: return 0L
-        val through = skipped.atZone(alarm.schedulingZone(ZoneId.systemDefault())).toInstant().toEpochMilli() + 60_000L
+        // Sunrise moves with each location update, and one that moved later
+        // would come after the skipped time on the same day.
+        val margin = if (alarm.solarOffsetMinutes != 0) SOLAR_SKIP_MARGIN_MS else 60_000L
+        val through = skipped.atZone(alarm.schedulingZone(ZoneId.systemDefault())).toInstant().toEpochMilli() + margin
         if (through > System.currentTimeMillis()) return through
         SkippedOccurrences.clear(context, alarm.id)
         return 0L
