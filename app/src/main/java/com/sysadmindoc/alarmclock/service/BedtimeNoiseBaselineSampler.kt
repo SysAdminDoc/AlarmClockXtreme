@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.domain.EnvironmentalNoiseBaseline
 import com.sysadmindoc.alarmclock.domain.EnvironmentalNoiseBaselinePolicy
@@ -27,8 +28,12 @@ object BedtimeNoiseBaselineSampler {
     private const val SAMPLE_DURATION_MS = 700L
     private const val MAX_READ_BUFFER_SAMPLES = 2_048
 
+    /** Null when the microphone can't be used, whatever the reason. */
     fun sampleAndPersist(context: Context): EnvironmentalNoiseBaseline? {
-        val baseline = sample(context) ?: return null
+        val baseline = runCatching { sample(context) }
+            .onFailure { Log.w("BedtimeNoiseSampler", "Could not measure the room", it) }
+            .getOrNull()
+            ?: return null
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LEVEL, baseline.level.name)

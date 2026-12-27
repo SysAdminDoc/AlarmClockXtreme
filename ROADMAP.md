@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Stop a sampler failure in the bedtime reminder from crashing the app
-  Why: the noise sampler runs in a scope with no error handler, so a microphone failure ends the process. It also makes `AlarmStreamVolumeTest` fail at random with `UncaughtExceptionsBeforeTest` (one failure in 1,602 on 2026-12-22).
-  Evidence: `receiver/BedtimeReceiver.kt:~271`, `service/BedtimeNoiseBaselineSampler.kt:58` (`getMinBufferSize` outside `runCatching`).
-  Touches: those two files.
-  Acceptance: a test makes the sampler throw. The reminder still posts and nothing reaches the uncaught handler.
-  Complexity: S
-
 - [ ] P1 — Make the ringing screen usable with TalkBack, Switch Access and Voice Access
   Why: someone on swipe-only controls gets no Dismiss or Snooze button under TalkBack. In Japanese the switch to buttons half works, because a translated word is compared with "buttons". Hold to dismiss has no accessible action.
   Evidence: `ui/alarmfiring/AlarmFiringScreen.kt:204-208`, `:1627-1735`. `ui/nightclock/NightClockActivity.kt:181` shows the right pattern.

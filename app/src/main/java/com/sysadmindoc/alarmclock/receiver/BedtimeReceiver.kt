@@ -269,6 +269,8 @@ class BedtimeReceiver : BroadcastReceiver() {
             }
             try {
                 if (measureRoom) BedtimeNoiseBaselineSampler.sampleAndPersist(appContext)
+            } catch (e: Exception) {
+                Log.w("BedtimeReceiver", "Could not measure the room", e)
             } finally {
                 pending?.finish()
             }
