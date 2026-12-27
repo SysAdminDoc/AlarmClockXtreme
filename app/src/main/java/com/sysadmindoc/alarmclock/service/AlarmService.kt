@@ -26,7 +26,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.core.app.NotificationCompat
-import androidx.work.*
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmEvent
@@ -54,10 +53,10 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.MorningBriefingActivity
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.AlarmPublicText
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
+import com.sysadmindoc.alarmclock.worker.GuardianCountdown
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -562,7 +561,15 @@ class AlarmService : Service() {
                     // the new active ring id so finalizing the old alarm on IO
                     // cannot race ahead and clear the new ring.
                     if (shouldFinalizePreempted) {
+                        // Has to finish even when the new alarm is dismissed at
+                        // once and takes this service down with it.
+                        val contactPassedOn = serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                            withContext(NonCancellable + Dispatchers.IO) {
+                                handOverGuardian(preemptedAlarmId, alarmId.takeUnless { testRun })
+                            }
+                        }
                         serviceScope.launch {
+                            contactPassedOn.join()
                             finalizePreemptedAlarm(
                                 alarmId = preemptedAlarmId,
                                 scheduledAt = preemptedScheduledAt,
@@ -1035,30 +1042,8 @@ class AlarmService : Service() {
         }
 
         // v1.2.0: Guardian Angel — schedule emergency contact call if not dismissed.
-        // Floor at 30 s so a misconfigured 0-second delay can't fire the guardian
-        // before the user has any reasonable chance to interact with the alarm.
         // A test never calls or texts anyone.
-        if (!testRun && alarm.guardianEnabled && alarm.guardianPhone.isNotBlank()) {
-            val guardianDelay = alarm.guardianDelaySec.coerceAtLeast(30).toLong()
-            val guardianData = workDataOf(
-                "alarm_id" to alarm.id,
-                "guardian_phone" to alarm.guardianPhone,
-                "alarm_label" to alarm.label
-            )
-            val guardianRequest = OneTimeWorkRequestBuilder<com.sysadmindoc.alarmclock.worker.GuardianWorker>()
-                .setInitialDelay(guardianDelay, TimeUnit.SECONDS)
-                .setInputData(guardianData)
-                .build()
-            // KEEP (not REPLACE): manual snooze and dismiss cancel this unique
-            // work explicitly, so an existing job means the previous burst
-            // ended via unanswered auto-snooze and its countdown must keep
-            // running rather than resetting on each re-fire.
-            WorkManager.getInstance(applicationContext).enqueueUniqueWork(
-                "guardian_${alarm.id}",
-                ExistingWorkPolicy.KEEP,
-                guardianRequest
-            )
-        }
+        if (!testRun) GuardianCountdown.start(applicationContext, alarm)
     }
 
     /**
@@ -2388,11 +2373,9 @@ class AlarmService : Service() {
             val webhookFireId = currentFireId
             // Snoozing manually means the user interacted with the alarm, so cancel
             // any pending Guardian Angel call/SMS — they're plainly awake enough to
-            // hit snooze. An unanswered auto-snooze leaves Guardian armed.
-            if (!testRun && userInitiated && alarm.guardianEnabled) {
-                WorkManager.getInstance(applicationContext)
-                    .cancelUniqueWork("guardian_${alarm.id}")
-            }
+            // hit snooze. An unanswered auto-snooze leaves Guardian armed. An
+            // alarm without a contact can hold the wait of one it took over from.
+            if (!testRun && userInitiated) GuardianCountdown.cancel(applicationContext, alarm.id)
             val nextSnoozeCount = currentSnoozeCount + 1
             // v1.6.3: Track which event was actually persisted so the webhook
             // emits the matching event name. The previous code recorded
@@ -2591,9 +2574,7 @@ class AlarmService : Service() {
 
             // v1.2.0: Cancel guardian if active (alarm was dismissed in time).
             // A test never armed one, and a real one may be waiting.
-            if (!testRun) {
-                WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
-            }
+            if (!testRun) GuardianCountdown.cancel(applicationContext, alarm.id)
         } else {
             recordIncident(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
@@ -2700,7 +2681,7 @@ class AlarmService : Service() {
                 testRun = false
             )
         }
-        WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
+        GuardianCountdown.cancel(applicationContext, alarm.id)
         outcomes.finishOccurrence(false, alarmId, scheduledAt)
         if (AlarmPostDismissController.shouldAutoDeleteAfterDismiss(alarm)) {
             alarmScheduler.cancel(alarm.id)
@@ -2785,9 +2766,7 @@ class AlarmService : Service() {
             scheduledAt = scheduledAt,
             testRun = false
         )
-        if (alarm.guardianEnabled) {
-            WorkManager.getInstance(applicationContext).cancelUniqueWork("guardian_${alarm.id}")
-        }
+        GuardianCountdown.cancel(applicationContext, alarm.id)
         outcomes.fireWebhook(
             testRun = false,
             event = WebhookEvent.AlarmSnoozed,
@@ -2966,6 +2945,20 @@ class AlarmService : Service() {
             val h = if (time.hour % 12 == 0) 12 else time.hour % 12
             val amPm = if (time.hour < 12) "AM" else "PM"
             String.format(Locale.US, "%d:%02d %s", h, time.minute, amPm)
+        }
+    }
+
+    private suspend fun handOverGuardian(fromAlarmId: Long, toAlarmId: Long?) {
+        try {
+            GuardianCountdown.handOver(
+                context = applicationContext,
+                fromAlarmId = fromAlarmId,
+                toAlarmId = toAlarmId,
+                alarmById = repository::getById,
+                stillRinging = { AlarmRuntimeState.readActiveRing(this)?.alarmId == toAlarmId }
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to pass on the emergency contact alert of alarm $fromAlarmId", e)
         }
     }
 

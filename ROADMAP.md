@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Cancel the emergency contact alert when another alarm takes over
-  Why: alarm B replaces ringing alarm A, the person gets up and dismisses B, and the contact is still texted or called for A.
-  Evidence: `service/AlarmService.kt:2914-2952` doesn't cancel `guardian_<id>`, every other ending does (`:2326`, `:2529`, `:2639`, `:2725`), and `worker/GuardianWorker.kt:40` checks no state.
-  Touches: `service/AlarmService.kt`.
-  Acceptance: a takeover test finds A's work cancelled. If only A had a contact, its remaining delay moves to B.
-  Complexity: S
-
 - [ ] P1 — Substitute a challenge when Photo Match can't read its saved photo
   Why: a missing or damaged reference counts as a perfect match, so any photo dismisses the alarm.
   Evidence: `util/PhotoMatcher.kt:63` (`?: return 1f`). A blank reference already gets a math challenge (`ui/alarmfiring/AlarmFiringViewModel.kt:217`).

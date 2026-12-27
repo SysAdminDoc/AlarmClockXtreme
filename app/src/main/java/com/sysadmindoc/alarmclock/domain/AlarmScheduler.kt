@@ -35,6 +35,7 @@ import com.sysadmindoc.alarmclock.worker.FireWatchdogPolicy
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import com.sysadmindoc.alarmclock.worker.CalendarSkipWatchWorker
 import com.sysadmindoc.alarmclock.worker.FireWatchdogWorker
+import com.sysadmindoc.alarmclock.worker.GuardianCountdown
 import com.sysadmindoc.alarmclock.worker.HueSunriseNotifications
 import com.sysadmindoc.alarmclock.worker.HueSunriseWorker
 import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
@@ -1526,7 +1527,7 @@ class AlarmScheduler @Inject constructor(
         workManager.cancelUniqueWork(FireWatchdogWorker.uniqueName(alarmId))
         workManager.cancelUniqueWork(WeatherPrefetchWorker.uniqueName(alarmId))
         if (includeFollowUpWorkers) {
-            workManager.cancelUniqueWork("guardian_$alarmId")
+            workManager.cancelUniqueWork(GuardianCountdown.uniqueName(alarmId))
             workManager.cancelUniqueWork("wake_confirm_$alarmId")
             runCatching { WakeConfirmReceiver.cancel(context, alarmId) }
         }
