@@ -418,6 +418,16 @@ class AlarmScheduler @Inject constructor(
         return maxOf(everyAlarm, ownPause)
     }
 
+    /** When a new [alarm] with no skips of its own would first ring. */
+    suspend fun nextRingOf(alarm: Alarm): Long {
+        val pausedUntil = pauseEnd(preferencesManager.getCurrentSettings(), alarm)
+        return if (pausedUntil > System.currentTimeMillis()) {
+            calculator.calculate(alarm, Instant.ofEpochMilli(pausedUntil).atZone(ZoneId.systemDefault()))
+        } else {
+            calculator.calculate(alarm)
+        }
+    }
+
     /**
      * Keeps a one-time [alarm] switched on when only the pause stands between
      * now and its date, with nothing armed. Returns false when its date is

@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Make "set an alarm for 7" always produce an alarm for the next 7:00
-  Why: the assistant request reuses any enabled alarm with the same time and label, even one dated next month or on an off week, and says nothing.
-  Evidence: `platform/AlarmClockIntentHandler.kt:78-88`.
-  Touches: `platform/AlarmClockIntentHandler.kt`.
-  Acceptance: tests with a dated, a monthly, an every-other-week and a paused alarm at the same time each create a new alarm. An identical plain alarm whose next ring matches is still reused.
-  Complexity: S
-
 - [ ] P1 — Speak the morning announcement on the alarm stream
   Why: it plays at media volume, which is Android's default for speech. With media volume at zero overnight the alarm rings and the announcement is silent.
   Evidence: `service/MorningAnnouncement.kt:100` sets no audio attributes. `service/AlarmAudioRouting.kt:19-34` sends everything else to the alarm stream. It also speaks after the ring service stops, which Android 17 may mute (https://developer.android.com/about/versions/17/changes/bg-audio, Needs live validation).

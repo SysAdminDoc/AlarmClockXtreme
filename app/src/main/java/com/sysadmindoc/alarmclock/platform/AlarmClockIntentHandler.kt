@@ -75,8 +75,14 @@ class AlarmClockIntentHandler @Inject constructor(
             vibrationEnabled = command.vibrate,
             isEnabled = true
         ).sanitized()
+        // An alarm with the same clock time can be dated next month, on its off
+        // week, paused or skipped. Only one that rings when this request would
+        // is the alarm that was asked for.
+        val nextRing = scheduler.nextRingOf(draft)
         val existing = repository.getEnabled().firstOrNull { alarm ->
-            alarm.hour == draft.hour &&
+            alarm.nextTriggerTime == nextRing &&
+                (draft.repeatDays.isEmpty() || alarm.ringsOnTheSameScheduleAs(draft)) &&
+                alarm.hour == draft.hour &&
                 alarm.minute == draft.minute &&
                 alarm.label == draft.label &&
                 alarm.repeatDays == draft.repeatDays &&
