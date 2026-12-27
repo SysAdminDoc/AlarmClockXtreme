@@ -25,6 +25,11 @@ object AlarmAudioRouting {
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
+    fun alarmSpeechAttributes(): AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+        .build()
+
     fun media3AlarmMusicAttributes(): Media3AudioAttributes = Media3AudioAttributes.Builder()
         .setUsage(C.USAGE_ALARM)
         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)

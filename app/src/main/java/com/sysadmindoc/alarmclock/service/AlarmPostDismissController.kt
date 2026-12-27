@@ -43,9 +43,9 @@ internal object AlarmPostDismissController {
         template: String,
         spokenTime: String,
         now: LocalTime = LocalTime.now(),
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = LocalDate.now(),
+        locale: Locale = Locale.getDefault()
     ): String {
-        val locale = Locale.getDefault()
         val dayName = today.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
         val monthName = today.month.getDisplayName(TextStyle.FULL, locale)
         return String.format(locale, template, spokenTime, dayName, monthName, today.dayOfMonth)

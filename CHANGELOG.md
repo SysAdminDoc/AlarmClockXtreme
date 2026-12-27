@@ -120,6 +120,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Pausing all alarms no longer switches off a one-time alarm whose date falls inside the pause. It stays on, the list says it won't ring unless you end the pause, and ending the pause early sets it for its date again. If the date goes by first, the alarm is switched off and a notification tells you which one it was.
 - Holiday skip only silences alarms on nationwide public holidays now. A US alarm used to stay quiet on Good Friday because ten states have it off. If your state or region has days of its own, add its code under Settings > Integrations > Public holidays and those are skipped too. The alarm's card names the holiday that was skipped.
 - Asking your assistant for an alarm at 7 always gives you one for the next 7:00. It used to reuse any alarm that said 7:00, even one dated next month, paused, or on its off week, and nothing rang in the morning.
+- The spoken morning announcement plays at alarm volume, so you hear it with media volume turned all the way down. Music steps aside while it speaks, a phone call or the next alarm ends it, and it uses a voice in the language the app is shown in.
 
 ## [1.17.0] - 2026-12-05
 

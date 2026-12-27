@@ -27,7 +27,7 @@ Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks the
 Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" blocker no longer holds (android-37.0 and android-37.1 images are installed). The app has compiled against SDK 37 since 2026-12-18.
 
 - [ ] P1: Android 17 local-network runtime permission migration (smoke only) (2026-12-21 note: official Android 17 docs confirm `ACCESS_LOCAL_NETWORK` is enforced for `targetSdk >= 37` under `NEARBY_DEVICES`, while `LocalNetworkPermission.isRuntimeRequired()` currently gates on `SDK_INT >= 37`; verify both `targetSdk 36` and `37` behavior on the API 37 emulator)
-  Note, 2026-12-22: the targetSdk 36 half is answered and needs a code change, see "Stop declaring the local-network permission until the app targets SDK 37" below. The targetSdk 37 half belongs to "Raise targetSdk to 37".
+  Note, 2026-12-22: the targetSdk 36 half is answered: the app no longer declares the permission, so Android 17 grants it on install. A look at a clean API 37 install is still owed. The targetSdk 37 half belongs to "Raise targetSdk to 37".
   Status: v1.14.11 declared `ACCESS_LOCAL_NETWORK`, added Settings request/recovery UI, gates local webhook/Hue tests. Keep open for targetSdk 37 / API 37 device smoke.
   Complexity: S (verification only)
 
@@ -127,13 +127,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 ### P0
 
 ### P1
-
-- [ ] P1 — Speak the morning announcement on the alarm stream
-  Why: it plays at media volume, which is Android's default for speech. With media volume at zero overnight the alarm rings and the announcement is silent.
-  Evidence: `service/MorningAnnouncement.kt:100` sets no audio attributes. `service/AlarmAudioRouting.kt:19-34` sends everything else to the alarm stream. It also speaks after the ring service stops, which Android 17 may mute (https://developer.android.com/about/versions/17/changes/bg-audio, Needs live validation).
-  Touches: `service/MorningAnnouncement.kt` (alarm usage with speech content, short audio focus, the app's language).
-  Acceptance: a test sees alarm usage set before `speak`. On an API 37 emulator with media volume 0, the audio log shows the announcement playing on the alarm stream after dismissal.
-  Complexity: S
 
 - [ ] P1 — Stop declaring the local-network permission until the app targets SDK 37
   Why: on Android 17 the permission comes free with INTERNET below target 37, but only when the app doesn't declare it. This app does, so Hue, DIRIGERA, Home Assistant and LAN webhooks are off on Android 17 until someone grants it in Settings, and the skipped calls say nothing. v1.17.0 has the same pair.
@@ -376,9 +369,9 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Complexity: M
 
 - [ ] P2 — Raise targetSdk to 37
-  Why: the remaining blockers have their own items: the local-network permission, the morning announcement and the test libraries.
+  Why: the remaining blocker with its own item is the test libraries.
   Evidence: https://developer.android.com/about/versions/17/behavior-changes-17, `app/build.gradle.kts:25`, `wear/build.gradle.kts:19`.
-  Touches: both build files, `app/src/main/AndroidManifest.xml`, `ui/settings/SettingsIntegrationSections.kt` (ask for local-network access when a LAN feature is turned on).
+  Touches: both build files, `app/src/main/AndroidManifest.xml` (list `ACCESS_LOCAL_NETWORK` again, `LocalNetworkManifestTest` fails until it is), `scripts/verify_api37_release.py` (grant it again), `ui/settings/SettingsIntegrationSections.kt` (ask for local-network access when a LAN feature is turned on).
   Acceptance: those three items and the Android 17 checks above are done. On an API 37 emulator an alarm rings, sleep sounds keep playing in the background, and turning on a LAN webhook asks once.
   Complexity: M
 

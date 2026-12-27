@@ -2636,6 +2636,8 @@
     <string name="briefing_calendar_event">カレンダーイベント</string>
     <string name="briefing_calendar_all_day">%1$s · 終日</string>
     <string name="briefing_calendar_at">%1$s · %2$s</string>
+    <!-- The language tag of the three spoken lines below, for the speech engine. -->
+    <string name="briefing_spoken_language">ja</string>
     <string name="briefing_spoken_time_and_date">%1$s です。今日は %2$s、%3$s %4$d日 です。</string>
     <string name="briefing_spoken_weather_now">天気は%1$s、気温は%2$d度です。</string>
     <string name="briefing_spoken_high_low">今日の最高気温は%1$d度、最低気温は%2$d度です。</string>

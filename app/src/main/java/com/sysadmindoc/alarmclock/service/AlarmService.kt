@@ -1354,6 +1354,7 @@ class AlarmService : Service() {
         // of the alarm. No-op on silent / haptic-only paths (we returned
         // above) and on tablets without telephony.
         registerCallObserver()
+        MorningAnnouncement.stop()
         requestAlarmAudioFocus()
         if (AlarmAudioDirector.shouldRaiseStreamFromZero(alarm)) {
             if (streamVolume?.ensureAudibleIfZero() == true) {
@@ -2829,10 +2830,12 @@ class AlarmService : Service() {
         // a text-to-speech engine reads "seven oh five" naturally and
         // "oh seven hundred" badly.
         val now = java.time.LocalTime.now()
+        val language = MorningAnnouncement.language(this)
         val text = AlarmPostDismissController.morningAnnouncementText(
             template = getString(R.string.briefing_spoken_time_and_date),
-            spokenTime = AlarmTimeFormatter.format(now.hour, now.minute, is24Hour = false),
-            now = now
+            spokenTime = AlarmTimeFormatter.format(now.hour, now.minute, is24Hour = false, locale = language),
+            now = now,
+            locale = language
         )
 
         // #73: the announcement speaks the weather too. A forecast an hour old
