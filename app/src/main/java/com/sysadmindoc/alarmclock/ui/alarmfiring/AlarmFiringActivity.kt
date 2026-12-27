@@ -148,11 +148,13 @@ class AlarmFiringActivity : ComponentActivity() {
         }
     }
 
+    // Android 12 and later can ignore a request for the precise location alone,
+    // so both of these ask for the approximate one with it.
     private val wifiLocationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { answers ->
         wifiPermissionRequestInFlight = false
-        if (granted) {
+        if (answers[wifiNamePermission] == true) {
             startWifiPolling()
         } else {
             viewModel.onWifiChallengeUnavailable(getString(R.string.challenge_location_permission_wifi_name))
@@ -160,10 +162,10 @@ class AlarmFiringActivity : ComponentActivity() {
     }
 
     private val locationDismissPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { answers ->
         locationDismissPermissionRequestInFlight = false
-        if (granted) {
+        if (answers.containsValue(true)) {
             startLocationDismissMonitoring()
         } else {
             viewModel.onLocationDismissUnavailable(getString(R.string.challenge_location_permission_dismiss))
@@ -669,19 +671,12 @@ class AlarmFiringActivity : ComponentActivity() {
         // The Wi-Fi challenge is swapped out entirely when the SSID cannot
         // be read, so there is nothing left to poll for once that happens.
         if (viewModel.uiState.value.challenge !is Challenge.WifiChallenge) return
-        // Android 12+ requires ACCESS_FINE_LOCATION for WifiManager.connectionInfo to
-        // return a real SSID. Coarse-only always yields "<unknown ssid>" on API 31+.
-        val requiredPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Manifest.permission.ACCESS_FINE_LOCATION
-        } else {
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        }
-        if (ContextCompat.checkSelfPermission(this, requiredPermission) !=
+        if (ContextCompat.checkSelfPermission(this, wifiNamePermission) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             if (!wifiPermissionRequestInFlight) {
                 wifiPermissionRequestInFlight = true
-                wifiLocationPermissionLauncher.launch(requiredPermission)
+                wifiLocationPermissionLauncher.launch(LOCATION_PERMISSIONS)
             }
             return
         }
@@ -738,7 +733,7 @@ class AlarmFiringActivity : ComponentActivity() {
         ) {
             if (!locationDismissPermissionRequestInFlight) {
                 locationDismissPermissionRequestInFlight = true
-                locationDismissPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                locationDismissPermissionLauncher.launch(LOCATION_PERMISSIONS)
             }
             return
         }
@@ -1151,6 +1146,19 @@ class AlarmFiringActivity : ComponentActivity() {
 }
 
 private const val TOUCH_NOTE_INTERVAL_MS = 500L
+
+private val LOCATION_PERMISSIONS = arrayOf(
+    Manifest.permission.ACCESS_FINE_LOCATION,
+    Manifest.permission.ACCESS_COARSE_LOCATION
+)
+
+/** From Android 12 the name of the Wi-Fi network needs the precise location. */
+private val wifiNamePermission: String
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Manifest.permission.ACCESS_FINE_LOCATION
+    } else {
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    }
 
 internal data class ChallengeAudioDuckingCommand(
     val active: Boolean,

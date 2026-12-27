@@ -7,8 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -82,6 +80,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -185,8 +184,9 @@ fun OnboardingScreen(
     var testAlarmNoticeTone by remember { mutableStateOf(TestAlarmNoticeTone.Guidance) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
+    val notificationRequest = rememberPermissionRequest(
+        *alarmNotificationPermissions(),
+        openSettings = { it.openNotificationSettings() }
     ) {
         readiness = OnboardingReadiness.from(context)
     }
@@ -340,9 +340,8 @@ fun OnboardingScreen(
                             ready = readiness.notificationsReady,
                             actionLabel = stringResource(R.string.onboarding_enable),
                             onAction = {
-                                val perms = alarmNotificationPermissions()
-                                if (perms.isNotEmpty()) {
-                                    permissionLauncher.launch(perms)
+                                if (alarmNotificationPermissions().isNotEmpty()) {
+                                    notificationRequest()
                                 } else {
                                     context.openNotificationSettings()
                                 }
@@ -456,10 +455,9 @@ fun OnboardingScreen(
                 Button(
                     onClick = {
                         if (isLastPage) {
-                            val perms = alarmNotificationPermissions()
                             when {
                                 readiness.notificationsReady -> onComplete()
-                                perms.isNotEmpty() -> permissionLauncher.launch(perms)
+                                alarmNotificationPermissions().isNotEmpty() -> notificationRequest()
                                 else -> context.openNotificationSettings()
                             }
                         } else {

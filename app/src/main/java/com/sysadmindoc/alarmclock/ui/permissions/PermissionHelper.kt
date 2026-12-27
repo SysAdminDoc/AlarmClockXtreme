@@ -3,8 +3,6 @@ package com.sysadmindoc.alarmclock.ui.permissions
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -98,27 +96,17 @@ fun PermissionRequestCard(
         }
     }
 
-    // Build the list of permissions to request
-    val permissionsToRequest = remember(permState, includeNotifications) {
+    val permissions = remember(includeNotifications) {
         buildList {
-            if (includeNotifications &&
-                !permState.hasNotifications &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            ) {
+            if (includeNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
-            if (!permState.hasCalendar) {
-                add(Manifest.permission.READ_CALENDAR)
-            }
-            if (!permState.hasLocation) {
-                add(Manifest.permission.ACCESS_COARSE_LOCATION)
-            }
+            add(Manifest.permission.READ_CALENDAR)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
         }.toTypedArray()
     }
 
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
+    val request = rememberPermissionRequest(*permissions) {
         permState = checkPermissions(context)
         val notificationsReady = !includeNotifications || permState.hasNotifications
         if (notificationsReady && permState.hasCalendar && permState.hasLocation) {
@@ -187,11 +175,7 @@ fun PermissionRequestCard(
         }
 
         Button(
-            onClick = {
-                if (permissionsToRequest.isNotEmpty()) {
-                    launcher.launch(permissionsToRequest)
-                }
-            },
+            onClick = { request() },
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = AppButtonShape,
             modifier = Modifier.fillMaxWidth()

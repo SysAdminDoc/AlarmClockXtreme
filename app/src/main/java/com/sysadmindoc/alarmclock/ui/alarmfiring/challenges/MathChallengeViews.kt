@@ -12,8 +12,6 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +59,7 @@ import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
@@ -261,30 +260,30 @@ fun VoicePhraseChallengeView(
     // The recogniser listener below is a plain callback, so it needs its own handle.
     val resources = LocalResources.current
     val speechAvailable = remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
-    var hasRecordPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
+    fun micAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+    var hasRecordPermission by remember { mutableStateOf(micAllowed()) }
     var isListening by remember { mutableStateOf(false) }
     var localStatus by remember(challenge.phrase) { mutableStateOf("") }
     var typedFallback by remember(challenge.phrase) { mutableStateOf("") }
     var wrongFlash by remember { mutableStateOf(false) }
     val latestOnRecognized by rememberUpdatedState(onRecognized)
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasRecordPermission = granted
+    val readMicPermission = {
+        hasRecordPermission = micAllowed()
         localStatus = resources.getString(
-            if (granted) {
+            if (hasRecordPermission) {
                 R.string.alarmfiring_voice_mic_ready
             } else {
                 R.string.alarmfiring_voice_mic_denied
             }
         )
     }
+    val micRequest = rememberPermissionRequest(
+        Manifest.permission.RECORD_AUDIO,
+        onAllowedInSettings = readMicPermission,
+        onAnswer = readMicPermission
+    )
 
     val speechRecognizer = remember(speechAvailable) {
         if (speechAvailable) SpeechRecognizer.createSpeechRecognizer(context) else null
@@ -393,7 +392,7 @@ fun VoicePhraseChallengeView(
                     !speechAvailable -> {
                         localStatus = resources.getString(R.string.alarmfiring_voice_recognition_unavailable)
                     }
-                    !hasRecordPermission -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    !hasRecordPermission -> micRequest()
                     else -> {
                         runCatching {
                             isListening = true

@@ -6,8 +6,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -92,6 +90,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTileGrid
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.BlueLight
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -124,10 +123,10 @@ fun BedtimeScreen(
     var breathingRunning by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val sonarPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+    fun micAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+    val sonarMicRequest = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) {
+        if (micAllowed()) {
             viewModel.startSonarTracking()
         } else {
             viewModel.noteSonarPermissionDenied()
@@ -136,30 +135,18 @@ fun BedtimeScreen(
     val toggleSonarTracking = {
         if (state.sonarTrackingActive) {
             viewModel.stopSonarTracking()
-        } else if (
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
+        } else if (micAllowed()) {
             viewModel.startSonarTracking()
         } else {
-            sonarPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            sonarMicRequest()
         }
     }
 
-    val roomPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) viewModel.measureRoomNoise()
+    val roomMicRequest = rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) {
+        if (micAllowed()) viewModel.measureRoomNoise()
     }
     val measureRoom = {
-        if (
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            viewModel.measureRoomNoise()
-        } else {
-            roomPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        if (micAllowed()) viewModel.measureRoomNoise() else roomMicRequest()
     }
 
     DisposableEffect(lifecycleOwner) {

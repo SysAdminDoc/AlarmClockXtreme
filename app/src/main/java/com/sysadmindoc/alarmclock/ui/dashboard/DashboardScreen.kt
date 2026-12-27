@@ -1,8 +1,6 @@
 package com.sysadmindoc.alarmclock.ui.dashboard
 
 import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +86,7 @@ import com.sysadmindoc.alarmclock.ui.components.WeatherSkyBackground
 import com.sysadmindoc.alarmclock.ui.components.WindyRadarCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.BlueLight
@@ -111,8 +110,9 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+    val calendarRequest = rememberPermissionRequest(
+        Manifest.permission.READ_CALENDAR,
+        onAllowedInSettings = { viewModel.loadData() }
     ) {
         viewModel.loadData()
     }
@@ -173,9 +173,7 @@ fun DashboardScreen(
                 }
 
                 if (state.showCalendar) {
-                    CalendarSection(state) {
-                        calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
-                    }
+                    CalendarSection(state) { calendarRequest() }
                 }
 
                 if (state.nextAlarmTime.isNotBlank()) {

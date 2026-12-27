@@ -68,6 +68,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.radio.RadioStationSearchSheet
 import com.sysadmindoc.alarmclock.ui.radio.RadioStationViewModel
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
@@ -325,23 +326,20 @@ fun AlarmEditScreen(
         }
         if (!bitmap.isRecycled) bitmap.recycle()
     }
-    val photoPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+    fun cameraAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+        PackageManager.PERMISSION_GRANTED
+    val cameraRequest = rememberPermissionRequest(
+        Manifest.permission.CAMERA,
+        onAllowedInSettings = { photoReferenceStatus = "" }
+    ) {
+        if (cameraAllowed()) {
             photoReferenceLauncher.launch(null)
         } else {
             photoReferenceStatus = cameraPermissionMessage
         }
     }
     val captureReferencePhoto = {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            photoReferenceLauncher.launch(null)
-        } else {
-            photoPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
+        if (cameraAllowed()) photoReferenceLauncher.launch(null) else cameraRequest()
     }
     val pickedPhotoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -386,10 +384,13 @@ fun AlarmEditScreen(
             locationDismissStatus = locationFixFailedMessage
         }
     }
-    val locationDismissPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+    // Android 12 and later can ignore a request for the precise location alone.
+    val locationRequest = rememberPermissionRequest(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+        onAllowedInSettings = { locationDismissStatus = "" }
+    ) {
+        if (LocationHelper.hasLocationPermission(context)) {
             captureLocationDismissTarget()
         } else {
             locationDismissStatus = locationPermissionMessage
@@ -399,7 +400,7 @@ fun AlarmEditScreen(
         if (LocationHelper.hasLocationPermission(context)) {
             captureLocationDismissTarget()
         } else {
-            locationDismissPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            locationRequest()
         }
     }
 

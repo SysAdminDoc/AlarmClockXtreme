@@ -28,6 +28,7 @@
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="bedtime_noise_baseline.xml" />
         <exclude domain="sharedpref" path="widget_preview_state.xml" />
+        <exclude domain="sharedpref" path="permission_refusals.xml" />
         <!-- Photo-match reference photos live inside files/photo_match/ -->
         <include domain="file" path="photo_match" />
     </cloud-backup>
@@ -36,6 +37,7 @@
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="bedtime_noise_baseline.xml" />
         <exclude domain="sharedpref" path="widget_preview_state.xml" />
+        <exclude domain="sharedpref" path="permission_refusals.xml" />
         <include domain="file" path="datastore/" />
         <include domain="file" path="photo_match" />
     </device-transfer>

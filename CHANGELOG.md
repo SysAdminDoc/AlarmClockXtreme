@@ -148,6 +148,8 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Two of the three chess puzzles had no correct answer, and the hint under the board named the winning move before you'd tried. Every puzzle now has exactly one mating move, the board shows its ranks and files with squares you can tell apart, and the hint waits for a wrong try.
 - Spot the Difference could "change" a tile to the color it already had. It now uses six fixed colors that look different.
 - Text on the bright challenge colors is readable: "Submit guess", "Check speed", Wordle's green and yellow letters, the numbers on the memory tiles and the maze's markers were pale on pale. The maze's walls stand out from its paths, and a switch that's off is easier to see everywhere in the app.
+- Buttons that ask for a permission no longer go dead after you've refused it twice. Android stops showing its question at that point, so the welcome screen, the calendar switches, the photo and location setup in the alarm editor, the bedtime microphone and the voice challenge now open the app's page in system settings instead.
+- Setting a location for dismissing an alarm, and the Wi-Fi and location checks while an alarm rings, ask for the precise and the approximate location together. Android 12 and later can ignore a request for the precise one alone.
 
 ## [1.17.0] - 2026-12-05
 

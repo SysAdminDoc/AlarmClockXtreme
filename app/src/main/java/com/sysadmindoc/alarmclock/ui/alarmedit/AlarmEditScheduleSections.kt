@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -67,6 +65,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.*
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
@@ -379,15 +378,13 @@ internal fun LazyListScope.alarmEditScheduleSections(
 @Composable
 private fun CalendarTagSkipField(state: AlarmEditUiState, viewModel: AlarmEditViewModel) {
     val context = LocalContext.current
-    var hasCalendarAccess by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> hasCalendarAccess = granted }
+    fun calendarAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
+    var hasCalendarAccess by remember { mutableStateOf(calendarAllowed()) }
+    val calendarRequest = rememberPermissionRequest(
+        Manifest.permission.READ_CALENDAR,
+        onAllowedInSettings = { hasCalendarAccess = true }
+    ) { hasCalendarAccess = calendarAllowed() }
 
     OutlinedTextField(
         value = state.skipCalendarTag,
@@ -409,7 +406,7 @@ private fun CalendarTagSkipField(state: AlarmEditUiState, viewModel: AlarmEditVi
             tone = HintTone.Warning
         )
         AppTextButton(
-            onClick = { calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR) },
+            onClick = { calendarRequest() },
             modifier = Modifier.padding(horizontal = 8.dp)
         ) {
             Text(stringResource(R.string.alarm_edit_skip_calendar_allow))

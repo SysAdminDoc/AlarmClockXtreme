@@ -4,7 +4,6 @@ package com.sysadmindoc.alarmclock.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -165,6 +164,7 @@ import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.data.references.SavedReferences
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.BorderSubtle
@@ -310,10 +310,13 @@ fun SettingsScreen(
     val shareUnavailableMessage = stringResource(R.string.settings_share_unavailable)
     // Turning the first-meeting alarm on is inert without calendar access, and
     // nothing else in the app ever asks for it.
-    val calendarPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        viewModel.toggleCalendarAutoAlarm(granted)
+    fun hasCalendarAccess() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+        PackageManager.PERMISSION_GRANTED
+    val calendarRequest = rememberPermissionRequest(
+        Manifest.permission.READ_CALENDAR,
+        onAllowedInSettings = { viewModel.toggleCalendarAutoAlarm(true) }
+    ) {
+        viewModel.toggleCalendarAutoAlarm(hasCalendarAccess())
     }
     val healthConnectPermissionContract = remember { viewModel.healthConnectPermissionContract() }
     val requestHealthConnectPermissions: (() -> Unit)? = if (healthConnectPermissionContract != null) {
@@ -830,12 +833,8 @@ fun SettingsScreen(
                         stringResource(R.string.settings_first_meeting_disabled_description)
                     },
                     onToggle = { enabled ->
-                        val hasCalendarAccess = ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.READ_CALENDAR
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (enabled && !hasCalendarAccess) {
-                            calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
+                        if (enabled && !hasCalendarAccess()) {
+                            calendarRequest()
                         } else {
                             viewModel.toggleCalendarAutoAlarm(enabled)
                         }

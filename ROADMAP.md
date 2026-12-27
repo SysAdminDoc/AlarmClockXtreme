@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Open app settings when a permission has been denied twice
-  Why: after two denials the welcome screen's and calendar toggle's buttons do nothing.
-  Evidence: `ui/onboarding/OnboardingScreen.kt:316`, `:413`. `ui/permissions/PermissionRequestButton.kt:43-72` already handles it.
-  Touches: `ui/onboarding/OnboardingScreen.kt`, `ui/settings/SettingsScreen.kt` (calendar toggle), `PermissionHelper.kt`.
-  Acceptance: deny twice on an emulator, tap again, and app settings open.
-  Complexity: S
-
 - [ ] P2 — Make challenges solvable without sight, and offer the bypass when a screen reader is on
   Why: Memory, Emoji memory, Simon and Maze say nothing useful to TalkBack, wrong answers aren't announced, and the bypass is off and hidden in Settings.
   Evidence: `ui/alarmfiring/challenges/MemoryChallengeViews.kt:204-227`, `:280-290`, `:386-413`, `PuzzleChallengeViews.kt:133-152`, `ChallengePrimitives.kt:134-150` (no live region), `data/preferences/PreferencesManager.kt:207`.
