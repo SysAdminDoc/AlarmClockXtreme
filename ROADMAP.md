@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Say when a filter hides alarms, and clear it when its group is gone
-  Why: delete the last alarm in a filtered group and the list says "No alarms yet" while the others still ring. The filter chips are gone too, so it can't be cleared.
-  Evidence: `ui/alarmlist/AlarmListViewModel.kt:122-157`, `:275-279`, `ui/alarmlist/AlarmListScreen.kt:424`, `:481-501`.
-  Touches: those two files.
-  Acceptance: a ViewModel test filters to a group, deletes its only alarm and sees the rest. An empty filtered list offers "Clear filter", and the header counts every alarm.
-  Complexity: S
-
 - [ ] P1 — Show "Paused until vacation ends" only on alarms vacation moved
   Why: the label appears on one-time alarms that will ring, and on any alarm when vacation is off but old dates remain.
   Evidence: `ui/alarmlist/AlarmListViewModel.kt:190-195`, `ui/alarmlist/AlarmListScreen.kt:666-671`, `:778-783`, `domain/VacationAlarmPolicy.kt:30`.

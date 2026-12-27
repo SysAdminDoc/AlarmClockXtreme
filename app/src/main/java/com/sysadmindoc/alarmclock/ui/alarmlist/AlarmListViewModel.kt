@@ -76,7 +76,10 @@ private data class SelectionSnapshot(
 data class SkipUndo(val alarm: Alarm, val eventId: Long, val message: String)
 
 data class AlarmListUiState(
+    /** What the list shows: every alarm, or those in the picked group and profile. */
     val alarms: List<Alarm> = emptyList(),
+    /** How many alarms there are, hidden ones included. */
+    val totalAlarms: Int = 0,
     val nextAlarm: Alarm? = null,
     val remainingTime: String = "",
     val vacationActive: Boolean = false,
@@ -154,7 +157,7 @@ class AlarmListViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Unit)
 
     val uiState: StateFlow<AlarmListUiState> = combine(
-        repository.observeAll(),
+        repository.observeAll().onEach(::dropFiltersWithoutAlarms),
         repository.observeNextAlarm(),
         preferencesManager.settings,
         _sortOrder,
@@ -162,30 +165,22 @@ class AlarmListViewModel @Inject constructor(
             SelectionSnapshot(sel, mode, undo, gp.first, gp.second)
         }
     ) { alarms, nextAlarm, settings, sort, snap ->
-        var filtered = alarms
-        if (!snap.selectedGroup.isNullOrBlank()) {
-            filtered = filtered.filter { it.group == snap.selectedGroup }
+        // From all alarms, not the filtered ones, so the chips stay put.
+        val groups = groupsOf(alarms)
+        val profiles = profilesOf(alarms)
+        // The last alarm of the picked group can be gone before the filter is.
+        val selectedGroup = snap.selectedGroup?.takeIf { it in groups }
+        val selectedProfile = snap.selectedProfile?.takeIf { it in profiles }
+        val shown = alarms.filter { alarm ->
+            (selectedGroup == null || alarm.group.trim() == selectedGroup) &&
+                (selectedProfile == null || alarm.profileName.trim() == selectedProfile)
         }
-        if (!snap.selectedProfile.isNullOrBlank()) {
-            filtered = filtered.filter { it.profileName == snap.selectedProfile }
-        }
-
-        val sorted = sortAlarmsForList(filtered, sort)
-
-        // Extract unique groups from all alarms (not filtered), hiding the
-        // empty/default group so the chip row never gets a blank filter.
-        val groups = alarms.map { it.group.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .sorted()
-        val profiles = alarms.map { it.profileName.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .sorted()
+        val sorted = sortAlarmsForList(shown, sort)
         val now = System.currentTimeMillis()
 
         AlarmListUiState(
             alarms = sorted,
+            totalAlarms = alarms.size,
             nextAlarm = nextAlarm,
             remainingTime = if (nextAlarm != null && nextAlarm.nextTriggerTime > 0) {
                 calculator.formatRemaining(context, nextAlarm.nextTriggerTime)
@@ -194,9 +189,9 @@ class AlarmListViewModel @Inject constructor(
             sortOrder = sort,
             is24HourFormat = settings.is24HourFormat,
             groups = groups,
-            selectedGroup = snap.selectedGroup,
+            selectedGroup = selectedGroup,
             profiles = profiles,
-            selectedProfile = snap.selectedProfile,
+            selectedProfile = selectedProfile,
             undoAlarms = snap.undoAlarms,
             selectedIds = snap.selectedIds,
             isSelectionMode = snap.isSelectionMode,
@@ -224,6 +219,20 @@ class AlarmListViewModel @Inject constructor(
         SharingStarted.WhileSubscribed(5000),
         AlarmListUiState()
     )
+
+    private fun groupsOf(alarms: List<Alarm>): List<String> =
+        alarms.map { it.group.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+
+    private fun profilesOf(alarms: List<Alarm>): List<String> =
+        alarms.map { it.profileName.trim() }.filter { it.isNotBlank() }.distinct().sorted()
+
+    /** A filter nothing is in hides every alarm, and has no chip left to clear it with. */
+    private fun dropFiltersWithoutAlarms(alarms: List<Alarm>) {
+        val groups = groupsOf(alarms)
+        val profiles = profilesOf(alarms)
+        _selectedGroup.update { picked -> picked?.takeIf { it in groups } }
+        _selectedProfile.update { picked -> picked?.takeIf { it in profiles } }
+    }
 
     private fun holidaySkippedBy(alarm: Alarm): String? {
         if (!alarm.isEnabled || !alarm.skipOnHolidays) return null

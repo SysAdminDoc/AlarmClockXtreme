@@ -129,6 +129,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Photo Match no longer turns off for any photo when its saved one is missing or damaged. You get a math problem instead, with a note to take the photo again.
 - The bedtime reminder no longer closes the app when the microphone can't be used. The reminder shows as usual and the room reading is skipped.
 - The ringing screen works with TalkBack, Switch Access and Voice Access. TalkBack always gets Dismiss and Snooze buttons, whatever your ringing controls are set to, and in Japanese too. "Hold to dismiss" answers a long press from any of them, and the swipe hints on a swipe-only screen can be pressed. With buttons only, the screen no longer tells you to swipe.
+- A filter that hides alarms now says so. If a group or profile filter leaves nothing to show, the list tells you your other alarms are still set and offers "Clear filter" instead of claiming "No alarms yet". Deleting or moving a group's last alarm clears that filter by itself. The count at the top always covers every alarm.
 
 ## [1.17.0] - 2026-12-05
 

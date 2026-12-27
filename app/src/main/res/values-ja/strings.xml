@@ -1494,6 +1494,8 @@
     <string name="alarm_list_empty_description">最初のアラームを作成するか、テンプレートから始めてください。</string>
     <string name="alarm_list_no_matches_title">検索に一致するアラームはありません</string>
     <string name="alarm_list_no_matches_description">別のラベルを試すか、フィルターをクリアしてすべて表示してください。</string>
+    <string name="alarm_list_filter_empty_title">フィルターに一致するアラームはありません</string>
+    <string name="alarm_list_filter_empty_description">ほかのアラームは設定されたままです。フィルターをクリアすると表示されます。</string>
     <string name="alarm_list_clear_filters">フィルターをクリア</string>
     <string name="alarm_list_duplicate_time_title">鳴動時刻の重複</string>
     <string name="alarm_list_duplicate_time_message">%1$s に設定された有効なアラームが複数あります。意図的でない場合は確認してください。</string>

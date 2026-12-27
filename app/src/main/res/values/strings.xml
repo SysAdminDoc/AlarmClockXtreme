@@ -1546,6 +1546,8 @@
     <string name="alarm_list_empty_description">Create your first wake-up, or start from a template.</string>
     <string name="alarm_list_no_matches_title">No alarms match that search</string>
     <string name="alarm_list_no_matches_description">Try a different label or clear your filters to bring everything back.</string>
+    <string name="alarm_list_filter_empty_title">No alarms match these filters</string>
+    <string name="alarm_list_filter_empty_description">Your other alarms are still set. Clear the filters to see them.</string>
     <string name="alarm_list_clear_filters">Clear filters</string>
     <string name="alarm_list_duplicate_time_title">Duplicate alarm time</string>
     <string name="alarm_list_duplicate_time_message">More than one enabled alarm is set for %1$s. Check them if that wasn’t on purpose.</string>

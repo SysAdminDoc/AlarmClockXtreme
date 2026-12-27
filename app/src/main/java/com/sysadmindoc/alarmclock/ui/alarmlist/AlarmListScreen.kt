@@ -377,11 +377,8 @@ fun AlarmListScreen(
     }
 
     val searchContext = LocalContext.current
-    val filteredAlarms = remember(state.alarms, searchQuery, state.selectedGroup, searchContext) {
+    val filteredAlarms = remember(state.alarms, searchQuery, searchContext) {
         state.alarms
-            .filter { alarm ->
-                state.selectedGroup == null || alarm.group == state.selectedGroup
-            }
             .filter { alarm ->
                 if (searchQuery.isBlank()) {
                     true
@@ -395,6 +392,9 @@ fun AlarmListScreen(
     val visibleAlarmIds = filteredAlarms.map { it.id }
     val currentVisibleAlarmIds by rememberUpdatedState(visibleAlarmIds)
     val canReorderAlarms = !state.isSelectionMode && filteredAlarms.size > 1
+    // Counts hidden alarms too: a filter or a search that leaves a few must
+    // not take away the row that clears it.
+    val showSearch = state.totalAlarms > 3 || searchQuery.isNotBlank()
 
     Scaffold(
         containerColor = SurfaceDark,
@@ -443,7 +443,7 @@ fun AlarmListScreen(
                     AlarmHeader(
                         remainingTime = state.remainingTime,
                         hasAlarms = state.nextAlarm != null,
-                        alarmCount = state.alarms.size,
+                        alarmCount = state.totalAlarms,
                         vacationActive = state.vacationActive,
                         pausedUntilMillis = state.pausedUntilMillis,
                         onResumeAlarms = viewModel::resumeAlarms,
@@ -457,7 +457,7 @@ fun AlarmListScreen(
                     )
                 }
 
-                if (state.groups.any { it.isNotBlank() } || state.alarms.size > 3) {
+                if (state.groups.any { it.isNotBlank() } || state.selectedProfile != null || showSearch) {
                     item {
                         Column(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -481,7 +481,7 @@ fun AlarmListScreen(
                                 )
                             }
 
-                            if (state.alarms.size > 3) {
+                            if (showSearch) {
                                 AppSurfaceCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                                     OutlinedTextField(
                                         value = searchQuery,
@@ -511,7 +511,7 @@ fun AlarmListScreen(
                 }
 
                 when {
-                    state.alarms.isEmpty() -> {
+                    state.totalAlarms == 0 -> {
                         item {
                             Box(
                                 modifier = Modifier
@@ -549,8 +549,14 @@ fun AlarmListScreen(
                                 AppSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                                     AppEmptyState(
                                         icon = Icons.Default.Search,
-                                        title = stringResource(R.string.alarm_list_no_matches_title),
-                                        description = stringResource(R.string.alarm_list_no_matches_description),
+                                        title = stringResource(
+                                            if (searchQuery.isBlank()) R.string.alarm_list_filter_empty_title
+                                            else R.string.alarm_list_no_matches_title
+                                        ),
+                                        description = stringResource(
+                                            if (searchQuery.isBlank()) R.string.alarm_list_filter_empty_description
+                                            else R.string.alarm_list_no_matches_description
+                                        ),
                                         footer = {
                                             AppTextButton(
                                                 onClick = {
