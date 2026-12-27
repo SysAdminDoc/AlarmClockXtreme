@@ -183,6 +183,7 @@ import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
 import com.sysadmindoc.alarmclock.util.AppLanguageManager
 import com.sysadmindoc.alarmclock.util.AppLanguageOption
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
+import com.sysadmindoc.alarmclock.util.ManufacturerCompat
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
@@ -295,6 +296,7 @@ fun SettingsScreen(
     var showClearCommuteHistoryDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val coverDisplaySettings = remember(context) { ManufacturerCompat.coverDisplaySettings(context) }
     var selectedLanguageOption by remember(context) {
         mutableStateOf(AppLanguageManager.currentOption(context))
     }
@@ -454,6 +456,12 @@ fun SettingsScreen(
             if (state.needsBatteryGuidance || !state.isIgnoringBatteryOptimizations) {
                 settingsItem("readiness-battery") {
                     BatteryOptimizationSection(state, viewModel)
+                }
+            }
+
+            if (coverDisplaySettings != null) {
+                settingsItem("readiness-cover-display") {
+                    CoverDisplaySection(coverDisplaySettings)
                 }
             }
 

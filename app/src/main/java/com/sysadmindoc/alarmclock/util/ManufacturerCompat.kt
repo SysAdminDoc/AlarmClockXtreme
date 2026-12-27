@@ -13,12 +13,15 @@ import com.sysadmindoc.alarmclock.R
 
 /**
  * Handles manufacturer-specific battery optimization detection and guidance.
- * Many OEMs (Samsung, Xiaomi, OnePlus, Huawei) aggressively kill background apps
+ * Many OEMs (Samsung, Xiaomi, OnePlus, Huawei, Tecno) aggressively kill background apps
  * beyond stock Android's Doze behavior, breaking alarm delivery.
  *
  * Reference: https://dontkillmyapp.com
  */
 object ManufacturerCompat {
+
+    private const val ACTION_MOTOROLA_COVER_DISPLAY_APPS =
+        "com.motorola.intent.action.MANAGE_APP_CLI_ACCESSES"
 
     /** Platform-neutral description of one best-effort OEM settings target. */
     data class SettingsIntentSpec(
@@ -68,6 +71,15 @@ object ManufacturerCompat {
     }
 
     /**
+     * Motorola's list of apps allowed on a flip phone's outer display, or null
+     * on a phone without that screen. An app that isn't on the list can't open
+     * there, and can't even see that the display exists.
+     */
+    fun coverDisplaySettings(context: Context): Intent? =
+        Intent(ACTION_MOTOROLA_COVER_DISPLAY_APPS)
+            .takeIf { it.resolveActivity(context.packageManager) != null }
+
+    /**
      * OEM activity names are undocumented and change between vendor releases.
      * Keep this list best-effort, retain the generic Android fallback, and keep
      * the public DontKillMyApp guide available when a candidate is stale.
@@ -110,7 +122,9 @@ object ManufacturerCompat {
     }
 
     fun getGuidance(manufacturer: String = getManufacturer()): BatteryGuidance? {
-        return when (manufacturer.lowercase()) {
+        // Some makers report the whole company, "INFINIX MOBILITY LIMITED".
+        val maker = manufacturer.trim().lowercase().substringBefore(' ')
+        return when (maker) {
             "samsung" -> BatteryGuidance(
                 manufacturer = "Samsung",
                 titleRes = R.string.oem_samsung_title,
@@ -136,7 +150,10 @@ object ManufacturerCompat {
                     R.string.oem_xiaomi_step_manage_apps,
                     R.string.oem_xiaomi_step_tap_app,
                     R.string.oem_xiaomi_step_autostart,
-                    R.string.oem_xiaomi_step_no_restrictions
+                    R.string.oem_xiaomi_step_no_restrictions,
+                    // Without these two the alarm sounds but its screen never opens.
+                    R.string.oem_xiaomi_step_lock_screen,
+                    R.string.oem_xiaomi_step_pop_up
                 ),
                 dontKillMyAppUrl = "https://dontkillmyapp.com/xiaomi",
                 settingsIntents = listOf(
@@ -182,7 +199,7 @@ object ManufacturerCompat {
                 dontKillMyAppUrl = "https://dontkillmyapp.com/huawei"
             )
             "oppo", "realme" -> BatteryGuidance(
-                manufacturer = manufacturer.replaceFirstChar { it.uppercase() },
+                manufacturer = maker.replaceFirstChar { it.uppercase() },
                 titleRes = R.string.oem_coloros_title,
                 stepRes = listOf(
                     R.string.oem_coloros_step_battery_management,
@@ -190,7 +207,7 @@ object ManufacturerCompat {
                     R.string.oem_coloros_step_allow_background,
                     R.string.oem_coloros_step_dont_optimize
                 ),
-                dontKillMyAppUrl = "https://dontkillmyapp.com/${manufacturer.lowercase()}",
+                dontKillMyAppUrl = "https://dontkillmyapp.com/$maker",
                 settingsIntents = colorOsStartupIntents()
             )
             "vivo", "iqoo" -> BatteryGuidance(
@@ -216,6 +233,21 @@ object ManufacturerCompat {
                         "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"
                     )
                 )
+            )
+            // One company and one battery manager. Its app freezer leaves alone
+            // package names holding "alarm" or "clock", so the application id
+            // must never change.
+            "tecno", "infinix", "itel" -> BatteryGuidance(
+                manufacturer = maker.replaceFirstChar { it.uppercase() },
+                titleRes = R.string.oem_tecno_title,
+                stepRes = listOf(
+                    R.string.oem_tecno_step_battery_lab,
+                    R.string.oem_tecno_step_power_saving,
+                    R.string.oem_tecno_step_phone_master,
+                    R.string.oem_tecno_step_allow_background
+                ),
+                // The guide has one page for the three of them.
+                dontKillMyAppUrl = "https://dontkillmyapp.com/tecno"
             )
             else -> null
         }

@@ -29,7 +29,7 @@ class BatteryStepsLocaleTest {
 
     @Test
     fun `every manufacturer's steps read in Japanese`() {
-        listOf("samsung", "xiaomi", "oneplus", "huawei", "oppo", "vivo").forEach { oem ->
+        listOf("samsung", "xiaomi", "oneplus", "huawei", "oppo", "vivo", "tecno").forEach { oem ->
             val guidance = ManufacturerCompat.getGuidance(oem)
             assertTrue("$oem has guidance", guidance != null)
             guidance!!.stepRes.forEach { id ->

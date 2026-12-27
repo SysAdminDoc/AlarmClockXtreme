@@ -112,6 +112,10 @@
              on Android 11+ (without this, the Spotify ringtone path silently
              falls through to the default ringtone even when Spotify is installed). -->
         <package android:name="com.spotify.music" />
+        <!-- Motorola's list of apps allowed on a flip phone's cover display -->
+        <intent>
+            <action android:name="com.motorola.intent.action.MANAGE_APP_CLI_ACCESSES" />
+        </intent>
     </queries>
 
     <application

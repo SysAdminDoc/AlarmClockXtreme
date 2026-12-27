@@ -137,20 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Give the YouTube engine the phone's certificate list
-  Why: the engine's bundled Python carries its own September 2025 root list, from before certifi dropped the emSign root over stolen keys. Updating the engine doesn't replace that list.
-  Evidence: https://github.com/advisories/GHSA-6q48-6c7w-9gw2 (2026-10-20). That the bundled list predates the fix is Likely, from the library's September 2025 build. The app only asks the engine for a stream address, which limits the harm.
-  Touches: `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeDownloadInitializer.kt` (after each `init`, rewrite the list from Android's system store through a temporary file).
-  Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
-  Complexity: M
-
-- [ ] P2 — Add Xiaomi's lock-screen permission and Motorola's cover-display list to the phone-maker steps
-  Why: on HyperOS a ClockYou user hears the alarm but gets no ringing screen, and the switches suggested there ("Show on Lock screen", pop-ups from the background) aren't in this app's Xiaomi steps. Motorola flip phones hide the cover display from an app until it's allowed, and Motorola has no entry at all.
-  Evidence: `util/ManufacturerCompat.kt:112-222`, https://github.com/you-apps/ClockYou/issues/617, https://github.com/BlackyHawky/Clock/pull/837 (`com.motorola.intent.action.MANAGE_APP_CLI_ACCESSES`), https://dontkillmyapp.com/motorola, https://dontkillmyapp.com/tecno. Menu names Need live validation.
-  Touches: `util/ManufacturerCompat.kt`, `res/values*/strings.xml`. Add a Tecno, Infinix and Itel entry in the same pass. Their app freezer spares package names containing "alarm" or "clock" (https://github.com/urbandroid-team/dont-kill-my-app/issues/3800), so never rename the application ID.
-  Acceptance: `ManufacturerCompatTest` covers each new maker, and the Motorola button shows only when that screen exists on the phone.
-  Complexity: S
-
 - [ ] P2 — Give "An alarm didn't ring?" its own page
   Why: the missed-alarm notification does nothing when tapped, diagnostics show a raw reason code, and there's no link to the issue tracker or an issue template. The support bundle leaves out pause, vacation, Do Not Disturb and alarm volume, the usual causes.
   Evidence: `service/AlarmService.kt:3044-3071`, `ui/settings/SettingsReadinessSections.kt:262-279`, `data/support/SupportExportManager.kt`, no `.github/ISSUE_TEMPLATE`.
@@ -319,6 +305,13 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Evidence: `widget/` holds only `NextAlarmWidget`, `ui/worldclock/WorldClockViewModel.kt`. https://github.com/FossifyOrg/Clock/issues/39 (9 reactions), https://github.com/BlackyHawky/Clock/issues/372 (6 reactions, 23 comments).
   Touches: `widget/`, `app/src/main/AndroidManifest.xml`, `res/xml/`, `ui/worldclock/`.
   Acceptance: the widget shows up to four saved cities, follows the 12 or 24-hour setting, and keeps time without waking the app. A test covers a city whose date differs from the phone's.
+  Complexity: M
+
+- [ ] P3 — Open the ringing screen on a closed flip phone's cover display
+  Why: on some flip phones a full-screen notification doesn't open on the cover display while the phone is closed, so there's only a notification to stop the alarm with. The Motorola button in Settings lifts Motorola's block, but nothing here opens the screen there.
+  Evidence: https://github.com/BlackyHawky/Clock/blob/HEAD/app/src/main/java/com/best/deskclock/alarms/CoverScreenAlarmLauncher.java (checks the hinge angle, then starts the alarm screen on the second built-in display; it needs "Display over other apps", which this app doesn't hold). `ui/alarmfiring/AlarmFiringActivity.kt` (`applyLockScreenAndDisplayFlags`) only sets window flags.
+  Touches: `service/AlarmService.kt`, a new cover-display launcher, the manifest, the cover display card in `ui/settings/SettingsReadinessSections.kt`.
+  Acceptance: with the phone closed and the permission given, the ringing screen opens on the cover display with Snooze and Dismiss in reach. Without the permission, or on a phone with one display, nothing changes. A test covers the choice of display. Needs a flip phone or a foldable emulator to confirm.
   Complexity: M
 
 - [ ] P3 — Say the alarm's name while it rings

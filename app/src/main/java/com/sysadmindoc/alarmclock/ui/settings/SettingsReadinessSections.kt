@@ -779,6 +779,29 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
     }
 }
 
+/** Shown only when [ManufacturerCompat.coverDisplaySettings] found the phone's own screen for it. */
+@Composable
+internal fun CoverDisplaySection(settings: Intent) {
+    val context = LocalContext.current
+    val cannotOpen = stringResource(R.string.settings_cover_display_cannot_open)
+    AppSurfaceCard {
+        AppSectionTitle(
+            title = stringResource(R.string.settings_cover_display),
+            description = stringResource(R.string.settings_cover_display_description)
+        )
+        Button(
+            onClick = {
+                runCatching { context.startActivity(settings) }
+                    .onFailure { Toast.makeText(context, cannotOpen, Toast.LENGTH_LONG).show() }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+            shape = AppButtonShape
+        ) {
+            Text(stringResource(R.string.settings_cover_display_open))
+        }
+    }
+}
+
 @Composable
 internal fun BatteryOptimizationSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val accent = if (state.isIgnoringBatteryOptimizations) DismissGreen else SnoozeYellow

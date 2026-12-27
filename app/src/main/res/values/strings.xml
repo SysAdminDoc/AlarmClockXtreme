@@ -1089,6 +1089,10 @@
     <string name="settings_action_recommended">Action recommended</string>
     <string name="settings_manufacturer_battery_steps">%1$s battery steps</string>
     <string name="settings_battery_guide_link">View the up-to-date %1$s guide at dontkillmyapp.com</string>
+    <string name="settings_cover_display">Cover display</string>
+    <string name="settings_cover_display_description">Motorola keeps an app off the cover display until you allow it. Turn on AlarmClockXtreme in the list so it can open there while the phone is closed.</string>
+    <string name="settings_cover_display_open">Choose cover display apps</string>
+    <string name="settings_cover_display_cannot_open">The phone wouldn\'t open that list. Look for the cover display in its settings.</string>
 
     <!-- Settings integrations and connection disclosure -->
     <string name="settings_webhook_integrations">Webhook integrations</string>
@@ -2825,11 +2829,12 @@
     <string name="briefing_spoken_weather_now">The weather is %1$s, %2$d degrees.</string>
     <string name="briefing_spoken_high_low">The high today is %1$d and the low is %2$d.</string>
     <string name="oem_samsung_title">Prevent Samsung from killing alarms</string>
-    <string name="oem_xiaomi_title">Enable Autostart on Xiaomi</string>
+    <string name="oem_xiaomi_title">Let alarms ring and show on Xiaomi</string>
     <string name="oem_oneplus_title">Disable battery optimization on OnePlus</string>
     <string name="oem_huawei_title">Allow background activity on Huawei</string>
     <string name="oem_coloros_title">Allow background activity on ColorOS</string>
     <string name="oem_vivo_title">Allow background activity on Vivo</string>
+    <string name="oem_tecno_title">Allow background activity on Tecno, Infinix and Itel</string>
     <string name="settings_next_alarm_notification_lead">Next-alarm notification</string>
     <string name="settings_next_alarm_notification_lead_description">When the next-alarm notification appears. Until then it stays out of the shade and off the lock screen.</string>
     <string name="settings_next_alarm_notification_always">Always</string>
@@ -3147,6 +3152,8 @@
     <string name="oem_xiaomi_step_tap_app">Find AlarmClockXtreme and tap it</string>
     <string name="oem_xiaomi_step_autostart">Enable \'Autostart\'</string>
     <string name="oem_xiaomi_step_no_restrictions">Set Battery saver to \'No restrictions\'</string>
+    <string name="oem_xiaomi_step_lock_screen">Open the app\'s permissions and allow \'Show on Lock screen\'</string>
+    <string name="oem_xiaomi_step_pop_up">Allow \'Display pop-up windows while running in the background\' there too. Without both, an alarm can ring with no screen to stop it on.</string>
     <string name="oem_oneplus_step_optimization">Open Settings &gt; Battery &gt; Battery optimization</string>
     <string name="oem_oneplus_step_dont_optimize">Select \'Don\'t optimize\'</string>
     <string name="oem_huawei_step_app_launch">Open Settings &gt; Battery &gt; App launch</string>
@@ -3158,6 +3165,10 @@
     <string name="oem_vivo_step_background_power">Open Settings &gt; Battery &gt; Background power consumption</string>
     <string name="oem_vivo_step_allow_high_power">Find AlarmClockXtreme and allow high background power</string>
     <string name="oem_vivo_step_auto_start">Open Settings &gt; Apps &gt; Auto-start and enable AlarmClockXtreme</string>
+    <string name="oem_tecno_step_battery_lab">Open Settings &gt; Battery Lab &gt; Battery Saving Settings</string>
+    <string name="oem_tecno_step_power_saving">Turn off \'Power Saving Management For Apps\'</string>
+    <string name="oem_tecno_step_phone_master">Open Phone Master &gt; Toolbox &gt; Auto-start management</string>
+    <string name="oem_tecno_step_allow_background">Allow AlarmClockXtreme to run in the background</string>
     <string name="backup_risky_guardian_alarm">Guardian contact on an alarm: %1$s</string>
     <string name="backup_risky_guardian_template">Guardian contact on the template for new alarms: %1$s</string>
     <string name="backup_risky_dismiss_action">Runs after an alarm is dismissed: %1$s</string>

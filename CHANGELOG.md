@@ -30,6 +30,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Home Assistant services can name what they act on, like `light.turn_on light.bedroom`. Before, that call went out empty and did nothing. Settings now shows when the last call was made and what came of it, Test checks that Home Assistant has every service and entity you named, and a call that can't connect is tried twice more.
 - Screen titles and section titles are headings, so TalkBack can jump from section to section in Settings, the alarm editor and every other screen.
 - Challenges can be done with TalkBack. The memory order and Simon's colors are read out, tiles and cards say where they are and what's on them, and the maze tells you where you stand and which ways are open. Wrong answers are announced, which they never were. The ones that need sight can always be skipped after the delay in Settings while a screen reader is on, and the challenge picker marks the ones that work with it.
+- Phone-maker steps for Tecno, Infinix and Itel, and two more for Xiaomi: "Show on Lock screen" and pop-ups from the background. Without those two a Xiaomi phone can ring with no screen to stop it on. On Motorola flip phones, Settings now has a button that opens Motorola's own list of apps allowed on the cover display.
 
 ### Changed
 

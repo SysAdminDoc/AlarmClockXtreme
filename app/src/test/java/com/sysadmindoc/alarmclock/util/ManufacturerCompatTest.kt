@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.util
 
+import com.sysadmindoc.alarmclock.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -16,7 +17,8 @@ class ManufacturerCompatTest {
 
     private val aggressiveOems = listOf(
         "samsung", "xiaomi", "redmi", "poco", "oneplus",
-        "huawei", "honor", "oppo", "realme", "vivo", "iqoo"
+        "huawei", "honor", "oppo", "realme", "vivo", "iqoo",
+        "tecno", "infinix", "itel"
     )
 
     private val deepLinkedOems = listOf(
@@ -67,6 +69,31 @@ class ManufacturerCompatTest {
     fun colorOsVendorUrlMatchesVendor() {
         assertEquals("https://dontkillmyapp.com/oppo", ManufacturerCompat.getGuidance("oppo")?.dontKillMyAppUrl)
         assertEquals("https://dontkillmyapp.com/realme", ManufacturerCompat.getGuidance("realme")?.dontKillMyAppUrl)
+    }
+
+    @Test
+    fun xiaomiStepsCoverTheLockScreenAndPopUps() {
+        listOf("xiaomi", "redmi", "poco").forEach { oem ->
+            val steps = requireNotNull(ManufacturerCompat.getGuidance(oem)).stepRes
+            assertTrue("$oem lock screen step", R.string.oem_xiaomi_step_lock_screen in steps)
+            assertTrue("$oem pop-up step", R.string.oem_xiaomi_step_pop_up in steps)
+        }
+    }
+
+    @Test
+    fun tecnoInfinixAndItelShareOneGuideUnderTheirOwnNames() {
+        val names = mapOf(
+            "TECNO" to "Tecno",
+            "TECNO MOBILE LIMITED" to "Tecno",
+            "INFINIX" to "Infinix",
+            "INFINIX MOBILITY LIMITED" to "Infinix",
+            "itel" to "Itel"
+        )
+        names.forEach { (reported, shown) ->
+            val guidance = requireNotNull(ManufacturerCompat.getGuidance(reported)) { reported }
+            assertEquals(shown, guidance.manufacturer)
+            assertEquals("https://dontkillmyapp.com/tecno", guidance.dontKillMyAppUrl)
+        }
     }
 
     @Test

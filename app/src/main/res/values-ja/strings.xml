@@ -1053,6 +1053,10 @@
     <string name="settings_action_recommended">推奨されるアクション</string>
     <string name="settings_manufacturer_battery_steps">%1$s のバッテリー対策</string>
     <string name="settings_battery_guide_link">dontkillmyapp.com で最新の %1$s ガイドを表示</string>
+    <string name="settings_cover_display">カバーディスプレイ</string>
+    <string name="settings_cover_display_description">Motorola では、許可するまでアプリをカバーディスプレイに表示できません。一覧で AlarmClockXtreme をオンにすると、本体を閉じたままでも開けるようになります。</string>
+    <string name="settings_cover_display_open">カバーディスプレイのアプリを選ぶ</string>
+    <string name="settings_cover_display_cannot_open">一覧を開けませんでした。本体の設定でカバーディスプレイの項目を探してください。</string>
     <string name="settings_webhook_integrations">Webhook 連携</string>
     <string name="settings_webhook_description">アラームイベントを自動化、ホーム環境、デバッグ用エンドポイントに接続します。</string>
     <string name="settings_enable_webhook">Webhook を有効にする</string>
@@ -2685,11 +2689,12 @@
     <string name="briefing_spoken_weather_now">天気は%1$s、気温は%2$d度です。</string>
     <string name="briefing_spoken_high_low">今日の最高気温は%1$d度、最低気温は%2$d度です。</string>
     <string name="oem_samsung_title">Samsungによるアラーム停止を防止する</string>
-    <string name="oem_xiaomi_title">Xiaomiで自動起動を有効にする</string>
+    <string name="oem_xiaomi_title">Xiaomiでアラームを鳴らして表示する</string>
     <string name="oem_oneplus_title">OnePlusでバッテリー最適化を無効にする</string>
     <string name="oem_huawei_title">Huaweiでバックグラウンド活動を許可する</string>
     <string name="oem_coloros_title">ColorOSでバックグラウンド活動を許可する</string>
     <string name="oem_vivo_title">Vivoでバックグラウンド活動を許可する</string>
+    <string name="oem_tecno_title">Tecno、Infinix、Itelでバックグラウンド活動を許可する</string>
     <string name="time_unit_d">%1$d日</string>
     <string name="time_unit_h">%1$d時間</string>
     <string name="time_unit_m">%1$d分</string>
@@ -3039,6 +3044,8 @@
     <string name="oem_xiaomi_step_tap_app">AlarmClockXtreme を探してタップ</string>
     <string name="oem_xiaomi_step_autostart">「自動起動」をオンにする</string>
     <string name="oem_xiaomi_step_no_restrictions">バッテリーセーバーを「制限なし」にする</string>
+    <string name="oem_xiaomi_step_lock_screen">アプリの権限を開き、「ロック画面に表示」を許可する</string>
+    <string name="oem_xiaomi_step_pop_up">同じ画面で「バックグラウンドで実行中にポップアップウィンドウを表示する」も許可する。両方を許可しないと、アラームは鳴っても止める画面が出ないことがあります。</string>
     <string name="oem_oneplus_step_optimization">設定 &gt; バッテリー &gt; バッテリーの最適化 を開く</string>
     <string name="oem_oneplus_step_dont_optimize">「最適化しない」を選ぶ</string>
     <string name="oem_huawei_step_app_launch">設定 &gt; バッテリー &gt; アプリ起動 を開く</string>
@@ -3050,6 +3057,10 @@
     <string name="oem_vivo_step_background_power">設定 &gt; バッテリー &gt; バックグラウンドでの電力消費 を開く</string>
     <string name="oem_vivo_step_allow_high_power">AlarmClockXtreme を探して、バックグラウンドでの高い電力消費を許可する</string>
     <string name="oem_vivo_step_auto_start">設定 &gt; アプリ &gt; 自動起動 を開き、AlarmClockXtreme をオンにする</string>
+    <string name="oem_tecno_step_battery_lab">設定 &gt; Battery Lab &gt; Battery Saving Settings を開く</string>
+    <string name="oem_tecno_step_power_saving">「Power Saving Management For Apps」をオフにする</string>
+    <string name="oem_tecno_step_phone_master">Phone Master &gt; Toolbox &gt; Auto-start management を開く</string>
+    <string name="oem_tecno_step_allow_background">AlarmClockXtreme のバックグラウンドでの動作を許可する</string>
     <string name="backup_risky_guardian_alarm">アラームのガーディアン連絡先: %1$s</string>
     <string name="backup_risky_guardian_template">新しいアラーム用テンプレートのガーディアン連絡先: %1$s</string>
     <string name="backup_risky_dismiss_action">アラーム停止後に実行: %1$s</string>
