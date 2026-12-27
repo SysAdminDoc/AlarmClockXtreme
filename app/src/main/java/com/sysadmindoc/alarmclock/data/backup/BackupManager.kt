@@ -155,7 +155,7 @@ data class AlarmBackup(
 
 @JsonClass(generateAdapter = true)
 data class BackupData(
-    val version: Int = 28,
+    val version: Int = 29,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val exportedAt: Long = System.currentTimeMillis(),
     val alarms: List<AlarmBackup>,
@@ -212,6 +212,8 @@ data class SettingsBackup(
     val homeAssistantDismissService: String = "",
     val holidayAutoSkipEnabled: Boolean = false,
     val holidayCountryCode: String = "",
+    // v29: the state or region whose own holidays count too.
+    val holidayRegionCode: String = "",
     val hueBridgeIp: String = "",
     val hueApiKey: String = "",
     val hueLightIds: String = "",
@@ -364,7 +366,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 28
+        const val MAX_SUPPORTED_BACKUP_VERSION = 29
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count
@@ -690,6 +692,7 @@ class BackupManager @Inject constructor(
                 homeAssistantDismissService = settings.homeAssistantDismissService,
                 holidayAutoSkipEnabled = settings.holidayAutoSkipEnabled,
                 holidayCountryCode = settings.holidayCountryCode,
+                holidayRegionCode = settings.holidayRegionCode,
                 hueBridgeIp = settings.hueBridgeIp,
                 hueApiKey = settings.hueApiKey,
                 hueLightIds = settings.hueLightIds,
@@ -967,6 +970,7 @@ class BackupManager @Inject constructor(
         homeAssistantDismissService = s.homeAssistantDismissService,
         holidayAutoSkipEnabled = s.holidayAutoSkipEnabled,
         holidayCountryCode = s.holidayCountryCode,
+        holidayRegionCode = s.holidayRegionCode,
         hueBridgeIp = s.hueBridgeIp,
         hueApiKey = s.hueApiKey,
         hueLightIds = s.hueLightIds,

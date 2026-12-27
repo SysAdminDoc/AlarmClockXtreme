@@ -18,9 +18,9 @@ class BackupVersionStampTest {
     private companion object {
         /** Bump with [BackupData.version] whenever these change. */
         // 88 alarm fields since v28 added repeatWeekInterval/repeatWeekAnchorDate/monthlyWeekdayOrdinal/monthlyWeekday.
-        // 103 settings fields since v27 added homeAssistant* (98 since v26 added lowBatteryFailsafe*).
+        // 104 settings fields since v29 added holidayRegionCode (103 since v27 added homeAssistant*).
         const val ALARM_BACKUP_FIELDS = 88
-        const val SETTINGS_BACKUP_FIELDS = 103
+        const val SETTINGS_BACKUP_FIELDS = 104
     }
 
     @Test

@@ -650,8 +650,9 @@ class SettingsViewModel @Inject constructor(
     // F13: Holidays
     fun toggleHolidayAutoSkip(enabled: Boolean) =
         updateSettingsAndReschedule { it.copy(holidayAutoSkipEnabled = enabled) }
-    fun updateHolidayCountryCode(code: String) = updateSettingsAndReschedule {
-        it.copy(holidayCountryCode = code.trim().uppercase(Locale.US))
+    fun updateHolidayCountryCode(code: String) = updateSettingsAndReschedule { it.withHolidayCountry(code) }
+    fun updateHolidayRegionCode(code: String) = updateSettingsAndReschedule {
+        it.copy(holidayRegionCode = code.trim().uppercase(Locale.US))
     }
     // F15: Hue
     fun updateHueBridgeIp(ip: String) = updateSettings { it.copy(hueBridgeIp = ip.trim()) }
@@ -1376,4 +1377,13 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+}
+
+/** A region belongs to its country: "CA" is California in one and Cádiz in another. */
+internal fun AppSettings.withHolidayCountry(code: String): AppSettings {
+    val country = code.trim().uppercase(Locale.US)
+    return copy(
+        holidayCountryCode = country,
+        holidayRegionCode = if (country == holidayCountryCode) holidayRegionCode else ""
+    )
 }

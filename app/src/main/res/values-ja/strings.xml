@@ -1071,6 +1071,9 @@
     <string name="settings_skip_holidays_description">銀行休業日や公的な休業日を尊重すべき平日のアラームに便利です。</string>
     <string name="settings_country_code">国コード</string>
     <string name="settings_country_code_placeholder">JP, US, GB, DE…</string>
+    <string name="settings_region_code">州・地域コード（任意）</string>
+    <string name="settings_region_code_placeholder">CA, ENG, BY…</string>
+    <string name="settings_region_code_description">空欄の場合は全国共通の祝日だけをスキップします。米国の一部の州の聖金曜日やイングランドのイースターマンデーなどには地域コードが必要です。</string>
     <string name="settings_holiday_enabled_description">祝日データは Nager.Date から取得され、ローカルに1週間キャッシュされます。</string>
     <string name="settings_holiday_disabled_description">必要なら今すぐ国を選択できます。祝日スキップは上のトグルがオンの場合のみ有効になります。</string>
     <string name="settings_hue_sunrise">Philips Hue サンライズ</string>
@@ -2139,7 +2142,7 @@
     <string name="alarmlist_chain_repeat">%1$s ×%2$d</string>
     <string name="alarmlist_chain_repeat_group">（%1$s）×%2$d</string>
     <string name="alarmlist_paused_until_vacation_ends">休暇が終わるまで一時停止中</string>
-    <string name="alarmlist_skipped_by_calendar">スキップ: %1$s</string>
+    <string name="alarmlist_skipped_because">スキップ: %1$s</string>
     <string name="bedtime_service_unavailable">サービス利用不可</string>
     <string name="bedtime_monitoring_movement_and_loud_sleep_sounds">動きと大きな睡眠音をモニタリング中。生の音声は記録されません。</string>
     <string name="bedtime_last_sonar_session_saved_locally">最新のSonarセッションがローカルに保存されました。</string>

@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Only skip nationwide holidays, with an optional region
-  Why: Holiday skip silences alarms on other states' holidays. The 2027 US list has 17 entries, 11 of them national. Friday, March 26, 2027 (Good Friday, 10 states) is skipped everywhere.
-  Evidence: `data/remote/HolidayApi.kt` drops `global`, `counties` and `types`. https://date.nager.at/api/v3/PublicHolidays/2027/US.
-  Touches: `data/remote/HolidayApi.kt`, `data/repository/HolidayRepository.kt` (new cache version, clear the memory cache when the country changes), the holiday setting.
-  Acceptance: parser and repository tests with regional and national rows. Only `global` public holidays are skipped unless a region is picked, and the skip notice names the holiday.
-  Complexity: M
-
 - [ ] P1 — Make "set an alarm for 7" always produce an alarm for the next 7:00
   Why: the assistant request reuses any enabled alarm with the same time and label, even one dated next month or on an off week, and says nothing.
   Evidence: `platform/AlarmClockIntentHandler.kt:78-88`.

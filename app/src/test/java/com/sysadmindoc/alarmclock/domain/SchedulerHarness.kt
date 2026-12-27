@@ -72,6 +72,9 @@ internal class SchedulerHarness(private val context: Context) {
 
         val holidayRepository = mockk<HolidayRepository>()
         coEvery { holidayRepository.isHoliday(any()) } answers { firstArg<LocalDate>() in holidays }
+        coEvery { holidayRepository.holidayName(any()) } answers {
+            if (firstArg<LocalDate>() in holidays) "Labor Day" else null
+        }
         val weatherRepository = mockk<WeatherRepository>(relaxed = true)
         every { weatherRepository.getCachedWeather(any(), any()) } answers { snowForecast() }
 

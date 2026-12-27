@@ -11,6 +11,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.HeldByPause
+import com.sysadmindoc.alarmclock.domain.HolidaySkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
@@ -104,7 +105,7 @@ data class AlarmListUiState(
      */
     val pausedUntilMillis: Long = 0L,
     /** Alarm id to calendar tag, for alarms whose next ring the tag moved. */
-    val calendarSkips: Map<Long, String> = emptyMap(),
+    val skipReasons: Map<Long, String> = emptyMap(),
     /** Alarm id to when its snooze ends, for alarms that can be ended early (#84). */
     val snoozedUntil: Map<Long, Long> = emptyMap()
 )
@@ -132,6 +133,7 @@ class AlarmListViewModel @Inject constructor(
     // that comes with a delete clears that mark, and Undo puts it back so the
     // card keeps its "Skipped" badge and removing the event still restores it.
     private val undoSkipOrigins = mutableMapOf<Long, Long>()
+    private val undoHolidayMarks = mutableMapOf<Long, HolidaySkipMarks.Mark>()
 
     // The ring a pending-undo alarm had skipped, kept for the same reason.
     private val undoSkippedRings = mutableMapOf<Long, java.time.LocalDateTime>()
@@ -206,8 +208,10 @@ class AlarmListViewModel @Inject constructor(
                 settings.vacationEndMillis
             } else 0L,
             pausedUntilMillis = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L,
-            calendarSkips = alarms.mapNotNull { alarm ->
-                calendarSkipTagOf(alarm)?.let { tag -> alarm.id to tag }
+            skipReasons = alarms.mapNotNull { alarm ->
+                listOfNotNull(holidaySkippedBy(alarm), calendarSkipTagOf(alarm))
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { reasons -> alarm.id to reasons.joinToString(", ") }
             }.toMap(),
             snoozedUntil = alarms.mapNotNull { alarm ->
                 SnoozedEarlyDismiss.snoozedUntil(context, alarm.id, now)
@@ -220,6 +224,13 @@ class AlarmListViewModel @Inject constructor(
         SharingStarted.WhileSubscribed(5000),
         AlarmListUiState()
     )
+
+    private fun holidaySkippedBy(alarm: Alarm): String? {
+        if (!alarm.isEnabled || !alarm.skipOnHolidays) return null
+        val mark = HolidaySkipMarks.find(context, alarm.id) ?: return null
+        val stored = alarm.nextTriggerTime
+        return mark.holiday.takeIf { stored == 0L || stored > mark.origin }
+    }
 
     private fun calendarSkipTagOf(alarm: Alarm): String? {
         if (!alarm.isEnabled) return null
@@ -480,6 +491,7 @@ class AlarmListViewModel @Inject constructor(
     /** A second delete of the same alarm finds the mark gone and keeps the first one's. */
     private fun rememberSkipOrigin(alarmId: Long) {
         CalendarSkipMarks.origin(context, alarmId)?.let { undoSkipOrigins[alarmId] = it }
+        HolidaySkipMarks.find(context, alarmId)?.let { undoHolidayMarks[alarmId] = it }
         SkippedOccurrences.find(context, alarmId)?.let { undoSkippedRings[alarmId] = it }
     }
 
@@ -490,6 +502,8 @@ class AlarmListViewModel @Inject constructor(
         _undoAlarms.value = emptyList()
         val skipOrigins = undoSkipOrigins.toMap()
         undoSkipOrigins.clear()
+        val holidayMarks = undoHolidayMarks.toMap()
+        undoHolidayMarks.clear()
         val skippedRings = undoSkippedRings.toMap()
         undoSkippedRings.clear()
         viewModelScope.launch {
@@ -503,6 +517,7 @@ class AlarmListViewModel @Inject constructor(
                         // The stored trigger is still the one the calendar
                         // moved it to, so the mark of where it came from holds.
                         skipOrigins[alarm.id]?.let { CalendarSkipMarks.set(context, restored.id, it) }
+                        holidayMarks[alarm.id]?.let { HolidaySkipMarks.set(context, restored.id, it) }
                     } else {
                         scheduler.schedule(restored)
                     }
@@ -515,6 +530,7 @@ class AlarmListViewModel @Inject constructor(
     fun confirmDelete() {
         _undoAlarms.value = emptyList()
         undoSkipOrigins.clear()
+        undoHolidayMarks.clear()
         undoSkippedRings.clear()
     }
 

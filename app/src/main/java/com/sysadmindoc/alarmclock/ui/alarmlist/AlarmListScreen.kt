@@ -688,7 +688,7 @@ fun AlarmListScreen(
                                             alarm = alarm,
                                             is24Hour = state.is24HourFormat,
                                             suppressedByVacation = suppressedByVacation,
-                                            calendarSkipTag = state.calendarSkips[alarm.id],
+                                            skipReason = state.skipReasons[alarm.id],
                                             pausedUntilMillis = state.pausedUntilMillis,
                                             snoozedUntilMillis = state.snoozedUntil[alarm.id] ?: 0L,
                                             onDismissNow = { until ->
@@ -796,7 +796,7 @@ fun AlarmListScreen(
                                     state.vacationEndMillis > state.vacationStartMillis &&
                                     alarm.nextTriggerTime in state.vacationStartMillis..state.vacationEndMillis
                             } == true,
-                            calendarSkipTag = selectedAlarm?.let { state.calendarSkips[it.id] },
+                            skipReason = selectedAlarm?.let { state.skipReasons[it.id] },
                             pausedUntilMillis = state.pausedUntilMillis,
                             onEdit = { alarm -> onEditAlarm(alarm.id) },
                             onToggle = { alarm -> viewModel.toggleAlarm(alarm) },
@@ -893,7 +893,7 @@ private fun AlarmDetailPane(
     alarm: Alarm?,
     is24Hour: Boolean,
     suppressedByVacation: Boolean,
-    calendarSkipTag: String? = null,
+    skipReason: String? = null,
     pausedUntilMillis: Long = 0L,
     onEdit: (Alarm) -> Unit,
     onToggle: (Alarm) -> Unit,
@@ -977,9 +977,9 @@ private fun AlarmDetailPane(
                         color = SnoozeYellow
                     )
                 }
-                if (calendarSkipTag != null) {
+                if (skipReason != null) {
                     AppStatusChip(
-                        label = stringResource(R.string.alarmlist_skipped_by_calendar, calendarSkipTag),
+                        label = stringResource(R.string.alarmlist_skipped_because, skipReason),
                         icon = Icons.Default.EventBusy,
                         color = SnoozeYellow
                     )
@@ -1387,7 +1387,7 @@ private fun AlarmCard(
     alarm: Alarm,
     is24Hour: Boolean,
     suppressedByVacation: Boolean = false,
-    calendarSkipTag: String? = null,
+    skipReason: String? = null,
     pausedUntilMillis: Long = 0L,
     snoozedUntilMillis: Long = 0L,
     onDismissNow: (Long) -> Unit = {},
@@ -1564,9 +1564,9 @@ private fun AlarmCard(
                 color = if (suppressedByVacation) SnoozeYellow else TextMuted,
                 style = MaterialTheme.typography.bodySmall
             )
-            if (calendarSkipTag != null && !suppressedByVacation) {
+            if (skipReason != null && !suppressedByVacation) {
                 Text(
-                    text = stringResource(R.string.alarmlist_skipped_by_calendar, calendarSkipTag),
+                    text = stringResource(R.string.alarmlist_skipped_because, skipReason),
                     color = SnoozeYellow,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,

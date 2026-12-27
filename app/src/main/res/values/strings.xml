@@ -1110,6 +1110,9 @@
     <string name="settings_skip_holidays_description">Useful for weekday alarms that should respect bank holidays and public closures.</string>
     <string name="settings_country_code">Country code</string>
     <string name="settings_country_code_placeholder">US, GB, DE…</string>
+    <string name="settings_region_code">State or region code (optional)</string>
+    <string name="settings_region_code_placeholder">CA, ENG, BY…</string>
+    <string name="settings_region_code_description">Without one, only nationwide holidays are skipped. Good Friday in some US states and Easter Monday in England need the code.</string>
     <string name="settings_holiday_enabled_description">Holiday data comes from Nager.Date and is cached locally for a week.</string>
     <string name="settings_holiday_disabled_description">Choose the country now if you want. Holiday skipping only activates when the toggle above is on.</string>
     <string name="settings_hue_sunrise">Philips Hue sunrise</string>
@@ -2232,7 +2235,7 @@
     <string name="alarmlist_chain_repeat">%1$s ×%2$d</string>
     <string name="alarmlist_chain_repeat_group">(%1$s) ×%2$d</string>
     <string name="alarmlist_paused_until_vacation_ends">Paused until vacation ends</string>
-    <string name="alarmlist_skipped_by_calendar">Skipped: %1$s</string>
+    <string name="alarmlist_skipped_because">Skipped: %1$s</string>
     <string name="bedtime_service_unavailable">service unavailable</string>
     <string name="bedtime_monitoring_movement_and_loud_sleep_sounds">Monitoring movement and loud sleep sounds. No raw audio is recorded.</string>
     <string name="bedtime_last_sonar_session_saved_locally">Last sonar session saved locally.</string>

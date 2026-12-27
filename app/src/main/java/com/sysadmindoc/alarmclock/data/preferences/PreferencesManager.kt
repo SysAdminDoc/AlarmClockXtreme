@@ -124,6 +124,7 @@ data class AppSettings(
     // F13: Public holiday auto-skip
     val holidayAutoSkipEnabled: Boolean = false,
     val holidayCountryCode: String = "",  // ISO 3166-1 alpha-2 (e.g. "US", "GB")
+    val holidayRegionCode: String = "",  // ISO 3166-2 without the country (e.g. "CA", "ENG")
     // F15: Philips Hue
     val hueBridgeIp: String = "",
     val hueApiKey: String = "",
@@ -280,6 +281,12 @@ private fun AppSettings.sanitized(): AppSettings {
         .uppercase(Locale.US)
         .filter(Char::isLetter)
         .take(2)
+    val normalizedHolidayRegionCode = holidayRegionCode
+        .trim()
+        .substringAfterLast('-')
+        .uppercase(Locale.US)
+        .filter(Char::isLetterOrDigit)
+        .take(3)
     val normalizedCustomTypingPhrases = customTypingPhrases
         .lineSequence()
         .map { it.trim() }
@@ -336,6 +343,7 @@ private fun AppSettings.sanitized(): AppSettings {
         homeAssistantDismissService = homeAssistantDismissService.trim().lowercase(Locale.US).take(128),
         webhookDeliveryLog = normalizedWebhookLog,
         holidayCountryCode = normalizedHolidayCountryCode,
+        holidayRegionCode = normalizedHolidayRegionCode,
         hueBridgeIp = hueBridgeIp.trim(),
         hueApiKey = hueApiKey.trim(),
         hueLightIds = hueLightIds.trim(),
@@ -460,6 +468,7 @@ class PreferencesManager @Inject constructor(
         val HOME_ASSISTANT_DISMISS_SERVICE = stringPreferencesKey("home_assistant_dismiss_service")
         val HOLIDAY_AUTO_SKIP = booleanPreferencesKey("holiday_auto_skip")
         val HOLIDAY_COUNTRY_CODE = stringPreferencesKey("holiday_country_code")
+        val HOLIDAY_REGION_CODE = stringPreferencesKey("holiday_region_code")
         val HUE_BRIDGE_IP = stringPreferencesKey("hue_bridge_ip")
         val HUE_API_KEY = stringPreferencesKey("hue_api_key")
         val HUE_LIGHT_IDS = stringPreferencesKey("hue_light_ids")
@@ -697,6 +706,7 @@ class PreferencesManager @Inject constructor(
         homeAssistantDismissService = this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] ?: "",
         holidayAutoSkipEnabled = this[Keys.HOLIDAY_AUTO_SKIP] ?: false,
         holidayCountryCode = this[Keys.HOLIDAY_COUNTRY_CODE] ?: "",
+        holidayRegionCode = this[Keys.HOLIDAY_REGION_CODE] ?: "",
         hueBridgeIp = this[Keys.HUE_BRIDGE_IP] ?: "",
         hueApiKey = PreferenceSecretCipher.decrypt(this[Keys.HUE_API_KEY] ?: ""),
         hueLightIds = this[Keys.HUE_LIGHT_IDS] ?: "",
@@ -821,6 +831,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.HOME_ASSISTANT_DISMISS_SERVICE] = s.homeAssistantDismissService
         this[Keys.HOLIDAY_AUTO_SKIP] = s.holidayAutoSkipEnabled
         this[Keys.HOLIDAY_COUNTRY_CODE] = s.holidayCountryCode
+        this[Keys.HOLIDAY_REGION_CODE] = s.holidayRegionCode
         this[Keys.HUE_BRIDGE_IP] = s.hueBridgeIp
         this[Keys.HUE_API_KEY] = PreferenceSecretCipher.storedValue(
             this[Keys.HUE_API_KEY], before.hueApiKey, s.hueApiKey

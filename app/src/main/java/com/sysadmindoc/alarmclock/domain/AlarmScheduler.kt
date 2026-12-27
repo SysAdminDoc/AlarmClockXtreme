@@ -123,6 +123,7 @@ class AlarmScheduler @Inject constructor(
     ) {
         val sanitizedAlarm = alarm.sanitized()
         CalendarSkipMarks.clear(context, sanitizedAlarm.id)
+        HolidaySkipMarks.clear(context, sanitizedAlarm.id)
         if (!sanitizedAlarm.isEnabled) {
             cancel(sanitizedAlarm.id)
             return
@@ -211,12 +212,14 @@ class AlarmScheduler @Inject constructor(
                     .atZone(holidayZone).toLocalDate()
                 if (holidayRepository.isHoliday(triggerDate)) {
                     disarm(sanitizedAlarm.id)
+                    markHoliday(sanitizedAlarm.id, triggerTime, holidayZone)
                     repository.updateNextTrigger(sanitizedAlarm.id, 0)
                     requestWidgetUpdateIfNeeded(requestWidgetUpdate)
                     return
                 }
             } else {
                 var advanced = advanceTriggerPastHolidays(sanitizedAlarm, triggerTime, holidayZone)
+                if (advanced != triggerTime) markHoliday(sanitizedAlarm.id, triggerTime, holidayZone)
                 if (advanced != null && advanced != triggerTime) {
                     // Holiday advancement can push the occurrence inside the
                     // vacation window; re-apply vacation, then clear holidays
@@ -379,6 +382,7 @@ class AlarmScheduler @Inject constructor(
         // fresh ring open with snooze already withdrawn.
         AlarmRuntimeState.clear(context, alarmId)
         CalendarSkipMarks.clear(context, alarmId)
+        HolidaySkipMarks.clear(context, alarmId)
         SkippedOccurrences.clear(context, alarmId)
         HeldByPause.release(context, alarmId)
         WidgetUpdater.requestUpdate(context)
@@ -987,6 +991,13 @@ class AlarmScheduler @Inject constructor(
         }
         val finalDate = Instant.ofEpochMilli(trigger).atZone(zone).toLocalDate()
         return if (holidayRepository.isHoliday(finalDate)) null else trigger
+    }
+
+    /** Notes which holiday took the ring at [skipped]. The name is only for show, so a failure drops it. */
+    private suspend fun markHoliday(alarmId: Long, skipped: Long, zone: ZoneId) {
+        val date = Instant.ofEpochMilli(skipped).atZone(zone).toLocalDate()
+        val name = runCatching { holidayRepository.holidayName(date) }.getOrNull() ?: return
+        HolidaySkipMarks.set(context, alarmId, HolidaySkipMarks.Mark(skipped, name))
     }
 
     private suspend fun advanceTriggerPastCalendarTag(

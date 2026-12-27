@@ -526,6 +526,26 @@ internal fun HolidaysSection(state: SettingsUiState, viewModel: SettingsViewMode
                 capitalization = KeyboardCapitalization.Characters
             )
         )
+        BufferedSettingsTextField(
+            value = state.settings.holidayRegionCode,
+            onCommit = viewModel::updateHolidayRegionCode,
+            // "US-CA" is how the code is often written; the country is above.
+            transformInput = { newValue ->
+                newValue
+                    .substringAfterLast('-')
+                    .filter(Char::isLetterOrDigit)
+                    .uppercase(Locale.US)
+                    .take(3)
+            },
+            label = { Text(stringResource(R.string.settings_region_code)) },
+            placeholder = { Text(stringResource(R.string.settings_region_code_placeholder)) },
+            supportingText = { Text(stringResource(R.string.settings_region_code_description)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters
+            )
+        )
         Text(
             text = if (state.settings.holidayAutoSkipEnabled) {
                 stringResource(R.string.settings_holiday_enabled_description)
