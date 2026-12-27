@@ -54,9 +54,9 @@ class AlarmTestRunReceiver : BroadcastReceiver() {
 
     private fun startService(context: Context, serviceIntent: Intent) {
         try {
-            context.startForegroundService(serviceIntent)
+            AlarmFireDismissContract.deliver(context, serviceIntent)
         } catch (e: Exception) {
-            Log.e("AlarmTestRunReceiver", "startForegroundService failed for a test alarm", e)
+            Log.e("AlarmTestRunReceiver", "answering a test alarm failed", e)
         }
     }
 }

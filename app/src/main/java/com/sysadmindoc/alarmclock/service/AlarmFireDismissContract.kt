@@ -145,6 +145,21 @@ object AlarmFireDismissContract {
         if (testRun) putExtra(AlarmTestRun.EXTRA_TEST_RUN, true)
     }
 
+    /**
+     * Hands a snooze or dismiss to the service. Android closes the app over a
+     * foreground start that isn't answered with a notification, and neither of
+     * these posts one, so that's only safe while the ring is in the foreground.
+     * A plain start is allowed from a screen that's showing, from a
+     * notification's button and during a ring.
+     */
+    fun deliver(context: Context, intent: Intent) {
+        try {
+            context.startService(intent)
+        } catch (e: IllegalStateException) {
+            context.startForegroundService(intent)
+        }
+    }
+
     fun alarmEvent(
         alarm: Alarm,
         scheduledAt: Long,

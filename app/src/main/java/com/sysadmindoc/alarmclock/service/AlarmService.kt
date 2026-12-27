@@ -367,8 +367,8 @@ class AlarmService : Service() {
     // stopForeground() twice; some OEMs (Samsung One UI 6) treat the second
     // call as fatal. compareAndSet makes the transition single-fire.
     private val isForeground = AtomicBoolean(false)
-    // The ring's notification is up without a foreground service behind it.
-    private val postedUnprotected = AtomicBoolean(false)
+    // The alarm ringing without a foreground service behind its notification.
+    private val unprotectedAlarm = AtomicReference<Alarm?>(null)
     // v1.5.1: Guard against re-entering startAudio() from the internet-radio
     // error path — if both the radio and the default fallback fail, we could
     // otherwise leak orphaned playback instances.
@@ -777,11 +777,12 @@ class AlarmService : Service() {
             if (isForeground.compareAndSet(false, true)) {
                 try {
                     RingForeground.start(this, NOTIFICATION_ID, notification)
+                    unprotectedAlarm.set(null)
                 } catch (e: Exception) {
                     // The ring plays on either way, and without this nobody
                     // could see it or stop it.
                     isForeground.set(false)
-                    postedUnprotected.set(true)
+                    unprotectedAlarm.set(alarm)
                     RingForeground.postAlone(this, NOTIFICATION_ID, notification)
                     recordIncident(
                         type = AlarmIncidentEvent.TYPE_FOREGROUND_PROMOTION,
@@ -1094,9 +1095,32 @@ class AlarmService : Service() {
         if (isForeground.compareAndSet(true, false)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
-        if (postedUnprotected.compareAndSet(true, false)) {
+        // It can be up with no foreground service behind it, left by an
+        // earlier run of this service or by the fallback screen.
+        unprotectedAlarm.set(null)
+        getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+    }
+
+    /**
+     * Android stops a service it kept out of the foreground about a minute
+     * after the app leaves the screen, and an unanswered ring went quiet with
+     * it. The backup tone takes over, and opening its screen rings again.
+     */
+    private fun handOverUnprotectedRing() {
+        val alarm = unprotectedAlarm.getAndSet(null) ?: return
+        if (currentIsTest) {
             getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            return
         }
+        releaseActiveAlarm(currentFireId)
+        AlarmFullScreenFallback.post(
+            context = this,
+            alarm = alarm,
+            scheduledAt = currentScheduledAt,
+            fireId = currentFireId,
+            hideLabel = preferencesManager.getCachedSettings().hideAlarmLabelsOnPublicSurfaces,
+            wakeConfirmRefireCount = currentWakeConfirmRefireCount
+        )
     }
 
     private fun buildAlarmNotification(alarm: Alarm, forceFullScreen: Boolean = false): Notification {
@@ -1225,8 +1249,12 @@ class AlarmService : Service() {
      */
     private fun refreshFiringNotification(alarm: Alarm, forceFullScreen: Boolean = false) {
         runCatching {
-            getSystemService(NotificationManager::class.java)
-                .notify(NOTIFICATION_ID, buildAlarmNotification(alarm, forceFullScreen))
+            val notification = buildAlarmNotification(alarm, forceFullScreen)
+            if (unprotectedAlarm.get() != null) {
+                RingForeground.postAlone(this, NOTIFICATION_ID, notification)
+            } else {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
+            }
         }
     }
 
@@ -3320,6 +3348,7 @@ class AlarmService : Service() {
         backupSoundJob?.cancel()
         flashlightJob?.cancel()
         stopAlarmPlayback()
+        handOverUnprotectedRing()
         wakeLock?.let {
             if (it.isHeld) it.release()
         }

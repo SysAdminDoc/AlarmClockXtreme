@@ -136,6 +136,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Restoring a backup now applies its vacation, pause, holiday and low-battery settings to the alarms already on the phone. They used to keep ringing on the old schedule until the next restart or until you changed something.
 - Skipping the next alarm from the Quick Settings tile or the watch happens right away in the app. It used to go through a message Android could hold back once the shade closed, and newer Android 17 builds do that more often. The tile also shows the new time once instead of flashing the old one first.
 - With auto-snooze on and no snooze limit, an alarm nobody answers now stops after five rounds and counts as missed. It used to ring and snooze until the battery ran out. Snoozing it yourself starts the count over, and an alarm with its own limit keeps to that.
+- When Android won't let an alarm run protected, you can dismiss or snooze it without the app closing. If Android cuts that ring off after you leave the screen, a notification with a repeating tone takes over until you answer it.
 
 ## [1.17.0] - 2026-12-05
 

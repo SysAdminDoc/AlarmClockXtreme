@@ -21,7 +21,7 @@ class SnoozeReceiver : BroadcastReceiver() {
 
         val serviceIntent = AlarmFireDismissContract.snoozeServiceIntent(context, alarmId, scheduledAt, fireId)
         try {
-            context.startForegroundService(serviceIntent)
+            AlarmFireDismissContract.deliver(context, serviceIntent)
             recordAlarmIncidentsAsync(
                 context,
                 listOf(
@@ -37,7 +37,7 @@ class SnoozeReceiver : BroadcastReceiver() {
                 )
             )
         } catch (e: Exception) {
-            Log.e("SnoozeReceiver", "startForegroundService failed for alarm $alarmId", e)
+            Log.e("SnoozeReceiver", "starting the snooze failed for alarm $alarmId", e)
             recordAlarmIncidentsAsync(
                 context,
                 listOf(

@@ -930,7 +930,7 @@ class AlarmFiringActivity : ComponentActivity() {
         )
         AlarmFullScreenFallback.stopTone(this)
         try {
-            startForegroundService(intent)
+            AlarmFireDismissContract.deliver(this, intent)
             AlarmService.releaseActiveAlarm(fireId)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
@@ -942,7 +942,7 @@ class AlarmFiringActivity : ComponentActivity() {
                 }
             )
         } catch (e: Exception) {
-            android.util.Log.e("AlarmFiringActivity", "startForegroundService(snooze) failed", e)
+            android.util.Log.e("AlarmFiringActivity", "starting the snooze failed", e)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_FAILED,
@@ -973,10 +973,7 @@ class AlarmFiringActivity : ComponentActivity() {
         if (earlyDismiss) intent.putExtra(AlarmFireDismissContract.EXTRA_EARLY_DISMISS, true)
         AlarmFullScreenFallback.stopTone(this)
         try {
-            // Opened early the service isn't running, and a plain start from
-            // this visible screen needs no foreground notification. A
-            // foreground start would, and the dismiss never posts one.
-            if (earlyDismiss) startService(intent) else startForegroundService(intent)
+            AlarmFireDismissContract.deliver(this, intent)
             AlarmService.releaseActiveAlarm(fireId)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
@@ -984,7 +981,7 @@ class AlarmFiringActivity : ComponentActivity() {
                 reasonCode = if (earlyDismiss) "UI_EARLY_DISMISS_REQUESTED" else "UI_DISMISS_REQUESTED"
             )
         } catch (e: Exception) {
-            android.util.Log.e("AlarmFiringActivity", "startForegroundService(dismiss) failed", e)
+            android.util.Log.e("AlarmFiringActivity", "starting the dismiss failed", e)
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_FAILED,

@@ -6,10 +6,12 @@ import android.content.Intent
 import android.util.Log
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
+import kotlinx.coroutines.CancellationException
 
 /**
  * Receives the alarm broadcast from AlarmManager and starts the foreground
@@ -95,14 +97,27 @@ class AlarmReceiver : BroadcastReceiver() {
         fireId: String,
         refires: Int
     ): ReceiverAlarmIncident {
-        val alarm = entryPoint.alarmRepository().getById(alarmId)
+        // With storage unreadable the screen and the tone still come up, without the label.
+        val alarm = try {
+            entryPoint.alarmRepository().getById(alarmId)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e("AlarmReceiver", "alarm $alarmId couldn't be read for the fallback", e)
+            Alarm(id = alarmId)
+        }
+        val hideLabel = try {
+            entryPoint.preferencesManager().getCurrentSettings().hideAlarmLabelsOnPublicSurfaces
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e("AlarmReceiver", "settings couldn't be read for the fallback", e)
+            true
+        }
         val posted = alarm != null && AlarmFullScreenFallback.post(
             context = context,
             alarm = alarm,
             scheduledAt = scheduledAt,
             fireId = fireId,
-            hideLabel = entryPoint.preferencesManager().getCurrentSettings()
-                .hideAlarmLabelsOnPublicSurfaces,
+            hideLabel = hideLabel,
             wakeConfirmRefireCount = refires
         )
         return ReceiverAlarmIncident(

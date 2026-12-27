@@ -21,7 +21,7 @@ class DismissReceiver : BroadcastReceiver() {
 
         val serviceIntent = AlarmFireDismissContract.dismissServiceIntent(context, alarmId, scheduledAt, fireId)
         try {
-            context.startForegroundService(serviceIntent)
+            AlarmFireDismissContract.deliver(context, serviceIntent)
             recordAlarmIncidentsAsync(
                 context,
                 listOf(
@@ -37,7 +37,7 @@ class DismissReceiver : BroadcastReceiver() {
                 )
             )
         } catch (e: Exception) {
-            Log.e("DismissReceiver", "startForegroundService failed for alarm $alarmId", e)
+            Log.e("DismissReceiver", "starting the dismiss failed for alarm $alarmId", e)
             recordAlarmIncidentsAsync(
                 context,
                 listOf(

@@ -20,6 +20,7 @@ import android.os.VibratorManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.receiver.AlarmDeliveryWakeLock
 import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
@@ -60,6 +61,10 @@ class DirectBootAlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                // A ring Android kept this service out of left nothing here.
+                if (currentAlarmId <= 0L) {
+                    currentAlarmId = intent.getLongExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, -1L)
+                }
                 recordRingEnded(autoStopped = false)
                 stopAlarm()
                 stopSelf()
@@ -282,6 +287,14 @@ class DirectBootAlarmService : Service() {
                 start.getStringExtra(DirectBootAlarmReceiver.EXTRA_TIME_LABEL).orEmpty()
             )
             RingForeground.postAlone(context, NOTIFICATION_ID, posted)
+            if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                DirectBootAlarmCache.recordFired(
+                    context = context,
+                    alarmId = alarmId,
+                    triggerTime = start.getLongExtra(DirectBootAlarmReceiver.EXTRA_TRIGGER_TIME, 0L),
+                    firedAt = System.currentTimeMillis()
+                )
+            }
             if (start.getBooleanExtra(DirectBootAlarmReceiver.EXTRA_PLAY_DEFAULT_SOUND, true)) {
                 AlarmService.createNotificationChannels(context)
                 AlarmFullScreenFallback.postTone(context, alarmId, posted.contentIntent)
