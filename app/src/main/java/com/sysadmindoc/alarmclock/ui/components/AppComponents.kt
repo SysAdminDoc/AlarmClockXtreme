@@ -53,11 +53,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.offset
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -979,6 +982,17 @@ fun AppProgressBar(
 fun AppSheetDragHandle() {
     BottomSheetDefaults.DragHandle(shape = RectangleShape, color = TextMuted)
 }
+
+/**
+ * Opens a sheet all the way. A half-open one leaves its search field behind the
+ * keyboard, and once pulled up it takes two presses of Back to close.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberAppSheetState(): SheetState = rememberBottomSheetState(
+    initialValue = SheetValue.Hidden,
+    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+)
 
 @Composable
 fun appSwitchColors() = SwitchDefaults.colors(

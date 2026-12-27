@@ -64,6 +64,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppEmptyState
 import com.sysadmindoc.alarmclock.ui.components.AppInlineNotice
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppSheetDragHandle
+import com.sysadmindoc.alarmclock.ui.components.rememberAppSheetState
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
@@ -279,6 +280,7 @@ fun RingtonePickerSheet(
             stopPreview()
             onDismiss()
         },
+        sheetState = rememberAppSheetState(),
         containerColor = SurfaceMedium,
         dragHandle = { AppSheetDragHandle() }
     ) {

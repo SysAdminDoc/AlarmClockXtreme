@@ -42,6 +42,7 @@ import java.time.DayOfWeek
 import com.sysadmindoc.alarmclock.ui.alarmedit.toAlarmChallengeSummary
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppSheetDragHandle
+import com.sysadmindoc.alarmclock.ui.components.rememberAppSheetState
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
@@ -63,6 +64,7 @@ fun TemplatePickerSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberAppSheetState(),
         containerColor = SurfaceMedium,
         dragHandle = { AppSheetDragHandle() }
     ) {

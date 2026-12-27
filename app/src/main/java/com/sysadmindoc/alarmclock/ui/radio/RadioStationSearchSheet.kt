@@ -56,6 +56,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppInlineNotice
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppSheetDragHandle
+import com.sysadmindoc.alarmclock.ui.components.rememberAppSheetState
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
@@ -88,6 +89,7 @@ fun RadioStationSearchSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberAppSheetState(),
         containerColor = SurfaceMedium,
         dragHandle = { AppSheetDragHandle() }
     ) {
