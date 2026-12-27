@@ -55,6 +55,7 @@ import com.sysadmindoc.alarmclock.integration.hue.HueConnectionResult
 import com.sysadmindoc.alarmclock.integration.hue.HuePinResult
 import com.sysadmindoc.alarmclock.integration.hue.HueTrustStore
 import com.sysadmindoc.alarmclock.service.WebhookService
+import com.sysadmindoc.alarmclock.util.AlarmAlertAccess
 import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import com.sysadmindoc.alarmclock.util.ManufacturerCompat
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
@@ -96,6 +97,7 @@ data class SettingsUiState(
     val isHueTesting: Boolean = false,
     // Wake readiness
     val hasNotificationPermission: Boolean = true,
+    val alarmCategoryOn: Boolean = true,
     val canScheduleExactAlarms: Boolean = true,
     val canUseFullScreenIntent: Boolean? = null,
     val alarmMutedByDnd: Boolean = false,
@@ -314,6 +316,7 @@ class SettingsViewModel @Inject constructor(
             hueTestSucceeded = hueState.succeeded,
             isHueTesting = hueState.isRunning,
             hasNotificationPermission = wakeReadiness.hasNotificationPermission,
+            alarmCategoryOn = wakeReadiness.alarmCategoryOn,
             canScheduleExactAlarms = wakeReadiness.canScheduleExactAlarms,
             canUseFullScreenIntent = wakeReadiness.canUseFullScreenIntent,
             hasLocalNetworkPermission = wakeReadiness.hasLocalNetworkPermission,
@@ -1312,6 +1315,7 @@ class SettingsViewModel @Inject constructor(
 
     private data class WakeReadinessState(
         val hasNotificationPermission: Boolean,
+        val alarmCategoryOn: Boolean,
         val canScheduleExactAlarms: Boolean,
         val canUseFullScreenIntent: Boolean?,
         val hasLocalNetworkPermission: Boolean,
@@ -1323,26 +1327,10 @@ class SettingsViewModel @Inject constructor(
     ) {
         companion object {
             fun from(context: Context): WakeReadinessState {
-                val notificationsReady = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                    ) == PackageManager.PERMISSION_GRANTED
-                } else {
-                    true
-                }
                 val exactAlarmsReady = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
                 } else {
                     true
-                }
-                val fullScreenIntentReady = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    runCatching {
-                        context.getSystemService(NotificationManager::class.java)
-                            ?.canUseFullScreenIntent()
-                    }.getOrNull()
-                } else {
-                    null
                 }
                 val localNetworkReady = LocalNetworkPermission.isGranted(context)
                 val sendSmsGranted = ContextCompat.checkSelfPermission(
@@ -1374,9 +1362,10 @@ class SettingsViewModel @Inject constructor(
                     AlarmMuteRiskPolicy.alarmsMutedByDnd(filter)
                 }.getOrDefault(false)
                 return WakeReadinessState(
-                    hasNotificationPermission = notificationsReady,
+                    hasNotificationPermission = AlarmAlertAccess.notificationsOn(context),
+                    alarmCategoryOn = AlarmAlertAccess.alarmCategoryOn(context),
                     canScheduleExactAlarms = exactAlarmsReady,
-                    canUseFullScreenIntent = fullScreenIntentReady,
+                    canUseFullScreenIntent = AlarmAlertAccess.canUseFullScreenIntent(context),
                     hasLocalNetworkPermission = localNetworkReady,
                     hasSendSmsPermission = sendSmsGranted,
                     hasCallPhonePermission = callPhoneGranted,

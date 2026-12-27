@@ -22,6 +22,7 @@ import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.service.AlarmService
+import com.sysadmindoc.alarmclock.util.AlarmAlertAccess
 import com.sysadmindoc.alarmclock.util.ManufacturerCompat
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -42,10 +43,6 @@ class AlarmHealthWorker @AssistedInject constructor(
 
         val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val activityManager = applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(
-                applicationContext, Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
         val exactAlarmsAllowed = if (Build.VERSION.SDK_INT >= 31) {
             val alarmManager = applicationContext.getSystemService(
                 Context.ALARM_SERVICE
@@ -60,9 +57,11 @@ class AlarmHealthWorker @AssistedInject constructor(
                 ) == false,
                 backgroundRestricted = Build.VERSION.SDK_INT >= 28 &&
                     activityManager?.isBackgroundRestricted == true,
-                notificationsAllowed = notificationsAllowed,
+                notificationsAllowed = AlarmAlertAccess.notificationsOn(applicationContext),
                 exactAlarmsAllowed = exactAlarmsAllowed,
-                manufacturer = ManufacturerCompat.getManufacturer()
+                manufacturer = ManufacturerCompat.getManufacturer(),
+                alarmCategoryOn = AlarmAlertAccess.alarmCategoryOn(applicationContext),
+                fullScreenAllowed = AlarmAlertAccess.canUseFullScreenIntent(applicationContext) != false
             )
         )
 
@@ -148,7 +147,9 @@ internal data class AlarmHealthSignals(
     val backgroundRestricted: Boolean,
     val notificationsAllowed: Boolean,
     val exactAlarmsAllowed: Boolean,
-    val manufacturer: String
+    val manufacturer: String,
+    val alarmCategoryOn: Boolean = true,
+    val fullScreenAllowed: Boolean = true
 )
 
 /**
@@ -180,6 +181,12 @@ internal fun alarmHealthIssues(signals: AlarmHealthSignals): List<AlarmHealthIss
     }
     if (!signals.notificationsAllowed) {
         add(AlarmHealthIssue(R.string.health_notifications_denied))
+    }
+    if (!signals.alarmCategoryOn) {
+        add(AlarmHealthIssue(R.string.health_alarm_category_off))
+    }
+    if (!signals.fullScreenAllowed) {
+        add(AlarmHealthIssue(R.string.health_full_screen_off))
     }
     if (!signals.exactAlarmsAllowed) {
         add(AlarmHealthIssue(R.string.health_exact_alarms_revoked))

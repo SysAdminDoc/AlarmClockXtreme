@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -156,7 +155,6 @@ import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
-import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -327,21 +325,9 @@ internal fun IncidentTimelineSection(
 
 @Composable
 internal fun SettingsOverviewRow(state: SettingsUiState) {
-    // v1.11.3 (roadmap N3): standby bucket also counts when known and degraded
-    // — otherwise an UNKNOWN value (pre-API-28) or a healthy bucket doesn't
-    // drag the tile state.
-    val standbyOk = state.appStandbyBucket == AppStandbyBucket.UNKNOWN ||
-        !AppStandbyBucket.isDegraded(state.appStandbyBucket)
-    val fullScreenOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-        state.canUseFullScreenIntent == true
-    val localNetworkOk = !requiresLocalNetworkAccess(state) ||
-        state.hasLocalNetworkPermission
-    val reliabilityReady = state.isIgnoringBatteryOptimizations &&
-        state.hasNotificationPermission &&
-        state.canScheduleExactAlarms &&
-        fullScreenOk &&
-        localNetworkOk &&
-        standbyOk
+    val checks = readinessChecks(state)
+    val problem = checks.firstOrNull { !it.ready }?.check
+    val reliabilityReady = problem == null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppSectionTitle(
             title = stringResource(R.string.settings_at_a_glance),
@@ -357,7 +343,8 @@ internal fun SettingsOverviewRow(state: SettingsUiState) {
                         value = stringResource(
                             if (reliabilityReady) R.string.settings_ready else R.string.settings_needs_review
                         ),
-                        supporting = wakeReadinessSummary(state),
+                        supporting = problem?.let { readinessProblem(it) }
+                            ?: stringResource(R.string.settings_ready_count, checks.size, checks.size),
                         icon = if (reliabilityReady) Icons.Default.CheckCircle else Icons.Default.BatteryAlert,
                         accent = if (reliabilityReady) DismissGreen else SnoozeYellow,
                         modifier = tileModifier
@@ -441,42 +428,15 @@ internal fun SettingsOverviewTile(
 internal fun WakeReadinessSection(
     state: SettingsUiState,
     onOpenOnboardingChecklist: () -> Unit,
+    onFixBattery: () -> Unit,
+    onPermissionAnswered: () -> Unit,
     onClearUndecryptableSecrets: (() -> Unit)? = null,
     // Set on the phone Settings home, where this card is the only way into
     // the Readiness pane (pause, vacation, on-call, battery, incidents).
     onOpenReadiness: (() -> Unit)? = null
 ) {
-    // v1.11.3 (roadmap N3): Standby bucket is only surfaced when the API is
-    // available (API 28+) AND the bucket is actually concerning. ACTIVE /
-    // WORKING_SET get a quiet "Active" status; FREQUENT or worse show a
-    // warning row with an action that opens the battery-exemption screen,
-    // which is the right place to ask for the exemption that promotes us
-    // back to WORKING_SET.
-    val standbyKnown = state.appStandbyBucket != AppStandbyBucket.UNKNOWN
-    val standbyDegraded = standbyKnown && AppStandbyBucket.isDegraded(state.appStandbyBucket)
-    val standbyReady = standbyKnown && !standbyDegraded
-    val standbyRowVisible = standbyKnown  // only show the row when we have a real value
-    val fullScreenRowVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-    val localNetworkRowVisible = requiresLocalNetworkAccess(state)
-    val testAlarmProofReady = state.testAlarmProof.hasDetailedCompletion
-
-    val checks = buildList {
-        add(state.canScheduleExactAlarms)
-        add(state.hasNotificationPermission)
-        add(testAlarmProofReady)
-        if (fullScreenRowVisible) add(state.canUseFullScreenIntent == true)
-        if (localNetworkRowVisible) add(state.hasLocalNetworkPermission)
-        add(state.isIgnoringBatteryOptimizations)
-        // Only counts against readiness while the risk is actually present, so
-        // it surfaces as a warning without permanently changing the X/Y count.
-        if (state.alarmMutedByDnd) add(false)
-        if (state.undecryptableSecrets.isNotEmpty()) add(false)
-        if (standbyRowVisible) add(standbyReady)
-        if (state.guardianReadiness.hasEnabledAlarms) {
-            add(!state.guardianReadiness.needsUserAction)
-        }
-    }
-    val readyCount = checks.count { it }
+    val checks = readinessChecks(state)
+    val readyCount = checks.count { it.ready }
     val total = checks.size
     val allReady = readyCount == total
 
@@ -499,6 +459,16 @@ internal fun WakeReadinessSection(
             modifier = Modifier.fillMaxWidth(),
             color = if (allReady) DismissGreen else SnoozeYellow
         )
+        // The unreadable keys have a notice of their own below, which says which ones.
+        checks.filter { !it.ready && it.check != ReadinessCheck.SAVED_KEYS }.forEach { result ->
+            ReadinessProblemRow(
+                check = result.check,
+                state = state,
+                onFixBattery = onFixBattery,
+                onRunTestAlarm = onOpenOnboardingChecklist,
+                onPermissionAnswered = onPermissionAnswered
+            )
+        }
         if (state.undecryptableSecrets.isNotEmpty()) {
             val affectedNames = state.undecryptableSecrets.map { kind ->
                 when (kind) {

@@ -2,10 +2,8 @@ package com.sysadmindoc.alarmclock.ui.onboarding
 
 import android.Manifest
 import android.app.AlarmManager
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -68,7 +66,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -86,6 +83,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
+import com.sysadmindoc.alarmclock.util.AlarmAlertAccess
 import com.sysadmindoc.alarmclock.util.ManufacturerCompat
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.R
@@ -315,7 +313,7 @@ fun OnboardingScreen(
                                 if (perms.isNotEmpty()) {
                                     permissionLauncher.launch(perms)
                                 } else {
-                                    readiness = OnboardingReadiness.from(context)
+                                    context.openNotificationSettings()
                                 }
                             }
                         )
@@ -409,10 +407,10 @@ fun OnboardingScreen(
                     onClick = {
                         if (isLastPage) {
                             val perms = alarmNotificationPermissions()
-                            if (!readiness.notificationsReady && perms.isNotEmpty()) {
-                                permissionLauncher.launch(perms)
-                            } else {
-                                onComplete()
+                            when {
+                                readiness.notificationsReady -> onComplete()
+                                perms.isNotEmpty() -> permissionLauncher.launch(perms)
+                                else -> context.openNotificationSettings()
                             }
                         } else {
                             scope.launch {
@@ -642,27 +640,11 @@ private data class OnboardingReadiness(
             } else {
                 true
             }
-            val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
-            val fullScreenRelevant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-            val fullScreen = if (fullScreenRelevant) {
-                runCatching {
-                    context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent()
-                }.getOrNull()
-            } else {
-                null
-            }
             return OnboardingReadiness(
                 exactAlarmReady = exact,
-                notificationsReady = notifications,
-                fullScreenRelevant = fullScreenRelevant,
-                fullScreenReady = fullScreen,
+                notificationsReady = AlarmAlertAccess.notificationsOn(context),
+                fullScreenRelevant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+                fullScreenReady = AlarmAlertAccess.canUseFullScreenIntent(context),
                 batteryReady = ManufacturerCompat.isIgnoringBatteryOptimizations(context),
                 testAlarmReady = OnboardingTestAlarm.isCompleted(context)
             )
@@ -682,6 +664,11 @@ private fun Context.openExactAlarmSettings() {
     }
     startActivityWithFallback(primary)
 }
+
+// Before Android 13 there's no permission to ask for, only this switch.
+private fun Context.openNotificationSettings() = startActivityWithFallback(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+)
 
 private fun Context.openFullScreenAlarmSettings() {
     val primary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

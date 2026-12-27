@@ -387,6 +387,8 @@ fun SettingsScreen(
                         WakeReadinessSection(
                             state = state,
                             onOpenOnboardingChecklist = onOpenOnboardingChecklist,
+                            onFixBattery = viewModel::requestBatteryExemption,
+                            onPermissionAnswered = viewModel::refreshWakeReadiness,
                             onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets,
                             onOpenReadiness = { selectedPaneId = "readiness" }
                         )
@@ -412,6 +414,8 @@ fun SettingsScreen(
             WakeReadinessSection(
                 state = state,
                 onOpenOnboardingChecklist = onOpenOnboardingChecklist,
+                onFixBattery = viewModel::requestBatteryExemption,
+                onPermissionAnswered = viewModel::refreshWakeReadiness,
                 onClearUndecryptableSecrets = viewModel::clearUndecryptableSecrets
             )
             }
@@ -1881,57 +1885,6 @@ internal fun formatIncidentElapsed(elapsedMs: Long?): String {
         if (elapsedMs < 0L) R.string.settings_incident_before_alarm else R.string.settings_incident_after_alarm,
         duration
     )
-}
-
-@Composable
-internal fun wakeReadinessSummary(state: SettingsUiState): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val exactAlarms = stringResource(R.string.settings_readiness_exact_alarms)
-    val notifications = stringResource(R.string.settings_readiness_notifications)
-    val fullScreenAlarmAccess = stringResource(R.string.settings_readiness_fullscreen_alarm)
-    val localNetworkAccess = stringResource(R.string.settings_readiness_local_network)
-    val battery = stringResource(R.string.settings_readiness_battery)
-    val standbyBucket = stringResource(R.string.settings_readiness_standby_bucket)
-    val missing = buildList {
-        if (!state.canScheduleExactAlarms) add(exactAlarms)
-        if (!state.hasNotificationPermission) add(notifications)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-            state.canUseFullScreenIntent != true
-        ) {
-            add(fullScreenAlarmAccess)
-        }
-        if (requiresLocalNetworkAccess(state) && !state.hasLocalNetworkPermission) {
-            add(localNetworkAccess)
-        }
-        if (!state.isIgnoringBatteryOptimizations) add(battery)
-        // v1.11.3 (roadmap N3): include standby-bucket throttling in the
-        // top-tile summary so the user sees it without expanding the section.
-        if (state.appStandbyBucket != AppStandbyBucket.UNKNOWN &&
-            AppStandbyBucket.isDegraded(state.appStandbyBucket)
-        ) {
-            add(standbyBucket)
-        }
-    }
-    return if (missing.isEmpty()) {
-        val fullScreenAccess = stringResource(R.string.settings_readiness_fullscreen)
-        val lanAccess = stringResource(R.string.settings_readiness_lan)
-        val standby = stringResource(R.string.settings_readiness_standby)
-        val optionalChecks = buildList {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                add(fullScreenAccess)
-            }
-            if (requiresLocalNetworkAccess(state)) {
-                add(lanAccess)
-            }
-            add(battery)
-            add(standby)
-        }
-        val formattedChecks = android.icu.text.ListFormatter.getInstance(locale).format(optionalChecks)
-        stringResource(R.string.settings_readiness_ready, formattedChecks)
-    } else {
-        val formattedMissing = android.icu.text.ListFormatter.getInstance(locale).format(missing)
-        stringResource(R.string.settings_readiness_review, formattedMissing)
-    }
 }
 
 internal fun requiresLocalNetworkAccess(state: SettingsUiState): Boolean {

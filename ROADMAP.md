@@ -240,13 +240,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: the seeded alarm is switched off, and the last onboarding step offers to turn it on with the time shown. Existing installs don't change.
   Complexity: S
 
-- [ ] P1 — Name each failing readiness check, and check the three that are missing
-  Why: Settings shows "7 of 9 ready" without saying which two. Do Not Disturb muting alarms, the most serious cause, is one missing point. A blocked Alarms channel is never checked, notifications turned off before Android 13 count as fine, and the daily health check ignores full-screen access.
-  Evidence: `ui/settings/SettingsReadinessSections.kt:463-491`, `ui/settings/SettingsViewModel.kt:1325-1385`, `worker/AlarmHealthWorker.kt`. README says this screen explains which switches matter.
-  Touches: those files. Build the list once and derive the count from it.
-  Acceptance: a test per failing input gives a named row with its own fix button, Do Not Disturb first. The worker warns on a blocked channel and on missing full-screen access.
-  Complexity: M
-
 - [ ] P1 — Write YouTube engine updates where the engine is read from
   Why: the checksum-verified fallback saves the new engine to a folder the library never opens, then reports success. The bundled engine is from November 2025, so when YouTube breaks it the fallback changes nothing.
   Evidence: `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeAudioDownloader.kt:164`, `:263` use `getDir`, the library uses `noBackupFilesDir` (https://github.com/yausername/youtubedl-android/blob/d725d5c/library/src/main/java/com/yausername/youtubedl_android/YoutubeDL.kt). The "below minimum safe version" warning in `data/support/SupportDiagnosticsFormatter.kt:446` can't fire: a blank version is skipped and "yt-dlp 2026..." sorts above the digits it's compared with.
