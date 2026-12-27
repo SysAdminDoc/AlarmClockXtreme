@@ -1,5 +1,7 @@
 package com.sysadmindoc.alarmclock.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.text.format.DateFormat
@@ -50,10 +52,13 @@ object WidgetUpdater {
      * Publishes Glance 1.2.0 generated widget previews to the Android 15+ widget
      * picker once per app version, locale, and 12/24h format combination so the
      * system rate limit on [GlanceAppWidgetManager.setWidgetPreviews] is respected.
+     * Android 15 forgets previews when the phone restarts, so the system is asked
+     * whether it still has one.
      */
     suspend fun publishPreviewIfNeeded(
         context: Context,
         sdkInt: Int = Build.VERSION.SDK_INT,
+        isPublished: (Context) -> Boolean = ::hasPublishedPreview,
         publisher: suspend (Context) -> Int = { ctx ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 GlanceAppWidgetManager(ctx).setWidgetPreviews(NextAlarmWidgetReceiver::class)
@@ -66,7 +71,7 @@ object WidgetUpdater {
         val appContext = context.applicationContext
         val stamp = previewStamp(appContext)
         val prefs = appContext.getSharedPreferences(PREVIEW_PREFS, Context.MODE_PRIVATE)
-        if (prefs.getString(KEY_PUBLISHED_STAMP, null) == stamp) return false
+        if (prefs.getString(KEY_PUBLISHED_STAMP, null) == stamp && isPublished(appContext)) return false
 
         return try {
             val result = publisher(appContext)
@@ -81,6 +86,22 @@ object WidgetUpdater {
         } catch (e: Exception) {
             Log.w(TAG, "Widget preview publish failed", e)
             false
+        }
+    }
+
+    /** True when the system can't say, so a failed look never spends a publish. */
+    private fun hasPublishedPreview(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return true
+        return try {
+            val widget = ComponentName(context, NextAlarmWidgetReceiver::class.java)
+            AppWidgetManager.getInstance(context)
+                ?.getInstalledProvidersForPackage(context.packageName, null)
+                ?.firstOrNull { it.provider == widget }
+                ?.let { it.generatedPreviewCategories != 0 }
+                ?: true
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read the published widget previews", e)
+            true
         }
     }
 

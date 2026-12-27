@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Publish widget previews again after a reboot
-  Why: Android 15 keeps generated previews in memory only, but a saved stamp blocks publishing them again. The stamp also travels in backups to a new phone.
-  Evidence: `widget/WidgetUpdater.kt:54-85`, `app/src/main/res/xml/data_extraction_rules.xml`, `backup_rules.xml`.
-  Touches: `widget/WidgetUpdater.kt` (ask `generatedPreviewCategories` instead of the stamp), both rule files.
-  Acceptance: with a matching stamp and no published preview, the updater publishes. On an API 36 emulator the preview is back after a reboot.
-  Complexity: S
-
 - [ ] P2 — Let Tasker and MacroDroid receive the app's broadcasts
   Why: alarm events and the "Broadcast" dismiss action are sent only to this app itself, though the README and the editor promise automation apps. The action still reports success.
   Evidence: `service/DismissActionExecutor.kt:197`, `service/AlarmBroadcastContract.kt:34`, README lines 67 and 175. `DismissActionExecutorTest` pins the wrong package, so that test is itself wrong. BlackyHawky 2.40 made its alarm start and end broadcasts public for the same apps (https://github.com/BlackyHawky/Clock/releases/tag/2.40).

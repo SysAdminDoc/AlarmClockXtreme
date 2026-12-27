@@ -27,6 +27,7 @@
         <include domain="database" path="alarm_clock.db" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="bedtime_noise_baseline.xml" />
+        <exclude domain="sharedpref" path="widget_preview_state.xml" />
         <!-- Photo-match reference photos live inside files/photo_match/ -->
         <include domain="file" path="photo_match" />
     </cloud-backup>
@@ -34,6 +35,7 @@
         <include domain="database" path="alarm_clock.db" />
         <include domain="sharedpref" path="." />
         <exclude domain="sharedpref" path="bedtime_noise_baseline.xml" />
+        <exclude domain="sharedpref" path="widget_preview_state.xml" />
         <include domain="file" path="datastore/" />
         <include domain="file" path="photo_match" />
     </device-transfer>
