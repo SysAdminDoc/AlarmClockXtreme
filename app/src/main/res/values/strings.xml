@@ -148,6 +148,9 @@
     <string name="firing_status_hold_or_snooze">Wake-up steps are complete. Hold Dismiss for %1$.1f seconds, or right-swipe to snooze.</string>
     <string name="firing_status_swipe_or_snooze">Wake-up steps are complete. Swipe left to dismiss, or right to snooze.</string>
     <string name="firing_status_hold_to_stop">Hold Dismiss for %1$.1f seconds to stop the alarm.</string>
+    <string name="firing_status_tap_to_stop">Tap Dismiss to stop the alarm.</string>
+    <string name="firing_status_tap_or_snooze">Wake-up steps are complete. Tap Dismiss, or Snooze for more time.</string>
+    <string name="firing_status_hold_or_tap_snooze">Wake-up steps are complete. Hold Dismiss for %1$.1f seconds, or tap Snooze.</string>
     <string name="firing_status_swipe_to_stop">Swipe left or tap dismiss to stop the alarm.</string>
     <string name="firing_hold_button_hint">Hold the Dismiss button for %1$.1f seconds.</string>
     <string name="firing_hold_dismiss_short">Hold Dismiss for %1$.1f seconds</string>
@@ -2154,7 +2157,6 @@
     <string name="bedtime_up_next">Up next</string>
     <string name="alarmlist_drag_handle_for">Drag handle for %1$s</string>
     <string name="alarmlist_drag_handle_unavailable">Drag handle unavailable</string>
-    <string name="alarmfiring_buttons">buttons</string>
     <string name="alarmfiring_weather_ready">Weather ready</string>
     <string name="alarmfiring_no_weather">No weather</string>
     <string name="alarmfiring_next_event">Next event</string>

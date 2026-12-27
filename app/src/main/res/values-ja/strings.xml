@@ -116,6 +116,9 @@
     <string name="firing_status_hold_or_snooze">起床ステップ完了。停止を%1$.1f秒長押し、または右スワイプでスヌーズ。</string>
     <string name="firing_status_swipe_or_snooze">起床ステップ完了。左スワイプで停止、右スワイプでスヌーズ。</string>
     <string name="firing_status_hold_to_stop">%1$.1f秒長押しで停止。</string>
+    <string name="firing_status_tap_to_stop">停止をタップするとアラームが止まります。</string>
+    <string name="firing_status_tap_or_snooze">起床ステップ完了。停止またはスヌーズをタップ。</string>
+    <string name="firing_status_hold_or_tap_snooze">起床ステップ完了。停止を%1$.1f秒長押し、またはスヌーズをタップ。</string>
     <string name="firing_status_swipe_to_stop">左スワイプまたは停止タップで停止。</string>
     <string name="firing_hold_button_hint">停止を%1$.1f秒長押し</string>
     <string name="firing_hold_dismiss_short">停止を%1$.1f秒間長押し</string>
@@ -2061,7 +2064,6 @@
     <string name="bedtime_up_next">次の予定</string>
     <string name="alarmlist_drag_handle_for">%1$s のドラッグハンドル</string>
     <string name="alarmlist_drag_handle_unavailable">ドラッグハンドル利用不可</string>
-    <string name="alarmfiring_buttons">ボタン</string>
     <string name="alarmfiring_weather_ready">天気準備完了</string>
     <string name="alarmfiring_no_weather">天気情報なし</string>
     <string name="alarmfiring_next_event">次のイベント</string>

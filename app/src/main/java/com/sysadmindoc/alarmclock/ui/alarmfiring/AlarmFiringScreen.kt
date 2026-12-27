@@ -12,6 +12,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.text.format.DateFormat
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -78,6 +79,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -104,6 +106,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -198,15 +203,9 @@ fun AlarmFiringScreen(
     val snoozeChoices by viewModel.snoozeChoices.collectAsStateWithLifecycle()
     val screenCovered by viewModel.screenCovered.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val accessibilityManager = remember {
-        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
-    }
-    val effectiveControlMode = if (
-        firingControlMode == "hybrid" &&
-        accessibilityManager?.isTouchExplorationEnabled == true
-    ) stringResource(R.string.alarmfiring_buttons) else firingControlMode
-    val showSwipeControls = effectiveControlMode != "buttons"
-    val showButtonControls = effectiveControlMode != "swipe"
+    val controlMode = effectiveControlMode(firingControlMode, touchExplorationOn())
+    val showSwipeControls = controlMode != CONTROLS_BUTTONS
+    val showButtonControls = controlMode != CONTROLS_SWIPE
     val is24Hour = DateFormat.is24HourFormat(context)
     val currentTime by produceState(initialValue = LocalTime.now()) {
         while (true) {
@@ -319,13 +318,18 @@ fun AlarmFiringScreen(
     val statusLine = when {
         state.canDismiss && holdToDismissEnabled && snoozeOff ->
             stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
+        state.canDismiss && holdToDismissEnabled && !showSwipeControls ->
+            stringResource(R.string.firing_status_hold_or_tap_snooze, holdDurationSeconds)
         state.canDismiss && holdToDismissEnabled ->
             stringResource(R.string.firing_status_hold_or_snooze, holdDurationSeconds)
+        state.canDismiss && snoozeOff && !showSwipeControls -> stringResource(R.string.firing_status_tap_to_stop)
         state.canDismiss && snoozeOff -> stringResource(R.string.firing_status_swipe_to_stop)
+        state.canDismiss && !showSwipeControls -> stringResource(R.string.firing_status_tap_or_snooze)
         state.canDismiss -> stringResource(R.string.firing_status_swipe_or_snooze)
         locationDismissActive && state.wakeChallengeReady -> locationDismissMessage
         challenge == null && holdToDismissEnabled ->
             stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
+        challenge == null && !showSwipeControls -> stringResource(R.string.firing_status_tap_to_stop)
         challenge == null -> stringResource(R.string.firing_status_swipe_to_stop)
         else -> challenge.statusDescription()
     }
@@ -338,6 +342,8 @@ fun AlarmFiringScreen(
     val swipeLeftHint = stringResource(R.string.firing_swipe_left_dismiss)
     val finishStepHint = stringResource(R.string.firing_finish_step_first)
     val swipeRightHint = stringResource(R.string.firing_swipe_right_snooze)
+    val dismissActionLabel = stringResource(R.string.dismiss_alarm)
+    val snoozeActionLabel = stringResource(R.string.firing_snooze_for_minutes, defaultSnoozeMinutes)
 
     Box(
         modifier = Modifier
@@ -932,6 +938,12 @@ fun AlarmFiringScreen(
                                     stringResource(R.string.firing_dismiss_after_location)
                                 else -> stringResource(R.string.firing_dismiss_after_challenge)
                             },
+                            // Switch Access and Voice Access can't swipe, and
+                            // swipe-only draws no button for them to press.
+                            modifier = Modifier.actionForAssistants(
+                                dismissActionLabel,
+                                onDismiss.takeIf { !showButtonControls && state.canDismiss && !holdToDismissEnabled }
+                            ),
                             icon = if (state.canDismiss) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
                             color = if (state.canDismiss) DismissGreen else TextMuted
                         )
@@ -942,6 +954,10 @@ fun AlarmFiringScreen(
                                 } else {
                                     stringResource(R.string.firing_snoozes_none_left)
                                 },
+                                modifier = Modifier.actionForAssistants(
+                                    snoozeActionLabel,
+                                    onSnooze.takeIf { !showButtonControls && state.snoozeAllowed }
+                                ),
                                 icon = Icons.Default.Snooze,
                                 color = if (state.snoozeAllowed) SnoozeYellow else TextMuted
                             )
@@ -1640,6 +1656,41 @@ private const val HOLD_PROGRESS_FRAME_MS = 16L
 // A little longer than AppSurfaceCard's 220 ms resize animation.
 private const val READY_LAYOUT_SETTLE_MS = 260L
 
+private const val CONTROLS_BUTTONS = "buttons"
+private const val CONTROLS_SWIPE = "swipe"
+
+/** TalkBack takes over swipes, so the ring gets buttons whatever Settings says. */
+internal fun effectiveControlMode(mode: String, touchExploration: Boolean): String =
+    if (touchExploration) CONTROLS_BUTTONS else mode
+
+/** Whether a screen reader has taken over touch, including one switched on while the alarm rings. */
+@Composable
+private fun touchExplorationOn(): Boolean {
+    val context = LocalContext.current
+    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
+    var on by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
+        manager?.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return on
+}
+
+/** Lets an accessibility service run [action] here. A finger tap still does nothing. */
+private fun Modifier.actionForAssistants(label: String, action: (() -> Unit)?): Modifier =
+    if (action == null) {
+        this
+    } else {
+        semantics(mergeDescendants = true) {
+            role = Role.Button
+            onClick(label = label) {
+                action()
+                true
+            }
+        }
+    }
+
 @Composable
 private fun HoldToDismissButton(
     enabled: Boolean,
@@ -1656,6 +1707,7 @@ private fun HoldToDismissButton(
     val holdStateDescription = stringResource(
         if (enabled) R.string.firing_dismiss_ready else R.string.firing_dismiss_locked
     )
+    val dismissLabel = stringResource(R.string.dismiss_alarm)
 
     LaunchedEffect(enabled, isHolding, durationMillis) {
         if (!enabled) {
@@ -1684,10 +1736,20 @@ private fun HoldToDismissButton(
         modifier = Modifier
             .fillMaxWidth()
             .height(buttonHeight)
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = holdDescription
                 stateDescription = holdStateDescription
+                // The hold below is a raw gesture, which no accessibility
+                // service can see. Their long press ends the ring instead.
+                if (enabled) {
+                    onLongClick(label = dismissLabel) {
+                        onDismiss()
+                        true
+                    }
+                } else {
+                    disabled()
+                }
             }
             .pointerInput(enabled) {
                 awaitEachGesture {

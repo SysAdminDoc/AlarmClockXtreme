@@ -128,6 +128,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Your emergency contact is no longer texted or called for an alarm that a second alarm took over from. Dismissing or snoozing the second one ends the wait. If only the first alarm had a contact, the second carries on with the time that was left, so someone still hears about it when nobody gets up.
 - Photo Match no longer turns off for any photo when its saved one is missing or damaged. You get a math problem instead, with a note to take the photo again.
 - The bedtime reminder no longer closes the app when the microphone can't be used. The reminder shows as usual and the room reading is skipped.
+- The ringing screen works with TalkBack, Switch Access and Voice Access. TalkBack always gets Dismiss and Snooze buttons, whatever your ringing controls are set to, and in Japanese too. "Hold to dismiss" answers a long press from any of them, and the swipe hints on a swipe-only screen can be pressed. With buttons only, the screen no longer tells you to swipe.
 
 ## [1.17.0] - 2026-12-05
 

@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Make the ringing screen usable with TalkBack, Switch Access and Voice Access
-  Why: someone on swipe-only controls gets no Dismiss or Snooze button under TalkBack. In Japanese the switch to buttons half works, because a translated word is compared with "buttons". Hold to dismiss has no accessible action.
-  Evidence: `ui/alarmfiring/AlarmFiringScreen.kt:204-208`, `:1627-1735`. `ui/nightclock/NightClockActivity.kt:181` shows the right pattern.
-  Touches: `ui/alarmfiring/AlarmFiringScreen.kt`, `res/values*/strings.xml` (`alarmfiring_buttons` goes away).
-  Acceptance: a pure `effectiveControlMode(mode, touchExploration)` returns buttons for every mode when touch exploration is on. A Compose test performs `OnLongClick` on the hold button. One TalkBack ring on a phone, muted.
-  Complexity: S
-
 - [ ] P1 — Say when a filter hides alarms, and clear it when its group is gone
   Why: delete the last alarm in a filtered group and the list says "No alarms yet" while the others still ring. The filter chips are gone too, so it can't be cleared.
   Evidence: `ui/alarmlist/AlarmListViewModel.kt:122-157`, `:275-279`, `ui/alarmlist/AlarmListScreen.kt:424`, `:481-501`.
