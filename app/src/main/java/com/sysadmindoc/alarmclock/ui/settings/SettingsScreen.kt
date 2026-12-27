@@ -145,6 +145,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.components.horizontalBleed
+import com.sysadmindoc.alarmclock.ui.components.shareExport
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
@@ -260,6 +261,7 @@ fun SettingsScreen(
     onNavigateToBedtime: () -> Unit = {},
     onOpenOnboardingChecklist: () -> Unit = {},
     onNavigateToSavedReferences: () -> Unit = {},
+    onNavigateToAlarmHelp: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -338,15 +340,7 @@ fun SettingsScreen(
         subject: String = supportBundleSubject,
         chooserTitle: String = shareSupportBundleTitle
     ) {
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = export.mimeType
-            putExtra(Intent.EXTRA_STREAM, export.uri)
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try {
-            context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
-        } catch (_: Exception) {
+        if (!context.shareExport(export, subject, chooserTitle)) {
             viewModel.setSupportExportShareFailed()
             Toast.makeText(context, shareUnavailableMessage, Toast.LENGTH_SHORT).show()
         }
@@ -434,6 +428,7 @@ fun SettingsScreen(
             IncidentTimelineSection(
                 timeline = state.incidentTimeline,
                 use24Hour = state.settings.is24HourFormat,
+                onOpenHelp = onNavigateToAlarmHelp,
                 onClearIncidentHistory = viewModel::clearIncidentHistory
             )
             }

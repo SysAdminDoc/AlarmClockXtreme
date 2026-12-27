@@ -1,0 +1,16 @@
+name: An idea
+description: Something you wish the app did.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+      description: Tell me about the morning, nap or timer it would help with. That's more useful than a list of settings.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you get by today?
+      description: Another app that does it, or a workaround you use.

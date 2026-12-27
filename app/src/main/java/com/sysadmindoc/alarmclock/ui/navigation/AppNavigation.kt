@@ -49,8 +49,10 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.ui.alarmedit.AlarmEditScreen
 import com.sysadmindoc.alarmclock.ui.alarmlist.AlarmListScreen
 import com.sysadmindoc.alarmclock.ui.bedtime.BedtimeScreen
+import com.sysadmindoc.alarmclock.service.AlarmHelpLink
 import com.sysadmindoc.alarmclock.ui.components.BottomNavContainer
 import com.sysadmindoc.alarmclock.ui.dashboard.DashboardScreen
+import com.sysadmindoc.alarmclock.ui.help.AlarmHelpScreen
 import com.sysadmindoc.alarmclock.ui.onboarding.OnboardingScreen
 import com.sysadmindoc.alarmclock.ui.references.SavedReferencesScreen
 import com.sysadmindoc.alarmclock.ui.stats.StatsScreen
@@ -83,6 +85,8 @@ sealed class Screen(val route: String) {
     data object News : Screen("news")
     // Tags, codes, networks and photos saved for any alarm, opened from Settings.
     data object SavedReferences : Screen("saved_references")
+    // Opened from a missed-alarm notice and from Settings.
+    data object AlarmHelp : Screen(AlarmHelpLink.ROUTE)
 }
 
 data class BottomNavItem(
@@ -145,7 +149,7 @@ private fun visibleBottomNavItems(
  */
 private val deepLinkRoutes: Set<String> =
     bottomNavItems.map { it.screen.route }.toSet() +
-        setOf(Screen.Stats.route, Screen.Bedtime.route, Screen.Stopwatch.route)
+        setOf(Screen.Stats.route, Screen.Bedtime.route, Screen.Stopwatch.route, Screen.AlarmHelp.route)
 
 /**
  * Maps the path segments of an `acx://navigate/...` URI to a navigable route,
@@ -578,6 +582,18 @@ private fun AppNavHost(
                     navController.navigate(Screen.SavedReferences.route) {
                         launchSingleTop = true
                     }
+                },
+                onNavigateToAlarmHelp = {
+                    navController.navigate(Screen.AlarmHelp.route) { launchSingleTop = true }
+                }
+            )
+        }
+
+        composable(Screen.AlarmHelp.route) {
+            AlarmHelpScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenChecklist = {
+                    navController.navigate(Screen.ReadinessChecklist.route) { launchSingleTop = true }
                 }
             )
         }

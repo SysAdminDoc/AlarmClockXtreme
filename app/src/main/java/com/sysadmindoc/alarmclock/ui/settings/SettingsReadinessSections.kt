@@ -142,6 +142,7 @@ import com.sysadmindoc.alarmclock.data.repository.ExitAlarmOutcome
 import com.sysadmindoc.alarmclock.data.repository.ProcessExit
 import com.sysadmindoc.alarmclock.data.repository.ProcessExitCause
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
+import com.sysadmindoc.alarmclock.domain.AlarmReason
 import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
 import com.sysadmindoc.alarmclock.domain.VacationDates
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
@@ -165,6 +166,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+import com.sysadmindoc.alarmclock.ui.help.alarmReasonText
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
 
 private const val PROCESS_EXITS_SHOWN = 5
@@ -226,6 +228,7 @@ private fun processExitCauseLabel(cause: ProcessExitCause): Int = when (cause) {
 internal fun IncidentTimelineSection(
     timeline: SettingsIncidentTimelineState,
     use24Hour: Boolean,
+    onOpenHelp: () -> Unit,
     onClearIncidentHistory: () -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
@@ -233,6 +236,15 @@ internal fun IncidentTimelineSection(
         title = stringResource(R.string.settings_diagnostics),
         description = stringResource(R.string.settings_diagnostics_description)
     ) {
+        AppSectionTitle(
+            title = stringResource(R.string.alarm_help_title),
+            description = stringResource(R.string.alarm_help_subtitle),
+            action = {
+                OutlinedButton(onClick = onOpenHelp, shape = AppButtonShape) {
+                    Text(stringResource(R.string.alarm_help_open))
+                }
+            }
+        )
         if (!timeline.hasIncidents) {
             SettingsInfo(
                 label = stringResource(R.string.settings_incident_history),
@@ -271,10 +283,15 @@ internal fun IncidentTimelineSection(
                     incidentElapsed
                 )
             )
+            val reason = AlarmReason.fromCode(timeline.latestReason)
             SettingsInfo(
-                label = stringResource(R.string.settings_reason_code),
-                description = timeline.latestReason.orEmpty().ifBlank {
-                    stringResource(R.string.settings_none_code)
+                label = stringResource(
+                    if (reason != null) R.string.settings_what_happened else R.string.settings_reason_code
+                ),
+                description = if (reason != null) {
+                    alarmReasonText(reason, AlarmReason.minutesIn(timeline.latestReason))
+                } else {
+                    timeline.latestReason.orEmpty().ifBlank { stringResource(R.string.settings_none_code) }
                 }
             )
             Text(

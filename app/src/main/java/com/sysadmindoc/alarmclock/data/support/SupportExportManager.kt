@@ -12,6 +12,7 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.sysadmindoc.alarmclock.BuildConfig
+import com.sysadmindoc.alarmclock.data.readiness.AlarmBlockers
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProofStore
 import com.sysadmindoc.alarmclock.data.local.CommuteHistoryStore
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
@@ -105,7 +106,9 @@ class SupportExportManager @Inject constructor(
         val standbyBucket = appStandbyBucketLabel()
         val testAlarmProof = TestAlarmProofStore.lastProof(context)
         val sdkInt = Build.VERSION.SDK_INT
-        val appSettings = preferencesManager.getCachedSettings()
+        // The cached copy is still the defaults in a process a notification just started.
+        val appSettings = preferencesManager.getCurrentSettings()
+        val blockers = AlarmBlockers.read(context, appSettings)
         val commuteHistorySummary = commuteHistoryStore.summary()
 
         val includedFiles = mutableListOf(
@@ -147,7 +150,10 @@ class SupportExportManager @Inject constructor(
                     appStandbyBucket = standbyBucket,
                     sdkInt = sdkInt,
                     guardianReadiness = guardianReadiness,
-                    testAlarmProof = testAlarmProof
+                    testAlarmProof = testAlarmProof,
+                    blockers = blockers,
+                    statusBarIconOn = appSettings.showAlarmClockIcon,
+                    onCallModeOn = appSettings.onCallModeEnabled
                 )
             )
             zip.writeTextEntry(
@@ -175,6 +181,9 @@ class SupportExportManager @Inject constructor(
                     appStandbyBucket = standbyBucket,
                     guardianReadiness = guardianReadiness,
                     testAlarmProof = testAlarmProof,
+                    blockers = blockers,
+                    statusBarIconOn = appSettings.showAlarmClockIcon,
+                    onCallModeOn = appSettings.onCallModeEnabled,
                     totalAlarms = alarms.size,
                     enabledAlarms = enabledCount,
                     nextTriggerTime = nextTrigger,

@@ -17,6 +17,11 @@ class AppNavigationRouteResolverTest {
     }
 
     @Test
+    fun `a missed-alarm notice reaches the page about it`() {
+        assertEquals(Screen.AlarmHelp.route, resolveDeepLinkRoute(listOf("alarm_help")))
+    }
+
+    @Test
     fun `every bottom nav tab is reachable`() {
         bottomNavItems.forEach { item ->
             assertEquals(

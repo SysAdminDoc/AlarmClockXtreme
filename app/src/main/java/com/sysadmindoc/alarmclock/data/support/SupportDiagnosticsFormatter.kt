@@ -5,6 +5,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import com.sysadmindoc.alarmclock.data.repository.AlarmStats
 import com.sysadmindoc.alarmclock.data.repository.ProcessExit
+import com.sysadmindoc.alarmclock.data.readiness.AlarmBlockers
 import com.sysadmindoc.alarmclock.data.readiness.TestAlarmProof
 import com.sysadmindoc.alarmclock.worker.GuardianReadiness
 import java.time.DayOfWeek
@@ -25,7 +26,8 @@ data class SupportAlarmDiagnostic(
     val hasInternetRadio: Boolean,
     val hueEnabled: Boolean,
     val guardianEnabled: Boolean,
-    val wakeConfirmEnabled: Boolean
+    val wakeConfirmEnabled: Boolean,
+    val pausedUntil: Long
 ) {
     companion object {
         fun from(alarm: Alarm): SupportAlarmDiagnostic {
@@ -45,7 +47,8 @@ data class SupportAlarmDiagnostic(
                 hasInternetRadio = sanitized.internetRadioUrl.isNotBlank(),
                 hueEnabled = sanitized.hueEnabled,
                 guardianEnabled = sanitized.guardianEnabled,
-                wakeConfirmEnabled = sanitized.wakeConfirmEnabled
+                wakeConfirmEnabled = sanitized.wakeConfirmEnabled,
+                pausedUntil = sanitized.pausedUntilMillis
             )
         }
     }
@@ -100,7 +103,7 @@ object CrashLogScrubber {
 }
 
 object SupportDiagnosticsFormatter {
-    const val SCHEMA_VERSION = 4
+    const val SCHEMA_VERSION = 5
     const val REDACTION_POLICY_VERSION = 1
 
     private val READINESS_FIELDS = listOf(
@@ -118,14 +121,22 @@ object SupportDiagnosticsFormatter {
         "testAlarmNotificationPermissionGranted",
         "testAlarmFullScreenIntentRequested",
         "testAlarmActivityLaunchSucceeded",
-        "testAlarmLegacyCompleted"
+        "testAlarmLegacyCompleted",
+        "alarmsPausedUntil",
+        "vacationModeOn",
+        "vacationActiveUntil",
+        "doNotDisturb",
+        "alarmVolume",
+        "alarmVolumeMax",
+        "statusBarIconOn",
+        "onCallModeOn"
     )
 
     private val ALARM_DIAGNOSTIC_FIELDS = listOf(
         "id", "enabled", "time", "repeat", "nextTriggerTime", "timezonePolicy",
         "fixedTimezoneId", "challengeType",
         "hasCustomSound", "hasInternetRadio", "hueEnabled", "guardianEnabled",
-        "wakeConfirmEnabled"
+        "wakeConfirmEnabled", "pausedUntil"
     )
 
     fun manifestJson(
@@ -165,7 +176,10 @@ object SupportDiagnosticsFormatter {
         appStandbyBucket: String,
         sdkInt: Int,
         guardianReadiness: GuardianReadiness,
-        testAlarmProof: TestAlarmProof = TestAlarmProof()
+        testAlarmProof: TestAlarmProof = TestAlarmProof(),
+        blockers: AlarmBlockers = AlarmBlockers(),
+        statusBarIconOn: Boolean = true,
+        onCallModeOn: Boolean = false
     ): String = buildString {
         appendLine("{")
         appendLine("""  "notificationPermissionGranted": $notificationPermissionGranted,""")
@@ -187,7 +201,15 @@ object SupportDiagnosticsFormatter {
         appendLine("""  "testAlarmNotificationPermissionGranted": ${testAlarmProof.notificationPermissionGranted},""")
         appendLine("""  "testAlarmFullScreenIntentRequested": ${testAlarmProof.fullScreenIntentRequested},""")
         appendLine("""  "testAlarmActivityLaunchSucceeded": ${testAlarmProof.activityLaunchSucceeded},""")
-        appendLine("""  "testAlarmLegacyCompleted": ${testAlarmProof.legacyCompleted}""")
+        appendLine("""  "testAlarmLegacyCompleted": ${testAlarmProof.legacyCompleted},""")
+        appendLine("""  "alarmsPausedUntil": ${jsonEpochMillisOrNull(blockers.pausedUntil)},""")
+        appendLine("""  "vacationModeOn": ${blockers.vacationModeOn},""")
+        appendLine("""  "vacationActiveUntil": ${jsonEpochMillisOrNull(blockers.awayUntil)},""")
+        appendLine("""  "doNotDisturb": "${blockers.doNotDisturb.name}",""")
+        appendLine("""  "alarmVolume": ${blockers.alarmVolume},""")
+        appendLine("""  "alarmVolumeMax": ${blockers.alarmVolumeMax},""")
+        appendLine("""  "statusBarIconOn": $statusBarIconOn,""")
+        appendLine("""  "onCallModeOn": $onCallModeOn""")
         appendLine("}")
     }
 
@@ -298,7 +320,8 @@ object SupportDiagnosticsFormatter {
                     "hasInternetRadio",
                     "hueEnabled",
                     "guardianEnabled",
-                    "wakeConfirmEnabled"
+                    "wakeConfirmEnabled",
+                    "pausedUntil"
                 ).joinToString(",")
             )
             alarms.forEach { alarm ->
@@ -316,7 +339,8 @@ object SupportDiagnosticsFormatter {
                         alarm.hasInternetRadio.toString(),
                         alarm.hueEnabled.toString(),
                         alarm.guardianEnabled.toString(),
-                        alarm.wakeConfirmEnabled.toString()
+                        alarm.wakeConfirmEnabled.toString(),
+                        alarm.pausedUntil.toString()
                     ).joinToString(",")
                 )
             }
@@ -342,6 +366,9 @@ object SupportDiagnosticsFormatter {
         appStandbyBucket: String,
         guardianReadiness: GuardianReadiness,
         testAlarmProof: TestAlarmProof = TestAlarmProof(),
+        blockers: AlarmBlockers = AlarmBlockers(),
+        statusBarIconOn: Boolean = true,
+        onCallModeOn: Boolean = false,
         totalAlarms: Int,
         enabledAlarms: Int,
         nextTriggerTime: Long?,
@@ -408,6 +435,15 @@ object SupportDiagnosticsFormatter {
             appendLine("- Test alarm full-screen requested: ${testAlarmProof.fullScreenIntentRequested}")
             appendLine("- Test alarm direct activity launch: ${testAlarmProof.activityLaunchSucceeded}")
             appendLine("- Test alarm legacy completion: ${testAlarmProof.legacyCompleted}")
+            appendLine()
+            appendLine("Right now")
+            appendLine("- Alarms paused until: ${formatOptionalEpoch(blockers.pausedUntil)}")
+            appendLine("- Vacation mode: ${if (blockers.vacationModeOn) "on" else "off"}")
+            appendLine("- Vacation active until: ${formatOptionalEpoch(blockers.awayUntil)}")
+            appendLine("- Do Not Disturb: ${blockers.doNotDisturb.name}")
+            appendLine("- Alarm volume: ${blockers.alarmVolume ?: "unknown"} of ${blockers.alarmVolumeMax ?: "unknown"}")
+            appendLine("- Status bar alarm icon: ${if (statusBarIconOn) "on" else "off"}")
+            appendLine("- On-call mode: ${if (onCallModeOn) "on" else "off"}")
             appendLine()
             appendLine("Alarm summary")
             appendLine("- Total alarms: $totalAlarms")

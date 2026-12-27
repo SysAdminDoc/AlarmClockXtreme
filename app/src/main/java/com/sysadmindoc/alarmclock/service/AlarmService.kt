@@ -3117,6 +3117,7 @@ class AlarmService : Service() {
                     autoSilenceMinutes
                 )
             )
+            .setContentIntent(AlarmHelpLink.pendingIntent(this))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

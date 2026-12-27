@@ -115,6 +115,11 @@ class RestartCatchUpTest {
             assertEquals("nobody took that long to answer", 0L, event.responseTimeMs)
             assertEquals(1, notifications.activeNotifications.size)
             assertTrue(notice()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString().startsWith("Bins at "))
+            assertEquals(
+                "tapping it says what happened",
+                "acx://navigate/alarm_help",
+                shadowOf(notice()!!.contentIntent).savedIntent.dataString
+            )
             assertFalse("a one-time alarm is done", phone.rows.getValue(id).isEnabled)
         }
     }

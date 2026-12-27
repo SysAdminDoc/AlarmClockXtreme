@@ -1,0 +1,30 @@
+name: Something else is broken
+description: A crash, a wrong time, a setting that doesn't stick, or anything that looks off.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What went wrong?
+      description: What did you do, what did you expect, and what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It's at the bottom of Settings.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 10, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything to add?
+      description: If the app crashed, Settings can share a crash log. This page is public, so look the file over before you attach it.

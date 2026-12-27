@@ -1,14 +1,11 @@
 package com.sysadmindoc.alarmclock.domain
 
 import android.annotation.SuppressLint
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.WorkManager
-import com.sysadmindoc.alarmclock.MainActivity
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmEvent
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
@@ -20,6 +17,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmService
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
+import com.sysadmindoc.alarmclock.service.AlarmHelpLink
 import com.sysadmindoc.alarmclock.service.AlarmNotificationSemantics
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmService
@@ -171,13 +169,6 @@ class RestartCatchUp @Inject constructor(
                 AlarmTimeFormatter.format(it.ring.scheduledAt, settings.is24HourFormat)
             )
         }
-        val open = PendingIntent.getActivity(
-            context,
-            NOTICE_ID,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         AlarmService.createNotificationChannels(context)
         val notice = NotificationCompat.Builder(context, AlarmService.CHANNEL_MISSED)
             .setSmallIcon(R.drawable.ic_alarm)
@@ -191,7 +182,7 @@ class RestartCatchUp @Inject constructor(
             .setStyle(NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentIntent(open)
+            .setContentIntent(AlarmHelpLink.pendingIntent(context))
             .setAutoCancel(true)
             .build()
         try {

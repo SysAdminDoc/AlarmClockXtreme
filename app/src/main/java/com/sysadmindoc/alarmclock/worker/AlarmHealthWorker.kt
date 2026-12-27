@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.worker
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -41,29 +42,7 @@ class AlarmHealthWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        val powerManager = applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val activityManager = applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        val exactAlarmsAllowed = if (Build.VERSION.SDK_INT >= 31) {
-            val alarmManager = applicationContext.getSystemService(
-                Context.ALARM_SERVICE
-            ) as? android.app.AlarmManager
-            alarmManager?.canScheduleExactAlarms() != false
-        } else true
-
-        val issues = alarmHealthIssues(
-            AlarmHealthSignals(
-                batteryOptimizationActive = powerManager?.isIgnoringBatteryOptimizations(
-                    applicationContext.packageName
-                ) == false,
-                backgroundRestricted = Build.VERSION.SDK_INT >= 28 &&
-                    activityManager?.isBackgroundRestricted == true,
-                notificationsAllowed = AlarmAlertAccess.notificationsOn(applicationContext),
-                exactAlarmsAllowed = exactAlarmsAllowed,
-                manufacturer = ManufacturerCompat.getManufacturer(),
-                alarmCategoryOn = AlarmAlertAccess.alarmCategoryOn(applicationContext),
-                fullScreenAllowed = AlarmAlertAccess.canUseFullScreenIntent(applicationContext) != false
-            )
-        )
+        val issues = alarmHealthIssues(alarmHealthSignals(applicationContext))
 
         if (issues.isEmpty()) {
             cancelWarningNotification()
@@ -151,6 +130,21 @@ internal data class AlarmHealthSignals(
     val alarmCategoryOn: Boolean = true,
     val fullScreenAllowed: Boolean = true
 )
+
+internal fun alarmHealthSignals(context: Context): AlarmHealthSignals {
+    val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+    return AlarmHealthSignals(
+        batteryOptimizationActive = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == false,
+        backgroundRestricted = Build.VERSION.SDK_INT >= 28 && activityManager?.isBackgroundRestricted == true,
+        notificationsAllowed = AlarmAlertAccess.notificationsOn(context),
+        exactAlarmsAllowed = Build.VERSION.SDK_INT < 31 || alarmManager?.canScheduleExactAlarms() != false,
+        manufacturer = ManufacturerCompat.getManufacturer(),
+        alarmCategoryOn = AlarmAlertAccess.alarmCategoryOn(context),
+        fullScreenAllowed = AlarmAlertAccess.canUseFullScreenIntent(context) != false
+    )
+}
 
 /**
  * One reliability problem worth telling the user about.

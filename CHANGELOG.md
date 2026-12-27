@@ -31,6 +31,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Screen titles and section titles are headings, so TalkBack can jump from section to section in Settings, the alarm editor and every other screen.
 - Challenges can be done with TalkBack. The memory order and Simon's colors are read out, tiles and cards say where they are and what's on them, and the maze tells you where you stand and which ways are open. Wrong answers are announced, which they never were. The ones that need sight can always be skipped after the delay in Settings while a screen reader is on, and the challenge picker marks the ones that work with it.
 - Phone-maker steps for Tecno, Infinix and Itel, and two more for Xiaomi: "Show on Lock screen" and pop-ups from the background. Without those two a Xiaomi phone can ring with no screen to stop it on. On Motorola flip phones, Settings now has a button that opens Motorola's own list of apps allowed on the cover display.
+- An "An alarm didn't ring?" page, opened by tapping a missed-alarm notice or from Settings. It says how the last alarm went in plain words and lists anything that would stop the next one, like a pause, vacation days, Do Not Disturb or a low alarm volume. From there you can share a support bundle and open an issue on GitHub with your app version and phone filled in.
 
 ### Changed
 

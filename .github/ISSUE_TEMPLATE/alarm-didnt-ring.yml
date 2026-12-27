@@ -1,0 +1,67 @@
+name: An alarm didn't ring
+description: It was late, silent, cut off or never went off at all.
+title: "Alarm didn't ring: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sorry about that. In the app, open **Settings**, then the reliability page, and tap **Find out** next to "An alarm didn't ring?". It often has the answer already.
+
+        If it doesn't, tap **Share bundle** there and save the file, then drop it into the box at the bottom of this form. This page is public, so please look the file over first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What time was the alarm set for, and what did the phone do instead? If the app's page gave a reason, paste it here.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Which is closest?
+      options:
+        - It never went off
+        - It went off late
+        - It went off with no sound
+        - It stopped by itself
+        - The ringing screen didn't open
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: It's at the bottom of Settings.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone
+      placeholder: Samsung Galaxy S25
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "16"
+    validations:
+      required: true
+  - type: dropdown
+    id: again
+    attributes:
+      label: Has it happened more than once?
+      options:
+        - Just this once
+        - A few times
+        - Every time
+    validations:
+      required: true
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Support bundle
+      description: Drag the zip file in here. It has alarm times, phone settings and recent errors. Alarm names, web addresses, phone numbers and saved keys are left out.

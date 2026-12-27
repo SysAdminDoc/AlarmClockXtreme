@@ -137,13 +137,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P2
 
-- [ ] P2 — Give "An alarm didn't ring?" its own page
-  Why: the missed-alarm notification does nothing when tapped, diagnostics show a raw reason code, and there's no link to the issue tracker or an issue template. The support bundle leaves out pause, vacation, Do Not Disturb and alarm volume, the usual causes.
-  Evidence: `service/AlarmService.kt:3044-3071`, `ui/settings/SettingsReadinessSections.kt:262-279`, `data/support/SupportExportManager.kt`, no `.github/ISSUE_TEMPLATE`.
-  Touches: those files, a new settings page, `.github/ISSUE_TEMPLATE/`.
-  Acceptance: tapping the notification opens the page with the last outcome in plain words, "Share bundle" and "Open an issue". A bundle test finds the new on/off fields and no keys, addresses or phone numbers.
-  Complexity: M
-
 - [ ] P2 — Update the privacy policy and README facts
   Why: the policy is dated 2026-11-15. Neither it nor the README mentions Home Assistant or `ACCESS_LOCAL_NETWORK`, and the policy leaves out the Play build's audio engine download from GitHub. README says SDK 36 and thirty challenge types (the picker lists 28), and the What's New link points at a README section that doesn't exist.
   Evidence: `PRIVACY_POLICY.html`, `README.md:61`, `:78`, `:101`, `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeAudioDownloader.kt:501-506`, `MainActivity.kt:97`.
