@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +27,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -43,6 +45,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -66,13 +69,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sysadmindoc.alarmclock.ui.alarmlist.repeatLabel
 import com.sysadmindoc.alarmclock.ui.components.AppInlineNotice
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
+import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -84,6 +91,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.util.AlarmAlertAccess
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.ManufacturerCompat
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.R
@@ -157,9 +165,12 @@ private enum class TestAlarmNoticeTone {
 @Composable
 fun OnboardingScreen(
     onComplete: () -> Unit,
-    openReadinessChecklist: Boolean = false
+    openReadinessChecklist: Boolean = false,
+    offerFirstAlarm: Boolean = false,
+    viewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val firstAlarm by viewModel.firstAlarm.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(
         initialPage = if (openReadinessChecklist) onboardingPages.lastIndex else 0,
         pageCount = { onboardingPages.size }
@@ -259,20 +270,19 @@ fun OnboardingScreen(
                 state = pagerState,
                 modifier = Modifier.weight(1f)
             ) { page ->
-                OnboardingPageContent(page = onboardingPages[page], isLastPage = page == onboardingPages.lastIndex)
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = if (isLastPage) 16.dp else 28.dp
-                    ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isLastPage) 10.dp else 16.dp)
-            ) {
-                if (isLastPage) {
+                if (page != onboardingPages.lastIndex) {
+                    OnboardingPageContent(page = onboardingPages[page])
+                    return@HorizontalPager
+                }
+                // Scrolls, so a short screen or large text can't push the
+                // buttons under it off the screen.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.Bottom
+                ) {
                     AppSurfaceCard(
                         modifier = Modifier.fillMaxWidth(),
                         highlighted = true,
@@ -288,7 +298,7 @@ fun OnboardingScreen(
                             AppStatusChip(
                                 label = stringResource(R.string.onboarding_recommended_setup),
                                 icon = Icons.Default.Shield,
-                                color = onboardingPages[pagerState.currentPage].accentColor
+                                color = onboardingPages[page].accentColor
                             )
                             AppStatusChip(
                                 label = stringResource(R.string.onboarding_optional),
@@ -352,6 +362,12 @@ fun OnboardingScreen(
                                 )
                             }
                         )
+                        firstAlarm?.takeIf { offerFirstAlarm }?.let { offer ->
+                            FirstAlarmRow(
+                                offer = offer,
+                                onToggle = { on -> viewModel.setFirstAlarm(offer.alarm, on) }
+                            )
+                        }
                         AppInlineNotice(
                             title = when (testAlarmNoticeTone) {
                                 TestAlarmNoticeTone.Guidance -> stringResource(R.string.onboarding_before_tonight)
@@ -377,9 +393,18 @@ fun OnboardingScreen(
                         )
                     }
                 }
+            }
 
-                // After the readiness card, so the dots sit just above the
-                // button on every page instead of jumping above the card.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = if (isLastPage) 16.dp else 28.dp
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (isLastPage) 10.dp else 16.dp)
+            ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -478,14 +503,8 @@ private fun alarmNotificationPermissions(): Array<String> = buildList {
 
 @Composable
 private fun OnboardingPageContent(
-    page: OnboardingPage,
-    isLastPage: Boolean
+    page: OnboardingPage
 ) {
-    if (isLastPage) {
-        Spacer(modifier = Modifier.fillMaxSize())
-        return
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -589,6 +608,46 @@ private fun FeatureRow(text: String, accent: Color) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+/** The alarm the install came with. Off until this switch or the alarm list turns it on. */
+@Composable
+private fun FirstAlarmRow(offer: FirstAlarmOffer, onToggle: (Boolean) -> Unit) {
+    val alarm = offer.alarm
+    val days = alarm.repeatLabel(LocalContext.current)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = alarm.isEnabled, role = Role.Switch, onValueChange = onToggle),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Alarm,
+            contentDescription = null,
+            tint = if (alarm.isEnabled) DismissGreen else TextMuted,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(
+                    R.string.onboarding_first_alarm,
+                    AlarmTimeFormatter.format(alarm.hour, alarm.minute, offer.is24Hour)
+                ),
+                color = TextPrimary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = stringResource(
+                    if (alarm.isEnabled) R.string.onboarding_first_alarm_on else R.string.onboarding_first_alarm_off,
+                    days
+                ),
+                color = TextMuted,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Switch(checked = alarm.isEnabled, onCheckedChange = null, colors = appSwitchColors())
     }
 }
 

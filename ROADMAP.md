@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Start new installs without a live 6:00 AM alarm
-  Why: first launch arms a weekday 6:00 AM alarm and never mentions it. Someone who only looks around in the evening gets woken.
-  Evidence: `AlarmClockApp.kt:370-398`. No `onboarding_*` string or README line says so.
-  Touches: `AlarmClockApp.kt`, `ui/onboarding/OnboardingScreen.kt`.
-  Acceptance: the seeded alarm is switched off, and the last onboarding step offers to turn it on with the time shown. Existing installs don't change.
-  Complexity: S
-
 - [ ] P1 — Write YouTube engine updates where the engine is read from
   Why: the checksum-verified fallback saves the new engine to a folder the library never opens, then reports success. The bundled engine is from November 2025, so when YouTube breaks it the fallback changes nothing.
   Evidence: `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeAudioDownloader.kt:164`, `:263` use `getDir`, the library uses `noBackupFilesDir` (https://github.com/yausername/youtubedl-android/blob/d725d5c/library/src/main/java/com/yausername/youtubedl_android/YoutubeDL.kt). The "below minimum safe version" warning in `data/support/SupportDiagnosticsFormatter.kt:446` can't fire: a blank version is skipped and "yt-dlp 2026..." sorts above the digits it's compared with.

@@ -456,6 +456,7 @@ private fun AppNavHost(
         composable(Screen.Onboarding.route) {
             OnboardingScreen(
                 openReadinessChecklist = openReadinessChecklist,
+                offerFirstAlarm = true,
                 onComplete = {
                     ReliabilityDoctor.markChecklistReviewed(context)
                     prefs.edit().putBoolean(ONBOARDING_DONE_KEY, true).apply()

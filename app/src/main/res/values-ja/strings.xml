@@ -2524,6 +2524,9 @@
     <string name="bedtime_snore_peak_average">推定ピーク %1$d dB / 平均 %2$d</string>
     <string name="onboarding_test_alarm_completed_detail">アラーム画面が開いたので、本番のアラームも届きます。</string>
     <string name="onboarding_test_alarm_scheduled_detail">10秒後に鳴ります。この画面のままでも、画面をロックしてもかまいません。</string>
+    <string name="onboarding_first_alarm">目覚まし %1$s</string>
+    <string name="onboarding_first_alarm_off">%1$s。オンにするまで鳴りません。</string>
+    <string name="onboarding_first_alarm_on">%1$s。時刻はアラーム一覧で変えられます。</string>
     <string name="onboarding_readiness_review">アラームを使う前に、アラーム・通知・バッテリー設定とテストアラームを確認してください。</string>
     <string name="ringtone_folder_added">フォルダが追加されました。そのオーディオファイルが以下で利用可能になりました。</string>
     <string name="ringtone_folder_lost">そのフォルダへのアクセスを維持できませんでした。必要なら再度選択してください。</string>

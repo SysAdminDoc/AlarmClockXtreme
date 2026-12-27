@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.impl.WorkManagerImpl
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.domain.FirstAlarm
 import com.sysadmindoc.alarmclock.receiver.LowBatteryFailsafeReceiver
 import com.sysadmindoc.alarmclock.receiver.MissedAlarmUnlockReceiver
 import com.sysadmindoc.alarmclock.service.AlarmService
@@ -232,7 +233,6 @@ class AlarmClockApp : Application(), Configuration.Provider {
             }
         }
 
-        // Seed default alarm on first launch
         val prefs = getSharedPreferences("app_prefs", 0)
         if (prefs.getBoolean(RestoreAlarmAgent.KEY_PENDING_RESTORE_RESCHEDULE, false)) {
             prefs.edit().remove(RestoreAlarmAgent.KEY_PENDING_RESTORE_RESCHEDULE).apply()
@@ -242,11 +242,10 @@ class AlarmClockApp : Application(), Configuration.Provider {
                 forceRecalculate = true
             )
         }
-        if (!prefs.getBoolean("default_alarm_seeded", false)) {
+        if (!FirstAlarm.isSeeded(this)) {
             appScope.launch {
                 try {
-                    seedDefaultAlarm(entryPoint)
-                    prefs.edit().putBoolean("default_alarm_seeded", true).apply()
+                    FirstAlarm.seed(this@AlarmClockApp, entryPoint.alarmRepository(), getString(R.string.default_alarm_label))
                 } catch (_: Exception) { /* Will retry next launch */ }
             }
         }
@@ -365,35 +364,5 @@ class AlarmClockApp : Application(), Configuration.Provider {
             IntentFilter(Intent.ACTION_USER_UNLOCKED),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
-    }
-
-    private suspend fun seedDefaultAlarm(ep: AppEntryPoint) {
-        val repo = ep.alarmRepository()
-        val scheduler = ep.alarmScheduler()
-        val calculator = ep.nextAlarmCalculator()
-
-        val weekdays = setOf(
-            java.time.DayOfWeek.MONDAY,
-            java.time.DayOfWeek.TUESDAY,
-            java.time.DayOfWeek.WEDNESDAY,
-            java.time.DayOfWeek.THURSDAY,
-            java.time.DayOfWeek.FRIDAY
-        )
-
-        val alarm = com.sysadmindoc.alarmclock.data.model.Alarm(
-            hour = 6,
-            minute = 0,
-            label = getString(R.string.default_alarm_label),
-            isEnabled = true,
-            repeatDays = weekdays,
-            vibrationEnabled = true,
-            snoozeDurationMinutes = 10,
-            challengeType = "NONE"
-        )
-
-        val id = repo.save(alarm)
-        val triggerTime = calculator.calculate(alarm)
-        repo.updateNextTrigger(id, triggerTime)
-        scheduler.schedule(alarm.copy(id = id, nextTriggerTime = triggerTime))
     }
 }

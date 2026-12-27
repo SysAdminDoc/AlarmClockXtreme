@@ -2662,6 +2662,9 @@
     <string name="bedtime_snore_peak_average">Peak %1$d dB est. / avg %2$d</string>
     <string name="onboarding_test_alarm_completed_detail">Your device opened the alarm screen, so real alarms can reach you.</string>
     <string name="onboarding_test_alarm_scheduled_detail">It rings in 10 seconds. Leave this screen open or lock the phone.</string>
+    <string name="onboarding_first_alarm">Wake-up alarm, %1$s</string>
+    <string name="onboarding_first_alarm_off">%1$s. It won’t ring unless you turn it on.</string>
+    <string name="onboarding_first_alarm_on">%1$s. You can change the time in the alarm list.</string>
     <string name="onboarding_readiness_review">Review exact alarms, notifications, battery access, and the test alarm before relying on an overnight wake-up.</string>
     <string name="ringtone_folder_added">Folder added. Its audio files are now available below.</string>
     <string name="ringtone_folder_lost">Could not keep access to that folder. Choose it again if needed.</string>
