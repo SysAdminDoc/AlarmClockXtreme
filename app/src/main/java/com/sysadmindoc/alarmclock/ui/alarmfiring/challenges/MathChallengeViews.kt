@@ -568,7 +568,7 @@ fun TypingSpeedChallengeView(
             shape = AppButtonShape,
             colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue))
         ) {
-            Text(stringResource(R.string.challenge_check_speed), color = TextPrimary, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.challenge_check_speed), fontWeight = FontWeight.Bold)
         }
     }
 }

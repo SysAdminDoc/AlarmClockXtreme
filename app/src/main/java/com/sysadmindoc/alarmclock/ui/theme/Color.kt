@@ -53,7 +53,8 @@ val SevereAlertRed = Color(0xFFB7271A)
 
 // ─── Toggle colors ──────────────────────────────────────────────────────────
 val ToggleOn = AccentBlue
-val ToggleOff = Color(0xFF44566D)
+// The thumb and outline of a switch that's off: 3.6:1 on its track, 4.5:1 on a card.
+val ToggleOff = Color(0xFF7387A1)
 val ToggleTrackOff = Color(0xFF22303F)
 
 // ─── Border / overlay tokens ────────────────────────────────────────────────

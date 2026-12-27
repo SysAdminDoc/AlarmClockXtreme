@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.style.TextAlign
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 
@@ -55,6 +56,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -121,6 +123,9 @@ fun SequenceChallengeView(
         }
     }
 }
+
+internal val MEMORY_SHOWN_TILE = AccentBlue.copy(alpha = 0.72f).compositeOver(SurfaceCard)
+internal val MEMORY_TAPPED_TILE = DismissGreen.copy(alpha = 0.48f).compositeOver(SurfaceCard)
 
 /**
  * The tiles lit for [phase]: while the pattern plays, only the tile at
@@ -201,25 +206,25 @@ fun MemoryPatternChallengeView(
                                 else -> null
                             }
 
+                            val tileColor = when {
+                                isLit && phase == MemoryPhase.SHOWING -> MEMORY_SHOWN_TILE
+                                isLit && phase == MemoryPhase.INPUT -> MEMORY_TAPPED_TILE
+                                isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
+                                else -> SurfaceCard
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .size(tileSize)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        when {
-                                            isLit && phase == MemoryPhase.SHOWING -> AccentBlue.copy(alpha = 0.72f)
-                                            isLit && phase == MemoryPhase.INPUT -> DismissGreen.copy(alpha = 0.48f)
-                                            isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
-                                            else -> SurfaceCard
-                                        }
-                                    )
+                                    .background(tileColor)
                                     .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) },
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (number != null) {
                                     Text(
                                         text = number.toString(),
-                                        color = TextPrimary,
+                                        color = accentForeground(tileColor),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 24.sp
                                     )
@@ -287,7 +292,7 @@ fun SimonSaysChallengeView(
                             contentAlignment = Alignment.Center
                         ) {
                             if (lit) {
-                                Text("\u25CF", color = TextPrimary, fontSize = 28.sp)
+                                Text("\u25CF", color = accentForeground(colors[idx]), fontSize = 28.sp)
                             }
                         }
                     }

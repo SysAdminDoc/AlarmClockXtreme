@@ -146,6 +146,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Challenges fit narrow phones. The fourth Stroop color, the right edge of the maze, the chess board, the emoji cards and the Wordle tiles were cut off or squeezed on a 360 dp screen, and some sheep stood outside the field when animations are off.
 - Two of the three chess puzzles had no correct answer, and the hint under the board named the winning move before you'd tried. Every puzzle now has exactly one mating move, the board shows its ranks and files with squares you can tell apart, and the hint waits for a wrong try.
 - Spot the Difference could "change" a tile to the color it already had. It now uses six fixed colors that look different.
+- Text on the bright challenge colors is readable: "Submit guess", "Check speed", Wordle's green and yellow letters, the numbers on the memory tiles and the maze's markers were pale on pale. The maze's walls stand out from its paths, and a switch that's off is easier to see everywhere in the app.
 
 ## [1.17.0] - 2026-12-05
 

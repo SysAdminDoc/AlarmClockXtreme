@@ -73,6 +73,9 @@ import kotlinx.coroutines.delay
 import com.sysadmindoc.alarmclock.R
 import androidx.compose.ui.res.stringResource
 
+internal val MAZE_WALL = SurfaceDark
+internal val MAZE_PATH = Color(0xFF566C86)
+
 @Composable
 fun MazeChallengeView(
     challenge: Challenge.MazeChallenge,
@@ -128,11 +131,11 @@ fun MazeChallengeView(
 
                             val bgColor = when {
                                 isInvalidFlash -> AccentRed.copy(alpha = 0.38f)
-                                isWall -> SurfaceDark
+                                isWall -> MAZE_WALL
                                 isCurrent -> AccentBlue
-                                isStart -> DismissGreen.copy(alpha = 0.28f)
-                                isEnd -> AccentRed.copy(alpha = 0.42f)
-                                else -> SurfaceCard
+                                isStart -> DismissGreen
+                                isEnd -> AccentRed
+                                else -> MAZE_PATH
                             }
 
                             Box(
@@ -150,9 +153,9 @@ fun MazeChallengeView(
                                 contentAlignment = Alignment.Center
                             ) {
                                 when {
-                                    isCurrent -> Icon(Icons.Default.Person, contentDescription = stringResource(R.string.challenge_position), tint = TextPrimary, modifier = Modifier.size(22.dp))
-                                    isStart -> Text(stringResource(R.string.challenge_s), color = DismissGreen, fontWeight = FontWeight.Bold)
-                                    isEnd -> Text(stringResource(R.string.challenge_e), color = AccentRed, fontWeight = FontWeight.Bold)
+                                    isCurrent -> Icon(Icons.Default.Person, contentDescription = stringResource(R.string.challenge_position), tint = accentForeground(AccentBlue), modifier = Modifier.size(22.dp))
+                                    isStart -> Text(stringResource(R.string.challenge_s), color = accentForeground(DismissGreen), fontWeight = FontWeight.Bold)
+                                    isEnd -> Text(stringResource(R.string.challenge_e), color = accentForeground(AccentRed), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

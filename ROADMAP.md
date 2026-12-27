@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Use readable text on bright challenge colors
-  Why: "Submit guess" is 1.94:1, Wordle letters are 1.62:1 on green and 1.43:1 on yellow. WCAG AA asks for 4.5:1.
-  Evidence: `ui/alarmfiring/challenges/BoardWordChallengeViews.kt:326-364`, `:393`, `MathChallengeViews.kt:~569`, ratios computed from `ui/theme/Color.kt`. `ui/theme/AccentContrast.kt:28` already picks a readable color.
-  Touches: those files.
-  Acceptance: a unit test computes each pair from the theme constants and finds at least 4.5:1 for text and 3:1 for maze walls and the off switch.
-  Complexity: S
-
 - [ ] P2 — Mark section titles as headings
   Why: there are no headings anywhere in the app, so a screen reader user has to step through every row of Settings and the editor.
   Evidence: zero `heading()` calls under `ui/`. `ui/components/AppComponents.kt:217`, `:440` cover most screens.

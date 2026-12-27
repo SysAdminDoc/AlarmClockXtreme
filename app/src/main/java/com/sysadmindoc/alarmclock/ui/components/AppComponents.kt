@@ -1002,7 +1002,7 @@ fun appSwitchColors() = SwitchDefaults.colors(
     checkedBorderColor = MaterialTheme.colorScheme.primary,
     uncheckedThumbColor = ToggleOff,
     uncheckedTrackColor = ToggleTrackOff,
-    uncheckedBorderColor = BorderSubtle,
+    uncheckedBorderColor = ToggleOff,
     // M3's disabled defaults paint a dark surface-colored thumb that reads as
     // a broken control on these cards; a dimmed copy of the live state reads
     // as "locked" instead.

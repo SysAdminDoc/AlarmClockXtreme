@@ -285,6 +285,10 @@ fun HandwritingChallengeView(
 // v1.6.0: Wordle
 // ─────────────────────────────────────────────────────────────────────────────
 
+internal val WORDLE_CORRECT = DismissGreen
+internal val WORDLE_PRESENT = SnoozeYellow
+internal val WORDLE_ABSENT = SurfaceCard
+
 @Composable
 fun WordleChallengeView(
     challenge: Challenge.WordleChallenge,
@@ -330,9 +334,9 @@ fun WordleChallengeView(
                             val displayCh = if (isCurrentRow) currentInput.getOrNull(col) ?: ' ' else guessedCh
                             val state = tileStates?.getOrNull(col)
                             val bgColor = when (state) {
-                                WordleLetterState.CORRECT -> DismissGreen
-                                WordleLetterState.PRESENT -> SnoozeYellow
-                                WordleLetterState.ABSENT  -> SurfaceCard
+                                WordleLetterState.CORRECT -> WORDLE_CORRECT
+                                WordleLetterState.PRESENT -> WORDLE_PRESENT
+                                WordleLetterState.ABSENT  -> WORDLE_ABSENT
                                 null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
                             }
                             val borderColor = when {
@@ -367,7 +371,7 @@ fun WordleChallengeView(
                                             text = displayCh.toString(),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (state != null) TextPrimary else TextSecondary
+                                            color = if (state != null) accentForeground(bgColor) else TextSecondary
                                         )
                                     }
                                 }
@@ -397,7 +401,7 @@ fun WordleChallengeView(
                 shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue))
             ) {
-                Text(stringResource(R.string.challenge_submit_guess), color = TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.challenge_submit_guess), fontWeight = FontWeight.Bold)
             }
         }
     }
