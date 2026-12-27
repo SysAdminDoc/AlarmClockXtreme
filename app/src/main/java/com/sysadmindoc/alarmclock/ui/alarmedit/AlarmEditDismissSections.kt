@@ -251,14 +251,17 @@ internal fun LazyListScope.alarmEditDismissSections(
                     challengeOptions.forEach { (type, label) ->
                         DropdownMenuItem(
                             text = {
-                                Text(
-                                    label,
-                                    color = if (type == state.challengeType.challengePickerKey()) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        TextPrimary
-                                    }
-                                )
+                                Column {
+                                    Text(
+                                        label,
+                                        color = if (type == state.challengeType.challengePickerKey()) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            TextPrimary
+                                        }
+                                    )
+                                    ScreenReaderNote(type)
+                                }
                             },
                             onClick = {
                                 viewModel.updateChallengeType(pickedChallengeType(state.challengeType, type))

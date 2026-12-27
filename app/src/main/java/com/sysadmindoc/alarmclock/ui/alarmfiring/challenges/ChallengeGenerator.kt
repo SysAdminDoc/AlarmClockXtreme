@@ -37,7 +37,18 @@ enum class ChallengeType {
     CHESS_MATE,      // v1.15.9: Pick the mate-in-1 move from a small puzzle
     RSVP_READING,    // v1.15.9: Rapid serial visual presentation reading check
     PUSH_UP,         // v1.15.0: Push-up challenge — accelerometer-based push-up detection
-    PLANK_HOLD       // v1.15.0: Plank hold challenge — hold the phone level for N seconds
+    PLANK_HOLD;      // v1.15.0: Plank hold challenge — hold the phone level for N seconds
+
+    /** Whether someone who can't see the screen can finish it with a screen reader. */
+    val worksWithScreenReader: Boolean
+        get() = when (this) {
+            MATH_EASY, MATH_MEDIUM, MATH_HARD, SEQUENCE, MEMORY_PATTERN, SIMON_SAYS, EMOJI_MEMORY, MAZE,
+            TYPING, VOICE_PHRASE, HANDWRITING, DATE_BACKWARDS, WORDLE, ROCK_PAPER_SCISSORS,
+            SHAKE, WALK_STEPS, SQUAT, PUSH_UP, PLANK_HOLD, NFC_SCAN, WIFI_CONNECT -> true
+            // These need a color, a picture, a camera aimed by eye or a fast reaction.
+            NONE, BARCODE_SCAN, PHOTO_MATCH, COUNT_SHEEP, STROOP, TYPING_SPEED, PVT,
+            SPOT_DIFFERENCE, CHESS_MATE, RSVP_READING -> false
+        }
 }
 
 sealed class Challenge {

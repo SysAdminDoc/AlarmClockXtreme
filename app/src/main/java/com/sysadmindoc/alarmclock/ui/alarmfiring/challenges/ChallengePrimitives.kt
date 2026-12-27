@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
+import com.sysadmindoc.alarmclock.ui.components.readAloud
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
@@ -103,6 +104,11 @@ fun computeWordleTileStates(guess: String, target: String): List<WordleLetterSta
 }
 
 
+/** "Row 2, column 3" for cell [index] of a square grid, counted from the top left. */
+@Composable
+internal fun gridCellName(index: Int, gridSize: Int): String =
+    stringResource(R.string.challenge_grid_cell, index / gridSize + 1, index % gridSize + 1)
+
 /** The side of one of [count] equal cells in a row [width] wide, never more than [max]. */
 internal fun challengeCellSize(width: Dp, count: Int, gap: Dp, max: Dp): Dp =
     ((width - gap * (count - 1)) / count).coerceAtMost(max)
@@ -110,7 +116,9 @@ internal fun challengeCellSize(width: Dp, count: Int, gap: Dp, max: Dp): Dp =
 @Composable
 internal fun ChallengeSupportText(
     text: String,
-    accent: Color = TextSecondary
+    accent: Color = TextSecondary,
+    // For what the picture shows and the words don't. Null leaves the text to speak for itself.
+    spoken: String? = null
 ) {
     Text(
         text = text,
@@ -120,6 +128,7 @@ internal fun ChallengeSupportText(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
+            .then(if (spoken != null) Modifier.readAloud(spoken) else Modifier)
     )
 }
 
@@ -138,10 +147,13 @@ internal fun challengeNoticeAccent(tone: ChallengeNoticeTone): Color = when (ton
 internal fun ChallengeNotice(
     text: String,
     accent: Color,
-    icon: ImageVector
+    icon: ImageVector,
+    spoken: String = text
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .readAloud(spoken),
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
         colors = CardDefaults.cardColors(containerColor = accent.copy(alpha = 0.12f))

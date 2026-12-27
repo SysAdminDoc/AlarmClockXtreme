@@ -71,6 +71,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ChallengeType
+import com.sysadmindoc.alarmclock.ui.components.touchExplorationOn
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.*
 import com.sysadmindoc.alarmclock.util.LocationHelper
@@ -702,6 +703,7 @@ internal fun ChallengeChainPickerSheet(
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                ScreenReaderNote(type)
                             }
 
                             if (isSelected) {
@@ -1016,6 +1018,17 @@ internal fun alarmChallengeOptions(): List<Pair<String, String>> =
             type.toAlarmChallengeSummary()
         }
     }
+
+/** With a screen reader on, says which challenges in the picker it can finish. */
+@Composable
+internal fun ScreenReaderNote(type: String) {
+    if (!touchExplorationOn() || !ChallengeType.valueOf(type).worksWithScreenReader) return
+    Text(
+        text = stringResource(R.string.alarm_edit_challenge_works_with_talkback),
+        color = TextSecondary,
+        style = MaterialTheme.typography.bodySmall
+    )
+}
 
 internal val MATH_CHALLENGE_TYPES = listOf("MATH_EASY", "MATH_MEDIUM", "MATH_HARD")
 

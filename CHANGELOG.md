@@ -29,6 +29,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Upgraded Jetpack Glance to `1.2.0` and added generated widget picker previews (`providePreview()` + rate-limit-aware `setWidgetPreviews()`) on Android 15+ so the system widget picker renders the real dark/accent Next Alarm widget layout instead of a placeholder icon.
 - Home Assistant services can name what they act on, like `light.turn_on light.bedroom`. Before, that call went out empty and did nothing. Settings now shows when the last call was made and what came of it, Test checks that Home Assistant has every service and entity you named, and a call that can't connect is tried twice more.
 - Screen titles and section titles are headings, so TalkBack can jump from section to section in Settings, the alarm editor and every other screen.
+- Challenges can be done with TalkBack. The memory order and Simon's colors are read out, tiles and cards say where they are and what's on them, and the maze tells you where you stand and which ways are open. Wrong answers are announced, which they never were. The ones that need sight can always be skipped after the delay in Settings while a screen reader is on, and the challenge picker marks the ones that work with it.
 
 ### Changed
 
@@ -150,6 +151,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Text on the bright challenge colors is readable: "Submit guess", "Check speed", Wordle's green and yellow letters, the numbers on the memory tiles and the maze's markers were pale on pale. The maze's walls stand out from its paths, and a switch that's off is easier to see everywhere in the app.
 - Buttons that ask for a permission no longer go dead after you've refused it twice. Android stops showing its question at that point, so the welcome screen, the calendar switches, the photo and location setup in the alarm editor, the bedtime microphone and the voice challenge now open the app's page in system settings instead.
 - Setting a location for dismissing an alarm, and the Wi-Fi and location checks while an alarm rings, ask for the precise and the approximate location together. Android 12 and later can ignore a request for the precise one alone.
+- The emoji challenge counts the pairs you chose instead of always saying "of 8 pairs".
 
 ## [1.17.0] - 2026-12-05
 

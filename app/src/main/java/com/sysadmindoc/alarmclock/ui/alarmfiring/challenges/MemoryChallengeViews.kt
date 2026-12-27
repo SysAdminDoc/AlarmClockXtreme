@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -154,6 +155,9 @@ fun MemoryPatternChallengeView(
     val lit = memoryLitTiles(challenge, phase, showingStep, tappedIndices)
     // Tapped tiles keep their place in the order, so a tap shows which step it was.
     val tapOrder = tappedIndices.withIndex().associate { (position, tile) -> tile to position + 1 }
+    val tileNames = List(challenge.gridSize * challenge.gridSize) { gridCellName(it, challenge.gridSize) }
+    val spokenPattern = stringResource(R.string.alarmfiring_memorize_the_highlighted_tiles_before_the) +
+        " " + challenge.pattern.joinToString(". ") { tileNames[it] }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -183,6 +187,11 @@ fun MemoryPatternChallengeView(
             accent = when (phase) {
                 MemoryPhase.WRONG -> AccentRed
                 else -> TextSecondary
+            },
+            spoken = when (phase) {
+                MemoryPhase.SHOWING -> spokenPattern
+                MemoryPhase.INPUT -> stringResource(R.string.alarmfiring_tap_the_same_tiles_in_the)
+                MemoryPhase.WRONG -> stringResource(R.string.alarmfiring_the_pattern_will_show_again_in)
             }
         )
 
@@ -218,7 +227,13 @@ fun MemoryPatternChallengeView(
                                     .size(tileSize)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(tileColor)
-                                    .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) },
+                                    .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) }
+                                    .semantics {
+                                        contentDescription = tileNames[index]
+                                        if (phase == MemoryPhase.INPUT && number != null) {
+                                            stateDescription = number.toString()
+                                        }
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (number != null) {
@@ -270,7 +285,14 @@ fun SimonSaysChallengeView(
     ) {
         ChallengeSupportText(
             text = stringResource(R.string.challenge_watch_sequence_then_tap_back),
-            accent = if (errorFlash) AccentRed else TextSecondary
+            accent = if (errorFlash) AccentRed else TextSecondary,
+            // Off during the red flash, so the replay reads the colors out again.
+            spoken = if (errorFlash) {
+                stringResource(R.string.challenge_simon_replay)
+            } else {
+                stringResource(R.string.challenge_watch_sequence_then_tap_back) +
+                    " " + challenge.sequence.joinToString(". ") { names[it] }
+            }
         )
 
         // 2x2 color pad grid.
@@ -354,11 +376,14 @@ fun EmojiMemoryChallengeView(
                 ChallengeNotice(
                     text = stringResource(R.string.challenge_emoji_memorise, displayCountdown),
                     accent = SnoozeYellow,
-                    icon = Icons.Default.WarningAmber
+                    icon = Icons.Default.WarningAmber,
+                    // Without the seconds, or every one of them would be read out.
+                    spoken = stringResource(R.string.challenge_emoji_memorise_spoken)
                 )
             EmojiMemoryPhase.INPUT -> {
                 val pairs = matchedIndices.size / 2
-                ChallengeSupportText(stringResource(R.string.challenge_emoji_pairs_found, pairs))
+                val found = stringResource(R.string.challenge_emoji_pairs_found, pairs, challenge.cards.size / 2)
+                ChallengeSupportText(found, spoken = found)
             }
         }
 
@@ -380,6 +405,13 @@ fun EmojiMemoryChallengeView(
                             val isFaceUp = phase == EmojiMemoryPhase.REVEALING ||
                                     idx in matchedIndices || idx in flippedIndices
                             val isMatched = idx in matchedIndices
+                            val cardName = stringResource(R.string.challenge_card, idx + 1)
+                            val face = EMOJI_MEMORY_SYMBOLS[challenge.cards[idx]]
+                            val cardState = when {
+                                isMatched -> stringResource(R.string.challenge_card_matched, face)
+                                isFaceUp -> face
+                                else -> stringResource(R.string.challenge_card_face_down)
+                            }
                             val bgColor = when {
                                 isMatched -> DismissGreen.copy(alpha = 0.25f)
                                 isFaceUp  -> SurfaceCard
@@ -396,7 +428,11 @@ fun EmojiMemoryChallengeView(
                                     .clickable(
                                         enabled = phase == EmojiMemoryPhase.INPUT &&
                                                 !isMatched && idx !in flippedIndices
-                                    ) { onCardFlip(idx) },
+                                    ) { onCardFlip(idx) }
+                                    .semantics {
+                                        contentDescription = cardName
+                                        stateDescription = cardState
+                                    },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(containerColor = bgColor),
                                 border = BorderStroke(1.dp, borderColor)
@@ -407,7 +443,7 @@ fun EmojiMemoryChallengeView(
                                 ) {
                                     if (isFaceUp) {
                                         Text(
-                                            text = EMOJI_MEMORY_SYMBOLS[challenge.cards[idx]],
+                                            text = face,
                                             fontSize = 26.sp
                                         )
                                     } else {

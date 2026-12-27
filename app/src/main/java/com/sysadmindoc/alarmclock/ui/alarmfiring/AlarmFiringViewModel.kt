@@ -17,6 +17,7 @@ import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
+import com.sysadmindoc.alarmclock.ui.components.touchExploration
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -568,7 +569,12 @@ class AlarmFiringViewModel @Inject constructor(
     private fun launchChallengeBypassTimer() {
         viewModelScope.launch {
             val settings = preferencesManager.getCachedSettings()
-            if (!settings.challengeBypassEnabled) return@launch
+            // Some challenges can't be done without seeing them, so with a screen
+            // reader on the way past them is there whatever Settings says.
+            if (!settings.challengeBypassEnabled) {
+                appContext.touchExploration().first { it }
+                if (_uiState.value.canDismiss) return@launch
+            }
             val delaySec = settings.challengeBypassDelaySeconds
             for (remaining in delaySec downTo 1) {
                 _uiState.value = _uiState.value.copy(challengeBypassRemainingSeconds = remaining)

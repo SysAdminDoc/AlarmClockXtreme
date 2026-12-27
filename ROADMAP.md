@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Make challenges solvable without sight, and offer the bypass when a screen reader is on
-  Why: Memory, Emoji memory, Simon and Maze say nothing useful to TalkBack, wrong answers aren't announced, and the bypass is off and hidden in Settings.
-  Evidence: `ui/alarmfiring/challenges/MemoryChallengeViews.kt:204-227`, `:280-290`, `:386-413`, `PuzzleChallengeViews.kt:133-152`, `ChallengePrimitives.kt:134-150` (no live region), `data/preferences/PreferencesManager.kt:207`.
-  Touches: those files, `ui/alarmfiring/AlarmFiringViewModel.kt:562-577`, the challenge picker.
-  Acceptance: in order: a live region on `ChallengeNotice`, the bypass shown whenever touch exploration is on, a "Works with TalkBack" note in the picker, labels on Memory, Emoji and Simon. Semantics tests for each, then one TalkBack pass.
-  Complexity: M
-
 - [ ] P2 — Add Xiaomi's lock-screen permission and Motorola's cover-display list to the phone-maker steps
   Why: on HyperOS a ClockYou user hears the alarm but gets no ringing screen, and the switches suggested there ("Show on Lock screen", pop-ups from the background) aren't in this app's Xiaomi steps. Motorola flip phones hide the cover display from an app until it's allowed, and Motorola has no entry at all.
   Evidence: `util/ManufacturerCompat.kt:112-222`, https://github.com/you-apps/ClockYou/issues/617, https://github.com/BlackyHawky/Clock/pull/837 (`com.motorola.intent.action.MANAGE_APP_CLI_ACCESSES`), https://dontkillmyapp.com/motorola, https://dontkillmyapp.com/tecno. Menu names Need live validation.

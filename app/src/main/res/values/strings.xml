@@ -165,6 +165,8 @@
     <string name="firing_location_locked">Location locked</string>
     <string name="firing_dismiss_locked">Dismiss locked</string>
     <string name="firing_bypass_in_seconds">Bypass in %1$ds</string>
+    <string name="firing_bypass_spoken">You can dismiss without finishing the challenge within %1$d seconds.</string>
+    <string name="firing_retry_spoken">Not right. %1$s.</string>
     <string name="firing_weather_fallback">weather</string>
     <string name="firing_weather_early">Ringing early: %1$s</string>
     <string name="firing_weather_summary">%1$s %2$s</string>
@@ -271,7 +273,7 @@
     <string name="firing_challenge_date_support">Reading and typing together, which is hard to do half-asleep.</string>
     <string name="firing_challenge_stroop_support">A classic interference test. Pick the ink, ignore the word.</string>
     <string name="firing_challenge_rps_support">Best of five against the computer. First to three wins.</string>
-    <string name="firing_challenge_emoji_support">Memorize 8 pairs while they’re face-up, then find them all.</string>
+    <string name="firing_challenge_emoji_support">Memorize the pairs while they’re face-up, then find them all.</string>
     <string name="firing_challenge_speed_support">Groggy fingers slow you down, so prove you can type at speed.</string>
     <string name="firing_challenge_wordle_support">Find the hidden 5-letter word in up to 6 guesses.</string>
     <string name="firing_challenge_pvt_support">Tap fast when the target appears. Average under 500 ms.</string>
@@ -637,6 +639,7 @@
     <string name="alarm_edit_challenge_stroop_description">Pick the ink color while ignoring the word.</string>
     <string name="alarm_edit_challenge_rps_description">Win 3 rounds of RPS against the computer to dismiss.</string>
     <string name="alarm_edit_challenge_emoji_description">Memorize the pairs, then find them all face-down.</string>
+    <string name="alarm_edit_challenge_works_with_talkback">Works with TalkBack</string>
     <string name="alarm_edit_challenge_speed_description">Type a short phrase at 15+ wpm with at most 2 word errors.</string>
     <string name="alarm_edit_challenge_wordle_description">Guess a hidden 5-letter word in up to 6 tries.</string>
     <string name="alarm_edit_challenge_pvt_description">Tap a target 5 times as fast as you can. Average under 500 ms to dismiss.</string>
@@ -1293,7 +1296,7 @@
     <string name="settings_custom_typing_phrases_placeholder">One phrase per line, appended to the built-in list</string>
     <string name="settings_custom_typing_phrases_description">These are added after the built-in phrase library, so you can make typing challenges sound more like you.</string>
     <string name="settings_challenge_bypass">Challenge accessibility bypass</string>
-    <string name="settings_challenge_bypass_description">Allow dismissing after a timed delay without completing the challenge. Helps users who can’t perform physical challenges.</string>
+    <string name="settings_challenge_bypass_description">Allow dismissing after a timed delay without completing the challenge. Helps users who can’t perform physical challenges. Always on while a screen reader is running.</string>
     <string name="settings_bypass_delay">Bypass delay</string>
     <string name="settings_seconds_short">%1$ds</string>
     <string name="settings_challenge_audio_ducking">Quieter audio during challenges</string>
@@ -1690,10 +1693,20 @@
     <string name="bedtime_start">Start</string>
     <string name="challenge_exit">Exit</string>
     <string name="challenge_position">Your position</string>
+    <string name="challenge_grid_cell">Row %1$d, column %2$d</string>
+    <string name="challenge_maze_wall">Wall</string>
+    <string name="challenge_maze_position_spoken">You’re at %1$s. Open: %2$s.</string>
+    <string name="challenge_maze_exit_spoken">The exit is at %1$s.</string>
+    <string name="challenge_maze_too_far_spoken">%1$s isn’t next to you.</string>
+    <string name="challenge_maze_up">up</string>
+    <string name="challenge_maze_down">down</string>
+    <string name="challenge_maze_left">left</string>
+    <string name="challenge_maze_right">right</string>
     <string name="challenge_only_adjacent_cells_are_reachable">Only adjacent cells are reachable. Tap a neighbor of your current position.</string>
     <string name="challenge_wi_fi">Wi-Fi</string>
     <string name="challenge_no_network_specified_yet_any">No network is specified yet. Any Wi-Fi connection will work for now.</string>
     <string name="challenge_watch_sequence_then_tap_back">Watch the sequence, then tap it back in order. One wrong tap restarts the round.</string>
+    <string name="challenge_simon_replay">The sequence will play again.</string>
     <string name="challenge_too_slow_too_many_word">Too slow or too many word errors. Reset your pace and try again.</string>
     <string name="challenge_original">Original</string>
     <string name="challenge_changed">Changed</string>
@@ -1953,7 +1966,11 @@
     <string name="challenge_sheep_progress">Sheep %1$d / %2$d</string>
     <string name="challenge_sheep_missed">Missed %1$d</string>
     <string name="challenge_rps_you">You %1$d</string>
-    <string name="challenge_emoji_memorise">Memorise the pairs! (%1$d s)</string>
+    <string name="challenge_emoji_memorise">Memorize the pairs! (%1$d s)</string>
+    <string name="challenge_emoji_memorise_spoken">Memorize the pairs.</string>
+    <string name="challenge_card">Card %1$d</string>
+    <string name="challenge_card_face_down">Face down</string>
+    <string name="challenge_card_matched">%1$s, matched</string>
     <string name="challenge_wordle_reveal">The word was %1$s. New word coming…</string>
     <string name="challenge_pvt_trial">Trial %1$d of %2$d</string>
     <string name="challenge_pvt_average">Avg: %1$d ms</string>
@@ -2003,6 +2020,7 @@
     <string name="challenge_rps_you_won">You won that round!</string>
     <string name="challenge_rps_computer_won">Computer won that round</string>
     <string name="challenge_rps_draw">Draw</string>
+    <string name="challenge_rps_round">%1$s vs %2$s. %3$s</string>
     <string name="ringtone_search">Search ringtones</string>
     <string name="bedtime_title">Bedtime</string>
     <string name="dashboard_weather">Weather</string>
@@ -2445,7 +2463,7 @@
     <string name="settings_hue_reachable">Hue bridge reachable (API v2)</string>
     <string name="challenge_sheep_instructions">Tap every sheep. Skip the goats, which subtract from your count.</string>
     <string name="challenge_date_backwards_instructions">Today is %1$s. Type it reversed character-by-character.</string>
-    <string name="challenge_emoji_pairs_found">%1$d of 8 pairs found. Tap two cards to match them.</string>
+    <string name="challenge_emoji_pairs_found">%1$d of %2$d pairs found. Tap two cards to match them.</string>
     <string name="challenge_typing_speed_instructions">Type the phrase at %1$d+ wpm with at most %2$d word errors.</string>
     <string name="alarmlist_share_alarm">Share alarm</string>
     <string name="alarmlist_no_share_target">No app is available to share this alarm.</string>

@@ -133,6 +133,8 @@
     <string name="firing_location_locked">位置ロック中</string>
     <string name="firing_dismiss_locked">停止ロック中</string>
     <string name="firing_bypass_in_seconds">%1$d秒後にバイパス</string>
+    <string name="firing_bypass_spoken">%1$d秒以内に、チャレンジを終えなくても停止できるようになります。</string>
+    <string name="firing_retry_spoken">違います。%1$s。</string>
     <string name="firing_weather_fallback">天気</string>
     <string name="firing_weather_early">早めに作動: %1$s</string>
     <string name="firing_weather_summary">%1$s %2$s</string>
@@ -230,7 +232,7 @@
     <string name="firing_challenge_date_support">読み取りと入力を同時に行います。寝ぼけているときには難しい作業です。</string>
     <string name="firing_challenge_stroop_support">古典的な干渉テストです。単語ではなくインクの色を選んでください。</string>
     <string name="firing_challenge_rps_support">コンピューターと5回勝負します。先に3勝したほうが勝ちです。</string>
-    <string name="firing_challenge_emoji_support">表向きの8ペアを覚え、すべて見つけてください。</string>
+    <string name="firing_challenge_emoji_support">表向きのペアを覚え、すべて見つけてください。</string>
     <string name="firing_challenge_speed_support">寝ぼけていると指の動きが遅くなるため、速く入力できることを証明してください。</string>
     <string name="firing_challenge_wordle_support">隠された5文字の単語を6回以内の推測で見つけてください。</string>
     <string name="firing_challenge_pvt_support">ターゲットが表示されたら素早くタップしてください。平均500ms未満を目指しましょう。</string>
@@ -605,6 +607,7 @@
     <string name="alarm_edit_challenge_stroop_description">単語を無視してインクの色を選択します。</string>
     <string name="alarm_edit_challenge_rps_description">コンピューターとのじゃんけんに3回勝って停止します。</string>
     <string name="alarm_edit_challenge_emoji_description">ペアを覚え、裏向きのカードからすべて見つけます。</string>
+    <string name="alarm_edit_challenge_works_with_talkback">TalkBackで使えます</string>
     <string name="alarm_edit_challenge_speed_description">短いフレーズを15語/分以上、単語エラー2つ以内で入力します。</string>
     <string name="alarm_edit_challenge_wordle_description">隠された5文字の単語を6回以内の試行で推測します。</string>
     <string name="alarm_edit_challenge_pvt_description">ターゲットをできるだけ速く5回タップします。停止するには平均500ms未満を目指します。</string>
@@ -1249,7 +1252,7 @@
     <string name="settings_custom_typing_phrases_placeholder">1行に1つのフレーズ、組み込みリストに追加されます</string>
     <string name="settings_custom_typing_phrases_description">これらは組み込みのフレーズライブラリの後に追加されるため、タイピングチャレンジをより自分らしくできます。</string>
     <string name="settings_challenge_bypass">チャレンジのアクセシビリティバイパス</string>
-    <string name="settings_challenge_bypass_description">チャレンジを完了せずに、一定の遅延の後に停止することを許可します。物理的なチャレンジを実行できないユーザーを助けます。</string>
+    <string name="settings_challenge_bypass_description">チャレンジを完了せずに、一定の遅延の後に停止することを許可します。物理的なチャレンジを実行できないユーザーを助けます。スクリーンリーダーの使用中は常に有効です。</string>
     <string name="settings_bypass_delay">バイパス遅延</string>
     <string name="settings_seconds_short">%1$ds</string>
     <string name="settings_challenge_audio_ducking">チャレンジ中の音量を下げる</string>
@@ -1636,10 +1639,20 @@
     <string name="bedtime_start">開始</string>
     <string name="challenge_exit">出口</string>
     <string name="challenge_position">現在位置</string>
+    <string name="challenge_grid_cell">%1$d行目、%2$d列目</string>
+    <string name="challenge_maze_wall">壁</string>
+    <string name="challenge_maze_position_spoken">現在位置は%1$sです。進める方向: %2$s。</string>
+    <string name="challenge_maze_exit_spoken">出口は%1$sです。</string>
+    <string name="challenge_maze_too_far_spoken">%1$sは隣のマスではありません。</string>
+    <string name="challenge_maze_up">上</string>
+    <string name="challenge_maze_down">下</string>
+    <string name="challenge_maze_left">左</string>
+    <string name="challenge_maze_right">右</string>
     <string name="challenge_only_adjacent_cells_are_reachable">隣接するセルのみ移動可能です。現在位置の隣のセルをタップしてください。</string>
     <string name="challenge_wi_fi">Wi-Fi</string>
     <string name="challenge_no_network_specified_yet_any">ネットワークがまだ指定されていません。今はどのWi-Fi接続でも機能します。</string>
     <string name="challenge_watch_sequence_then_tap_back">シーケンスを見て、同じ順序でタップして戻してください。1回間違えるとラウンドが最初からやり直しになります。</string>
+    <string name="challenge_simon_replay">シーケンスがもう一度再生されます。</string>
     <string name="challenge_too_slow_too_many_word">遅すぎるか、単語エラーが多すぎます。ペースを整えて再試行してください。</string>
     <string name="challenge_original">オリジナル</string>
     <string name="challenge_changed">変更後</string>
@@ -1875,6 +1888,10 @@
     <string name="challenge_sheep_missed">ミス %1$d</string>
     <string name="challenge_rps_you">あなた %1$d</string>
     <string name="challenge_emoji_memorise">ペアを覚えてください！ (%1$d 秒)</string>
+    <string name="challenge_emoji_memorise_spoken">ペアを覚えてください。</string>
+    <string name="challenge_card">カード%1$d</string>
+    <string name="challenge_card_face_down">裏向き</string>
+    <string name="challenge_card_matched">%1$s、一致済み</string>
     <string name="challenge_wordle_reveal">単語は %1$s でした。新しい単語が来ます…</string>
     <string name="challenge_pvt_trial">試行 %1$d / %2$d</string>
     <string name="challenge_pvt_average">平均: %1$d ms</string>
@@ -1916,6 +1933,7 @@
     <string name="challenge_rps_you_won">このラウンドの勝ちです！</string>
     <string name="challenge_rps_computer_won">このラウンドはコンピューターの勝ちです</string>
     <string name="challenge_rps_draw">引き分け</string>
+    <string name="challenge_rps_round">%1$s 対 %2$s。%3$s</string>
     <string name="ringtone_search">着信音を検索</string>
     <string name="bedtime_title">就寝時刻</string>
     <string name="dashboard_weather">天気</string>
@@ -2332,7 +2350,7 @@
     <string name="settings_hue_reachable">Hueブリッジに到達可能 (API v2)</string>
     <string name="challenge_sheep_instructions">すべての羊をタップしてください。ヤギはカウントが減らされるのでスキップしてください。</string>
     <string name="challenge_date_backwards_instructions">今日は %1$s です。1文字ずつ逆順に入力してください。</string>
-    <string name="challenge_emoji_pairs_found">8ペア中 %1$d ペア発見。2枚のカードをタップして一致させてください。</string>
+    <string name="challenge_emoji_pairs_found">%2$dペア中 %1$d ペア発見。2枚のカードをタップして一致させてください。</string>
     <string name="challenge_typing_speed_instructions">フレーズを %1$d 語/分以上、単語エラー %2$d 個以内で入力してください。</string>
     <string name="alarmlist_share_alarm">アラームを共有</string>
     <string name="alarmlist_no_share_target">このアラームを共有できるアプリがありません。</string>

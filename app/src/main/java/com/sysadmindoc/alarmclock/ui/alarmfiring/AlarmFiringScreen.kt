@@ -12,7 +12,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.text.format.DateFormat
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -104,9 +103,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
@@ -156,6 +157,8 @@ import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
+import com.sysadmindoc.alarmclock.ui.components.readAloud
+import com.sysadmindoc.alarmclock.ui.components.touchExplorationOn
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -595,13 +598,22 @@ fun AlarmFiringScreen(
                                     locationDismissActive && state.wakeChallengeReady -> Icons.Default.LocationOn
                                     else -> Icons.Default.WarningAmber
                                 },
-                                color = if (state.canDismiss) DismissGreen else SnoozeYellow
+                                color = if (state.canDismiss) DismissGreen else SnoozeYellow,
+                                // "Ready" often comes from a countdown, with nothing else to hear.
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
                             if (state.challengeBypassRemainingSeconds > 0 && !state.canDismiss) {
                                 AppStatusChip(
                                     label = stringResource(
                                         R.string.firing_bypass_in_seconds,
                                         state.challengeBypassRemainingSeconds
+                                    ),
+                                    // Rounded up to half minutes, so it isn't read out every second.
+                                    modifier = Modifier.readAloud(
+                                        stringResource(
+                                            R.string.firing_bypass_spoken,
+                                            (state.challengeBypassRemainingSeconds + 29) / 30 * 30
+                                        )
                                     ),
                                     icon = Icons.Default.AccessTime,
                                     color = TextMuted
@@ -709,12 +721,14 @@ fun AlarmFiringScreen(
                         )
                     }
                     if (state.wrongAttempts > 0) {
+                        val retries = pluralStringResource(
+                            R.plurals.firing_retry_count,
+                            state.wrongAttempts,
+                            state.wrongAttempts
+                        )
                         AppStatusChip(
-                            label = pluralStringResource(
-                                R.plurals.firing_retry_count,
-                                state.wrongAttempts,
-                                state.wrongAttempts
-                            ),
+                            label = retries,
+                            modifier = Modifier.readAloud(stringResource(R.string.firing_retry_spoken, retries)),
                             icon = Icons.Default.WarningAmber,
                             color = AccentRed
                         )
@@ -1662,20 +1676,6 @@ private const val CONTROLS_SWIPE = "swipe"
 /** TalkBack takes over swipes, so the ring gets buttons whatever Settings says. */
 internal fun effectiveControlMode(mode: String, touchExploration: Boolean): String =
     if (touchExploration) CONTROLS_BUTTONS else mode
-
-/** Whether a screen reader has taken over touch, including one switched on while the alarm rings. */
-@Composable
-private fun touchExplorationOn(): Boolean {
-    val context = LocalContext.current
-    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
-    var on by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
-    DisposableEffect(manager) {
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { on = it }
-        manager?.addTouchExplorationStateChangeListener(listener)
-        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
-    }
-    return on
-}
 
 /** Lets an accessibility service run [action] here. A finger tap still does nothing. */
 private fun Modifier.actionForAssistants(label: String, action: (() -> Unit)?): Modifier =
