@@ -18,7 +18,8 @@ import com.sysadmindoc.alarmclock.domain.UpdateCheckPolicy
 /** Low-key "a newer release is out" notice that opens the release page. Nothing is downloaded. */
 object UpdateNotice {
     private const val CHANNEL_ID = "app_updates"
-    private const val NOTIFICATION_ID = 90_310
+    // Clear of the 1,000 ids from 90_210 that alarms set by other apps use.
+    private const val NOTIFICATION_ID = 6_505
 
     /** False when nothing reached the shade, so the caller can try again on the next check. */
     fun post(context: Context, tag: String): Boolean {

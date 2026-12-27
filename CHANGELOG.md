@@ -154,6 +154,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Buttons that ask for a permission no longer go dead after you've refused it twice. Android stops showing its question at that point, so the welcome screen, the calendar switches, the photo and location setup in the alarm editor, the bedtime microphone and the voice challenge now open the app's page in system settings instead.
 - Setting a location for dismissing an alarm, and the Wi-Fi and location checks while an alarm rings, ask for the precise and the approximate location together. Android 12 and later can ignore a request for the precise one alone.
 - The emoji challenge counts the pairs you chose instead of always saying "of 8 pairs".
+- The notice about a newer version can't replace the one that says another app added an alarm, or the other way around.
 
 ## [1.17.0] - 2026-12-05
 
