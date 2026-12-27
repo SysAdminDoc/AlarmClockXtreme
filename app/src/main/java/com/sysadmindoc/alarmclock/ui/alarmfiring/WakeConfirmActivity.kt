@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Snooze
@@ -364,114 +367,138 @@ internal fun WakeConfirmScreen(
                 modifier = Modifier.fillMaxWidth(),
                 highlighted = true
             ) {
+                // Large text or a short screen scrolls this part, never the buttons.
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.size(96.dp),
-                            color = if (secondsLeft > 10) DismissGreen else AccentRed,
-                            trackColor = SurfaceDark.copy(alpha = 0.3f),
-                            strokeWidth = 6.dp,
-                            strokeCap = StrokeCap.Round
-                        )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.size(96.dp),
+                                color = if (secondsLeft > 10) DismissGreen else AccentRed,
+                                trackColor = SurfaceDark.copy(alpha = 0.3f),
+                                strokeWidth = 6.dp,
+                                strokeCap = StrokeCap.Round
+                            )
+                            Text(
+                                text = stringResource(R.string.wake_confirm_ui_seconds_left, secondsLeft),
+                                color = if (secondsLeft > 10) DismissGreen else AccentRed,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.wake_confirm_ui_seconds_left, secondsLeft),
-                            color = if (secondsLeft > 10) DismissGreen else AccentRed,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+                            text = stringResource(R.string.wake_confirm_question),
+                            color = TextPrimary,
+                            style = MaterialTheme.typography.headlineSmall
                         )
-                    }
-                    Text(
-                        text = stringResource(R.string.wake_confirm_question),
-                        color = TextPrimary,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    val countdownDescription = if (secondsLeft > 0) {
-                        pluralStringResource(
-                            if (isFinalCheck) R.plurals.wake_confirm_ui_final_within_seconds
-                            else R.plurals.wake_confirm_ui_confirm_within_seconds,
-                            secondsLeft,
-                            secondsLeft
-                        )
-                    } else {
-                        ""
-                    }
-                    Text(
-                        text = if (secondsLeft > 0) {
-                            stringResource(
-                                if (isFinalCheck) R.string.wake_confirm_notif_final
-                                else R.string.wake_confirm_ui_confirm_within,
+                        val countdownDescription = if (secondsLeft > 0) {
+                            pluralStringResource(
+                                if (isFinalCheck) R.plurals.wake_confirm_ui_final_within_seconds
+                                else R.plurals.wake_confirm_ui_confirm_within_seconds,
+                                secondsLeft,
                                 secondsLeft
                             )
                         } else {
-                            timeUpText
-                        },
-                        color = TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                        // Deliberately NOT a live region: the seconds change
-                        // every tick, and announcing the whole sentence sixty
-                        // times would bury every other control. The one thing
-                        // worth announcing is the flip to "time's up", handled
-                        // by the separate live region below.
-                        modifier = Modifier.clearAndSetSemantics {
-                            contentDescription = countdownDescription
+                            ""
                         }
-                    )
-                    // The one transition worth interrupting for.
-                    if (secondsLeft <= 0) {
                         Text(
-                            text = timeUpText,
-                            color = SnoozeYellow,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = if (secondsLeft > 0) {
+                                stringResource(
+                                    if (isFinalCheck) R.string.wake_confirm_notif_final
+                                    else R.string.wake_confirm_ui_confirm_within,
+                                    secondsLeft
+                                )
+                            } else {
+                                timeUpText
+                            },
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.semantics {
-                                liveRegion = LiveRegionMode.Assertive
+                            // Deliberately NOT a live region: the seconds change
+                            // every tick, and announcing the whole sentence sixty
+                            // times would bury every other control. The one thing
+                            // worth announcing is the flip to "time's up", handled
+                            // by the separate live region below.
+                            modifier = Modifier.clearAndSetSemantics {
+                                contentDescription = countdownDescription
                             }
                         )
+                        // The one transition worth interrupting for.
+                        if (secondsLeft <= 0) {
+                            Text(
+                                text = timeUpText,
+                                color = SnoozeYellow,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics {
+                                    liveRegion = LiveRegionMode.Assertive
+                                }
+                            )
+                        }
                     }
-                }
 
-                AppSectionTitle(
-                    title = stringResource(R.string.wake_confirm_title),
-                    description = stringResource(R.string.wake_confirm_ui_quick_second_check_alarms_need)
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AppStatusChip(
-                        label = stringResource(R.string.wake_confirm_confirm_label),
-                        icon = Icons.Default.CheckCircle,
-                        color = DismissGreen
+                    AppSectionTitle(
+                        title = stringResource(R.string.wake_confirm_title),
+                        description = stringResource(R.string.wake_confirm_ui_quick_second_check_alarms_need)
                     )
-                    if (!isFinalCheck) {
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         AppStatusChip(
-                            label = pluralStringResource(
-                                R.plurals.alarmfiring_more_checks_left,
+                            label = stringResource(R.string.wake_confirm_confirm_label),
+                            icon = Icons.Default.CheckCircle,
+                            color = DismissGreen
+                        )
+                        if (!isFinalCheck) {
+                            AppStatusChip(
+                                label = pluralStringResource(
+                                    R.plurals.alarmfiring_more_checks_left,
+                                    remainingRefires,
+                                    remainingRefires
+                                ),
+                                icon = Icons.Default.WarningAmber,
+                                color = AccentRed
+                            )
+                        } else {
+                            AppStatusChip(
+                                label = stringResource(R.string.wake_confirm_final_label),
+                                icon = Icons.Default.WarningAmber,
+                                color = AccentRed
+                            )
+                        }
+                    }
+
+                    if (!isFinalCheck) {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.wake_confirm_keep_protection,
                                 remainingRefires,
                                 remainingRefires
                             ),
-                            icon = Icons.Default.WarningAmber,
-                            color = AccentRed
-                        )
-                    } else {
-                        AppStatusChip(
-                            label = stringResource(R.string.wake_confirm_final_label),
-                            icon = Icons.Default.WarningAmber,
-                            color = AccentRed
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
 
                 Button(
                     onClick = onConfirmAwake,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = DismissGreen, contentColor = accentForeground(DismissGreen)),
                     shape = AppButtonShape
                 ) {
@@ -483,7 +510,9 @@ internal fun WakeConfirmScreen(
 
                 OutlinedButton(
                     onClick = onKeepChecking,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
                     shape = AppButtonShape
                 ) {
@@ -495,20 +524,6 @@ internal fun WakeConfirmScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.wake_confirm_not_yet)
-                    )
-                }
-
-                if (!isFinalCheck) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.wake_confirm_keep_protection,
-                            remainingRefires,
-                            remainingRefires
-                        ),
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

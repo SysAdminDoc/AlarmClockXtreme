@@ -144,13 +144,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
   Acceptance: first confirm the bundled list holds an emSign root, and close the item if it doesn't. A unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
   Complexity: M
 
-- [ ] P2 — Keep buttons reachable on the wake check, timer finished and welcome screens
-  Why: none of them scroll, so a large font, landscape or a cover screen can push the buttons off. An unanswered wake check rings again.
-  Evidence: no `verticalScroll` in `ui/alarmfiring/WakeConfirmActivity.kt`, `ui/timer/TimerFinishedActivity.kt`, `ui/onboarding/OnboardingScreen.kt`, `ui/onboarding/OnboardingTestAlarm.kt`. Clipping Needs live validation.
-  Touches: those files.
-  Acceptance: layout tests at 200% font on 360x360 dp find every button on screen and at least 56 dp tall.
-  Complexity: S
-
 - [ ] P2 — Fix challenges that clip or can't be told apart on a 360 dp phone
   Why: Stroop needs 318 dp and gets 268, so the fourth color is a sliver. The chess board overflows and its squares barely differ. Spot the difference can show the same blue twice.
   Evidence: `ui/alarmfiring/challenges/PuzzleChallengeViews.kt:376-388` (four 72 dp pads), `:180-257`, `BoardWordChallengeViews.kt:406-413` (`AccentBlue` and the theme's primary), `:572-604` (31 dp squares), `ChallengeGenerator.kt:599-610`.

@@ -14,6 +14,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,7 +22,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -207,7 +209,7 @@ fun OnboardingScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -232,36 +234,55 @@ fun OnboardingScreen(
                 )
         )
 
+        // A cover screen or large text leaves too little room for everything:
+        // the page keeps its space, and the greeting and dots give theirs up.
+        val short = maxHeight < SHORT_SCREEN * LocalDensity.current.fontScale.coerceAtLeast(1f)
+
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AppStatusChip(
-                        label = stringResource(R.string.onboarding_welcome),
-                        icon = Icons.Default.Alarm,
-                        color = onboardingPages[pagerState.currentPage].accentColor
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        color = TextPrimary,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = stringResource(R.string.onboarding_dependable_mornings_less_friction),
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                if (!isLastPage) {
-                    AppTextButton(onClick = onComplete) {
-                        Text(stringResource(R.string.onboarding_set_up_later), color = TextMuted)
+            if (!short || !isLastPage) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = if (short) 4.dp else 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (short) {
+                        OnboardingStepText(
+                            step = pagerState.currentPage + 1,
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            AppStatusChip(
+                                label = stringResource(R.string.onboarding_welcome),
+                                icon = Icons.Default.Alarm,
+                                color = onboardingPages[pagerState.currentPage].accentColor
+                            )
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                color = TextPrimary,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.onboarding_dependable_mornings_less_friction),
+                                color = TextMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    if (!isLastPage) {
+                        AppTextButton(
+                            onClick = onComplete,
+                            modifier = Modifier.heightIn(min = 56.dp)
+                        ) {
+                            Text(stringResource(R.string.onboarding_set_up_later), color = TextMuted)
+                        }
                     }
                 }
             }
@@ -400,12 +421,16 @@ fun OnboardingScreen(
                     .fillMaxWidth()
                     .padding(
                         horizontal = 24.dp,
-                        vertical = if (isLastPage) 16.dp else 28.dp
+                        vertical = when {
+                            short -> 8.dp
+                            isLastPage -> 16.dp
+                            else -> 28.dp
+                        }
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isLastPage) 10.dp else 16.dp)
+                verticalArrangement = Arrangement.spacedBy(if (short || isLastPage) 10.dp else 16.dp)
             ) {
-                Row(
+                if (!short) Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     repeat(onboardingPages.size) { index ->
@@ -445,7 +470,7 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(if (isLastPage) 54.dp else 58.dp),
+                        .heightIn(min = 56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = onboardingPages[pagerState.currentPage].accentColor, contentColor = accentForeground(onboardingPages[pagerState.currentPage].accentColor)),
                     shape = AppButtonShape
                 ) {
@@ -468,7 +493,7 @@ fun OnboardingScreen(
                         onClick = onComplete,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 56.dp)
                             .semantics {
                                 contentDescription = finishDescription
                                 role = Role.Button
@@ -478,21 +503,25 @@ fun OnboardingScreen(
                     }
                 }
 
-                if (!isLastPage) {
-                    Text(
-                        text = stringResource(
-                            R.string.onboarding_step_of,
-                            pagerState.currentPage + 1,
-                            onboardingPages.size
-                        ),
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
+                if (!isLastPage && !short) {
+                    OnboardingStepText(step = pagerState.currentPage + 1)
                 }
             }
         }
     }
+}
+
+/** Screens shorter than this, times the text size, get the compact layout. */
+private val SHORT_SCREEN = 480.dp
+
+@Composable
+private fun OnboardingStepText(step: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.onboarding_step_of, step, onboardingPages.size),
+        color = TextMuted,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = modifier
+    )
 }
 
 private fun alarmNotificationPermissions(): Array<String> = buildList {
@@ -508,6 +537,7 @@ private fun OnboardingPageContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally

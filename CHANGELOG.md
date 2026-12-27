@@ -142,6 +142,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The "Are you actually up?" check closes when its minute is over. It used to keep the screen on and could come back after you dismissed the next ring. The last check no longer says the alarm will ring again.
 - The live preview in the widget picker is still there after a restart on Android 15 and later.
 - Tasker, MacroDroid and similar apps now receive alarm events. The app's broadcasts were addressed only to itself, so nothing else ever got one. Name the apps under Automation apps in Settings and they hear when an alarm rings, is snoozed, dismissed, missed or skipped. An alarm's own "Send a broadcast" action can now name its app too, as `package/action`.
+- Large text, landscape or a cover screen can't push the buttons off the wake check, the timer finished screen, the welcome pages or the test alarm any more. The text above them scrolls, and every button is at least 56 dp tall.
 
 ## [1.17.0] - 2026-12-05
 

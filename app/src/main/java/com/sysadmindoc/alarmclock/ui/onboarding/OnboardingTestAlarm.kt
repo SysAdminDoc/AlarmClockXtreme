@@ -18,6 +18,10 @@ import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.alarmclock.R
@@ -257,7 +261,7 @@ class OnboardingTestAlarmActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TestAlarmContent(onDismiss: () -> Unit) {
+internal fun TestAlarmContent(onDismiss: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -269,35 +273,53 @@ private fun TestAlarmContent(onDismiss: () -> Unit) {
                     )
                 )
             )
+            .safeDrawingPadding()
             .padding(28.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = Icons.Default.Alarm,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+        // Large text or a short screen scrolls this part, never the button.
+        Column(
             modifier = Modifier
-                .padding(bottom = 20.dp)
-                .size(56.dp)
-        )
-        Text(
-            text = stringResource(R.string.onboarding_test_alarm),
-            color = TextPrimary,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = stringResource(R.string.test_alarm_device_launch_alarm_screen_play),
-            color = TextSecondary,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp, bottom = 28.dp)
-        )
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Default.Alarm,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(bottom = 20.dp)
+                    .size(56.dp)
+            )
+            Text(
+                text = stringResource(R.string.onboarding_test_alarm),
+                color = TextPrimary,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.test_alarm_device_launch_alarm_screen_play),
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+            Text(
+                text = stringResource(R.string.test_alarm_if_did_not_hear_feel),
+                color = TextMuted,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 18.dp, bottom = 28.dp)
+            )
+        }
         Button(
             onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
             shape = AppButtonShape,
             contentPadding = PaddingValues(vertical = 16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = DismissGreen, contentColor = accentForeground(DismissGreen))
@@ -309,12 +331,5 @@ private fun TestAlarmContent(onDismiss: () -> Unit) {
                 fontWeight = FontWeight.SemiBold
             )
         }
-        Text(
-            text = stringResource(R.string.test_alarm_if_did_not_hear_feel),
-            color = TextMuted,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 18.dp)
-        )
     }
 }
