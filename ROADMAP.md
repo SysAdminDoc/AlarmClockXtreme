@@ -128,13 +128,6 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Show "Paused until vacation ends" only on alarms vacation moved
-  Why: the label appears on one-time alarms that will ring, and on any alarm when vacation is off but old dates remain.
-  Evidence: `ui/alarmlist/AlarmListViewModel.kt:190-195`, `ui/alarmlist/AlarmListScreen.kt:666-671`, `:778-783`, `domain/VacationAlarmPolicy.kt:30`.
-  Touches: those files.
-  Acceptance: unit tests for recurring or one-time crossed with vacation on or off. Only recurring with vacation on and an occurrence skipped shows the label.
-  Complexity: S
-
 - [ ] P1 — Start new installs without a live 6:00 AM alarm
   Why: first launch arms a weekday 6:00 AM alarm and never mentions it. Someone who only looks around in the evening gets woken.
   Evidence: `AlarmClockApp.kt:370-398`. No `onboarding_*` string or README line says so.

@@ -94,12 +94,8 @@ data class AlarmListUiState(
     val selectedIds: Set<Long> = emptySet(),
     val isSelectionMode: Boolean = false,
     val napDefaultMinutes: Int = 20,
-    // v1.5.2: Current vacation window bounds surfaced so the list card can
-    // flag individual alarms whose next trigger falls inside it — before
-    // this, the scheduler silently suppressed them while the UI still said
-    // "Next alarm in 3 days". 0/0 = no active window.
-    val vacationStartMillis: Long = 0L,
-    val vacationEndMillis: Long = 0L,
+    /** Alarms vacation mode moved past its end, by id. */
+    val heldByVacation: Set<Long> = emptySet(),
     /**
      * When "Pause alarms for N days" is active, the moment it expires. 0 when
      * not paused. Without this the list only knew that every trigger was 0, so
@@ -196,12 +192,9 @@ class AlarmListViewModel @Inject constructor(
             selectedIds = snap.selectedIds,
             isSelectionMode = snap.isSelectionMode,
             napDefaultMinutes = settings.napDefaultMinutes,
-            vacationStartMillis = if (VacationAlarmPolicy.hasConfiguredWindow(settings)) {
-                settings.vacationStartMillis
-            } else 0L,
-            vacationEndMillis = if (VacationAlarmPolicy.hasConfiguredWindow(settings)) {
-                settings.vacationEndMillis
-            } else 0L,
+            heldByVacation = alarms
+                .filter { VacationAlarmPolicy.isHeldBack(it, settings, now, calculateFrom = calculator::calculate) }
+                .mapTo(mutableSetOf()) { it.id },
             pausedUntilMillis = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L,
             skipReasons = alarms.mapNotNull { alarm ->
                 listOfNotNull(holidaySkippedBy(alarm), calendarSkipTagOf(alarm))

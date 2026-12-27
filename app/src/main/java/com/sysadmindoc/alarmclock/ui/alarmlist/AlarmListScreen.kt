@@ -705,16 +705,10 @@ fun AlarmListScreen(
                                     SwipeableAlarmCard(
                                         onDelete = { viewModel.deleteAlarm(alarm) }
                                     ) {
-                                        // v1.5.2: Surface vacation suppression per-card.
-                                        val suppressedByVacation = alarm.isEnabled &&
-                                            state.vacationStartMillis > 0L &&
-                                            state.vacationEndMillis > state.vacationStartMillis &&
-                                            alarm.nextTriggerTime in
-                                                state.vacationStartMillis..state.vacationEndMillis
                                         AlarmCard(
                                             alarm = alarm,
                                             is24Hour = state.is24HourFormat,
-                                            suppressedByVacation = suppressedByVacation,
+                                            suppressedByVacation = alarm.id in state.heldByVacation,
                                             skipReason = state.skipReasons[alarm.id],
                                             pausedUntilMillis = state.pausedUntilMillis,
                                             snoozedUntilMillis = state.snoozedUntil[alarm.id] ?: 0L,
@@ -817,12 +811,7 @@ fun AlarmListScreen(
                         AlarmDetailPane(
                             alarm = selectedAlarm,
                             is24Hour = state.is24HourFormat,
-                            suppressedByVacation = selectedAlarm?.let { alarm ->
-                                alarm.isEnabled &&
-                                    state.vacationStartMillis > 0L &&
-                                    state.vacationEndMillis > state.vacationStartMillis &&
-                                    alarm.nextTriggerTime in state.vacationStartMillis..state.vacationEndMillis
-                            } == true,
+                            suppressedByVacation = selectedAlarm?.id in state.heldByVacation,
                             skipReason = selectedAlarm?.let { state.skipReasons[it.id] },
                             pausedUntilMillis = state.pausedUntilMillis,
                             onEdit = { alarm -> onEditAlarm(alarm.id) },

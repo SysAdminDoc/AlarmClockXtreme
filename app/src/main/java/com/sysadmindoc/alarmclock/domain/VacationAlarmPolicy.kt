@@ -38,6 +38,21 @@ object VacationAlarmPolicy {
         return Adjustment(resumedTrigger, skippedByVacation = true)
     }
 
+    /** True when vacation mode moved [alarm]'s next ring past the end of the time away. */
+    fun isHeldBack(
+        alarm: Alarm,
+        settings: AppSettings,
+        nowMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+        calculateFrom: (Alarm, ZonedDateTime) -> Long
+    ): Boolean {
+        if (!alarm.isEnabled || !alarm.isRecurringSchedule || !hasEnabledWindow(settings)) return false
+        if (nowMillis > settings.vacationEndMillis || alarm.nextTriggerTime <= settings.vacationEndMillis) return false
+        // From the window's first moment, since a ring before it may have been skipped by hand.
+        val from = Instant.ofEpochMilli(maxOf(nowMillis, settings.vacationStartMillis - 1L)).atZone(zone)
+        return isInsideVacationWindow(settings, calculateFrom(alarm, from))
+    }
+
     fun isActive(settings: AppSettings, nowMillis: Long = System.currentTimeMillis()): Boolean {
         return hasEnabledWindow(settings) && nowMillis in settings.vacationStartMillis..settings.vacationEndMillis
     }
