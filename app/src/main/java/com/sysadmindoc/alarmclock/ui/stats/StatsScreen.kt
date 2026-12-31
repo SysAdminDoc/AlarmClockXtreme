@@ -337,6 +337,13 @@ fun StatsScreen(
                         BreakdownRow(stringResource(R.string.stats_snoozed), stats.totalSnoozed, SnoozeYellow)
                         BreakdownRow(stringResource(R.string.stats_skipped), stats.totalSkipped, MaterialTheme.colorScheme.primary)
                         BreakdownRow(stringResource(R.string.stats_missed), stats.totalMissed, AccentRed)
+                        if (state.placeExitUses > 0) {
+                            BreakdownRow(
+                                stringResource(R.string.stats_place_exits),
+                                state.placeExitUses,
+                                TextMuted
+                            )
+                        }
                     }
 
                     AppSurfaceCard(modifier = Modifier.fillMaxWidth()) {

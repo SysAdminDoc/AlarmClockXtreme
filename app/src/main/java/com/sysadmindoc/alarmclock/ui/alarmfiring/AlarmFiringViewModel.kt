@@ -166,7 +166,12 @@ data class FiringUiState(
     /** When the held-back sound starts, or null once it plays or if it never waited. */
     val soundStartsAt: Long? = null,
     /** Set when a challenge was swapped out, so the screen can say why. */
-    val challengeNotice: String = ""
+    val challengeNotice: String = "",
+    /** Sentences "I can't get to it" costs this ring, or 0 when the alarm doesn't offer it. */
+    val placeExitCost: Int = 0,
+    /** Which of the exit's sentences is up, out of how many. 0 when it wasn't used on this step. */
+    val placeExitSentence: Int = 0,
+    val placeExitSentences: Int = 0
 ) {
     val requiresLocationDismiss: Boolean get() = alarm?.locationDismissEnabled == true
     val requiresChallenge: Boolean get() {
@@ -181,6 +186,9 @@ data class FiringUiState(
     // guarantees an alarm can always eventually be turned off.
     val wakeChallengeReady: Boolean get() =
         challengeBypassAvailable || (alarmLoaded && (challengeSolved || challenge == null))
+    /** True while the step on screen only works in one place and typing can stand in for it. */
+    val placeExitOffered: Boolean get() =
+        placeExitCost > 0 && !challengeSolved && !canDismiss && PlaceChallengeExit.isPlaceBound(challenge?.type)
     val canDismiss: Boolean get() {
         val locationReady = !requiresLocationDismiss || locationDismissReady || challengeBypassAvailable
         return wakeChallengeReady && locationReady
@@ -295,6 +303,16 @@ class AlarmFiringViewModel @Inject constructor(
         } else {
             0L
         }
+
+    /** When this alarm first rang, the same through its snoozes and the wake check. 0 when unknown. */
+    private val occurrenceAt: Long by lazy {
+        AlarmRuntimeState.occurrenceTime(
+            appContext,
+            alarmId,
+            savedStateHandle.get<Long>(AlarmScheduler.EXTRA_SCHEDULED_AT) ?: 0L
+        )
+    }
+    private val placeExitRing: String get() = PlaceChallengeExit.ringKey(alarmId, occurrenceAt)
 
     private val _uiState = MutableStateFlow(FiringUiState(isTestRun = isTestRun, earlyDismissUntil = earlyDismissUntil))
     val uiState: StateFlow<FiringUiState> = _uiState.asStateFlow()
@@ -541,6 +559,11 @@ class AlarmFiringViewModel @Inject constructor(
             pastSnoozeCutoff = pastCutoff,
             soundStartsAt = AlarmSoundDelay.soundStartsAt(alarmId),
             challengeNotice = firstChallengeNotice,
+            placeExitCost = if (alarm.placeChallengeExitEnabled) {
+                PlaceChallengeExit.sentencesFor(appContext, placeExitRing)
+            } else {
+                0
+            },
             challenge = firstChallenge,
             challengeSolved = adaptedChain.isEmpty(),
             challengeStartedAtMillis = if (firstChallenge != null) System.currentTimeMillis() else 0L,
@@ -664,6 +687,8 @@ class AlarmFiringViewModel @Inject constructor(
             currentChallengeIndex = nextIndex,
             challenge = nextChallenge,
             challengeNotice = substituteNotice(nextType, alarm),
+            placeExitSentence = 0,
+            placeExitSentences = 0,
             challengeSolved = false,
             shakeCount = 0,
             squatCount = 0,
@@ -796,13 +821,53 @@ class AlarmFiringViewModel @Inject constructor(
     fun submitTyping() {
         val challenge = _uiState.value.challenge as? Challenge.TypingChallenge ?: return
         if (_uiState.value.typingInput.trim().equals(challenge.phrase, ignoreCase = true)) {
-            proceedToNextChallenge()
+            if (_uiState.value.placeExitSentence < _uiState.value.placeExitSentences) {
+                showExitSentence(_uiState.value.placeExitSentence + 1, after = challenge.phrase)
+            } else {
+                proceedToNextChallenge()
+            }
         } else {
             _uiState.value = _uiState.value.copy(
                 wrongAttempts = _uiState.value.wrongAttempts + 1,
                 totalWrongAttempts = _uiState.value.totalWrongAttempts + 1
             )
         }
+    }
+
+    /**
+     * "I can't get to it": sentences to type take the place of a step that
+     * only works in one place. The step keeps its spot in the chain, and a
+     * test ring shows the price without counting it.
+     */
+    fun exitPlaceChallenge() {
+        if (!_uiState.value.placeExitOffered) return
+        noteChallengeInteraction()
+        _uiState.value = _uiState.value.copy(
+            placeExitSentences = if (isTestRun) {
+                _uiState.value.placeExitCost
+            } else {
+                PlaceChallengeExit.use(appContext, placeExitRing)
+            },
+            challengeNotice = "",
+            nfcScanStatus = "",
+            nfcTagsScanned = 0,
+            barcodeScanStatus = "",
+            photoMatchStatus = "",
+            wifiCurrentSsid = "",
+            wifiStatus = ""
+        )
+        showExitSentence(1, after = null)
+    }
+
+    private fun showExitSentence(number: Int, after: String?) {
+        val phrases = ChallengeGenerator.phrasePool(customPhrases, customPhrasesOnly)
+        val phrase = phrases.filter { it != after }.randomOrNull() ?: phrases.first()
+        _uiState.value = _uiState.value.copy(
+            challenge = Challenge.TypingChallenge(phrase = phrase),
+            placeExitSentence = number,
+            typingInput = "",
+            wrongAttempts = 0
+        )
     }
 
     fun submitVoicePhrase(recognizedText: String) {
@@ -1429,6 +1494,8 @@ class AlarmFiringViewModel @Inject constructor(
 
     // F16: Photo match challenge
     fun onPhotoTaken(similarityScore: Float) {
+        // A photo still being compared can answer after the step was swapped.
+        if (_uiState.value.challenge !is Challenge.PhotoMatchChallenge) return
         // Score 0.0–1.0; solved at PhotoMatcher.MATCH_THRESHOLD or above.
         if (similarityScore >= PhotoMatcher.MATCH_THRESHOLD) {
             proceedToNextChallenge()

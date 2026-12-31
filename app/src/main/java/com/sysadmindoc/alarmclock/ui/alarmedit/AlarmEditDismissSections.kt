@@ -551,6 +551,20 @@ internal fun LazyListScope.alarmEditDismissSections(
             )
         }
 
+        if (needs("NFC_SCAN") || needs("BARCODE_SCAN") || needs("WIFI_CONNECT") || needs("PHOTO_MATCH")) {
+            SettingsRow(
+                label = stringResource(R.string.alarm_edit_place_exit),
+                trailing = {
+                    Switch(
+                        checked = state.placeChallengeExitEnabled,
+                        onCheckedChange = viewModel::updatePlaceChallengeExit,
+                        colors = appSwitchColors()
+                    )
+                }
+            )
+            SettingsHint(stringResource(R.string.alarm_edit_place_exit_hint), tone = HintTone.Neutral)
+        }
+
         // A chain replaces the single challenge above, so it lives in the
         // same card instead of a section of its own.
         HorizontalDivider(color = TextMuted.copy(alpha = 0.16f))

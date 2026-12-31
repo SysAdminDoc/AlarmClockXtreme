@@ -12,6 +12,7 @@ import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmEventRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmStats
 import com.sysadmindoc.alarmclock.domain.WakeConsistencyCalculator
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlaceChallengeExit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -30,6 +31,8 @@ data class StatsUiState(
     val actigraphySessions: List<ActigraphySession> = emptyList(),
     val sleepNeedMinutes: Long = DEFAULT_SLEEP_NEED_MINUTES,
     val wakeConsistency: WakeConsistencyCalculator.Result? = null,
+    /** How often "I can't get to it" stood in for a challenge this month. */
+    val placeExitUses: Int = 0,
     /** One-shot feedback for an action the user took, cleared once shown. */
     val statusMessage: String? = null
 )
@@ -64,6 +67,7 @@ class StatsViewModel @Inject constructor(
                     stats = stats,
                     sleepWakeAnalytics = analytics,
                     wakeConsistency = computeWakeConsistency(events),
+                    placeExitUses = PlaceChallengeExit.usesThisMonth(appContext),
                     isLoading = false
                 )
             }

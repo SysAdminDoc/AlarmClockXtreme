@@ -547,6 +547,8 @@
     <string name="alarm_edit_barcode_camera_failed">The camera couldn’t start. You can still type the code above.</string>
     <string name="alarm_edit_barcode_open_link">Open the link after dismissing</string>
     <string name="alarm_edit_barcode_open_link_hint">If the saved code is a web address, it opens in your browser once you scan it and the alarm stops. Only http and https links work.</string>
+    <string name="alarm_edit_place_exit">Offer “I can’t get to it”</string>
+    <string name="alarm_edit_place_exit_hint">For mornings away from home. It swaps this challenge for a sentence to type, one more each time you use it in a month.</string>
     <string name="alarm_edit_wifi_name">Wi-Fi network name (SSID)</string>
     <string name="alarm_edit_wifi_ssid">Wi-Fi SSID</string>
     <string name="alarm_edit_wifi_missing">No Wi-Fi network specified. Set the SSID the alarm should require you to connect to.</string>
@@ -1760,6 +1762,7 @@
     <string name="stats_dismissed">Dismissed</string>
     <string name="stats_skipped">Skipped</string>
     <string name="stats_missed">Missed</string>
+    <string name="stats_place_exits">“I can’t get to it” this month</string>
     <string name="stats_fastest_day">Quickest to get up: %1$s · %2$ds</string>
     <string name="stats_legend_sleep">Sleep</string>
     <string name="stats_legend_dismiss">Dismiss</string>
@@ -2047,6 +2050,9 @@
     <string name="firing_challenge_reference_missing">This alarm has no saved tag, code, photo or network to check against, so here’s a math problem instead. Edit the alarm to set one.</string>
     <string name="firing_challenge_photo_unreadable">This alarm’s saved photo can’t be opened, so here’s a math problem instead. Edit the alarm and take the photo again.</string>
     <string name="firing_challenge_technical_failure">This challenge can’t run on this phone right now, so here’s a math problem instead.</string>
+    <string name="firing_place_exit">I can’t get to it</string>
+    <plurals name="firing_place_exit_cost"><item quantity="one">Type %1$d sentence instead. Each time you use this in a month adds one more.</item><item quantity="other">Type %1$d sentences instead. Each time you use this in a month adds one more.</item></plurals>
+    <string name="firing_place_exit_progress">Sentence %1$d of %2$d</string>
     <string name="settings_hue_ip_not_local">Enter the bridge’s local address, like 192.168.1.42 or philips-hue.local. A public hostname is refused because the bridge certificate can’t be verified.</string>
     <!-- Accessibility and per-screen labels that were reusing another screen’s string -->
     <string name="world_remove_city_action">Remove %1$s</string>

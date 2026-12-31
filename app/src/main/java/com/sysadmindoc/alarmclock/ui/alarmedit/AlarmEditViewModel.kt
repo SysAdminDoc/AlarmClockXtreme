@@ -855,6 +855,10 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(barcodeOpenLink = enabled)
     }
 
+    fun updatePlaceChallengeExit(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(placeChallengeExitEnabled = enabled)
+    }
+
     fun updateBarcodeValue(value: String) {
         _uiState.value = _uiState.value.copy(barcodeValue = value)
     }

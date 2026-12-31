@@ -137,6 +137,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SequenceChallengeVie
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ShakeChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SquatChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PushUpChallengeView
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlaceChallengeExitOption
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlankHoldChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.TypingChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.VoicePhraseChallengeView
@@ -1062,6 +1063,11 @@ fun AlarmFiringScreen(
                     // a solvable one; say why rather than leaving an unexplained
                     // maths problem on a Wi-Fi alarm.
                     val challengeNotice = when {
+                        state.placeExitSentences > 1 && !state.challengeSolved -> stringResource(
+                            R.string.firing_place_exit_progress,
+                            state.placeExitSentence,
+                            state.placeExitSentences
+                        )
                         state.challengeNotice.isNotBlank() -> state.challengeNotice
                         state.wifiStatus.isNotBlank() && challenge !is Challenge.WifiChallenge ->
                             state.wifiStatus
@@ -1428,6 +1434,10 @@ fun AlarmFiringScreen(
                             )
                         }
                     }
+                }
+
+                if (state.placeExitOffered) {
+                    PlaceChallengeExitOption(state.placeExitCost, viewModel::exitPlaceChallenge)
                 }
 
                 HorizontalDivider(color = TextMuted.copy(alpha = 0.16f))
