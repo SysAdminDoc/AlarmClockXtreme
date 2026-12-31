@@ -688,7 +688,11 @@ class AlarmScheduler @Inject constructor(
         ArmedOccurrences.set(
             context,
             sanitizedAlarm.id,
-            ArmedOccurrences.forGivenTrigger(context, sanitizedAlarm, armAt)
+            if (snoozeArm && takesLaterRingsPlace(sanitizedAlarm, armAt)) {
+                ArmedOccurrences.Record(trigger = armAt, occurrence = armAt, zoneId = "")
+            } else {
+                ArmedOccurrences.forGivenTrigger(context, sanitizedAlarm, armAt)
+            }
         )
         armOccurrence(
             sanitizedAlarm,
@@ -702,6 +706,19 @@ class AlarmScheduler @Inject constructor(
         if (snoozeArm) AlarmRuntimeState.setSnoozedUntil(context, sanitizedAlarm.id, armAt)
         syncBedtimeDndRule()
         return true
+    }
+
+    /**
+     * True when a snooze to [armAt] takes over a row already set for a later
+     * ring: the wake-up check rang again, a pass ran while it rang, or a skip
+     * was undone. Counted as that later ring, the end of the snooze would mark
+     * it done and it would never ring. A smart-wake ring ahead of its time is
+     * snoozed on a row that still holds that same ring.
+     */
+    private fun takesLaterRingsPlace(alarm: Alarm, armAt: Long): Boolean {
+        val firstRingAt = AlarmRuntimeState.rememberedFirstRing(context, alarm.id)
+        return alarm.isRecurringSchedule && firstRingAt > 0L && alarm.nextTriggerTime != armAt &&
+            alarm.nextTriggerTime > maxOf(firstRingAt, System.currentTimeMillis())
     }
 
     /**

@@ -201,6 +201,12 @@ object AlarmRuntimeState {
         occurrenceTime(context, alarm.id, scheduledAt).takeIf { it > 0L } ?: nowMillis
     )
 
+    /** The first ring [rememberOccurrence] kept for [alarmId], or 0. */
+    fun rememberedFirstRing(context: Context, alarmId: Long): Long {
+        if (alarmId <= 0L) return 0L
+        return prefs(context).getLong(occurrenceKey(alarmId), 0L)
+    }
+
     /** Called at each snooze, so every later row of the occurrence finds its first ring. */
     @SuppressLint("ApplySharedPref")
     fun rememberOccurrence(context: Context, alarmId: Long, scheduledAt: Long) {
