@@ -50,6 +50,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The dismiss webhook follows "Include alarm labels", signs its request with your webhook secret like the other webhooks do, and won't follow a redirect to another address.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
 - Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
+- The YouTube engine trusts the phone's own list of website certificates now, minus emSign ECC Root CA - G3, after keys of authorities under it were stolen. Before, it carried a list from 2025 that still trusted that one.
 - Security dependency updates: Play builds now pin Mozilla Rhino `1.9.3` and Jackson `2.23.1`, and both flavors pin Guava `33.8.0-android`, clearing newly disclosed advisories.
 - Updated Media3 ExoPlayer to `1.11.2` for improved alarm audio underrun grace periods and consistent PCM buffering.
 - Each kind of notification has its own status bar icon now: the next alarm, snooze, timer, bedtime, the wake-up check, the sunrise, monthly reminders, the smart alarm, sleep sounds, Guardian Angel, updates and warnings. Before, almost all of them showed the same alarm clock.

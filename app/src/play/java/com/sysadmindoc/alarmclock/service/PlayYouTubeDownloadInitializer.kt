@@ -29,6 +29,13 @@ class PlayYouTubeDownloadInitializer @Inject constructor(
             YoutubeDL.getInstance().init(context)
             downloader.engine.deleteUnreadCopies()
             try {
+                if (!EngineCertificates(context).usePhoneList()) {
+                    Log.w("YtDlpInit", "The phone's certificate list didn't load; the engine keeps its own")
+                }
+            } catch (e: Exception) {
+                Log.w("YtDlpInit", "Certificate list update failed; the engine keeps its own", e)
+            }
+            try {
                 org.schabi.newpipe.extractor.NewPipe.init(NewPipeDownloader)
             } catch (e: Exception) {
                 Log.w("YtDlpInit", "NewPipe init failed; search will be unavailable", e)
