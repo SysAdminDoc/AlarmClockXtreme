@@ -25,6 +25,7 @@ internal class AlarmEditViewModelFixture(
 ) {
     val settingsFlow = MutableStateFlow(settings)
     val savedAlarms = mutableListOf<Alarm>()
+    val discardedDrafts = DiscardedAlarmDrafts()
     val repository: AlarmRepository = mockk(relaxed = true)
     private val scheduler: AlarmScheduler = mockk(relaxed = true)
     private val preferencesManager: PreferencesManager = mockk(relaxed = true)
@@ -52,7 +53,8 @@ internal class AlarmEditViewModelFixture(
         repository = repository,
         scheduler = scheduler,
         calculator = mockk<NextAlarmCalculator>(relaxed = true),
-        preferencesManager = preferencesManager
+        preferencesManager = preferencesManager,
+        discardedDrafts = discardedDrafts
     ).also {
         // Photo copies run in place, so advanceUntilIdle sees the whole save.
         it.ioDispatcher = Dispatchers.Unconfined

@@ -71,6 +71,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
@@ -200,6 +201,9 @@ data class HomeAssistantTestUiState(
     val message: String? = null,
     val succeeded: Boolean? = null
 )
+
+/** Something Settings cleared at once, and how to put it back exactly. */
+class SettingsUndo(@StringRes val messageRes: Int, internal val restore: suspend () -> Unit)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -341,8 +345,29 @@ class SettingsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsUiState())
 
+    private val _pendingUndo = MutableStateFlow<SettingsUndo?>(null)
+
+    /** The last thing cleared here, on offer until its message goes away. */
+    val pendingUndo: StateFlow<SettingsUndo?> = _pendingUndo.asStateFlow()
+
     init {
         refreshHealthConnectSleep()
+    }
+
+    fun undo(cleared: SettingsUndo) {
+        undoShown(cleared)
+        viewModelScope.launch {
+            // Leaving Settings right after Undo must not stop the data going back.
+            withContext(NonCancellable) {
+                runCatching { cleared.restore() }
+                    // Still in memory, so offer Undo again.
+                    .onFailure { _pendingUndo.value = cleared }
+            }
+        }
+    }
+
+    fun undoShown(cleared: SettingsUndo) {
+        _pendingUndo.compareAndSet(cleared, null)
     }
 
     fun requestBatteryExemption() {
@@ -510,7 +535,14 @@ class SettingsViewModel @Inject constructor(
         it.copy(calendarCommuteWeatherExtraMinutes = minutes.coerceIn(0, 120))
     }
     fun clearLearnedCommuteHistory() {
-        viewModelScope.launch(Dispatchers.IO) { commuteHistoryStore.clear() }
+        viewModelScope.launch(Dispatchers.IO) {
+            val cleared = commuteHistoryStore.clear()
+            if (cleared.isNotEmpty()) {
+                _pendingUndo.value = SettingsUndo(R.string.settings_commute_history_cleared) {
+                    withContext(Dispatchers.IO) { commuteHistoryStore.restore(cleared) }
+                }
+            }
+        }
     }
     fun updateGoogleRoutesApiKey(key: String) {
         val trimmed = key.trim()
@@ -680,8 +712,19 @@ class SettingsViewModel @Inject constructor(
         updateSettings { it.copy(hueApiKey = trimmed) }
     }
     fun updateHueLightIds(ids: String) = updateSettings { it.copy(hueLightIds = ids.trim()) }
-    fun clearHueCertificatePin() = updateSettings {
-        it.copy(hueBridgeCertFingerprint = "")
+    fun clearHueCertificatePin() {
+        viewModelScope.launch {
+            var forgotten = ""
+            preferencesManager.update {
+                forgotten = it.hueBridgeCertFingerprint
+                it.copy(hueBridgeCertFingerprint = "")
+            }
+            if (forgotten.isNotEmpty()) {
+                _pendingUndo.value = SettingsUndo(R.string.settings_hue_forgotten) {
+                    preferencesManager.update { it.copy(hueBridgeCertFingerprint = forgotten) }
+                }
+            }
+        }
     }
     fun testHue() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -1298,7 +1341,12 @@ class SettingsViewModel @Inject constructor(
 
     fun clearIncidentHistory() {
         viewModelScope.launch(Dispatchers.IO) {
-            alarmIncidentRepository.clearHistory()
+            val cleared = alarmIncidentRepository.clearHistory()
+            if (cleared.isNotEmpty()) {
+                _pendingUndo.value = SettingsUndo(R.string.settings_diagnostics_cleared) {
+                    alarmIncidentRepository.restoreHistory(cleared)
+                }
+            }
         }
     }
 

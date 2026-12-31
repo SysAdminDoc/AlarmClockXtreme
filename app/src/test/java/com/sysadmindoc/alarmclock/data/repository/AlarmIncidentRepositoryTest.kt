@@ -271,6 +271,12 @@ class AlarmIncidentRepositoryTest {
             inserted.removeAll { it.id !in keepIds }
         }
 
+        override suspend fun insertAll(events: List<AlarmIncidentEvent>) {
+            inserted += events
+        }
+
+        override suspend fun getAll(): List<AlarmIncidentEvent> = inserted.toList()
+
         override suspend fun deleteAll() {
             deleteAllCalled = true
             inserted.clear()

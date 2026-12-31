@@ -39,8 +39,6 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +55,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,11 +91,9 @@ import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.BorderSubtle
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
-import com.sysadmindoc.alarmclock.ui.theme.SurfaceMedium
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
-import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -117,7 +115,6 @@ fun StatsScreen(
     // timestamps match the rest of the app. The previous parameterised
     // signature defaulted to false because the nav graph never passed it.
     val is24Hour = state.is24Hour
-    var showClearDialog by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedAction by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedDay by rememberSaveable { mutableStateOf<DayOfWeek?>(null) }
@@ -138,12 +135,25 @@ fun StatsScreen(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
-    // Clearing history is the one destructive action here, and it used to give
-    // no sign either way.
     LaunchedEffect(state.statusMessage) {
         state.statusMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
             viewModel.consumeStatusMessage()
+        }
+    }
+    val historyClearedMessage = stringResource(R.string.stats_history_cleared)
+    val undoLabel = stringResource(R.string.common_undo)
+    LaunchedEffect(state.clearedHistory) {
+        if (state.clearedHistory.isEmpty()) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = historyClearedMessage,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Long
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoClearHistory()
+        } else {
+            viewModel.clearedHistoryShown()
         }
     }
 
@@ -424,7 +434,7 @@ fun StatsScreen(
                     )
                     if (state.recentEvents.isNotEmpty()) {
                         OutlinedButton(
-                            onClick = { showClearDialog = true },
+                            onClick = viewModel::clearHistory,
                             shape = AppButtonShape,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentRed)
                         ) {
@@ -504,50 +514,6 @@ fun StatsScreen(
                 }
             }
         }
-    }
-
-    if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.DeleteSweep,
-                    contentDescription = null,
-                    tint = AccentRed
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.clearHistory()
-                        showClearDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = accentForeground(AccentRed)),
-                    shape = AppButtonShape
-                ) {
-                    Text(stringResource(R.string.settings_clear_history))
-                }
-            },
-            dismissButton = {
-                AppTextButton(onClick = { showClearDialog = false }) {
-                    Text(stringResource(R.string.cancel), color = TextSecondary)
-                }
-            },
-            title = {
-                Text(stringResource(R.string.stats_clear_alarm_history),
-                    color = TextPrimary,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-            },
-            text = {
-                Text(stringResource(R.string.stats_removes_recorded_alarm_outcomes_resets),
-                    color = TextSecondary
-                )
-            },
-            containerColor = SurfaceMedium,
-            shape = RoundedCornerShape(12.dp)
-        )
     }
 
         SnackbarHost(

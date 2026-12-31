@@ -173,7 +173,7 @@ internal fun formatAlarmNumpadDigits(hour: Int, minute: Int, is24Hour: Boolean):
 internal enum class AlarmEditorExitDecision {
     SHOW_OVERVIEW,
     NAVIGATE,
-    CONFIRM_DISCARD,
+    DISCARD,
     STAY
 }
 
@@ -184,7 +184,7 @@ internal fun alarmEditorExitDecision(
 ): AlarmEditorExitDecision = when {
     isSaving -> AlarmEditorExitDecision.STAY
     page != AlarmEditorPage.OVERVIEW -> AlarmEditorExitDecision.SHOW_OVERVIEW
-    hasUnsavedChanges -> AlarmEditorExitDecision.CONFIRM_DISCARD
+    hasUnsavedChanges -> AlarmEditorExitDecision.DISCARD
     else -> AlarmEditorExitDecision.NAVIGATE
 }
 
@@ -207,7 +207,6 @@ fun AlarmEditScreen(
     var photoReferenceStatus by remember { mutableStateOf("") }
     var firingBackgroundStatus by remember { mutableStateOf("") }
     var locationDismissStatus by remember { mutableStateOf("") }
-    var showDiscardConfirmation by rememberSaveable { mutableStateOf(false) }
     var editorPageName by rememberSaveable { mutableStateOf(AlarmEditorPage.OVERVIEW.name) }
     val editorPage = AlarmEditorPage.entries.firstOrNull { it.name == editorPageName }
         ?: AlarmEditorPage.OVERVIEW
@@ -276,7 +275,11 @@ fun AlarmEditScreen(
         when (alarmEditorExitDecision(state.hasUnsavedChanges, state.isSaving, editorPage)) {
             AlarmEditorExitDecision.SHOW_OVERVIEW -> editorPageName = AlarmEditorPage.OVERVIEW.name
             AlarmEditorExitDecision.NAVIGATE -> onNavigateBack()
-            AlarmEditorExitDecision.CONFIRM_DISCARD -> showDiscardConfirmation = true
+            // Undo waits on the screen behind this one, see DiscardedDraftUndo.
+            AlarmEditorExitDecision.DISCARD -> {
+                viewModel.discardChanges()
+                onNavigateBack()
+            }
             AlarmEditorExitDecision.STAY -> Unit
         }
     }
@@ -287,10 +290,6 @@ fun AlarmEditScreen(
         } catch (_: CancellationException) {
             // The user cancelled the gesture; keep the editor open.
         }
-    }
-
-    LaunchedEffect(state.hasUnsavedChanges) {
-        if (!state.hasUnsavedChanges) showDiscardConfirmation = false
     }
 
     LaunchedEffect(state.saveError) {
@@ -437,29 +436,6 @@ fun AlarmEditScreen(
                 showChainPicker = false
             },
             onDismiss = { showChainPicker = false }
-        )
-    }
-
-    if (showDiscardConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDiscardConfirmation = false },
-            title = { Text(stringResource(R.string.alarm_edit_discard_title)) },
-            text = { Text(stringResource(R.string.alarm_edit_discard_message)) },
-            confirmButton = {
-                AppTextButton(
-                    onClick = {
-                        showDiscardConfirmation = false
-                        onNavigateBack()
-                    }
-                ) {
-                    Text(stringResource(R.string.alarm_edit_discard_action))
-                }
-            },
-            dismissButton = {
-                AppTextButton(onClick = { showDiscardConfirmation = false }) {
-                    Text(stringResource(R.string.alarm_edit_keep_editing))
-                }
-            }
         )
     }
 

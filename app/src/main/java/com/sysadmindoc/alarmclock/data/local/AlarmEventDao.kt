@@ -10,6 +10,17 @@ interface AlarmEventDao {
     @Insert
     suspend fun insert(event: AlarmEvent): Long
 
+    /** All or nothing, so a restore can't stop halfway. */
+    @Insert
+    suspend fun insertAll(events: List<AlarmEvent>)
+
+    @Query("SELECT * FROM alarm_events")
+    suspend fun getAll(): List<AlarmEvent>
+
+    /** Empties the table and returns the rows it held, for [insertAll] to put back. */
+    @Transaction
+    suspend fun takeAll(): List<AlarmEvent> = getAll().also { deleteAll() }
+
     @Query("SELECT * FROM alarm_events ORDER BY firedAt DESC LIMIT :limit")
     fun observeRecent(limit: Int = 50): Flow<List<AlarmEvent>>
 

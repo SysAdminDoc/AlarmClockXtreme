@@ -223,12 +223,13 @@ fun AppNavigation(
     // straight from PreferencesManager via Hilt so the nav bar updates the
     // moment a toggle flips, without forcing every screen to read from
     // DataStore directly.
-    val preferencesManager = remember(context) {
+    val entryPoint = remember(context) {
         dagger.hilt.android.EntryPointAccessors.fromApplication(
             context.applicationContext,
             AppNavigationEntryPoint::class.java
-        ).preferencesManager()
+        )
     }
+    val preferencesManager = remember(entryPoint) { entryPoint.preferencesManager() }
     val settings by preferencesManager.settings.collectAsStateWithLifecycle(
         initialValue = preferencesManager.getCachedSettings()
     )
@@ -279,8 +280,17 @@ fun AppNavigation(
 
     val onTabClick: (Screen) -> Unit = { screen -> navController.navigateToTab(screen.route) }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    DiscardedDraftUndo(
+        drafts = remember(entryPoint) { entryPoint.discardedAlarmDrafts() },
+        editorOpen = currentDestination?.route == Screen.AlarmEdit.route,
+        snackbarHostState = snackbarHostState,
+        onReopenEditor = { id -> navController.navigate(Screen.AlarmEdit.createRoute(id)) }
+    )
+
     Scaffold(
         containerColor = SurfaceDark,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             // v1.13.0 (roadmap N11): the bottom bar only renders on COMPACT.
             // Wider windows get a NavigationRail instead — see the Row branch
@@ -606,4 +616,5 @@ private fun AppNavHost(
 @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
 internal interface AppNavigationEntryPoint {
     fun preferencesManager(): com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+    fun discardedAlarmDrafts(): com.sysadmindoc.alarmclock.ui.alarmedit.DiscardedAlarmDrafts
 }

@@ -43,8 +43,12 @@ data class WorldClockUiState(
     val converterOffsetMinutes: Int = 0,
     val showAddDialog: Boolean = false,
     val searchQuery: String = "",
-    val searchResults: List<WorldClockEntry> = emptyList()
+    val searchResults: List<WorldClockEntry> = emptyList(),
+    /** The city just removed, held until its Undo message goes away. */
+    val removedCity: RemovedCity? = null
 )
+
+data class RemovedCity(val zoneId: String, val cityName: String, val position: Int)
 
 @HiltViewModel
 class WorldClockViewModel @Inject constructor(
@@ -220,10 +224,27 @@ class WorldClockViewModel @Inject constructor(
     }
 
     fun removeZone(zoneId: String) {
-        if (savedZones.remove(zoneId)) {
-            persistZones()
-            updateTimes()
-        }
+        val position = savedZones.indexOf(zoneId)
+        if (position < 0) return
+        savedZones.removeAt(position)
+        persistZones()
+        updateTimes()
+        _uiState.value = _uiState.value.copy(
+            removedCity = RemovedCity(zoneId, zoneId.substringAfterLast("/").replace("_", " "), position)
+        )
+    }
+
+    /** Puts the city back where it was in the list. */
+    fun undoRemoveZone(removed: RemovedCity) {
+        removedCityShown(removed)
+        if (removed.zoneId in savedZones) return
+        savedZones.add(removed.position.coerceAtMost(savedZones.size), removed.zoneId)
+        persistZones()
+        updateTimes()
+    }
+
+    fun removedCityShown(removed: RemovedCity) {
+        if (_uiState.value.removedCity == removed) _uiState.value = _uiState.value.copy(removedCity = null)
     }
 
     private fun persistZones() {

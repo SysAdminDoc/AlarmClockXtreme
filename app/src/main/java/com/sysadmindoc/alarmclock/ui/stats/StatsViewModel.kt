@@ -14,8 +14,10 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmStats
 import com.sysadmindoc.alarmclock.domain.WakeConsistencyCalculator
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlaceChallengeExit
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -34,7 +36,9 @@ data class StatsUiState(
     /** How often "I can't get to it" stood in for a challenge this month. */
     val placeExitUses: Int = 0,
     /** One-shot feedback for an action the user took, cleared once shown. */
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    /** The rows Clear history removed, held until its Undo message goes away. */
+    val clearedHistory: List<AlarmEvent> = emptyList()
 )
 
 @HiltViewModel
@@ -106,13 +110,33 @@ class StatsViewModel @Inject constructor(
         viewModelScope.launch {
             // An unguarded Room failure here took the whole process down from a
             // button the user pressed on purpose.
-            val cleared = runCatching { eventRepository.clearHistory() }.isSuccess
-            _uiState.value = _uiState.value.copy(
-                statusMessage = if (cleared) appContext.getString(R.string.stats_history_cleared) else appContext.getString(R.string.stats_could_not_clear_history)
-            )
+            runCatching { eventRepository.clearHistory() }
+                .onSuccess { cleared -> _uiState.value = _uiState.value.copy(clearedHistory = cleared) }
+                .onFailure {
+                    _uiState.value = _uiState.value.copy(
+                        statusMessage = appContext.getString(R.string.stats_could_not_clear_history)
+                    )
+                }
             // observeRecent() will fire with an empty list and trigger getStats()
             // in the collect block above, so no manual reload needed.
         }
+    }
+
+    fun undoClearHistory() {
+        val cleared = _uiState.value.clearedHistory
+        clearedHistoryShown()
+        viewModelScope.launch {
+            // Leaving the screen right after Undo must not stop the rows going back.
+            withContext(NonCancellable) {
+                runCatching { eventRepository.restoreHistory(cleared) }
+                    // Still in memory, so offer Undo again.
+                    .onFailure { _uiState.value = _uiState.value.copy(clearedHistory = cleared) }
+            }
+        }
+    }
+
+    fun clearedHistoryShown() {
+        _uiState.value = _uiState.value.copy(clearedHistory = emptyList())
     }
 
     fun consumeStatusMessage() {

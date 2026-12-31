@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.data.local
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
 import kotlinx.coroutines.flow.Flow
 
@@ -10,6 +11,17 @@ import kotlinx.coroutines.flow.Flow
 interface AlarmIncidentEventDao {
     @Insert
     suspend fun insert(event: AlarmIncidentEvent): Long
+
+    /** All or nothing, so a restore can't stop halfway. */
+    @Insert
+    suspend fun insertAll(events: List<AlarmIncidentEvent>)
+
+    @Query("SELECT * FROM alarm_incident_events")
+    suspend fun getAll(): List<AlarmIncidentEvent>
+
+    /** Empties the table and returns the rows it held, for [insertAll] to put back. */
+    @Transaction
+    suspend fun takeAll(): List<AlarmIncidentEvent> = getAll().also { deleteAll() }
 
     @Query("SELECT * FROM alarm_incident_events ORDER BY eventAt DESC, id DESC LIMIT :limit")
     fun observeRecent(limit: Int = 25): Flow<List<AlarmIncidentEvent>>

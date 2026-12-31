@@ -391,10 +391,7 @@
     <string name="alarm_edit_location_saved">Saved current place for location dismissal.</string>
     <string name="alarm_edit_location_fix_failed">Could not get a location fix. Turn on Location and try again.</string>
     <string name="alarm_edit_location_permission_required">Location permission is required to save this dismissal lock.</string>
-    <string name="alarm_edit_discard_title">Discard unsaved changes?</string>
-    <string name="alarm_edit_discard_message">Your alarm edits have not been saved. Keep editing or discard them.</string>
-    <string name="alarm_edit_discard_action">Discard changes</string>
-    <string name="alarm_edit_keep_editing">Keep editing</string>
+    <string name="alarm_edit_changes_discarded">Changes discarded</string>
     <string name="alarm_edit_existing_subtitle">Change the time, sound or wake-up</string>
     <string name="alarm_edit_new_subtitle">Pick a time, then tune the details</string>
     <string name="alarm_edit_cancel_accessibility">Cancel alarm editing</string>
@@ -973,11 +970,10 @@
     <string name="settings_commute_history">Learned commute history</string>
     <string name="settings_clear">Clear</string>
     <string name="settings_commute_history_description">Stores only hashed route keys and up to eight recent durations per route on this device. Locations are left out of support bundles.</string>
+    <string name="settings_commute_history_cleared">Commute history cleared</string>
     <string name="settings_celsius">Celsius (°C)</string>
     <string name="settings_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_temperature_description">Applied across the dashboard and weather cards.</string>
-    <string name="settings_clear_commute_title">Clear learned commute history?</string>
-    <string name="settings_clear_commute_message">Calendar auto-alarms will use live Routes estimates or your manual baseline until enough new local samples are learned.</string>
     <string name="settings_clear_history">Clear history</string>
     <string name="settings_bottom_navigation">Bottom navigation</string>
     <string name="settings_bottom_navigation_description">Hide tabs you never use. Alarms and Settings always stay available.</string>
@@ -1071,8 +1067,7 @@
     <string name="settings_reason_code">Reason code</string>
     <string name="settings_clear_diagnostics_hint">Clearing diagnostics removes only incident rows. Alarm statistics and support-export crash logs are kept separate.</string>
     <string name="settings_clear_diagnostics">Clear diagnostics</string>
-    <string name="settings_clear_diagnostics_title">Clear alarm diagnostics?</string>
-    <string name="settings_clear_diagnostics_message">This deletes the redacted incident timeline only. Alarm statistics, alarms, backups, and crash logs aren’t changed.</string>
+    <string name="settings_diagnostics_cleared">Diagnostics cleared</string>
     <string name="settings_at_a_glance">At a glance</string>
     <string name="settings_at_a_glance_description">The settings that matter most for waking up on time.</string>
     <string name="settings_preferences">Preferences</string>
@@ -1185,11 +1180,10 @@
     <string name="settings_hue_light_ids_placeholder" translatable="false">1,2,3</string>
     <string name="settings_hue_cert_pinned">Bridge certificate pinned</string>
     <string name="settings_forget">Forget</string>
+    <string name="settings_hue_forget_hint">Forget it only if you replaced the bridge or its certificate changed. The next secure connection saves a new one.</string>
+    <string name="settings_hue_forgotten">Hue certificate forgotten</string>
     <string name="settings_hue_network_description">Android 17+ requires local network access before AlarmClockXtreme can reach this Hue bridge.</string>
     <string name="settings_hue_test_description">Run a quick bridge check once the IP and API key are in place.</string>
-    <string name="settings_hue_forget_title">Forget Hue certificate?</string>
-    <string name="settings_hue_forget_message">Only continue after verifying the bridge was replaced or its certificate changed. The next successful encrypted connection will trust and save a new certificate.</string>
-    <string name="settings_hue_forget_action">Forget certificate</string>
     <string name="settings_dirigera_title">IKEA DIRIGERA sunrise</string>
     <string name="settings_dirigera_description">Brighten IKEA smart lights through the DIRIGERA hub before the alarm, using the same sunrise switch as Philips Hue.</string>
     <string name="settings_dirigera_ip">Hub IP address</string>
@@ -1770,8 +1764,6 @@
     <string name="challenge_rapid_reading">Rapid reading</string>
     <string name="challenge_word_was_not_stream_pick">That word was not in this stream. Pick the word you remember seeing.</string>
     <!-- Stats screen -->
-    <string name="stats_clear_alarm_history">Clear alarm history?</string>
-    <string name="stats_removes_recorded_alarm_outcomes_resets">This removes recorded alarm outcomes and resets the statistics shown on this screen. It doesn’t delete your actual alarms.</string>
     <string name="stats_search_label_challenge_action_day">Search label, challenge, action, or day</string>
     <string name="stats_statistics">Statistics</string>
     <string name="stats_loading_alarm_statistics">Loading alarm statistics</string>
@@ -1878,8 +1870,6 @@
     <string name="stopwatch_total">Total</string>
     <!-- World clock -->
     <string name="world_add_city">Add city</string>
-    <string name="world_remove_city">Remove city</string>
-    <string name="world_keep_city">Keep city</string>
     <string name="world_add_city_2">Add a city</string>
     <string name="world_search_by_city_country_time">Tap a result to add it to your clocks.</string>
     <string name="world_search_city_country_region">City, country or region</string>
@@ -2055,8 +2045,6 @@
     <string name="radar_animated_precipitation">Animated precipitation near %1$s · Windy</string>
     <string name="onboarding_step_of">Step %1$d of %2$d</string>
     <string name="stopwatch_lap_number">Lap %1$d</string>
-    <string name="world_remove_city_title">Remove %1$s?</string>
-    <string name="world_remove_city_message">This removes the saved world clock for %1$s. You can add it again later.</string>
     <!-- Onboarding test alarm -->
     <string name="test_alarm_alarmclockxtreme_wake_device_dismiss_test">AlarmClockXtreme can wake this device. Dismiss the test to finish setup.</string>
     <string name="test_alarm_device_launch_alarm_screen_play">Your device can launch the alarm screen, play audio, and vibrate. This didn’t create or change any saved alarms.</string>
@@ -2077,6 +2065,7 @@
     <string name="settings_hue_ip_not_local">Enter the bridge’s local address, like 192.168.1.42 or philips-hue.local. A public hostname is refused because the bridge certificate can’t be verified.</string>
     <!-- Accessibility and per-screen labels that were reusing another screen’s string -->
     <string name="world_remove_city_action">Remove %1$s</string>
+    <string name="world_city_removed">%1$s removed</string>
     <string name="challenge_rps_cpu">%1$d CPU</string>
     <string name="challenge_rps_you_won">You won that round!</string>
     <string name="challenge_rps_computer_won">Computer won that round</string>

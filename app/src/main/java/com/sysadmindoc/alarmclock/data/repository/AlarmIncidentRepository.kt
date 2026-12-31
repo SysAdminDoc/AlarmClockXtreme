@@ -39,9 +39,11 @@ class AlarmIncidentRepository @Inject constructor(
         return dao.getRecent(limit.coerceIn(1, MAX_ROWS))
     }
 
-    suspend fun clearHistory() {
-        dao.deleteAll()
-    }
+    /** Clears the log and returns the rows it held, for [restoreHistory]. */
+    suspend fun clearHistory(): List<AlarmIncidentEvent> = dao.takeAll()
+
+    /** Puts back what [clearHistory] returned, same rows and ids. */
+    suspend fun restoreHistory(events: List<AlarmIncidentEvent>) = dao.insertAll(events)
 
     /**
      * Number of `BROADCAST` incidents recorded for a specific alarm occurrence.

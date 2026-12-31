@@ -304,7 +304,6 @@ fun SettingsScreen(
     var showCalendarLeadMenu by remember { mutableStateOf(false) }
     var showCommuteBaselineMenu by remember { mutableStateOf(false) }
     var showCommuteWeatherMenu by remember { mutableStateOf(false) }
-    var showClearCommuteHistoryDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val coverDisplaySettings = remember(context) { ManufacturerCompat.coverDisplaySettings(context) }
@@ -317,6 +316,17 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val templateClearedMessage = stringResource(R.string.settings_new_alarm_template_cleared)
     val undoLabel = stringResource(R.string.common_undo)
+    val pendingUndo by viewModel.pendingUndo.collectAsStateWithLifecycle()
+    val clearedMessage = pendingUndo?.let { stringResource(it.messageRes) }.orEmpty()
+    LaunchedEffect(pendingUndo) {
+        val cleared = pendingUndo ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = clearedMessage,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Long
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo(cleared) else viewModel.undoShown(cleared)
+    }
     val supportBundleSubject = stringResource(R.string.settings_support_bundle_subject)
     val shareSupportBundleTitle = stringResource(R.string.settings_share_support_bundle)
     val crashLogSubject = stringResource(R.string.settings_crash_log_subject)
@@ -972,7 +982,7 @@ fun SettingsScreen(
                     label = stringResource(R.string.settings_commute_history),
                     value = stringResource(R.string.settings_clear),
                     supportingText = stringResource(R.string.settings_commute_history_description),
-                    onClick = { showClearCommuteHistoryDialog = true },
+                    onClick = viewModel::clearLearnedCommuteHistory,
                     enabled = state.settings.calendarCommuteAwareEnabled
                 )
                 SettingsActionRow(
@@ -1005,25 +1015,6 @@ fun SettingsScreen(
                         }
                     }
                 )
-
-                if (showClearCommuteHistoryDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showClearCommuteHistoryDialog = false },
-                        title = { Text(stringResource(R.string.settings_clear_commute_title)) },
-                        text = { Text(stringResource(R.string.settings_clear_commute_message)) },
-                        confirmButton = {
-                            AppTextButton(onClick = {
-                                viewModel.clearLearnedCommuteHistory()
-                                showClearCommuteHistoryDialog = false
-                            }) { Text(stringResource(R.string.settings_clear_history)) }
-                        },
-                        dismissButton = {
-                            AppTextButton(onClick = { showClearCommuteHistoryDialog = false }) {
-                                Text(stringResource(R.string.cancel))
-                            }
-                        }
-                    )
-                }
             }
             }
 

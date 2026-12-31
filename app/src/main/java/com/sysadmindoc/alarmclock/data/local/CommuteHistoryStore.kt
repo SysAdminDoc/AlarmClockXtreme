@@ -131,7 +131,32 @@ class CommuteHistoryStore @Inject constructor(
         CommuteHistoryPolicy.estimate(retained, nowMillis)
     }
 
-    fun clear() = synchronized(lock) { preferences.edit().clear().apply() }
+    /** Forgets every route and returns what was stored, for [restore]. */
+    fun clear(): Map<String, String> = synchronized(lock) {
+        val stored = preferences.all.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap()
+        preferences.edit().clear().apply()
+        stored
+    }
+
+    /** Puts back what [clear] returned. A trip learned in between stays with its route. */
+    fun restore(stored: Map<String, String>) = synchronized(lock) {
+        val edit = preferences.edit()
+        stored.forEach { (key, value) ->
+            val since = CommuteHistoryPolicy.decode(preferences.getString(key, null))
+            val samples = if (since.isEmpty()) {
+                value
+            } else {
+                CommuteHistoryPolicy.encode(
+                    (since + CommuteHistoryPolicy.decode(value))
+                        .sortedByDescending { it.observedAtMillis }
+                        .take(CommuteHistoryPolicy.MAX_SAMPLES_PER_ROUTE)
+                )
+            }
+            edit.putString(key, samples)
+        }
+        edit.apply()
+        pruneRouteCount()
+    }
 
     fun summary(nowMillis: Long = System.currentTimeMillis()): CommuteHistorySummary = synchronized(lock) {
         val retainedRoutes = preferences.all.values.mapNotNull { value ->

@@ -57,7 +57,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -232,7 +231,6 @@ internal fun IncidentTimelineSection(
     onOpenHelp: () -> Unit,
     onClearIncidentHistory: () -> Unit
 ) {
-    var showClearDialog by remember { mutableStateOf(false) }
     SettingsGroup(
         title = stringResource(R.string.settings_diagnostics),
         description = stringResource(R.string.settings_diagnostics_description)
@@ -301,45 +299,13 @@ internal fun IncidentTimelineSection(
                 style = MaterialTheme.typography.bodySmall
             )
             OutlinedButton(
-                onClick = { showClearDialog = true },
+                onClick = onClearIncidentHistory,
                 shape = AppButtonShape,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentRed)
             ) {
                 Text(stringResource(R.string.settings_clear_diagnostics))
             }
         }
-    }
-
-    if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            icon = {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = SnoozeYellow)
-            },
-            title = { Text(stringResource(R.string.settings_clear_diagnostics_title)) },
-            text = {
-                Text(
-                    text = stringResource(R.string.settings_clear_diagnostics_message),
-                    color = TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                AppTextButton(
-                    onClick = {
-                        showClearDialog = false
-                        onClearIncidentHistory()
-                    }
-                ) {
-                    Text(stringResource(R.string.settings_clear_diagnostics), color = AccentRed)
-                }
-            },
-            dismissButton = {
-                AppTextButton(onClick = { showClearDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
     }
 }
 

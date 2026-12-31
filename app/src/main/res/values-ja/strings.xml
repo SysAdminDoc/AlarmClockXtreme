@@ -342,10 +342,7 @@
     <string name="alarm_edit_location_saved">位置による停止ロックのために現在の場所を保存しました。</string>
     <string name="alarm_edit_location_fix_failed">位置情報を取得できません。位置情報をオンにして再試行してください。</string>
     <string name="alarm_edit_location_permission_required">この停止ロックを保存するには位置情報の権限が必要です。</string>
-    <string name="alarm_edit_discard_title">保存されていない変更を破棄しますか？</string>
-    <string name="alarm_edit_discard_message">未保存の変更があります。編集を続けるか破棄してください。</string>
-    <string name="alarm_edit_discard_action">変更を破棄</string>
-    <string name="alarm_edit_keep_editing">編集を続ける</string>
+    <string name="alarm_edit_changes_discarded">変更を破棄しました</string>
     <string name="alarm_edit_existing_subtitle">時間・音・起床動作を調整します。</string>
     <string name="alarm_edit_new_subtitle">最初の鳴動から意図した起床を設定します。</string>
     <string name="alarm_edit_cancel_accessibility">アラーム編集をキャンセル</string>
@@ -933,11 +930,10 @@
     <string name="settings_commute_history">学習された通勤履歴</string>
     <string name="settings_clear">クリア</string>
     <string name="settings_commute_history_description">ハッシュ化されたルートキーと、ルートごとの最大8つの直近の所要時間をこのデバイスにのみ保存します。場所の情報はサポートバンドルから除外されます。</string>
+    <string name="settings_commute_history_cleared">通勤履歴をクリアしました</string>
     <string name="settings_celsius">摂氏 (°C)</string>
     <string name="settings_fahrenheit">華氏 (°F)</string>
     <string name="settings_temperature_description">ダッシュボードと天気カードに適用されます。</string>
-    <string name="settings_clear_commute_title">学習された通勤履歴をクリアしますか？</string>
-    <string name="settings_clear_commute_message">十分な新しいローカルサンプルが学習されるまで、カレンダー自動アラームはライブのRoutes予測または手動の基準値を使用します。</string>
     <string name="settings_clear_history">履歴をクリア</string>
     <string name="settings_bottom_navigation">ボトムナビゲーション</string>
     <string name="settings_bottom_navigation_description">使わないタブを非表示にします。「アラーム」と「設定」は常に表示されます。</string>
@@ -1029,8 +1025,7 @@
     <string name="settings_reason_code">理由コード</string>
     <string name="settings_clear_diagnostics_hint">診断をクリアすると不具合行のみが削除されます。アラーム統計とサポートエクスポートのクラッシュログは別に保管されます。</string>
     <string name="settings_clear_diagnostics">診断をクリア</string>
-    <string name="settings_clear_diagnostics_title">アラーム診断をクリアしますか？</string>
-    <string name="settings_clear_diagnostics_message">これにより、匿名化された不具合のタイムラインのみが削除されます。アラーム統計、アラーム、バックアップ、およびクラッシュログは変更されません。</string>
+    <string name="settings_diagnostics_cleared">診断をクリアしました</string>
     <string name="settings_at_a_glance">一目で確認</string>
     <string name="settings_at_a_glance_description">時間どおりに起きるために大事な設定です。</string>
     <string name="settings_preferences">設定</string>
@@ -1140,11 +1135,10 @@
     <string name="settings_hue_light_ids">ライト ID</string>
     <string name="settings_hue_cert_pinned">ブリッジ証明書をピン留めしました</string>
     <string name="settings_forget">削除</string>
+    <string name="settings_hue_forget_hint">ブリッジを交換したか証明書が変わった場合だけ削除してください。次の暗号化接続で新しい証明書が保存されます。</string>
+    <string name="settings_hue_forgotten">Hueの証明書を削除しました</string>
     <string name="settings_hue_network_description">Android 17 以降では、AlarmClockXtremeがこのHueブリッジに到達するためローカルネットワークへのアクセス権限が必要です。</string>
     <string name="settings_hue_test_description">IPとAPIキーが設定されたら、クイックブリッジチェックします。</string>
-    <string name="settings_hue_forget_title">Hueの証明書を削除しますか？</string>
-    <string name="settings_hue_forget_message">ブリッジを交換したか、証明書が変更されたことを確認した後にのみ続行してください。次の暗号化接続の成功時に、新しい証明書が信頼され保存されます。</string>
-    <string name="settings_hue_forget_action">証明書を削除</string>
     <string name="settings_dirigera_title">IKEA DIRIGERA サンライズ</string>
     <string name="settings_dirigera_description">アラームの前に、DIRIGERA ハブ経由で IKEA のスマート照明を明るくします。Philips Hue と同じサンライズのスイッチで動作します。</string>
     <string name="settings_dirigera_ip">ハブのIPアドレス</string>
@@ -1711,8 +1705,6 @@
     <string name="challenge_not_mate_yet_find_move">まだ詰んでいません。詰みの手を見つけてください。</string>
     <string name="challenge_rapid_reading">速読</string>
     <string name="challenge_word_was_not_stream_pick">その単語はこのストリームにはありませんでした。見た記憶のある単語を選択してください。</string>
-    <string name="stats_clear_alarm_history">アラーム履歴をクリアしますか？</string>
-    <string name="stats_removes_recorded_alarm_outcomes_resets">これにより、記録されたアラームの結果が削除され、この画面に表示される統計がリセットされます。実際のアラームは削除されません。</string>
     <string name="stats_search_label_challenge_action_day">ラベル、チャレンジ、アクション、または曜日を検索</string>
     <string name="stats_statistics">統計</string>
     <string name="stats_loading_alarm_statistics">アラーム統計を読み込み中</string>
@@ -1815,8 +1807,6 @@
     <string name="stopwatch_split_time">スプリットタイム</string>
     <string name="stopwatch_total">合計</string>
     <string name="world_add_city">都市を追加</string>
-    <string name="world_remove_city">都市を削除</string>
-    <string name="world_keep_city">都市を保持</string>
     <string name="world_add_city_2">都市を追加</string>
     <string name="world_search_by_city_country_time">結果をタップすると時計に追加されます。</string>
     <string name="world_search_city_country_region">都市、国、または地域を検索</string>
@@ -1969,8 +1959,6 @@
     <string name="radar_animated_precipitation">%1$s 付近のアニメーション降水レーダー · Windy</string>
     <string name="onboarding_step_of">ステップ %1$d / %2$d</string>
     <string name="stopwatch_lap_number">ラップ %1$d</string>
-    <string name="world_remove_city_title">%1$s を削除しますか？</string>
-    <string name="world_remove_city_message">%1$s の世界時計を削除します。後で再追加できます。</string>
     <string name="test_alarm_alarmclockxtreme_wake_device_dismiss_test">AlarmClockXtremeはこのデバイスをスリープ解除できます。セットアップを完了するためテストを停止してください。</string>
     <string name="test_alarm_device_launch_alarm_screen_play">デバイスはアラーム画面の起動、音声再生、バイブレーションが可能です。これにより、保存済みのアラームが作成または変更されることはありません。</string>
     <string name="test_alarm_dismiss_test_alarm">テストアラームを停止</string>
@@ -1982,6 +1970,7 @@
     <string name="firing_challenge_reference_missing">照合用の保存済みタグ、コード、写真、ネットワークがありません。代わりに計算問題を表示します。アラームを編集して設定してください。</string>
     <string name="settings_hue_ip_not_local">192.168.1.42 や philips-hue.local など、ブリッジのローカルアドレスを入力してください。証明書を確認できないため、パブリックホスト名は拒否されます。</string>
     <string name="world_remove_city_action">%1$s を削除</string>
+    <string name="world_city_removed">%1$s を削除しました</string>
     <string name="challenge_rps_cpu">%1$d CPU</string>
     <string name="challenge_rps_you_won">このラウンドの勝ちです！</string>
     <string name="challenge_rps_computer_won">このラウンドはコンピューターの勝ちです</string>

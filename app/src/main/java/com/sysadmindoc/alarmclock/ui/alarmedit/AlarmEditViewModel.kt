@@ -332,7 +332,8 @@ class AlarmEditViewModel @Inject constructor(
     private val repository: AlarmRepository,
     private val scheduler: AlarmScheduler,
     private val calculator: NextAlarmCalculator,
-    private val preferencesManager: com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+    private val preferencesManager: com.sysadmindoc.alarmclock.data.preferences.PreferencesManager,
+    private val discardedDrafts: DiscardedAlarmDrafts = DiscardedAlarmDrafts()
 ) : ViewModel() {
 
     private val alarmId: Long = savedStateHandle.get<Long>("alarmId") ?: -1
@@ -350,8 +351,10 @@ class AlarmEditViewModel @Inject constructor(
 
     // A draft saved before Android closed the app comes back here, before
     // anything suspends, so a camera or picker result lands on it rather than
-    // on an empty editor that a load then writes over.
+    // on an empty editor that a load then writes over. One the user discarded
+    // and then took back with Undo comes back the same way.
     private val restoredDraft = draftSaver.restore()
+        ?: discardedDrafts.take(alarmId)?.let { AlarmEditDraftSaver.Restored(it.draft, it.loaded) }
     private val earlyResults = mutableListOf<(AlarmEditUiState) -> AlarmEditUiState>()
     private var loadedDraft: AlarmEditUiState? = restoredDraft?.loaded
     private val _uiState = MutableStateFlow(restoredDraft?.draft ?: AlarmEditUiState())
@@ -388,6 +391,12 @@ class AlarmEditViewModel @Inject constructor(
             _uiState.collect { state -> loadedDraft?.let { draftSaver.save(state, it) } }
         }
         if (restoredDraft == null) loadAlarm()
+    }
+
+    /** The editor closes with unsaved changes; they stay on offer until the Undo message goes away. */
+    fun discardChanges() {
+        val loaded = loadedDraft ?: return
+        discardedDrafts.offer(DiscardedAlarmDraft(alarmId, _uiState.value, loaded))
     }
 
     private fun loadAlarm() {

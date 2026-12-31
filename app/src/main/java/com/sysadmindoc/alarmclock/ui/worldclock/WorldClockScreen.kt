@@ -36,13 +36,18 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,14 +65,12 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
-import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
-import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.R
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
@@ -77,7 +80,22 @@ fun WorldClockScreen(
     viewModel: WorldClockViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingRemoval by remember { mutableStateOf<WorldClockEntry?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val undoLabel = stringResource(R.string.common_undo)
+    val removedMessage = state.removedCity?.let { stringResource(R.string.world_city_removed, it.cityName) }.orEmpty()
+    LaunchedEffect(state.removedCity) {
+        val removed = state.removedCity ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = removedMessage,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoRemoveZone(removed)
+        } else {
+            viewModel.removedCityShown(removed)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -88,88 +106,90 @@ fun WorldClockScreen(
         // AlarmListScreen pattern so layout regressions like "cities don't
         // render" can't happen — the LazyColumn owns the full vertical
         // budget, no nested scrollables fighting for space.
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            item {
-                val heroSubtitle = if (state.converterOffsetMinutes != 0 && state.localDate.isNotBlank()) {
-                    "${state.localZone} · ${state.localDate} · ${state.localTime}"
-                } else {
-                    "${state.localZone} · ${state.localTime}"
-                }
-                AlarmClockHeroHeader(
-                    title = stringResource(R.string.world_world_clock),
-                    subtitle = heroSubtitle,
-                    actions = {
-                        IconButton(onClick = viewModel::showAddDialog) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(R.string.world_add_city),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                )
-            }
-
-            if (state.clocks.isEmpty()) {
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 32.dp)
-                    ) {
-                        AppSurfaceCard(modifier = Modifier.fillMaxWidth()) {
-                            AppEmptyState(
-                                icon = Icons.Default.Public,
-                                title = stringResource(R.string.world_no_world_clocks_yet),
-                                description = stringResource(R.string.world_add_cities_check_most_often),
-                                footer = {
-                                    Button(
-                                        onClick = viewModel::showAddDialog,
-                                        shape = AppButtonShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary
-                                        )
-                                    ) {
-                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.size(8.dp))
-                                        Text(stringResource(R.string.world_add_city))
-                                    }
-                                }
-                            )
-                        }
+                    val heroSubtitle = if (state.converterOffsetMinutes != 0 && state.localDate.isNotBlank()) {
+                        "${state.localZone} · ${state.localDate} · ${state.localTime}"
+                    } else {
+                        "${state.localZone} · ${state.localTime}"
                     }
-                }
-            } else {
-                item {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        AppSurfaceCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            state.clocks.forEachIndexed { index, entry ->
-                                WorldClockCard(
-                                    entry = entry,
-                                    onRemove = { pendingRemoval = entry }
+                    AlarmClockHeroHeader(
+                        title = stringResource(R.string.world_world_clock),
+                        subtitle = heroSubtitle,
+                        actions = {
+                            IconButton(onClick = viewModel::showAddDialog) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = stringResource(R.string.world_add_city),
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
-                                if (index < state.clocks.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        color = TextMuted.copy(alpha = 0.16f)
+                            }
+                        }
+                    )
+                }
+
+                if (state.clocks.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 32.dp)
+                        ) {
+                            AppSurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                                AppEmptyState(
+                                    icon = Icons.Default.Public,
+                                    title = stringResource(R.string.world_no_world_clocks_yet),
+                                    description = stringResource(R.string.world_add_cities_check_most_often),
+                                    footer = {
+                                        Button(
+                                            onClick = viewModel::showAddDialog,
+                                            shape = AppButtonShape,
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.primary
+                                            )
+                                        ) {
+                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.size(8.dp))
+                                            Text(stringResource(R.string.world_add_city))
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            AppSurfaceCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(0.dp)
+                            ) {
+                                state.clocks.forEachIndexed { index, entry ->
+                                    WorldClockCard(
+                                        entry = entry,
+                                        onRemove = { viewModel.removeZone(entry.zoneId) }
                                     )
+                                    if (index < state.clocks.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(horizontal = 16.dp),
+                                            color = TextMuted.copy(alpha = 0.16f)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            // Above the converter, so Undo never covers it.
+            SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
 
         if (state.clocks.isNotEmpty()) {
@@ -188,51 +208,6 @@ fun WorldClockScreen(
             onQueryChange = viewModel::searchZones,
             onSelect = viewModel::addZone,
             onDismiss = viewModel::hideAddDialog
-        )
-    }
-
-    pendingRemoval?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { pendingRemoval = null },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = AccentRed
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.removeZone(entry.zoneId)
-                        pendingRemoval = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = accentForeground(AccentRed)),
-                    shape = AppButtonShape
-                ) {
-                    Text(stringResource(R.string.world_remove_city))
-                }
-            },
-            dismissButton = {
-                AppTextButton(onClick = { pendingRemoval = null }) {
-                    Text(stringResource(R.string.world_keep_city), color = TextSecondary)
-                }
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.world_remove_city_title, entry.cityName),
-                    color = TextPrimary,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.world_remove_city_message, entry.zoneId),
-                    color = TextSecondary
-                )
-            },
-            containerColor = SurfaceDark,
-            shape = RoundedCornerShape(12.dp)
         )
     }
 }

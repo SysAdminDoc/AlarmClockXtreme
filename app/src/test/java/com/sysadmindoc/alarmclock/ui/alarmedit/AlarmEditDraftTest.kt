@@ -31,13 +31,13 @@ class AlarmEditDraftTest {
     }
 
     @Test
-    fun `back navigation confirms only dirty drafts and stays during save`() {
+    fun `back navigation discards only dirty drafts and stays during save`() {
         assertEquals(
             AlarmEditorExitDecision.NAVIGATE,
             alarmEditorExitDecision(hasUnsavedChanges = false, isSaving = false)
         )
         assertEquals(
-            AlarmEditorExitDecision.CONFIRM_DISCARD,
+            AlarmEditorExitDecision.DISCARD,
             alarmEditorExitDecision(hasUnsavedChanges = true, isSaving = false)
         )
         assertEquals(

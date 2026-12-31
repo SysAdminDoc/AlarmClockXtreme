@@ -65,7 +65,6 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -89,7 +88,6 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -588,7 +586,6 @@ private fun LocalNetworkAccessNotice(message: String, onResult: () -> Unit) {
 
 @Composable
 internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewModel) {
-    var showForgetCertificateDialog by remember { mutableStateOf(false) }
     val localNetworkPermissionMissing = LocalNetworkPermission.isRuntimeRequired() &&
         state.settings.hueBridgeIp.isNotBlank() &&
         !state.hasLocalNetworkPermission
@@ -658,8 +655,13 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
                         style = MaterialTheme.typography.bodySmall,
                         color = TextMuted
                     )
+                    Text(
+                        text = stringResource(R.string.settings_hue_forget_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
                 }
-                AppTextButton(onClick = { showForgetCertificateDialog = true }) {
+                AppTextButton(onClick = viewModel::clearHueCertificatePin) {
                     Text(stringResource(R.string.settings_forget))
                 }
             }
@@ -713,32 +715,6 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
                 )
             }
         }
-    }
-    if (showForgetCertificateDialog) {
-        AlertDialog(
-            onDismissRequest = { showForgetCertificateDialog = false },
-            title = { Text(stringResource(R.string.settings_hue_forget_title)) },
-            text = {
-                Text(
-                    stringResource(R.string.settings_hue_forget_message)
-                )
-            },
-            confirmButton = {
-                AppTextButton(
-                    onClick = {
-                        showForgetCertificateDialog = false
-                        viewModel.clearHueCertificatePin()
-                    }
-                ) {
-                    Text(stringResource(R.string.settings_hue_forget_action))
-                }
-            },
-            dismissButton = {
-                AppTextButton(onClick = { showForgetCertificateDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
     }
 }
 

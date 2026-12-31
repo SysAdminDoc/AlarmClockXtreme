@@ -185,7 +185,11 @@ class AlarmEventRepository @Inject constructor(
     /** Takes back one entry, for an action that was undone. */
     suspend fun delete(eventId: Long) = dao.deleteById(eventId)
 
-    suspend fun clearHistory() = dao.deleteAll()
+    /** Clears the history and returns the rows it held, for [restoreHistory]. */
+    suspend fun clearHistory(): List<AlarmEvent> = dao.takeAll()
+
+    /** Puts back what [clearHistory] returned, same rows and ids. */
+    suspend fun restoreHistory(events: List<AlarmEvent>) = dao.insertAll(events)
 
     companion object {
         /**
