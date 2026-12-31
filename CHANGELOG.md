@@ -35,6 +35,20 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Phone-maker steps for Tecno, Infinix and Itel, and two more for Xiaomi: "Show on Lock screen" and pop-ups from the background. Without those two a Xiaomi phone can ring with no screen to stop it on. On Motorola flip phones, Settings now has a button that opens Motorola's own list of apps allowed on the cover display.
 - An "An alarm didn't ring?" page, opened by tapping a missed-alarm notice or from Settings. It says how the last alarm went in plain words and lists anything that would stop the next one, like a pause, vacation days, Do Not Disturb or a low alarm volume. From there you can share a support bundle and open an issue on GitHub with your app version and phone filled in.
 - An alarm can stay quiet at a place. Save the spot under Schedule in the alarm editor, and a few minutes before the alarm the app looks where the phone is. If it's clearly there, that one ring is skipped, and a silent notice offers "Ring anyway". If the app can't tell, the alarm rings. It's off until you set it, and needs precise location allowed all the time.
+- "Stop snoozing at a set time" in the alarm editor. A snooze that would run past that time ends at it. After that, Snooze stops the alarm, and an alarm with a challenge rings until you solve it. The ringing screen says when snoozing ends and drops the lengths that are too long.
+- "Start sound after" lets an alarm vibrate or flash first and play its sound later. If the phone can do neither, the sound starts right away.
+- The wake-up check's answer time (30 seconds to 5 minutes) and how many times it rings again (1 to 10) can be set for each alarm.
+- An alarm can repeat every few days, or in your own cycle of days on and off, like 4-3 or 2-2-3.
+- "Change only the next ring" in an alarm's menu moves one ring and leaves the rest of the schedule alone. The card reads "Once at 6:15, then 7:00", and Undo puts it back.
+- A running timer's notification has "+1 minute" and Pause buttons, and a paused timer keeps its notification with Resume. With two timers going, only the one that ends first asks to be the phone's Live Update, so they no longer swap places.
+- "I can't get to it" on barcode, NFC, photo and Wi-Fi challenges, for a morning away from home. It swaps the challenge for a sentence to type, one more each time you use it in a month, and it never reads your location. It's on for new alarms and off for the ones you already have, and Stats counts how often you used it.
+- "Surprise me" makes a barcode, NFC or photo alarm ask for a different saved target each ring, never the same one twice in a row.
+- An alarm can say its name out loud once a minute while it rings, with the sound turned down while it talks. Settings has the same for finished timers. Both are off until you turn them on, use a voice that's on the phone, and stay quiet when alarm names are hidden on the lock screen.
+- On a flip phone with a cover display, the ringing screen opens there while the phone is closed. It needs "Display over other apps", which Settings asks for only on those phones.
+- Search in Settings finds a setting by name and takes you to it. Alarm search also understands a time like 6:30, a day or a profile.
+- A world clock widget with up to four of your cities.
+- "Check now" under About looks for an update right away and shows when it last looked. Setup offers the daily check too, still off by default.
+- A "Low tone" alarm sound at 520 Hz, a pitch some people hear better than a high beep.
 
 ### Changed
 
@@ -61,6 +75,10 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Settings names each thing that can keep an alarm from ringing or showing, with a button that takes you to its fix. It used to say "7 of 9 ready" and leave you to guess. It also checks for a silenced or blocked Alarms notification category now, and so does the daily health check, which warns about missing full-screen access too.
 - A new install no longer wakes you at 6:00 AM on the next weekday. The starter alarm is switched off, and the last setup step shows its time and days with a switch to turn it on. Phones that already have the app keep their alarms as they are. The setup checklist also scrolls now, so its buttons stay reachable on a small screen or with large text.
 - An alarm that rings during a phone call plays at an eighth of its volume instead of going silent, so dozing off on the phone no longer means sleeping through it. It's back to full volume when the call ends. Internet calls still get the full volume.
+- Every screen follows your accent color and Reduce motion, menus and dialogs included.
+- Clearing history, diagnostics or commute trips, forgetting the Hue certificate, removing a city and leaving the alarm editor without saving happen at once with Undo, in place of a confirm dialog.
+- The snooze buttons on the ringing screen are bigger, and the timer screen keeps Start in view while other timers run.
+- The wake-up chime no longer claims to reduce grogginess.
 
 ### Fixed
 
@@ -167,6 +185,13 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Setting a location for dismissing an alarm, and the Wi-Fi and location checks while an alarm rings, ask for the precise and the approximate location together. Android 12 and later can ignore a request for the precise one alone.
 - The emoji challenge counts the pairs you chose instead of always saying "of 8 pairs".
 - The notice about a newer version can't replace the one that says another app added an alarm, or the other way around.
+- Snoozing the ring that follows an unanswered wake-up check could silence the next day's alarm.
+- The widget's 10-minute steps on a repeating alarm got lost when alarms were set again, after a restart for example.
+- Swiping away the ringing notification left the alarm ringing with nothing in the shade to stop it. It comes back by itself now, for timers too.
+- AM and PM sit where your language puts them, distances use feet and miles where the phone does, and the voice challenge listens for English when its phrase is English.
+- With swiping turned off, the ringing screen still told you to swipe. Counts of laps, sessions, retries and shakes read right for one and in Japanese.
+- Row arrows and Spot the difference's grids sit the right way round in right-to-left languages.
+- Emptying the World Clock brought the starter cities back, and turning the phone cleared the alarm search.
 
 ## [1.17.0] - 2026-12-05
 
