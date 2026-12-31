@@ -28,15 +28,15 @@ class AlarmDatabaseMigrationTest {
 
     @Test
     fun migratesEarliestExportedSchemaToLatestAndPreservesAlarmRows() {
-        var db = helper.createDatabase("migration-4-to-latest.db", 4)
+        var db = helper.createDatabase("migration-3-to-latest.db", 3)
         insertSyntheticAlarm(db)
         db.close()
 
         db = helper.runMigrationsAndValidate(
-            "migration-4-to-latest.db",
+            "migration-3-to-latest.db",
             LATEST_SCHEMA_VERSION,
             true,
-            *AlarmDatabase.ALL_MIGRATIONS.fromVersion(4),
+            *AlarmDatabase.ALL_MIGRATIONS.fromVersion(3),
         )
 
         assertEquals(1, db.queryLong("SELECT COUNT(*) FROM alarms"))

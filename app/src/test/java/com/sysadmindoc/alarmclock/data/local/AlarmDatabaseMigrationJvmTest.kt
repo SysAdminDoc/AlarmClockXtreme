@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.data.local
 
 import android.app.Application
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import org.json.JSONObject
@@ -13,7 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
+import java.time.DayOfWeek
 
 /**
  * JVM runs of the newest migration steps. The instrumented AlarmDatabaseMigrationTest
@@ -156,6 +159,73 @@ class AlarmDatabaseMigrationJvmTest {
         }
     }
 
+    // Every schema ever exported, from v0.8.1's version 3 on, still opens with its alarm.
+    @Test
+    fun everyExportedVersionOpensWithItsAlarm() {
+        val versions = Files.newDirectoryStream(schemaDirectory, "*.json").use { files ->
+            files.map { it.fileName.toString().removeSuffix(".json").toInt() }.filter { it < LATEST_VERSION }.sorted()
+        }
+        assertEquals(3, versions.first())
+        versions.forEach { version ->
+            createWithOneAlarm(version)
+            assertAlarmSurvives("version $version")
+        }
+    }
+
+    // No commit kept a schema for 1, 2 or 7, so these are built by hand: 1 and 2
+    // are version 3 without what those steps added, 7 is version 6 plus its step.
+    @Test
+    fun aHandBuiltVersion1OpensWithItsAlarm() {
+        createWithOneAlarm(version = 1, builtFrom = 3) { db ->
+            db.execSQL("DROP TABLE alarm_events")
+            dropColumn(db, "alarms", "challengeType")
+        }
+        assertAlarmSurvives("version 1")
+    }
+
+    @Test
+    fun aHandBuiltVersion2OpensWithItsAlarm() {
+        createWithOneAlarm(version = 2, builtFrom = 3) { db -> db.execSQL("DROP TABLE alarm_events") }
+        assertAlarmSurvives("version 2")
+    }
+
+    @Test
+    fun aHandBuiltVersion7OpensWithItsAlarm() {
+        createWithOneAlarm(version = 7, builtFrom = 6) { db ->
+            db.execSQL("ALTER TABLE alarms ADD COLUMN hardwareButtonAction TEXT NOT NULL DEFAULT 'NONE'")
+            db.execSQL("ALTER TABLE alarms ADD COLUMN dismissAtRingtoneEnd INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE alarms ADD COLUMN ringtonePool TEXT NOT NULL DEFAULT ''")
+        }
+        assertAlarmSurvives("version 7")
+    }
+
+    private fun assertAlarmSurvives(from: String) {
+        openMigrated { db ->
+            db.query("SELECT hour, minute, label, challengeType, repeatDays FROM alarms").use { cursor ->
+                assertEquals(from, 1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals(from, 6, cursor.getInt(0))
+                assertEquals(from, 30, cursor.getInt(1))
+                assertEquals(from, "Migration alarm", cursor.getString(2))
+                assertEquals(from, "NONE", cursor.getString(3))
+                assertEquals(from, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), Converters().toDayOfWeekSet(cursor.getString(4)))
+            }
+        }
+        context.deleteDatabase(name)
+    }
+
+    /** Rebuilds the empty table without one column. DROP COLUMN needs a newer SQLite than some SDKs have. */
+    private fun dropColumn(db: SQLiteDatabase, table: String, column: String) {
+        val kept = db.rawQuery("SELECT sql FROM sqlite_master WHERE name = ?", arrayOf(table)).use {
+            it.moveToFirst()
+            it.getString(0)
+        }
+        val without = kept.replace(Regex(",\\s*`$column`[^,)]*"), "")
+        check(without != kept) { "$column isn't in $table" }
+        db.execSQL("DROP TABLE $table")
+        db.execSQL(without)
+    }
+
     private fun openMigrated(check: (androidx.sqlite.db.SupportSQLiteDatabase) -> Unit) {
         val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
             .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
@@ -170,8 +240,12 @@ class AlarmDatabaseMigrationJvmTest {
         }
     }
 
-    private fun createWithOneAlarm(version: Int) {
-        val schemaPath = Paths.get("schemas", "com.sysadmindoc.alarmclock.data.local.AlarmDatabase", "$version.json")
+    private fun createWithOneAlarm(
+        version: Int,
+        builtFrom: Int = version,
+        change: (SQLiteDatabase) -> Unit = {}
+    ) {
+        val schemaPath = schemaDirectory.resolve("$builtFrom.json")
         val schema = JSONObject(String(Files.readAllBytes(schemaPath), Charsets.UTF_8))
             .getJSONObject("database")
         val db = context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null)
@@ -188,6 +262,7 @@ class AlarmDatabaseMigrationJvmTest {
             }
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            change(db)
 
             // Column names are quoted: the alarms table has a column named group.
             val columns = mutableListOf<String>()
@@ -204,6 +279,8 @@ class AlarmDatabaseMigrationJvmTest {
                         column == "hour" -> 6
                         column == "minute" -> 30
                         column == "label" -> "Migration alarm"
+                        column == "challengeType" -> "NONE"
+                        column == "repeatDays" -> "1,3"
                         cursor.getString(typeColumn).equals("TEXT", ignoreCase = true) -> ""
                         cursor.getString(typeColumn).equals("REAL", ignoreCase = true) -> 0.0
                         else -> 0
@@ -222,6 +299,8 @@ class AlarmDatabaseMigrationJvmTest {
     }
 
     private companion object {
+        val schemaDirectory: Path =
+            Paths.get("schemas", "com.sysadmindoc.alarmclock.data.local.AlarmDatabase")
         const val LATEST_VERSION = 31
     }
 }
