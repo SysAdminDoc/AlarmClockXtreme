@@ -6,7 +6,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Added
 
-- Seven classic alarm clock sounds are built into the tone picker: a quartz clock's four quick beeps, a clock-radio buzzer, a wind-up twin bell, a rotary phone, a school bell, a cuckoo clock and an 8-bit riser. They play with no connection, stay with an alarm through backups and share links, and the alarm editor shows each one by name.
+- Ten classic alarm clock sounds are built into the tone picker: a quartz clock's four quick beeps, a clock-radio buzzer, a wind-up twin bell, a rotary phone, a school bell, a cuckoo clock, a rooster, an old car horn, a marching brass band and an 8-bit riser. They play with no connection, stay with an alarm through backups and share links, and the alarm editor shows each one by name.
 - Each alarm can set how hard its memory challenges are. The memory grid can be 3×3, 4×4 or 5×5 with 3 to 10 tiles to remember, Simon Says can play a set number of steps instead of a random 4 to 6, and emoji memory can deal 4 to 10 pairs. The sizes come along in backups, and alarms you already have keep the sizes they had (#80).
 - "Ring again when you stop" in Settings keeps the alarm quiet while you work on a challenge. Every tap, typed letter or rep counts, and after 5 to 30 seconds with none (you pick how long) it rings at full volume until you carry on. It's off until you choose a time (#78).
 - The challenge volume can go all the way down to muted (#78).

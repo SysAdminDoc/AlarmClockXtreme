@@ -2704,7 +2704,7 @@
     <string name="ringtone_chip_classic">Classic</string>
     <string name="ringtone_chip_song">Song</string>
     <string name="ringtone_chip_explicit">Explicit</string>
-    <string name="ringtone_search_terms_classic">classic retro alarm clock beep bell buzzer built-in offline</string>
+    <string name="ringtone_search_terms_classic">classic retro alarm clock beep bell buzzer rooster horn band built-in offline</string>
     <string name="ringtone_search_terms_song">song music funny wake-up built-in offline</string>
     <string name="ringtone_search_terms_explicit">explicit swearing</string>
     <string name="alarm_edit_built_in_tone">Built-in tone</string>
@@ -2721,6 +2721,12 @@
     <string name="tone_classic_school_bell_subtitle">One big electric bell, long and loud</string>
     <string name="tone_classic_cuckoo">Cuckoo clock</string>
     <string name="tone_classic_cuckoo_subtitle">The little door opens for three cuckoos</string>
+    <string name="tone_classic_rooster">Rooster</string>
+    <string name="tone_classic_rooster_subtitle">A farmyard rooster crowing at dawn</string>
+    <string name="tone_classic_car_horn">Old car horn</string>
+    <string name="tone_classic_car_horn_subtitle">An antique klaxon honking twice</string>
+    <string name="tone_classic_brass_band">Brass band</string>
+    <string name="tone_classic_brass_band_subtitle">A marching band strikes up</string>
     <string name="tone_classic_eight_bit_rise">8-bit rise</string>
     <string name="tone_classic_eight_bit_rise_subtitle">Chiptune arpeggios climbing up</string>
     <string name="backup_private_home_assistant">Home Assistant server URL</string>

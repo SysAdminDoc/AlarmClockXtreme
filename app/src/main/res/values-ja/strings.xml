@@ -2565,7 +2565,7 @@
     <string name="ringtone_chip_classic">クラシック</string>
     <string name="ringtone_chip_song">曲</string>
     <string name="ringtone_chip_explicit">過激な表現</string>
-    <string name="ringtone_search_terms_classic">クラシック レトロ 目覚まし時計 ビープ ベル ブザー 内蔵 オフライン</string>
+    <string name="ringtone_search_terms_classic">クラシック レトロ 目覚まし時計 ビープ ベル ブザー ニワトリ ホーン ブラスバンド 内蔵 オフライン</string>
     <string name="ringtone_search_terms_song">曲 音楽 おもしろ 目覚まし 内蔵 オフライン</string>
     <string name="ringtone_search_terms_explicit">過激 汚い言葉</string>
     <string name="alarm_edit_built_in_tone">内蔵トーン</string>
@@ -2582,6 +2582,12 @@
     <string name="tone_classic_school_bell_subtitle">大きな電気ベルが長く大きく鳴る音</string>
     <string name="tone_classic_cuckoo">鳩時計</string>
     <string name="tone_classic_cuckoo_subtitle">小さな扉が開いて3回鳴く鳩時計</string>
+    <string name="tone_classic_rooster">ニワトリ</string>
+    <string name="tone_classic_rooster_subtitle">夜明けに鳴く農場のおんどり</string>
+    <string name="tone_classic_car_horn">クラシックカーのホーン</string>
+    <string name="tone_classic_car_horn_subtitle">昔ながらのクラクションが2回鳴る音</string>
+    <string name="tone_classic_brass_band">ブラスバンド</string>
+    <string name="tone_classic_brass_band_subtitle">マーチングバンドの演奏が始まる</string>
     <string name="tone_classic_eight_bit_rise">8ビット・ライズ</string>
     <string name="tone_classic_eight_bit_rise_subtitle">駆け上がるチップチューンのアルペジオ</string>
     <string name="backup_private_home_assistant">Home Assistant サーバーURL</string>

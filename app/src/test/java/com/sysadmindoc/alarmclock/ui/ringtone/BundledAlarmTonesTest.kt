@@ -25,7 +25,7 @@ class BundledAlarmTonesTest {
         BundledAlarmTones.all.forEachIndexed { i, tone ->
             val bytes = context.resources.openRawResource(tone.resId).use { it.readBytes() }
             assertEquals("${tone.resourceName} is not an Ogg file", "OggS", String(bytes, 0, 4, Charsets.US_ASCII))
-            val budget = if (tone.kind == BundledAlarmTones.Kind.CLASSIC) 100_000 else 1_000_000
+            val budget = if (tone.kind == BundledAlarmTones.Kind.CLASSIC) 200_000 else 1_000_000
             assertTrue("${tone.resourceName} is ${bytes.size} bytes", bytes.size in 1_000 until budget)
             // Alarms save the tone by name, so the name has to reach the file the catalog lists.
             @Suppress("DiscouragedApi")

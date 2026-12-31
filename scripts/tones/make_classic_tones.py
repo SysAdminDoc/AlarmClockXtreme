@@ -8,6 +8,9 @@ levelled to -13 LUFS (the two tones already in res/raw sit at -12.5 and -13.7) w
 under -1 dBFS. Each tone is built as one exact period of a periodic signal (bells use circular
 convolution, so a ring's tail wraps into the next cycle) and the file repeats that period, so the
 app's looping player runs from the last sample straight into the first with no click.
+
+Four classic_* files are recordings and aren't built here: classic_twin_bell, classic_rooster,
+classic_car_horn and classic_brass_band. They were cut and levelled to the same targets.
 """
 import argparse
 import re
@@ -182,15 +185,8 @@ def _bells(period_sec, ring_sec, rate_hz, bells, rng, click=0.25, rattle=0.0):
     return out
 
 
-SMALL_BELL = [(1.0, 0.55, 1.0), (1.59, 0.38, 0.55), (2.14, 0.30, 0.45), (2.83, 0.22, 0.35), (4.10, 0.12, 0.2)]
 GONG = [(1.0, 1.10, 1.0), (1.47, 0.80, 0.5), (2.09, 0.55, 0.35), (2.56, 0.40, 0.3), (3.65, 0.25, 0.15)]
 SCHOOL = [(1.0, 0.90, 1.0), (1.51, 0.60, 0.45), (2.20, 0.42, 0.4), (2.79, 0.32, 0.25), (3.91, 0.22, 0.15)]
-
-
-def twin_bell(rng):
-    """Wind-up alarm clock: a hammer rattling between two little bells."""
-    bells = [(1750, SMALL_BELL, 2.5), (1960, SMALL_BELL, 2.5)]
-    return _bells(2.6, 2.0, 22, bells, rng, click=0.3, rattle=0.35), 2
 
 
 def rotary_phone(rng):
@@ -279,7 +275,6 @@ def eight_bit_rise(rng):
 TONES = {
     "classic_digital_beep": digital_beep,
     "classic_clock_radio_buzzer": clock_radio_buzzer,
-    "classic_twin_bell": twin_bell,
     "classic_rotary_phone": rotary_phone,
     "classic_school_bell": school_bell,
     "classic_cuckoo": cuckoo,

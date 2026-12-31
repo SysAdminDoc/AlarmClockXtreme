@@ -36,6 +36,9 @@ object BundledAlarmTones {
         Tone("classic_rotary_phone", R.raw.classic_rotary_phone, R.string.tone_classic_rotary_phone, R.string.tone_classic_rotary_phone_subtitle, Kind.CLASSIC),
         Tone("classic_school_bell", R.raw.classic_school_bell, R.string.tone_classic_school_bell, R.string.tone_classic_school_bell_subtitle, Kind.CLASSIC),
         Tone("classic_cuckoo", R.raw.classic_cuckoo, R.string.tone_classic_cuckoo, R.string.tone_classic_cuckoo_subtitle, Kind.CLASSIC),
+        Tone("classic_rooster", R.raw.classic_rooster, R.string.tone_classic_rooster, R.string.tone_classic_rooster_subtitle, Kind.CLASSIC),
+        Tone("classic_car_horn", R.raw.classic_car_horn, R.string.tone_classic_car_horn, R.string.tone_classic_car_horn_subtitle, Kind.CLASSIC),
+        Tone("classic_brass_band", R.raw.classic_brass_band, R.string.tone_classic_brass_band, R.string.tone_classic_brass_band_subtitle, Kind.CLASSIC),
         Tone("classic_eight_bit_rise", R.raw.classic_eight_bit_rise, R.string.tone_classic_eight_bit_rise, R.string.tone_classic_eight_bit_rise_subtitle, Kind.CLASSIC),
     )
 
