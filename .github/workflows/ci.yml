@@ -63,6 +63,10 @@ jobs:
             tasks: ":app:testPlayDebugUnitTest"
           - name: Unit tests (F-Droid, Wear)
             tasks: ":app:testFdroidDebugUnitTest :wear:testDebugUnitTest"
+          # Nothing else here compiles the device tests, and a library bump
+          # once broke them without anyone noticing.
+          - name: Device tests compile
+            tasks: ":app:compileFdroidDebugAndroidTestKotlin"
 
     steps:
       - name: Checkout repository

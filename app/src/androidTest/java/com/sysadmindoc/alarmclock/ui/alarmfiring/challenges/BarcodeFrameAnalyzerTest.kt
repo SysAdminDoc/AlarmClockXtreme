@@ -81,17 +81,18 @@ class BarcodeFrameAnalyzerTest {
         private var crop = Rect(0, 0, w, h)
         var closed = false
 
+        override val format = ImageFormat.YUV_420_888
+        override val height = h
+        override val width = w
+
         override fun close() { closed = true }
-        override fun getCropRect(): Rect = crop
+        override val cropRect: Rect get() = crop
         override fun setCropRect(rect: Rect?) { crop = rect ?: Rect(0, 0, w, h) }
-        override fun getFormat(): Int = ImageFormat.YUV_420_888
-        override fun getHeight(): Int = h
-        override fun getWidth(): Int = w
         override fun getPlanes(): Array<ImageProxy.PlaneProxy> = arrayOf(
             object : ImageProxy.PlaneProxy {
-                override fun getRowStride(): Int = stride
-                override fun getPixelStride(): Int = 1
-                override fun getBuffer(): ByteBuffer = luma
+                override val rowStride = stride
+                override val pixelStride = 1
+                override val buffer = luma
             }
         )
         override fun getImageInfo(): ImageInfo = object : ImageInfo {
