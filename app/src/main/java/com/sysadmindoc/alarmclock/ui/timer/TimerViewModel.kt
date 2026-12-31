@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.sysadmindoc.alarmclock.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Locale
 import kotlinx.coroutines.*
@@ -417,11 +418,11 @@ class TimerViewModel @Inject constructor(
     }
 
     private fun formatTimerLabel(h: Int, m: Int, s: Int): String {
-        return buildString {
-            if (h > 0) append("${h}h ")
-            if (m > 0) append("${m}m ")
-            if (s > 0) append("${s}s")
-        }.trim()
+        return listOfNotNull(
+            if (h > 0) appContext.getString(R.string.bedtime_duration_hours, h) else null,
+            if (m > 0) appContext.getString(R.string.bedtime_duration_minutes, m) else null,
+            if (s > 0) appContext.getString(R.string.bedtime_duration_seconds, s) else null
+        ).joinToString(" ")
     }
 
     override fun onCleared() {

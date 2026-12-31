@@ -498,7 +498,7 @@ fun BedtimeScreen(
                                 AppFilterChip(
                                     selected = false,
                                     onClick = { viewModel.stayUpLate(hours) },
-                                    label = "+${hours}h"
+                                    label = stringResource(R.string.bedtime_stay_up_hours, hours)
                                 )
                             }
                         }

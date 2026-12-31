@@ -278,7 +278,7 @@ private fun NextAlarmWidgetContent(
                     Spacer(modifier = GlanceModifier.height(6.dp))
                     Row(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = " -10m ",
+                            text = " ${LocalContext.current.getString(R.string.widget_minutes_earlier, 10)} ",
                             style = TextStyle(
                                 color = ColorProvider(WidgetAccent),
                                 fontSize = 12.sp,
@@ -299,7 +299,7 @@ private fun NextAlarmWidgetContent(
                         )
                         Spacer(modifier = GlanceModifier.width(8.dp))
                         Text(
-                            text = " +10m ",
+                            text = " ${LocalContext.current.getString(R.string.widget_minutes_later, 10)} ",
                             style = TextStyle(
                                 color = ColorProvider(WidgetAccent),
                                 fontSize = 12.sp,

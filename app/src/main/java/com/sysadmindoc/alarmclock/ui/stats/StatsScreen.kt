@@ -302,10 +302,8 @@ fun StatsScreen(
                         )
                     } else {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            val mins = stats.averageDismissTimeSec / 60
-                            val secs = stats.averageDismissTimeSec % 60
                             Text(
-                                text = if (mins > 0) "${mins}m ${secs}s" else "${secs}s",
+                                text = formatSeconds(stats.averageDismissTimeSec),
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.headlineLarge
                             )
@@ -822,7 +820,7 @@ private fun HealthConnectStatsCard(
                 color = if (summary.permissionGranted) DismissGreen else SnoozeYellow
             )
             AppStatusChip(
-                label = stringResource(R.string.bedtime_sessions, summary.sessionsRead),
+                label = pluralStringResource(R.plurals.bedtime_sessions, summary.sessionsRead, summary.sessionsRead),
                 icon = Icons.Default.BarChart,
                 color = if (summary.sessionsRead > 0) MaterialTheme.colorScheme.primary else TextMuted
             )
@@ -976,7 +974,7 @@ private fun SleepWakeAnalyticsCard(
             AppStatusChip(
                 label = stringResource(
                     R.string.stats_response_avg,
-                    analytics.averageResponseSec?.let(::formatSeconds) ?: "0s"
+                    formatSeconds(analytics.averageResponseSec ?: 0)
                 ),
                 icon = Icons.Default.CheckCircle,
                 color = if (analytics.averageResponseSec != null) DismissGreen else TextMuted
@@ -987,7 +985,11 @@ private fun SleepWakeAnalyticsCard(
                 color = if (analytics.totalSnoozes > 0) SnoozeYellow else TextMuted
             )
             AppStatusChip(
-                label = stringResource(R.string.stats_retries, analytics.totalChallengeRetries),
+                label = pluralStringResource(
+                    R.plurals.stats_retries,
+                    analytics.totalChallengeRetries,
+                    analytics.totalChallengeRetries
+                ),
                 icon = Icons.Default.ErrorOutline,
                 color = if (analytics.totalChallengeRetries > 0) AccentRed else TextMuted
             )
@@ -1293,9 +1295,9 @@ private fun StageDistributionBar(session: ActigraphySession) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ChartLegend("${if (sonar) stringResource(R.string.stats_movement) else stringResource(R.string.stats_awake_motion)} ${session.awakeMinutes}m", AccentRed)
-            ChartLegend("${if (sonar) stringResource(R.string.stats_restless) else stringResource(R.string.stats_light_motion)} ${session.lightMinutes}m", SnoozeYellow)
-            ChartLegend("${if (sonar) stringResource(R.string.stats_still) else stringResource(R.string.stats_still_motion)} ${session.deepMinutes}m", DismissGreen)
+            ChartLegend("${if (sonar) stringResource(R.string.stats_movement) else stringResource(R.string.stats_awake_motion)} ${formatSleepMinutes(session.awakeMinutes.toLong())}", AccentRed)
+            ChartLegend("${if (sonar) stringResource(R.string.stats_restless) else stringResource(R.string.stats_light_motion)} ${formatSleepMinutes(session.lightMinutes.toLong())}", SnoozeYellow)
+            ChartLegend("${if (sonar) stringResource(R.string.stats_still) else stringResource(R.string.stats_still_motion)} ${formatSleepMinutes(session.deepMinutes.toLong())}", DismissGreen)
         }
     }
 }
@@ -1522,13 +1524,17 @@ private fun EventRow(event: AlarmEvent, is24Hour: Boolean) {
             ) {
                 if (event.responseTimeMs > 0) {
                     AppStatusChip(
-                        label = "${event.responseTimeMs / 1000}s",
+                        label = stringResource(R.string.bedtime_duration_seconds, (event.responseTimeMs / 1000).toInt()),
                         color = TextMuted
                     )
                 }
                 if (event.challengeRetryCount > 0) {
                     AppStatusChip(
-                        label = stringResource(R.string.stats_retries, event.challengeRetryCount),
+                        label = pluralStringResource(
+                            R.plurals.stats_retries,
+                            event.challengeRetryCount,
+                            event.challengeRetryCount
+                        ),
                         color = AccentRed
                     )
                 }
@@ -1559,7 +1565,8 @@ private fun wakeStreakStatus(stats: AlarmStats): String {
 private fun dayCountLabel(days: Int): String =
     pluralStringResource(R.plurals.stats_day_count, days, days)
 
-private fun compactDays(days: Int): String = "${days}d"
+@Composable
+private fun compactDays(days: Int): String = stringResource(R.string.time_unit_d, days)
 
 @Composable
 private fun sleepWakeAnalyticsDescription(
@@ -1585,12 +1592,18 @@ private fun sleepWakeAnalyticsDescription(
     }
 }
 
+@Composable
 private fun formatSeconds(seconds: Int): String {
     val mins = seconds / 60
     val secs = seconds % 60
-    return if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
+    return if (mins > 0) {
+        stringResource(R.string.bedtime_duration_minutes_seconds, mins, secs)
+    } else {
+        stringResource(R.string.bedtime_duration_seconds, secs)
+    }
 }
 
+@Composable
 private fun formatSignedSeconds(seconds: Int): String = "+${formatSeconds(seconds)}"
 
 private fun sleepScoreColor(score: Int): Color = when {
@@ -1599,14 +1612,15 @@ private fun sleepScoreColor(score: Int): Color = when {
     else -> AccentRed
 }
 
+@Composable
 private fun formatSleepMinutes(minutes: Long?): String {
-    val value = minutes ?: return "0m"
+    val value = (minutes ?: 0L).toInt()
     val hours = value / 60
     val mins = value % 60
     return when {
-        hours > 0 && mins > 0 -> "${hours}h ${mins}m"
-        hours > 0 -> "${hours}h"
-        else -> "${mins}m"
+        hours > 0 && mins > 0 -> stringResource(R.string.bedtime_duration_hours_minutes, hours, mins)
+        hours > 0 -> stringResource(R.string.bedtime_duration_hours, hours)
+        else -> stringResource(R.string.bedtime_duration_minutes, mins)
     }
 }
 

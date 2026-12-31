@@ -43,6 +43,7 @@ import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -81,7 +82,7 @@ fun ShakeChallengeView(
             accent = AccentBlue,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_complete, currentShakes, challenge.requiredShakes),
-            summary = if (currentShakes == 0) stringResource(R.string.alarmfiring_start_shaking_to_build_momentum) else stringResource(R.string.alarmfiring_shakes_remaining, remaining)
+            summary = if (currentShakes == 0) stringResource(R.string.alarmfiring_start_shaking_to_build_momentum) else pluralStringResource(R.plurals.alarmfiring_shakes_remaining, remaining, remaining)
         ) {
             Icon(
                 imageVector = Icons.Default.PhoneAndroid,
@@ -121,7 +122,7 @@ fun WalkChallengeView(
             accent = DismissGreen,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_steps, currentSteps, challenge.requiredSteps),
-            summary = if (currentSteps == 0) stringResource(R.string.alarmfiring_start_walking_to_build_progress) else stringResource(R.string.alarmfiring_steps_remaining, remaining)
+            summary = if (currentSteps == 0) stringResource(R.string.alarmfiring_start_walking_to_build_progress) else pluralStringResource(R.plurals.alarmfiring_steps_remaining, remaining, remaining)
         )
 
         if (walkStatus.isNotBlank()) {
@@ -172,7 +173,7 @@ fun SquatChallengeView(
             accent = DismissGreen,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_squats, currentSquats, challenge.requiredSquats),
-            summary = if (currentSquats == 0) stringResource(R.string.alarmfiring_start_with_one_clean_squat) else stringResource(R.string.alarmfiring_squats_remaining, remaining)
+            summary = if (currentSquats == 0) stringResource(R.string.alarmfiring_start_with_one_clean_squat) else pluralStringResource(R.plurals.alarmfiring_squats_remaining, remaining, remaining)
         )
 
         ExerciseSensorFallback(exerciseStatus, fallbackAllowed, stringResource(R.string.challenge_continue_without_squat_count), onContinueWithoutSensor)
@@ -264,7 +265,7 @@ fun PlankHoldChallengeView(
             accent = AccentBlue,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_seconds, heldSeconds, challenge.requiredSeconds),
-            summary = if (heldSeconds == 0) stringResource(R.string.alarmfiring_tap_start_and_hold_position) else stringResource(R.string.alarmfiring_seconds_remaining, remaining)
+            summary = if (heldSeconds == 0) stringResource(R.string.alarmfiring_tap_start_and_hold_position) else pluralStringResource(R.plurals.alarmfiring_seconds_remaining, remaining, remaining)
         )
 
         if (!isActive) {

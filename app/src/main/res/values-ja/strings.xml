@@ -277,7 +277,7 @@
     <string name="firing_challenge_difference_status">右側のグリッドで変化したタイルをタップしてください。</string>
     <string name="firing_challenge_chess_status">1手詰めの手を選択してください。</string>
     <string name="firing_challenge_rsvp_status">単語をよく見て、覚えた単語を選択してください。</string>
-    <string name="firing_challenge_none_status">準備ができたら、スワイプまたは停止をタップしてください。</string>
+    <string name="firing_challenge_none_status">準備ができたら、停止をタップしてください。</string>
     <string name="alarm_edit_page_overview">アラーム概要</string>
     <string name="alarm_edit_page_overview_subtitle">時刻・繰り返し・ラベル・設定。</string>
     <string name="alarm_edit_page_sound">音とバイブレーション</string>
@@ -1943,6 +1943,7 @@
     <string name="challenge_wordle_reveal">単語は %1$s でした。新しい単語が来ます…</string>
     <string name="challenge_pvt_trial">試行 %1$d / %2$d</string>
     <string name="challenge_pvt_average">平均: %1$d ms</string>
+    <string name="challenge_pvt_reaction">%1$d ミリ秒</string>
     <string name="stats_streak_next">次の %1$s</string>
     <string name="stats_sleep_last">昨夜の %1$s</string>
     <string name="stats_sleep_deep">深い %1$s</string>
@@ -2068,7 +2069,9 @@
     <string name="stopwatch_paused_in_place_resume_when_you">一時停止中。再開するか、リセットしてやり直します。</string>
     <string name="stopwatch_timing">計測中</string>
     <string name="stopwatch_running">実行中</string>
-    <string name="stopwatch_laps">%1$s ラップ</string>
+    <plurals name="stopwatch_laps">
+        <item quantity="other">%1$d ラップ</item>
+    </plurals>
     <string name="stopwatch_best_split">ベストスプリット</string>
     <string name="stopwatch_slowest_split">ワーストスプリット</string>
     <string name="templates_min_snooze">%1$s 分スヌーズ</string>
@@ -2128,7 +2131,9 @@
     <string name="bedtime_recent_sessions_stay_local_and_help">直近のセッションはローカルに保存され、目標と実際の睡眠を比較するのに役立ちます。</string>
     <string name="bedtime_read_sleep_is_granted_but_no">READ_SLEEP は許可されていますが、過去14日間に直近の睡眠セッションは見つかりませんでした。</string>
     <string name="bedtime_read_sleep_granted">READ_SLEEP 許可済み</string>
-    <string name="bedtime_sessions">%1$s セッション</string>
+    <plurals name="bedtime_sessions">
+        <item quantity="other">%1$d セッション</item>
+    </plurals>
     <string name="bedtime_best_match">ベストマッチ</string>
     <string name="bedtime_done_2">%1$s/%2$s 完了</string>
     <string name="bedtime_completed">完了</string>
@@ -2143,7 +2148,9 @@
     <string name="alarmfiring_routine_items">%1$s 個のルーティン項目</string>
     <string name="alarmfiring_complete">%1$s / %2$s 完了</string>
     <string name="alarmfiring_start_shaking_to_build_momentum">勢いをつけるために振り始めてください。</string>
-    <string name="alarmfiring_shakes_remaining">残り %1$s 回のシェイク。</string>
+    <plurals name="alarmfiring_shakes_remaining">
+        <item quantity="other">残り %1$d 回のシェイク。</item>
+    </plurals>
     <string name="alarmfiring_of_tapped">%1$s / %2$s タップ済み</string>
     <string name="alarmfiring_watch">見てください</string>
     <string name="alarmfiring_memorize_the_highlighted_tiles_before_the">タイルが光る順番を覚えてください。</string>
@@ -2156,16 +2163,22 @@
     <string name="alarmfiring_check_drawing">描画をチェック</string>
     <string name="alarmfiring_steps">%1$s / %2$s 歩</string>
     <string name="alarmfiring_start_walking_to_build_progress">進捗を稼ぐために歩き始めてください。</string>
-    <string name="alarmfiring_steps_remaining">残り %1$s 歩。</string>
+    <plurals name="alarmfiring_steps_remaining">
+        <item quantity="other">残り %1$d 歩。</item>
+    </plurals>
     <string name="alarmfiring_squats">%1$s / %2$s スクワット</string>
     <string name="alarmfiring_start_with_one_clean_squat">まずは正確なスクワットを1回行ってください。</string>
-    <string name="alarmfiring_squats_remaining">残り %1$s 回のスクワット。</string>
+    <plurals name="alarmfiring_squats_remaining">
+        <item quantity="other">残り %1$d 回のスクワット。</item>
+    </plurals>
     <string name="alarmfiring_push_ups">%1$s / %2$s 腕立て伏せ</string>
     <string name="alarmfiring_start_your_first_push_up">最初の腕立て伏せを始めてください。</string>
     <string name="alarmfiring_push_ups_remaining">残り %1$s 回の腕立て伏せ。</string>
     <string name="alarmfiring_seconds">%1$s / %2$s 秒</string>
     <string name="alarmfiring_tap_start_and_hold_position">[開始] をタップして姿勢を維持してください。</string>
-    <string name="alarmfiring_seconds_remaining">残り %1$s 秒。</string>
+    <plurals name="alarmfiring_seconds_remaining">
+        <item quantity="other">残り %1$d 秒。</item>
+    </plurals>
     <string name="alarmfiring_not_connected_to_wi_fi_yet">Wi-Fiにまだ接続されていません。</string>
     <string name="alarmfiring_connected_to">接続先: %1$s</string>
     <string name="alarmfiring_complete_2">%1$s%% 完了</string>
@@ -2197,7 +2210,9 @@
     <string name="stats_grant_sleep_data_access_in_settings">起床時の挙動を直近の睡眠と比較するには、設定で睡眠データへのアクセスを許可してください。</string>
     <string name="stats_recent_health_connect_sessions_stay_local">直近のHealth Connectセッションはローカルに保持され、アラーム履歴の横に表示されます。</string>
     <string name="stats_sleep_data_access_is_granted_but">睡眠データへのアクセスは許可されていますが、直近の睡眠セッションは見つかりませんでした。</string>
-    <string name="stats_retries">再試行 %1$s 回</string>
+    <plurals name="stats_retries">
+        <item quantity="other">再試行 %1$d 回</item>
+    </plurals>
     <string name="stats_sonar_session">Sonarセッション</string>
     <string name="stats_fired_early">早めに作動</string>
     <string name="stats_reached_target">目標に到達</string>
@@ -2498,7 +2513,9 @@
     <string name="notif_direct_boot_channel_description">再起動後にデバイスのロックが解除される前のフォールバックアラーム</string>
     <string name="bedtime_countdown_title">まもなくリラックス時間</string>
     <string name="bedtime_countdown_subtext">就寝カウントダウン</string>
-    <string name="notif_missed_auto_silenced">%2$s の %1$s は %3$d 分後に自動消音されました</string>
+    <plurals name="notif_missed_auto_silenced">
+        <item quantity="other">%2$s の %1$s は %3$d 分後に自動消音されました</item>
+    </plurals>
     <string name="bedtime_dnd_status_off">オフ</string>
     <string name="bedtime_dnd_status_needs_access">DNDアクセスが必要</string>
     <string name="bedtime_dnd_status_sync_failed">ルールの同期失敗</string>
@@ -2788,6 +2805,8 @@
     <string name="time_unit_m">%1$d分</string>
     <string name="time_unit_now">0分</string>
     <string name="time_unit_less_than_1m">1分未満</string>
+    <string name="widget_minutes_earlier">-%1$d分</string>
+    <string name="widget_minutes_later">+%1$d分</string>
     <string name="alarm_edit_section_dismiss_action">停止後のアクション</string>
     <string name="alarm_edit_section_dismiss_action_description">このアラームを止めた直後に、自動化をひとつ実行します。</string>
     <string name="alarm_edit_spotify_not_recognised">Spotifyのリンクではないため、保存時に削除されます。Spotifyの共有メニューから曲、アルバム、プレイリストのリンクをコピーしてください。</string>
@@ -3003,6 +3022,7 @@
     <string name="bedtime_duration_minutes">%1$d分</string>
     <string name="bedtime_duration_seconds">%1$d秒</string>
     <string name="bedtime_duration_minutes_seconds">%1$d分%2$d秒</string>
+    <string name="bedtime_stay_up_hours">+%1$d時間</string>
     <string name="bedtime_sleep_cycle_option">%1$s（%2$s）</string>
     <string name="bedtime_next_alarm_at">次のアラーム: %1$s</string>
     <string name="bedtime_no_alarm_set">アラーム未設定</string>

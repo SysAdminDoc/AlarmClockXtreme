@@ -157,9 +157,8 @@ internal fun SleepSoundsSection(
             tapers.forEach { seconds ->
                 AppFilterChip(
                     label = when {
-                        seconds < 60 -> "${seconds}s"
                         seconds % 60 == 0 -> stringResource(R.string.bedtime_min, seconds / 60)
-                        else -> "${seconds}s"
+                        else -> stringResource(R.string.bedtime_duration_seconds, seconds)
                     },
                     selected = state.sleepSoundFadeSeconds == seconds,
                     onClick = { viewModel.setSleepSoundFadeSeconds(seconds) },

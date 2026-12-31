@@ -3273,8 +3273,9 @@ class AlarmService : Service() {
                 )
             )
             .setContentText(
-                getString(
-                    R.string.notif_missed_auto_silenced,
+                resources.getQuantityString(
+                    R.plurals.notif_missed_auto_silenced,
+                    autoSilenceMinutes.toInt(),
                     label,
                     timeStr,
                     autoSilenceMinutes

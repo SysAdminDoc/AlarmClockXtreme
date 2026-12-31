@@ -47,6 +47,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import kotlin.math.abs
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
 
@@ -337,7 +338,7 @@ internal fun HealthConnectSleepSection(
                 color = if (summary.permissionGranted) DismissGreen else SnoozeYellow
             )
             AppStatusChip(
-                label = stringResource(R.string.bedtime_sessions, summary.sessionsRead),
+                label = pluralStringResource(R.plurals.bedtime_sessions, summary.sessionsRead, summary.sessionsRead),
                 icon = Icons.Default.Bedtime,
                 color = if (summary.sessionsRead > 0) MaterialTheme.colorScheme.primary else TextMuted
             )

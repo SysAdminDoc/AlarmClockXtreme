@@ -634,7 +634,8 @@ fun PvtChallengeView(
                     failed -> stringResource(R.string.alarmfiring_too_slow_ntry_again)
                     stimulusShown -> stringResource(R.string.alarmfiring_tap)
                     waiting -> stringResource(R.string.alarmfiring_wait)
-                    lastReaction != null && lastReaction >= 0 -> "${lastReaction} ms"
+                    lastReaction != null && lastReaction >= 0 ->
+                        stringResource(R.string.challenge_pvt_reaction, lastReaction.toInt())
                     lastReaction != null && lastReaction < 0 -> stringResource(R.string.alarmfiring_too_early)
                     else -> stringResource(R.string.alarmfiring_tap_to_start)
                 },

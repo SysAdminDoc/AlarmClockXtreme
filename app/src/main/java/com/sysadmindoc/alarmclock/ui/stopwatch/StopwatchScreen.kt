@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 import com.sysadmindoc.alarmclock.R
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import java.util.Locale
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
@@ -141,7 +142,7 @@ fun StopwatchScreen(
                     }
                 )
                 AppStatusChip(
-                    label = stringResource(R.string.stopwatch_laps, state.laps.size),
+                    label = pluralStringResource(R.plurals.stopwatch_laps, state.laps.size, state.laps.size),
                     icon = Icons.Default.Flag,
                     color = if (state.laps.isEmpty()) TextMuted else MaterialTheme.colorScheme.primary,
                     // Start, pause, resume and reset all change only the chip

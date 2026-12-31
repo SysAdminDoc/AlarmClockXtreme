@@ -339,6 +339,8 @@ fun AlarmFiringScreen(
         )
         else -> ""
     }
+    // Swipe only draws no Dismiss button to tap.
+    val swipeToStop = if (showButtonControls) R.string.firing_status_swipe_to_stop else R.string.firing_swipe_left_dismiss
     val statusLine = when {
         state.canDismiss && holdToDismissEnabled && !offersSnooze ->
             stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
@@ -347,14 +349,14 @@ fun AlarmFiringScreen(
         state.canDismiss && holdToDismissEnabled ->
             stringResource(R.string.firing_status_hold_or_snooze, holdDurationSeconds)
         state.canDismiss && !offersSnooze && !showSwipeControls -> stringResource(R.string.firing_status_tap_to_stop)
-        state.canDismiss && !offersSnooze -> stringResource(R.string.firing_status_swipe_to_stop)
+        state.canDismiss && !offersSnooze -> stringResource(swipeToStop)
         state.canDismiss && !showSwipeControls -> stringResource(R.string.firing_status_tap_or_snooze)
         state.canDismiss -> stringResource(R.string.firing_status_swipe_or_snooze)
         locationDismissActive && state.wakeChallengeReady -> locationDismissMessage
         challenge == null && holdToDismissEnabled ->
             stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
         challenge == null && !showSwipeControls -> stringResource(R.string.firing_status_tap_to_stop)
-        challenge == null -> stringResource(R.string.firing_status_swipe_to_stop)
+        challenge == null -> stringResource(swipeToStop)
         else -> challenge.statusDescription()
     }
     val holdButtonHint = stringResource(R.string.firing_hold_button_hint, holdDurationSeconds)
