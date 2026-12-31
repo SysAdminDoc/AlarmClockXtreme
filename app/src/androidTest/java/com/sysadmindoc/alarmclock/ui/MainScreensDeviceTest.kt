@@ -54,6 +54,8 @@ class MainScreensDeviceTest {
     /** Past the welcome pages, with one alarm that never rings during the run. */
     private val returningUser = object : ExternalResource() {
         override fun before() {
+            shell("input keyevent KEYCODE_WAKEUP")
+            shell("wm dismiss-keyguard")
             context.getSharedPreferences("app_prefs", 0).edit()
                 .putBoolean("onboarding_complete_v1", true)
                 .putBoolean("default_alarm_seeded", true)

@@ -57,7 +57,7 @@ class AlarmFireReliabilitySmokeTest {
     private var triggerAt = 0L
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp(): Unit = runBlocking {
         grantNotificationPermission()
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
@@ -65,7 +65,7 @@ class AlarmFireReliabilitySmokeTest {
     }
 
     @After
-    fun tearDown() = runBlocking {
+    fun tearDown(): Unit = runBlocking {
         if (alarmId != 0L) {
             runCatching {
                 context.startService(

@@ -56,7 +56,7 @@ class FullScreenPostGroupingTest {
     private var alarmId = 0L
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp(): Unit = runBlocking {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             instrumentation.uiAutomation.grantRuntimePermission(
                 context.packageName,
@@ -81,16 +81,15 @@ class FullScreenPostGroupingTest {
     }
 
     @After
-    fun tearDown() = runBlocking {
+    fun tearDown(): Unit = runBlocking {
         WakeConfirmReceiver.cancel(context, alarmId)
         AlarmFullScreenFallback.stopTone(context)
         finish(WakeConfirmActivity::class.java)
         finish(AlarmFiringActivity::class.java)
         notificationManager.cancelAll()
         entryPoint.alarmRepository().deleteById(alarmId)
+        unlock()
         shell("locksettings clear --old $PIN")
-        shell("input keyevent KEYCODE_WAKEUP")
-        shell("wm dismiss-keyguard")
     }
 
     @Test
@@ -147,6 +146,16 @@ class FullScreenPostGroupingTest {
         waitUntil { !powerManager.isInteractive && keyguardManager.isDeviceLocked }
         assertTrue("The screen is still on", !powerManager.isInteractive)
         assertTrue("The PIN lock isn't up", keyguardManager.isDeviceLocked)
+    }
+
+    /** Comes before the PIN is removed: doing that to a locked phone leaves Android 16's lock screen stuck. */
+    private suspend fun unlock() {
+        shell("input keyevent KEYCODE_WAKEUP")
+        shell("wm dismiss-keyguard")
+        delay(1_000L)
+        shell("input text $PIN")
+        shell("input keyevent KEYCODE_ENTER")
+        waitUntil { !keyguardManager.isKeyguardLocked }
     }
 
     private suspend fun assertOpened(screen: Class<out Activity>, notificationId: Int) {

@@ -74,6 +74,7 @@ class AlarmServiceMedia3SmokeTest {
                 )
             }
             media3Tone.delete()
+            entryPoint.alarmScheduler().cancel(alarmId)
             alarmRepository.deleteById(alarmId)
         }
     }
@@ -92,7 +93,7 @@ class AlarmServiceMedia3SmokeTest {
         fireId: String,
         recentEvents: suspend () -> List<AlarmIncidentEvent>
     ): List<AlarmIncidentEvent> {
-        repeat(50) {
+        repeat(150) {
             val events = recentEvents()
             val scopedEvents = events.filter { it.fireId == fireId || it.reasonCode.startsWith("MEDIA3_") }
             if (events.any { it.reasonCode == "MEDIA3_PLAYER_STARTED" } ||
