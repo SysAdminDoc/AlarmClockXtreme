@@ -377,6 +377,10 @@ class AlarmService : Service() {
     private val isForeground = AtomicBoolean(false)
     // The alarm ringing without a foreground service behind its notification.
     private val unprotectedAlarm = AtomicReference<Alarm?>(null)
+    // The alarm the ringing notification is about, for putting it back after a swipe.
+    @Volatile
+    private var notifiedAlarm: Alarm? = null
+    private val swipeWatcher = RingSwipeWatcher(this, NOTIFICATION_ID) { putNotificationBack() }
     // v1.5.1: Guard against re-entering startAudio() from the internet-radio
     // error path — if both the radio and the default fallback fail, we could
     // otherwise leak orphaned playback instances.
@@ -1153,6 +1157,8 @@ class AlarmService : Service() {
         if (isForeground.compareAndSet(true, false)) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
+        swipeWatcher.stop()
+        notifiedAlarm = null
         // It can be up with no foreground service behind it, left by an
         // earlier run of this service or by the fallback screen.
         unprotectedAlarm.set(null)
@@ -1181,7 +1187,12 @@ class AlarmService : Service() {
         )
     }
 
-    private fun buildAlarmNotification(alarm: Alarm, forceFullScreen: Boolean = false): Notification {
+    private fun buildAlarmNotification(
+        alarm: Alarm,
+        forceFullScreen: Boolean = false,
+        putBack: Boolean = false
+    ): Notification {
+        if (!putBack) notifiedAlarm = alarm
         val testRun = currentIsTest
         val fullScreenPi = AlarmFireDismissContract.firingPendingIntent(
             this, alarm.id, currentScheduledAt, currentFireId, testRun
@@ -1250,10 +1261,12 @@ class AlarmService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(ALARM_NOTIFICATION_COLOR)
             .setColorized(true)
-            .setRingingScreen(fullScreenPi, appOpen = appOpenForRingingPost(forceFullScreen))
+            .setRingingScreen(fullScreenPi, appOpen = putBack || appOpenForRingingPost(forceFullScreen))
+            .setDeleteIntent(swipeWatcher.deleteIntent())
             .setOngoing(true)
             .setAutoCancel(false)
             .apply {
+                if (putBack) setPutBack()
                 // Dropped once a challenge alarm has spent its snooze cap, or
                 // when snooze is switched off for this alarm or its cutoff has
                 // come, so the notification cannot offer a way out the screen
@@ -1350,6 +1363,15 @@ class AlarmService : Service() {
                 refreshFiringNotification(alarm)
             }
         }
+    }
+
+    /** The user swiped the notification away while the alarm still rings. */
+    private fun putNotificationBack() {
+        val alarm = notifiedAlarm?.takeIf { it.id == currentAlarmId } ?: return
+        val nm = getSystemService(NotificationManager::class.java)
+        runCatching { nm.notify(NOTIFICATION_ID, buildAlarmNotification(alarm, putBack = true)) }
+        // A dismissal on another thread may have taken it down just before.
+        if (notifiedAlarm == null) nm.cancel(NOTIFICATION_ID)
     }
 
     private fun activateAlarmMediaSession(reasonCode: String) {
@@ -3438,6 +3460,7 @@ class AlarmService : Service() {
         backupSoundJob?.cancel()
         flashlightJob?.cancel()
         stopAlarmPlayback()
+        swipeWatcher.stop()
         handOverUnprotectedRing()
         wakeLock?.let {
             if (it.isHeld) it.release()

@@ -149,6 +149,47 @@ class UnprotectedRingTest {
     }
 
     @Test
+    fun `swiped away while it rings the notification comes back without a second alert`() {
+        BootAllowanceService.refused = { false }
+        val service = ring()
+        await("a swipe would go unnoticed") { card()?.deleteIntent != null }
+        val posted = card()!!
+
+        swipeAway(posted)
+
+        await("the ring was left without its buttons") { card() != null }
+        val back = card()!!
+        assertNull("it opened the ringing screen again", back.fullScreenIntent)
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, back.groupAlertBehavior)
+        assertNotNull(back.contentIntent)
+        assertEquals(posted.actions.map { it.title.toString() }, back.actions.map { it.title.toString() })
+
+        swipeAway(back)
+        await("only the first swipe was undone") { card() != null }
+
+        service.onStartCommand(AlarmFireDismissContract.dismissServiceIntent(app, 9L, due, "fire-9"), 0, 2)
+        await("the notification outlived the alarm") { card() == null }
+        service.onDestroy()
+    }
+
+    @Test
+    fun `a swipe that arrives after the dismissal changes nothing`() {
+        BootAllowanceService.refused = { false }
+        val service = ring()
+        await("a swipe would go unnoticed") { card()?.deleteIntent != null }
+        val swiped = card()!!
+        service.onStartCommand(AlarmFireDismissContract.dismissServiceIntent(app, 9L, due, "fire-9"), 0, 2)
+        await("the notification outlived the alarm") { card() == null }
+        while (shadowOf(app).nextStartedService != null) Unit
+
+        swipeAway(swiped)
+
+        assertNull("a dismissed alarm put its notification back", card())
+        assertNull("a dismissed alarm started its service again", shadowOf(app).nextStartedService)
+        service.onDestroy()
+    }
+
+    @Test
     fun `with storage unreadable the screen and the tone come up without the label`() {
         val entryPoint = mockk<AlarmClockApp.AppEntryPoint>(relaxed = true)
         coEvery { entryPoint.alarmRepository().getById(any()) } throws IllegalStateException("disk")
@@ -236,6 +277,13 @@ class UnprotectedRingTest {
             it.weatherRepository = mockk(relaxed = true)
             it.calendarRepository = mockk(relaxed = true)
         }
+    }
+
+    /** What Android does with a swipe: the notification goes and its delete intent runs. */
+    private fun swipeAway(notification: Notification) {
+        notifications.cancel(AlarmService.NOTIFICATION_ID)
+        notification.deleteIntent.send()
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun card(): Notification? = shadowOf(notifications).getNotification(AlarmService.NOTIFICATION_ID)

@@ -370,6 +370,35 @@ class TimerAlarmServiceTest {
         assertTrue(TimerAlarmService.finished.value.isEmpty())
     }
 
+    // Android 14 is where an ongoing notification can be swiped away.
+    @Test
+    @Config(sdk = [34])
+    fun `swiped away while it rings the notification comes back quietly, and never after stop`() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        service.onStartCommand(fireIntent(4, "Tea"), 0, 1)
+        val posted = requireNotNull(shadowOf(service).lastForegroundNotification)
+        manager.cancel(TimerAlarmService.NOTIFICATION_ID)
+
+        posted.deleteIntent.send()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val back = shadowOf(manager).getNotification(TimerAlarmService.NOTIFICATION_ID)
+        assertNotNull("a ringing timer was left without Stop", back)
+        assertNull("it opened the finished screen again", back!!.fullScreenIntent)
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, back.groupAlertBehavior)
+        assertEquals(posted.actions.map { it.title.toString() }, back.actions.map { it.title.toString() })
+
+        service.onStartCommand(
+            Intent(context, TimerAlarmService::class.java).setAction(TimerAlarmService.ACTION_DISMISS_ALL),
+            0,
+            2
+        )
+        manager.cancel(TimerAlarmService.NOTIFICATION_ID)
+        back.deleteIntent.send()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNull(shadowOf(manager).getNotification(TimerAlarmService.NOTIFICATION_ID))
+    }
+
     @Test
     fun `the finished text names a lone timer and counts several`() {
         assertEquals("Timer", finishedTimersText(context, emptyList()))

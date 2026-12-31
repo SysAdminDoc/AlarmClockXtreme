@@ -23,6 +23,8 @@ import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
+import com.sysadmindoc.alarmclock.service.RingSwipeWatcher
+import com.sysadmindoc.alarmclock.service.setPutBack
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,6 +139,9 @@ class TimerAlarmService : Service() {
     private val alerts = TimerAlertBatch()
     private val handler = Handler(Looper.getMainLooper())
     private val autoStop = Runnable { autoSilenceAndStop() }
+    private val swipeWatcher = RingSwipeWatcher(this, NOTIFICATION_ID) {
+        if (!alerts.isEmpty) refreshNotification(putBack = true)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -210,15 +215,16 @@ class TimerAlarmService : Service() {
         ringing.value = alerts.snapshot()
     }
 
-    private fun refreshNotification() {
+    private fun refreshNotification(putBack: Boolean = false) {
         runCatching {
             getSystemService(android.app.NotificationManager::class.java)
-                ?.notify(NOTIFICATION_ID, buildNotification())
+                ?.notify(NOTIFICATION_ID, buildNotification(putBack = putBack))
         }
     }
 
     internal fun buildNotification(
-        hidePublicLabel: Boolean = TimerNotifications.shouldHidePublicLabels(this)
+        hidePublicLabel: Boolean = TimerNotifications.shouldHidePublicLabels(this),
+        putBack: Boolean = false
     ): android.app.Notification {
         // MainActivity can't show over the lock screen, so a locked phone woke
         // to its own lock screen with the app behind it. The full-screen intent
@@ -263,7 +269,8 @@ class TimerAlarmService : Service() {
             .setColorized(true)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setFullScreenIntent(fullScreen, true)
+            .apply { if (putBack) setPutBack() else setFullScreenIntent(fullScreen, true) }
+            .setDeleteIntent(swipeWatcher.deleteIntent())
             .setContentIntent(openApp)
             .addAction(R.drawable.ic_alarm, getString(R.string.notif_timer_stop_action), stop)
             .also { builder ->
@@ -414,6 +421,7 @@ class TimerAlarmService : Service() {
         vibrator = null
         releaseWakeLock()
         publishFinished()
+        swipeWatcher.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -425,6 +433,7 @@ class TimerAlarmService : Service() {
         mediaPlayer = null
         runCatching { vibrator?.cancel() }
         releaseWakeLock()
+        swipeWatcher.stop()
         // Nothing rings once the service is gone, so the screen closes too.
         ringing.value = emptyList()
         super.onDestroy()
