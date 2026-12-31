@@ -27,9 +27,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -71,6 +73,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
+import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
@@ -89,7 +92,9 @@ data class RingtoneItem(
     val uri: String,
     val isDefault: Boolean = false,
     val isSilent: Boolean = false,
-    val isBundledMelodic: Boolean = false
+    val isBundledMelodic: Boolean = false,
+    /** A classic alarm sound or wake-up song shipped in the APK. */
+    val bundled: BundledAlarmTones.Tone? = null
 )
 
 /**
@@ -494,7 +499,7 @@ private fun RingtoneRow(
     val accent = when {
         ringtone.isSilent -> SnoozeYellow
         ringtone.isDefault -> DismissGreen
-        ringtone.isBundledMelodic -> AccentBlue
+        ringtone.isBundledMelodic || ringtone.bundled != null -> AccentBlue
         isSelected || isPlaying -> MaterialTheme.colorScheme.primary
         ringtone.title.contains("(notification)", ignoreCase = true) -> AccentBlue
         else -> TextSecondary
@@ -523,6 +528,8 @@ private fun RingtoneRow(
                     imageVector = when {
                         ringtone.isSilent -> Icons.AutoMirrored.Filled.VolumeOff
                         isPlaying -> Icons.Default.Stop
+                        ringtone.bundled?.kind == BundledAlarmTones.Kind.SONG -> Icons.Default.MusicNote
+                        ringtone.bundled != null -> Icons.Default.Alarm
                         ringtone.title.contains("(notification)", ignoreCase = true) -> Icons.Default.Notifications
                         else -> Icons.AutoMirrored.Filled.VolumeUp
                     },
@@ -568,6 +575,24 @@ private fun RingtoneRow(
                         label = stringResource(R.string.ringtone_melodic_chip),
                         color = AccentBlue
                     )
+                    ringtone.bundled != null -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppStatusChip(
+                            label = stringResource(
+                                if (ringtone.bundled.kind == BundledAlarmTones.Kind.SONG) {
+                                    R.string.ringtone_chip_song
+                                } else {
+                                    R.string.ringtone_chip_classic
+                                }
+                            ),
+                            color = AccentBlue
+                        )
+                        if (ringtone.bundled.explicit) {
+                            AppStatusChip(
+                                label = stringResource(R.string.ringtone_chip_explicit),
+                                color = AccentRed
+                            )
+                        }
+                    }
                     ringtone.isSilent -> AppStatusChip(
                         label = stringResource(R.string.ringtone_quiet_mode),
                         color = SnoozeYellow
@@ -609,6 +634,7 @@ private fun ringtoneTitle(ringtone: RingtoneItem): String = when {
     ringtone.isDefault -> stringResource(R.string.ringtone_default_alarm)
     ringtone.isSilent -> stringResource(R.string.ringtone_silent)
     ringtone.isBundledMelodic -> stringResource(R.string.ringtone_melodic_wake_chime)
+    ringtone.bundled != null -> stringResource(ringtone.bundled.titleRes)
     else -> ringtone.title
 }
 
@@ -617,6 +643,7 @@ private fun ringtoneSubtitle(ringtone: RingtoneItem): String? = when {
     ringtone.isDefault -> stringResource(R.string.ringtone_uses_your_device_s_current_default)
     ringtone.isSilent -> stringResource(R.string.ringtone_no_audio_best_paired_with_vibration)
     ringtone.isBundledMelodic -> stringResource(R.string.ringtone_melodic_wake_chime_subtitle)
+    ringtone.bundled != null -> stringResource(ringtone.bundled.subtitleRes)
     else -> null
 }
 
@@ -625,6 +652,19 @@ private fun ringtoneSearchText(context: Context, ringtone: RingtoneItem): String
     if (ringtone.isDefault) append(' ').append(context.getString(R.string.ringtone_search_terms_default))
     if (ringtone.isSilent) append(' ').append(context.getString(R.string.ringtone_search_terms_silent))
     if (ringtone.isBundledMelodic) append(' ').append(context.getString(R.string.ringtone_search_terms_melodic))
+    ringtone.bundled?.let { tone ->
+        append(' ').append(context.getString(tone.subtitleRes))
+        append(' ').append(
+            context.getString(
+                if (tone.kind == BundledAlarmTones.Kind.SONG) {
+                    R.string.ringtone_search_terms_song
+                } else {
+                    R.string.ringtone_search_terms_classic
+                }
+            )
+        )
+        if (tone.explicit) append(' ').append(context.getString(R.string.ringtone_search_terms_explicit))
+    }
 }
 
 internal fun ringtoneEnumerationWarning(context: Context, youTubeAvailable: Boolean): String =
@@ -647,6 +687,13 @@ internal fun loadRingtones(context: Context): RingtoneLoadResult {
         isBundledMelodic = true
     )
     ringtones += RingtoneItem(context.getString(R.string.ringtone_silent), "", isSilent = true)
+    BundledAlarmTones.all.forEach { tone ->
+        ringtones += RingtoneItem(
+            title = context.getString(tone.titleRes),
+            uri = BundledAlarmTones.uri(context.packageName, tone).toString(),
+            bundled = tone
+        )
+    }
 
     val alarmManager = RingtoneManager(context).apply {
         setType(RingtoneManager.TYPE_ALARM)

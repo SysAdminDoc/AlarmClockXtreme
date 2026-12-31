@@ -56,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
@@ -958,15 +959,19 @@ internal fun AlarmEditUiState.challengeSummary(): String {
 }
 
 @Composable
-internal fun AlarmEditUiState.soundSummary(): String = stringResource(
-    when {
-        internetRadioUrl.isNotBlank() -> R.string.alarm_edit_internet_radio
-        spotifyUri.isNotBlank() -> R.string.alarm_edit_spotify_short
-        ringtoneUri == "silent" -> R.string.alarm_edit_silent_wake
-        ringtoneUri.isBlank() -> R.string.alarm_edit_default_sound
-        else -> R.string.alarm_edit_custom_tone
-    }
-)
+internal fun AlarmEditUiState.soundSummary(): String {
+    val packageName = LocalContext.current.packageName
+    return stringResource(
+        when {
+            internetRadioUrl.isNotBlank() -> R.string.alarm_edit_internet_radio
+            spotifyUri.isNotBlank() -> R.string.alarm_edit_spotify_short
+            ringtoneUri == "silent" -> R.string.alarm_edit_silent_wake
+            ringtoneUri.isBlank() -> R.string.alarm_edit_default_sound
+            BundledAlarmTones.isBuiltIn(packageName, ringtoneUri) -> R.string.alarm_edit_built_in_tone
+            else -> R.string.alarm_edit_custom_tone
+        }
+    )
+}
 
 @Composable
 internal fun shiftPatternDescription(pattern: ShiftPattern): String = stringResource(

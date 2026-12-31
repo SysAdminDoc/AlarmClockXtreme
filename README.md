@@ -64,7 +64,7 @@ Choose a quick math problem or build a chain of challenges. The list also includ
 
 ### Sound and automation that fit your routine
 
-Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
+Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm clock sounds, from a quartz clock's four quick beeps to a wind-up twin bell, and they play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
 
 ### Useful after the alarm stops
 
@@ -76,7 +76,7 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 |---|---|
 | Scheduling | Exact alarms, date-specific alarms, solar offsets, shift patterns, calendar-tag skips, profiles, groups, manual order, shareable alarm links, and a Test now ring that leaves the schedule alone |
 | Wake-up | Thirty challenge types, mission chains, adaptive math, progressive snooze, hold-to-dismiss, wake confirmation, and a guardian contact |
-| Sound | Gradual volume, vibration patterns, ringtone pools, Spotify, HTTPS radio, YouTube audio in the Play build, and haptic-only alarms |
+| Sound | Gradual volume, vibration patterns, built-in classic alarm sounds, ringtone pools, Spotify, HTTPS radio, YouTube audio in the Play build, and haptic-only alarms |
 | Context | Weather, air quality, NWS alerts in the US, calendar events, public holidays, sunrise and sunset, plus optional RSS news |
 | Bedtime | Sleep goal, wind-down checklist, breathing timer, night clock, chronotype estimate, local Sonar summaries, and Health Connect in the Play build |
 | Reliability | Reboot restore, Direct Boot fallback, missed-alarm watchdog, wake-readiness checks, local diagnostics, and encrypted backup |
@@ -215,3 +215,5 @@ Bug reports and focused pull requests are welcome. Please include the Android ve
 ## License
 
 [Apache License 2.0](LICENSE)
+
+The classic alarm sounds are synthesized from scratch by [scripts/tones/make_classic_tones.py](scripts/tones/make_classic_tones.py), with nothing sampled, and ship under the same license.

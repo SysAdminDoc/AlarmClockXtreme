@@ -59,6 +59,7 @@ import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
+import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
@@ -124,6 +125,7 @@ internal fun LazyListScope.alarmEditSoundSections(
         }
 
         val soundContext = LocalContext.current
+        val bundledTone = BundledAlarmTones.find(state.ringtoneUri)
         SettingsRow(
             label = stringResource(R.string.alarm_edit_alarm_sound),
             trailing = {
@@ -133,6 +135,7 @@ internal fun LazyListScope.alarmEditSoundSections(
                         state.ringtoneUri == "silent" -> stringResource(R.string.alarm_edit_silent)
                         AlarmToneFallback.isBundledMelodicTone(soundContext.packageName, state.ringtoneUri) ->
                             stringResource(R.string.ringtone_melodic_wake_chime)
+                        bundledTone != null -> stringResource(bundledTone.titleRes)
                         else -> stringResource(R.string.alarm_edit_custom)
                     },
                     onClick = onOpenRingtonePicker

@@ -65,6 +65,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.ui.alarmlist.repeatLabel
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
@@ -365,6 +366,7 @@ private fun Alarm.soundSummary(): String {
         internetRadioUrl.isNotBlank() -> stringResource(R.string.share_sound_radio)
         spotifyUri.isNotBlank() -> stringResource(R.string.share_sound_spotify)
         ringtoneUri == "silent" -> stringResource(R.string.share_sound_silent)
+        BundledAlarmTones.isBuiltIn(LocalContext.current.packageName, ringtoneUri) -> stringResource(R.string.share_sound_built_in)
         ringtoneUri.isNotBlank() -> stringResource(R.string.share_sound_custom)
         else -> stringResource(R.string.share_sound_default)
     }
@@ -372,7 +374,9 @@ private fun Alarm.soundSummary(): String {
 
 /** The private references a shared alarm carries, as string resource ids. */
 internal fun Alarm.sharedImportRiskLabelRes(): List<Int> = buildList {
-    if (ringtoneUri.isNotBlank() || ringtonePool.isNotBlank()) add(R.string.share_risk_custom_sound)
+    // A tone that ships in the app plays the same on the phone that imports the alarm.
+    val customTone = ringtoneUri.isNotBlank() && BundledAlarmTones.find(ringtoneUri) == null
+    if (customTone || ringtonePool.isNotBlank()) add(R.string.share_risk_custom_sound)
     if (spotifyUri.isNotBlank()) add(R.string.share_risk_spotify)
     if (internetRadioUrl.isNotBlank()) add(R.string.share_risk_radio)
     if (guardianEnabled || guardianPhone.isNotBlank()) add(R.string.share_risk_guardian)

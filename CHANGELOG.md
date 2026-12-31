@@ -6,6 +6,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Added
 
+- Seven classic alarm clock sounds are built into the tone picker: a quartz clock's four quick beeps, a clock-radio buzzer, a wind-up twin bell, a rotary phone, a school bell, a cuckoo clock and an 8-bit riser. They play with no connection, stay with an alarm through backups and share links, and the alarm editor shows each one by name.
 - Each alarm can set how hard its memory challenges are. The memory grid can be 3×3, 4×4 or 5×5 with 3 to 10 tiles to remember, Simon Says can play a set number of steps instead of a random 4 to 6, and emoji memory can deal 4 to 10 pairs. The sizes come along in backups, and alarms you already have keep the sizes they had (#80).
 - "Ring again when you stop" in Settings keeps the alarm quiet while you work on a challenge. Every tap, typed letter or rep counts, and after 5 to 30 seconds with none (you pick how long) it rings at full volume until you carry on. It's off until you choose a time (#78).
 - The challenge volume can go all the way down to muted (#78).
@@ -59,6 +60,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Fixed
 
+- An alarm on a built-in tone said "Custom tone" in the editor's summary and "Custom ringtone" when someone opened a shared link to it. Both now say it's a built-in tone, and a shared alarm on one of the new built-in sounds no longer warns that its sound might be missing.
 - Hardened the wake-up check prompt and full-screen alarm fallback against Android 16 silent auto-grouping by assigning explicit unique notification groups with `GROUP_ALERT_ALL`, and isolated `WakeConfirmActivity` in its own `singleInstance` lock-screen task with `showOnLockScreen`, `FLAG_KEEP_SCREEN_ON`, and live `onNewIntent` countdown updates.
 - Background jobs that run once work again in the release build. Shrinking the app stripped something WorkManager builds on the fly, so every one of those jobs failed. The home screen widget stopped updating, alarms stopped starting a Hue or DIRIGERA sunrise, webhook retries never ran, and the full reschedule after a restart or an app update never finished. Repeating jobs weren't affected (#85, #63).
 - A Spotify alarm on a locked or sleeping phone opens Spotify again instead of going straight to the backup tone. Android quietly blocks an app from opening another app while nothing of it is on screen, so the app now waits for its ringing screen before it opens Spotify. If Spotify opens the playlist paused, it gets a play press (#82, #53).
