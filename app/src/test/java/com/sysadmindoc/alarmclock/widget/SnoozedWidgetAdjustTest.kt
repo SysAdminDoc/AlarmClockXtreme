@@ -16,6 +16,7 @@ import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import dagger.hilt.android.EntryPointAccessors
 import io.mockk.mockk
 import java.time.DayOfWeek
+import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -150,5 +151,30 @@ class SnoozedWidgetAdjustTest {
         assertEquals(plain.nextTriggerTime + 10 * 60_000L, after.nextTriggerTime)
         assertEquals(0, AlarmRuntimeState.snoozeCount(context, plain.id))
         assertEquals(0L, AlarmRuntimeState.snoozedUntil(context, plain.id))
+    }
+
+    /** Any pass that worked the ring out again put the old time back. */
+    @Test
+    fun `a repeating alarm keeps the ten minutes through a full reschedule`() {
+        val scheduler = EntryPointAccessors.fromApplication(
+            context,
+            AlarmClockApp.AppEntryPoint::class.java
+        ).alarmScheduler()
+        val at = LocalTime.now().plusHours(12)
+        val id = await {
+            repository.save(Alarm(hour = at.hour, minute = at.minute, repeatDays = DayOfWeek.entries.toSet()))
+        }
+        ids += id
+        await { scheduler.schedule(repository.getById(id)!!) }
+        val normal = await { repository.getById(id) }!!.nextTriggerTime
+
+        tapPlusTen()
+        await { scheduler.rescheduleAll(forceRecalculate = true) }
+
+        assertEquals(normal + 10 * 60_000L, await { repository.getById(id) }!!.nextTriggerTime)
+        await { scheduler.handleAlarmFired(id, firedScheduledAt = normal + 10 * 60_000L) }
+        val after = await { repository.getById(id) }!!
+        assertEquals("", after.oneOffRingAt)
+        assertTrue("the next day, at its own time", after.nextTriggerTime > normal + 12 * 60 * 60_000L)
     }
 }

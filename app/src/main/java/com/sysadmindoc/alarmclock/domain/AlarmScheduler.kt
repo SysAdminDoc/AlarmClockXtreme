@@ -53,7 +53,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -163,8 +166,10 @@ class AlarmScheduler @Inject constructor(
         // alarm stayed silent until the next reboot or settings change. Armed
         // past the pause, it comes back by itself and a reboot keeps it there.
         val currentSettings = preferencesManager.getCurrentSettings()
+        val oneOffAhead = settledOneOff(sanitizedAlarm, notBeforeMillis)
         val withoutPause = maxOf(notBeforeMillis, skippedThrough(sanitizedAlarm))
         val floor = maxOf(withoutPause, pauseEnd(currentSettings, sanitizedAlarm))
+        val oneOff = oneOffAhead?.takeUnless { isRuledOut(it, sanitizedAlarm, floor, currentSettings) }
 
         var triggerTime = if (floor > System.currentTimeMillis()) {
             calculator.calculate(
@@ -173,6 +178,10 @@ class AlarmScheduler @Inject constructor(
             )
         } else {
             calculator.calculate(sanitizedAlarm)
+        }
+        if (oneOff != null && oneOff.goesBefore(triggerTime, sanitizedAlarm)) {
+            armOneOff(sanitizedAlarm, oneOff, scheduleReasonCode, requestWidgetUpdate)
+            return
         }
         if (triggerTime <= System.currentTimeMillis()) {
             disarm(sanitizedAlarm.id)
@@ -317,6 +326,12 @@ class AlarmScheduler @Inject constructor(
             }
         }
 
+        // A normal ring that stood before the changed one has moved past it.
+        if (oneOff != null && oneOff.goesBefore(triggerTime, sanitizedAlarm)) {
+            armOneOff(sanitizedAlarm, oneOff, scheduleReasonCode, requestWidgetUpdate)
+            return
+        }
+
         val occurrence = triggerTime
         var effectiveScheduleReason = scheduleReasonCode
         if (sanitizedAlarm.weatherEarlyMinutes > 0 && triggerTime > 0) {
@@ -421,6 +436,146 @@ class AlarmScheduler @Inject constructor(
         val everyAlarm = if (settings.isPaused(now)) settings.pauseUntilMillis else 0L
         val ownPause = if (alarm.isPausedAt(now)) alarm.pausedUntilMillis - 1L else 0L
         return maxOf(everyAlarm, ownPause)
+    }
+
+    /**
+     * The changed next ring [alarm] still has to come, or null. One that is
+     * behind us is taken off the row. Its normal ring that day is done with it
+     * only when it did ring: after a pause, or with the phone off, it didn't,
+     * and the normal one is what still wakes the user.
+     */
+    private suspend fun settledOneOff(alarm: Alarm, notBeforeMillis: Long): OneOffRing? {
+        val oneOff = OneOffRing.of(alarm) ?: return null
+        val at = oneOff.millis(alarm)
+        val now = System.currentTimeMillis()
+        // Past this, a caller that ended or skipped it has settled its normal ring too.
+        val doneThrough = maxOf(notBeforeMillis, skippedThrough(alarm))
+        if (at > maxOf(doneThrough, now)) return oneOff
+        if (at > doneThrough && hasRung(alarm.id, at)) {
+            normalRingOn(alarm, oneOff.replaces)?.takeIf { it > now }?.let { rememberDone(alarm, it) }
+        }
+        repository.updateOneOffRing(alarm.id, "", "")
+        return null
+    }
+
+    private suspend fun hasRung(alarmId: Long, at: Long): Boolean =
+        DirectBootAlarmCache.rangBeforeUnlock(context, alarmId, at) ||
+            alarmIncidentRepository.firedCount(alarmId, at) > 0
+
+    /**
+     * True while a pause, time away, or a holiday or tagged day it stands in
+     * for keeps a changed ring from ringing. It stays on the row, so it counts
+     * again when that ends in time.
+     */
+    private suspend fun isRuledOut(
+        oneOff: OneOffRing,
+        alarm: Alarm,
+        floor: Long,
+        settings: AppSettings
+    ): Boolean {
+        val at = oneOff.millis(alarm)
+        if (at <= floor || VacationAlarmPolicy.isInsideVacationWindow(settings, at)) return true
+        if (alarm.skipOnHolidays && settings.holidayAutoSkipEnabled &&
+            holidayRepository.isHoliday(oneOff.replaces)
+        ) {
+            return true
+        }
+        if (!CalendarSkipPolicy.isActive(alarm.skipCalendarTag) || !calendarRepository.hasReadPermission()) return false
+        CalendarSkipWatchWorker.watch(context)
+        return isCalendarSkipDay(
+            oneOff.replaces, alarm.skipCalendarTag, alarm.schedulingZone(ZoneId.systemDefault())
+        )
+    }
+
+    /** True when nothing rings ahead of the changed ring: [normal] comes later, isn't there, or is the one it replaces. */
+    private fun OneOffRing.goesBefore(normal: Long, alarm: Alarm): Boolean =
+        normal <= System.currentTimeMillis() || normal >= millis(alarm) || dayOf(normal, alarm) == replaces
+
+    /**
+     * Set as given, without the snow lead: the user picked this time. The
+     * record keeps the ring it stands in for, so ending it ends both.
+     */
+    private suspend fun armOneOff(
+        alarm: Alarm,
+        oneOff: OneOffRing,
+        scheduleReasonCode: String?,
+        requestWidgetUpdate: Boolean
+    ) {
+        val at = oneOff.millis(alarm)
+        ArmedOccurrences.set(
+            context,
+            alarm.id,
+            ArmedOccurrences.Record(
+                trigger = at,
+                occurrence = normalRingOn(alarm, oneOff.replaces) ?: at,
+                zoneId = ArmedOccurrences.zoneIdFor(alarm)
+            )
+        )
+        armOccurrence(alarm, at, scheduleReasonCode)
+        requestWidgetUpdateIfNeeded(requestWidgetUpdate)
+        syncBedtimeDndRule()
+    }
+
+    private fun dayOf(millis: Long, alarm: Alarm): LocalDate =
+        Instant.ofEpochMilli(millis).atZone(alarm.schedulingZone(ZoneId.systemDefault())).toLocalDate()
+
+    /** [alarm]'s own ring on [day], whatever has been changed or skipped, or null when it has none. */
+    private fun normalRingOn(alarm: Alarm, day: LocalDate): Long? {
+        val dayBefore = day.atStartOfDay(alarm.schedulingZone(ZoneId.systemDefault())).minusNanos(1_000_000L)
+        return calculator.calculate(alarm, dayBefore).takeIf { it > 0L && dayOf(it, alarm) == day }
+    }
+
+    /** The normal ring the next one stands for, or null while [alarm] rings, is snoozed or has none. */
+    private fun nextNormalRing(alarm: Alarm): ZonedDateTime? {
+        val now = System.currentTimeMillis()
+        if (!alarm.isEnabled || !alarm.isRecurringSchedule || alarm.nextTriggerTime <= now) return null
+        if (isRinging(alarm.id) || isSnoozed(alarm.id, now)) return null
+        val day = OneOffRing.of(alarm)?.takeIf { it.isNextRingOf(alarm) }?.replaces
+            ?: dayOf(occurrenceOf(alarm.id, alarm.nextTriggerTime), alarm)
+        return normalRingOn(alarm, day)?.let {
+            Instant.ofEpochMilli(it).atZone(alarm.schedulingZone(ZoneId.systemDefault()))
+        }
+    }
+
+    /**
+     * "Change only the next ring": [alarm] rings at [time] in place of the ring
+     * it is set for, and at its normal times again after that.
+     */
+    suspend fun changeNextRing(alarm: Alarm, time: LocalTime): NextRingChange {
+        val normal = nextNormalRing(alarm) ?: return NextRingChange.REFUSED
+        val now = LocalDateTime.now(normal.zone)
+        return moveRing(alarm, normal, OneOffRing.near(normal.toLocalDateTime(), time, now))
+    }
+
+    /** [changeNextRing] to the moment [trigger]. False when nothing changed. */
+    suspend fun moveNextRing(alarm: Alarm, trigger: Long): Boolean {
+        val normal = nextNormalRing(alarm) ?: return false
+        val at = Instant.ofEpochMilli(trigger).atZone(normal.zone).toLocalDateTime()
+        return moveRing(alarm, normal, at) in setOf(NextRingChange.CHANGED, NextRingChange.NORMAL)
+    }
+
+    private suspend fun moveRing(alarm: Alarm, normal: ZonedDateTime, at: LocalDateTime): NextRingChange {
+        val replaces = normal.toLocalDate()
+        val atMillis = OneOffRing(at, replaces).millis(alarm)
+        val ringAfter = calculator.calculate(alarm, normal)
+        if (atMillis <= System.currentTimeMillis()) return NextRingChange.PASSED
+        if (atMillis == normal.toInstant().toEpochMilli()) {
+            restoreNextRing(alarm.withoutOneOffRing())
+            return NextRingChange.NORMAL
+        }
+        // The alarm would ring normally before its changed ring.
+        if (ringAfter in 1L..atMillis) return NextRingChange.REFUSED
+        restoreNextRing(alarm.withOneOffRing(at, replaces))
+        if (repository.getById(alarm.id)?.nextTriggerTime == atMillis) return NextRingChange.CHANGED
+        // A pause covers that time, or exact alarms are off.
+        restoreNextRing(alarm)
+        return NextRingChange.REFUSED
+    }
+
+    /** Sets [alarm] to the changed next ring it carries, or to its normal one when it carries none. */
+    suspend fun restoreNextRing(alarm: Alarm) {
+        repository.updateOneOffRing(alarm.id, alarm.oneOffRingAt, alarm.oneOffReplacesDate)
+        schedule(alarm)
     }
 
     /** When a new [alarm] with no skips of its own would first ring. */
@@ -765,8 +920,11 @@ class AlarmScheduler @Inject constructor(
                     // location/solar refresh — must not silently un-snooze it.
                     // Anything else a pass without force finds is still valid
                     // and only has to be registered again.
-                    (!forceRecalculate || isSetForAnInstant(alarm) ||
-                        alarm.nextTriggerTime < calculator.calculate(alarm.sanitized()))
+                    // A changed next ring can be snoozed past the time it
+                    // stood in for, and before it rings schedule() decides.
+                    (!forceRecalculate || isSetForAnInstant(alarm) || isSnoozed(alarm.id, now) ||
+                        (!hasOneOffAhead(alarm, now) &&
+                            alarm.nextTriggerTime < calculator.calculate(alarm.sanitized())))
                 ) {
                     scheduleExistingTrigger(
                         alarm = alarm,
@@ -796,7 +954,13 @@ class AlarmScheduler @Inject constructor(
      */
     private fun needsNewClockTime(alarm: Alarm, now: Long): Boolean =
         ArmedOccurrences.isFromAnotherZone(context, alarm.sanitized(), alarm.nextTriggerTime) &&
-            AlarmRuntimeState.snoozedUntil(context, alarm.id) <= now
+            !isSnoozed(alarm.id, now)
+
+    private fun isSnoozed(alarmId: Long, now: Long): Boolean =
+        AlarmRuntimeState.snoozedUntil(context, alarmId) > now
+
+    private fun hasOneOffAhead(alarm: Alarm, now: Long): Boolean =
+        OneOffRing.of(alarm)?.let { it.millis(alarm) > now } == true
 
     /**
      * A quick alarm or the calendar row: due at a moment, not at a clock time.
@@ -879,8 +1043,15 @@ class AlarmScheduler @Inject constructor(
      * @param wakeCheckRefire The ring that ended was the wake-up check ringing
      * an earlier occurrence again. A ring of the occurrence that ended last
      * counts the same way without it.
+     * @param rang False when the phone was off at that time. A ring set ahead
+     * of the alarm's own time then leaves the alarm's own time to wake the user.
      */
-    suspend fun handleAlarmFired(alarmId: Long, firedScheduledAt: Long = 0L, wakeCheckRefire: Boolean = false) {
+    suspend fun handleAlarmFired(
+        alarmId: Long,
+        firedScheduledAt: Long = 0L,
+        wakeCheckRefire: Boolean = false,
+        rang: Boolean = true
+    ) {
         val alarm = repository.getById(alarmId) ?: return
 
         if (!alarm.isRecurringSchedule) {
@@ -925,7 +1096,7 @@ class AlarmScheduler @Inject constructor(
             // replaces any stale early-fire PendingIntent with the same requestCode).
             // One that rang ahead of its time is remembered, or the next pass
             // before that time would ring it again.
-            val occurrence = occurrenceOf(alarmId, firedScheduledAt)
+            val occurrence = if (rang) occurrenceOf(alarmId, firedScheduledAt) else firedScheduledAt
             if (occurrence > System.currentTimeMillis()) rememberDone(alarm, occurrence)
             schedule(
                 alarm,
@@ -1077,6 +1248,8 @@ class AlarmScheduler @Inject constructor(
      *
      *  - A live snooze (a stored trigger earlier than the natural next
      *    occurrence) is left alone, as the forced reschedule does.
+     *  - A changed next ring is worked out again from the start, since the day
+     *    it stands in for may have got the tag or lost it.
      *  - An alarm the calendar moved is recomputed from the trigger it was
      *    moved from, so removing the tag from the event brings it back.
      *  - Any other stored future trigger is only checked from where it is: a
@@ -1088,6 +1261,11 @@ class AlarmScheduler @Inject constructor(
         val tagged = repository.getEnabled()
             .filter { CalendarSkipPolicy.isActive(it.sanitized().skipCalendarTag) }
         tagged.forEach { alarm ->
+            if (isSnoozed(alarm.id, now)) return@forEach
+            if (hasOneOffAhead(alarm, now)) {
+                schedule(alarm, requestWidgetUpdate = false)
+                return@forEach
+            }
             // A ring from another zone isn't one to keep or to count from.
             val stored = alarm.nextTriggerTime.takeUnless { needsNewClockTime(alarm, now) } ?: 0L
             if (stored > now && stored < calculator.calculate(alarm.sanitized())) return@forEach

@@ -238,6 +238,10 @@ data class Alarm(
     /** The same alarm with no "change only the next ring" on it. */
     fun withoutOneOffRing(): Alarm = copy(oneOffRingAt = "", oneOffReplacesDate = "")
 
+    /** The same alarm ringing once at [at] in place of its normal time on [replaces]. */
+    fun withOneOffRing(at: LocalDateTime, replaces: LocalDate): Alarm =
+        copy(oneOffRingAt = at.toString(), oneOffReplacesDate = replaces.toString())
+
     /** Its own pause still holds at [now]. */
     fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now
 

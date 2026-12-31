@@ -63,6 +63,10 @@ class AlarmRepository @Inject constructor(
     suspend fun updatePausedUntil(id: Long, pausedUntil: Long) =
         dao.updatePausedUntil(id, pausedUntil.coerceAtLeast(0L))
 
+    /** "Change only the next ring". Two empty strings put the alarm back to normal. */
+    suspend fun updateOneOffRing(id: Long, ringAt: String, replacesDate: String) =
+        dao.updateOneOffRing(id, ringAt, replacesDate)
+
     suspend fun nextSortOrder(): Int = dao.maxSortOrder() + AlarmDao.SORT_ORDER_STEP
 
     suspend fun updateSortOrders(idsInOrder: List<Long>) =

@@ -21,6 +21,7 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
@@ -313,6 +314,16 @@ data class ForecastEntry(
     val timeMillis: Long,
     val skippedByVacation: Boolean = false
 )
+
+/** The forecast with [stored]'s changed next ring in place of the normal one that day. */
+internal fun List<ForecastEntry>.withOneOffRing(stored: Alarm): List<ForecastEntry> {
+    val oneOff = OneOffRing.of(stored)?.takeIf { it.isNextRingOf(stored) } ?: return this
+    val zone = stored.schedulingZone(ZoneId.systemDefault())
+    val others = filterNot {
+        java.time.Instant.ofEpochMilli(it.timeMillis).atZone(zone).toLocalDate() == oneOff.replaces
+    }
+    return (listOf(ForecastEntry(oneOff.millis(stored))) + others).take(size.coerceAtLeast(1))
+}
 
 @HiltViewModel
 class AlarmEditViewModel @Inject constructor(
@@ -1079,7 +1090,10 @@ class AlarmEditViewModel @Inject constructor(
                     .atZone(zone)
                     .plusMinutes(1)
             }
-            _uiState.value = _uiState.value.copy(forecastDates = entries)
+            // Saving keeps a changed next ring while the schedule stays the same.
+            val stored = if (s.isEditing) repository.getById(alarmId) else null
+            val shown = if (stored?.ringsOnTheSameScheduleAs(probe) == true) entries.withOneOffRing(stored) else entries
+            _uiState.value = _uiState.value.copy(forecastDates = shown)
         }
     }
 

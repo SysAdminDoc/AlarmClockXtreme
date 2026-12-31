@@ -1611,6 +1611,8 @@
     <string name="alarm_list_power_nap">Power nap</string>
     <string name="alarm_list_edit">Edit</string>
     <string name="alarm_list_skip_next">Skip next</string>
+    <string name="alarm_list_change_next_ring">Change only the next ring</string>
+    <string name="alarm_list_change_next_ring_title">Ring next at</string>
     <string name="alarm_list_pause_until_date">Pause until a date</string>
     <string name="alarm_list_end_pause">End pause</string>
     <string name="alarm_list_pause_picker_title">Ring again starting on</string>
@@ -3144,6 +3146,13 @@
     </plurals>
     <string name="alarmlist_feedback_enabled_for">Alarm enabled for %1$s</string>
     <string name="alarmlist_feedback_locked">Locked. It rings in %1$d min. Long-press the switch to override.</string>
+    <string name="alarmlist_feedback_locked_change">Locked. It rings in %1$d min, so its next ring can’t be changed.</string>
+    <string name="alarmlist_one_off">Once at %1$s, then %2$s</string>
+    <string name="alarmlist_feedback_one_off_set">Rings once on %1$s at %2$s, then goes back to normal</string>
+    <string name="alarmlist_feedback_one_off_undone">Back to normal. It rings %1$s at %2$s</string>
+    <string name="alarmlist_feedback_one_off_undone_plain">The next ring is back to normal</string>
+    <string name="alarmlist_feedback_one_off_passed">That time has already passed, so nothing changed</string>
+    <string name="alarmlist_feedback_one_off_refused">The next ring can’t be moved there, so nothing changed</string>
     <string name="alarmlist_feedback_lock_overridden">Lock overridden, alarm paused</string>
     <string name="alarmlist_feedback_alarm_paused">Alarm paused</string>
     <string name="alarmlist_feedback_duplicated">Alarm duplicated</string>

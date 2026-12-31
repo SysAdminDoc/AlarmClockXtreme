@@ -1559,6 +1559,8 @@
     <string name="alarm_list_power_nap">パワーナップ</string>
     <string name="alarm_list_edit">編集</string>
     <string name="alarm_list_skip_next">次をスキップ</string>
+    <string name="alarm_list_change_next_ring">次回の時刻だけ変更</string>
+    <string name="alarm_list_change_next_ring_title">次回に鳴らす時刻</string>
     <string name="alarm_list_pause_until_date">日付まで一時停止</string>
     <string name="alarm_list_end_pause">一時停止を解除</string>
     <string name="alarm_list_pause_picker_title">再び鳴らし始める日</string>
@@ -3027,6 +3029,13 @@
     </plurals>
     <string name="alarmlist_feedback_enabled_for">%1$s のアラームを有効にしました</string>
     <string name="alarmlist_feedback_locked">ロック中です。あと %1$d 分で鳴ります。解除するにはスイッチを長押ししてください。</string>
+    <string name="alarmlist_feedback_locked_change">ロック中です。あと %1$d 分で鳴るため、次回の時刻は変更できません。</string>
+    <string name="alarmlist_one_off">1回だけ %1$s、その後は %2$s</string>
+    <string name="alarmlist_feedback_one_off_set">%1$s %2$s に1回だけ鳴り、その後は通常の時刻に戻ります</string>
+    <string name="alarmlist_feedback_one_off_undone">通常の時刻に戻しました。次に鳴るのは %1$s %2$s です</string>
+    <string name="alarmlist_feedback_one_off_undone_plain">次回を通常の時刻に戻しました</string>
+    <string name="alarmlist_feedback_one_off_passed">その時刻はすでに過ぎているため、変更していません</string>
+    <string name="alarmlist_feedback_one_off_refused">次回をその時刻に変更できないため、元のままです</string>
     <string name="alarmlist_feedback_lock_overridden">ロックを解除して、アラームを一時停止しました</string>
     <string name="alarmlist_feedback_alarm_paused">アラームを一時停止しました</string>
     <string name="alarmlist_feedback_duplicated">アラームを複製しました</string>

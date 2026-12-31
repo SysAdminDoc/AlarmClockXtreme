@@ -131,7 +131,12 @@ class RestartCatchUp @Inject constructor(
         val occurrence = AlarmRuntimeState.occurrenceTime(context, id, ring.scheduledAt)
         val snoozes = AlarmRuntimeState.snoozeCount(context, id)
         AlarmRuntimeState.clear(context, id)
-        scheduler.handleAlarmFired(id, ring.scheduledAt, ring.wakeConfirmRefireCount > 0)
+        scheduler.handleAlarmFired(
+            alarmId = id,
+            firedScheduledAt = ring.scheduledAt,
+            wakeCheckRefire = ring.wakeConfirmRefireCount > 0,
+            rang = startedAt != null
+        )
         // Filed at the time it was due, not at the time the phone came back on.
         val at = startedAt ?: ring.scheduledAt
         eventRepository.record(

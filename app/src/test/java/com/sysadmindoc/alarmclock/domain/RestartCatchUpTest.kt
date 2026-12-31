@@ -269,6 +269,26 @@ class RestartCatchUpTest {
     }
 
     @Test
+    fun `a ring moved ahead and missed leaves the alarm's own time that day`() = runTest {
+        val own = dueAt(1L, now + 90 * MINUTE, days = DayOfWeek.entries.toSet())
+        val moved = now - 30 * MINUTE
+        val row = own.copy(nextTriggerTime = moved)
+            .withOneOffRing(clock(moved), clock(own.nextTriggerTime).toLocalDate())
+        phone.rows[1L] = row
+        ArmedOccurrences.set(
+            context, 1L, ArmedOccurrences.Record(moved, own.nextTriggerTime, ZoneId.systemDefault().id)
+        )
+
+        restart()
+        boot()
+
+        assertEquals(emptyList<Intent>(), rings())
+        assertEquals("it says the changed ring was missed", moved, history.single().scheduledTime)
+        assertEquals(clock(own.nextTriggerTime).withSecond(0).withNano(0), phone.ring(1L))
+        assertEquals("", phone.rows.getValue(1L).oneOffRingAt)
+    }
+
+    @Test
     fun `stopping it before the unlock counts, unless it takes a challenge to stop`() = runTest {
         for ((id, challenge, comesBack) in listOf(Triple(1L, "NONE", 0), Triple(2L, "MATH", 1))) {
             val alarm = dueAt(id, now - 10 * MINUTE).copy(challengeType = challenge)
@@ -302,6 +322,8 @@ class RestartCatchUpTest {
         assertEquals(1L, AlarmRuntimeState.readActiveRing(context)?.alarmId)
         assertEquals(emptyList<AlarmEvent>(), history)
     }
+
+    private fun clock(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDateTime()
 
     private fun dueAt(id: Long, at: Long, label: String = "", days: Set<DayOfWeek> = emptySet()): Alarm {
         val clock = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())

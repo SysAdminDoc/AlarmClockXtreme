@@ -190,6 +190,7 @@ class HiddenAlarmsScreenTest {
             every { uiState } returns MutableStateFlow(state)
             every { feedbackEvents } returns kotlinx.coroutines.flow.MutableSharedFlow()
             every { skipUndo } returns MutableStateFlow(null)
+            every { ringChange } returns MutableStateFlow(null)
             every { alarmStats } returns MutableStateFlow(null)
         }
         composeRule.setContent {

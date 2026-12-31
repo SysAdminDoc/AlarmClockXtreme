@@ -15,6 +15,8 @@ import com.sysadmindoc.alarmclock.domain.HolidaySkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipMarks
 import com.sysadmindoc.alarmclock.domain.CalendarSkipPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.domain.NextRingChange
+import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
@@ -27,6 +29,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
@@ -86,6 +89,12 @@ data class SkipUndo(
     val snoozes: Int = 0
 )
 
+/** A changed next ring that can still be taken back: [alarm] is the alarm as it was before. */
+data class RingChangeUndo(val alarm: Alarm, val message: String)
+
+/** An alarm that rings once at [at], then at [then] again. */
+data class OneOffNote(val at: LocalTime, val then: LocalTime)
+
 data class AlarmListUiState(
     /** What the list shows: every alarm, or those in the picked group and profile. */
     val alarms: List<Alarm> = emptyList(),
@@ -117,7 +126,9 @@ data class AlarmListUiState(
     /** Alarm id to calendar tag, for alarms whose next ring the tag moved. */
     val skipReasons: Map<Long, String> = emptyMap(),
     /** Alarm id to when its snooze ends, for alarms that can be ended early (#84). */
-    val snoozedUntil: Map<Long, Long> = emptyMap()
+    val snoozedUntil: Map<Long, Long> = emptyMap(),
+    /** Alarm id to its changed next ring, for alarms set to ring at one. */
+    val oneOffRings: Map<Long, OneOffNote> = emptyMap()
 )
 
 @HiltViewModel
@@ -151,6 +162,11 @@ class AlarmListViewModel @Inject constructor(
     private val _skipUndo = MutableStateFlow<SkipUndo?>(null)
     /** The last skip from the list while it can still be undone. */
     val skipUndo: StateFlow<SkipUndo?> = _skipUndo.asStateFlow()
+
+    private val _ringChange = MutableStateFlow<RingChangeUndo?>(null)
+    /** The last "Change only the next ring" while it can still be undone. */
+    val ringChange: StateFlow<RingChangeUndo?> = _ringChange.asStateFlow()
+
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     private val _isSelectionMode = MutableStateFlow(false)
     private var lastSortCycleMillis = 0L
@@ -216,6 +232,9 @@ class AlarmListViewModel @Inject constructor(
                 SnoozedEarlyDismiss.snoozedUntil(context, alarm.id, now)
                     .takeIf { it > 0L }
                     ?.let { until -> alarm.id to until }
+            }.toMap(),
+            oneOffRings = alarms.mapNotNull { alarm ->
+                oneOffNoteOf(alarm)?.let { note -> alarm.id to note }
             }.toMap()
         )
     }.stateIn(
@@ -236,6 +255,15 @@ class AlarmListViewModel @Inject constructor(
         val profiles = profilesOf(alarms)
         _selectedGroup.update { picked -> picked?.takeIf { it in groups } }
         _selectedProfile.update { picked -> picked?.takeIf { it in profiles } }
+    }
+
+    private fun oneOffNoteOf(alarm: Alarm): OneOffNote? {
+        val oneOff = OneOffRing.of(alarm)?.takeIf { it.isNextRingOf(alarm) } ?: return null
+        val zone = alarm.schedulingZone(ZoneId.systemDefault())
+        // A sunrise alarm's own time is a little different every day.
+        val next = calculator.calculate(alarm, oneOff.replaces.plusDays(1).atStartOfDay(zone).minusNanos(1_000_000L))
+        val then = if (next > 0L) Instant.ofEpochMilli(next).atZone(zone).toLocalTime() else alarm.time
+        return OneOffNote(at = oneOff.at.toLocalTime(), then = then)
     }
 
     private fun holidaySkippedBy(alarm: Alarm): String? {
@@ -438,29 +466,98 @@ class AlarmListViewModel @Inject constructor(
                 val nextTrigger = calculator.calculate(alarm)
                 repository.setEnabled(alarm.id, enabled = true, nextTrigger = nextTrigger)
                 scheduler.schedule(alarm.copy(isEnabled = true, nextTriggerTime = nextTrigger))
-                val armed = repository.getById(alarm.id)?.nextTriggerTime == nextTrigger
+                val row = repository.getById(alarm.id)
+                val oneOff = row?.takeIf { OneOffRing.of(it)?.isNextRingOf(it) == true }
+                val armed = oneOff != null || row?.nextTriggerTime == nextTrigger
                 emitFeedback(
                     waitsForPauseFeedback(armed, alarm.id)
-                        ?: context.getString(R.string.alarmlist_feedback_enabled_for, formatFeedbackTime(nextTrigger))
+                        ?: context.getString(
+                            R.string.alarmlist_feedback_enabled_for,
+                            formatFeedbackTime(oneOff?.nextTriggerTime ?: nextTrigger)
+                        )
                 )
             } else {
                 if (SnoozedAlarmLock.isLocked(context, alarm)) {
                     refuseSnoozedChallenge()
                     return@launch
                 }
-                val lockMinutes = preferencesManager.getCachedSettings().cancellationLockMinutes
-                if (lockMinutes > 0 && alarm.nextTriggerTime > 0) {
-                    val minutesUntilFire = (alarm.nextTriggerTime - System.currentTimeMillis()) / 60_000
-                    if (minutesUntilFire in 0..lockMinutes) {
-                        emitFeedback(
-                            context.getString(R.string.alarmlist_feedback_locked, minutesUntilFire.toInt())
-                        )
-                        return@launch
-                    }
+                lockedMinutesBefore(alarm)?.let { minutesUntilFire ->
+                    emitFeedback(context.getString(R.string.alarmlist_feedback_locked, minutesUntilFire))
+                    return@launch
                 }
                 disableAlarm(alarm)
             }
         }
+    }
+
+    /** Minutes until [alarm] rings while the cancellation lock is on for it, or null. */
+    private fun lockedMinutesBefore(alarm: Alarm): Int? {
+        val lockMinutes = preferencesManager.getCachedSettings().cancellationLockMinutes
+        if (lockMinutes <= 0 || alarm.nextTriggerTime <= 0) return null
+        val minutesUntilFire = (alarm.nextTriggerTime - System.currentTimeMillis()) / 60_000
+        return minutesUntilFire.toInt().takeIf { minutesUntilFire in 0..lockMinutes }
+    }
+
+    /** "Change only the next ring": it rings once at [time], then at its normal times again. */
+    fun changeNextRing(alarm: Alarm, time: LocalTime) = withUnlockedNextRing(alarm) { current ->
+        when (scheduler.changeNextRing(current, time)) {
+            NextRingChange.CHANGED -> _ringChange.value = RingChangeUndo(
+                alarm = current,
+                message = nextRingFeedback(
+                    alarm.id, R.string.alarmlist_feedback_one_off_set, R.string.alarmlist_feedback_one_off_refused
+                )
+            )
+            NextRingChange.NORMAL -> emitFeedback(backToNormalFeedback(alarm.id))
+            NextRingChange.PASSED -> emitFeedback(context.getString(R.string.alarmlist_feedback_one_off_passed))
+            NextRingChange.REFUSED -> emitFeedback(context.getString(R.string.alarmlist_feedback_one_off_refused))
+        }
+    }
+
+    /** The card's Undo: the alarm rings at its normal time next. */
+    fun undoNextRingChange(alarm: Alarm) = withUnlockedNextRing(alarm) { current ->
+        scheduler.restoreNextRing(current.withoutOneOffRing())
+        emitFeedback(backToNormalFeedback(alarm.id))
+    }
+
+    private suspend fun backToNormalFeedback(alarmId: Long): String = nextRingFeedback(
+        alarmId, R.string.alarmlist_feedback_one_off_undone, R.string.alarmlist_feedback_one_off_undone_plain
+    )
+
+    /** Changing when an alarm rings next follows the rules for switching it off. */
+    private fun withUnlockedNextRing(alarm: Alarm, change: suspend (Alarm) -> Unit) {
+        viewModelScope.launch {
+            val current = repository.getById(alarm.id) ?: return@launch
+            if (SnoozedAlarmLock.isLocked(context, current)) {
+                refuseSnoozedChallenge()
+                return@launch
+            }
+            val lockedMinutes = lockedMinutesBefore(current)
+            if (lockedMinutes != null) {
+                emitFeedback(context.getString(R.string.alarmlist_feedback_locked_change, lockedMinutes))
+            } else {
+                change(current)
+            }
+        }
+    }
+
+    /** Takes back the change just made. Does nothing once the alarm is off, gone or has rung. */
+    fun undoRingChange(undo: RingChangeUndo) {
+        ringChangeShown(undo)
+        viewModelScope.launch {
+            val current = repository.getById(undo.alarm.id) ?: return@launch
+            if (OneOffRing.of(current)?.isNextRingOf(current) != true) return@launch
+            scheduler.restoreNextRing(
+                current.copy(
+                    oneOffRingAt = undo.alarm.oneOffRingAt,
+                    oneOffReplacesDate = undo.alarm.oneOffReplacesDate
+                )
+            )
+        }
+    }
+
+    /** The offer to undo went away. A newer change's offer stays. */
+    fun ringChangeShown(undo: RingChangeUndo) {
+        _ringChange.compareAndSet(undo, null)
     }
 
     fun forceDisableAlarm(alarm: Alarm) {
@@ -746,7 +843,17 @@ class AlarmListViewModel @Inject constructor(
             val current = repository.getById(undo.alarm.id)?.takeIf { it.isEnabled } ?: return@launch
             SkippedOccurrences.clear(context, current.id)
             undo.doneBefore?.let { SkippedOccurrences.set(context, current.id, it) }
-            if (undo.snoozedUntil > 0L) snoozeAgain(current, undo) else scheduler.schedule(current)
+            if (undo.snoozedUntil > 0L) {
+                snoozeAgain(current, undo)
+            } else {
+                // The skipped ring may have been a changed one.
+                scheduler.restoreNextRing(
+                    current.copy(
+                        oneOffRingAt = undo.alarm.oneOffRingAt,
+                        oneOffReplacesDate = undo.alarm.oneOffReplacesDate
+                    )
+                )
+            }
             eventRepository.delete(undo.eventId)
         }
     }

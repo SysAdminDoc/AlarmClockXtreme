@@ -40,6 +40,7 @@ import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
 import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
+import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
@@ -3034,12 +3035,18 @@ class AlarmService : Service() {
      * Follows the device locale, so a Japanese phone gets the Japanese
      * meridiem and the ringing notification matches the alarm card that
      * launched it. Deliberately not the same function as [wireAlarmTime].
+     * A ring moved with "Change only the next ring" goes by its own time.
      */
-    private fun displayAlarmTime(alarm: Alarm): String = AlarmTimeFormatter.format(
-        alarm.time.hour,
-        alarm.time.minute,
-        preferencesManager.getCachedSettings().is24HourFormat
-    )
+    private fun displayAlarmTime(alarm: Alarm): String {
+        val firstRingAt = AlarmRuntimeState.occurrenceTime(this, alarm.id, currentScheduledAt)
+        val time = OneOffRing.of(alarm)?.takeIf { it.millis(alarm) == firstRingAt }?.at?.toLocalTime()
+            ?: alarm.time
+        return AlarmTimeFormatter.format(
+            time.hour,
+            time.minute,
+            preferencesManager.getCachedSettings().is24HourFormat
+        )
+    }
 
     /**
      * The time as it goes out over a webhook payload or a broadcast extra.

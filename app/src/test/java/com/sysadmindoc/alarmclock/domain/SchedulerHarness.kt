@@ -10,6 +10,7 @@ import com.sysadmindoc.alarmclock.data.remote.DailyWeather
 import com.sysadmindoc.alarmclock.data.remote.WeatherResponse
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
+import com.sysadmindoc.alarmclock.data.repository.CalendarEvent
 import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
@@ -39,16 +40,25 @@ internal class SchedulerHarness(private val context: Context) {
     var settings = AppSettings()
     val holidays = mutableSetOf<LocalDate>()
     val snowDays = mutableSetOf<LocalDate>()
+    /** Days with an all-day "Off" event. Set [readsCalendar] too. */
+    val offDays = mutableSetOf<LocalDate>()
+    var readsCalendar = false
 
     val preferencesManager = mockk<PreferencesManager>(relaxed = true)
     val calculator = NextAlarmCalculator(preferencesManager)
     val repository = mockk<AlarmRepository>(relaxed = true)
     val workManager = mockk<WorkManager>(relaxed = true)
+    val incidents = mockk<AlarmIncidentRepository>(relaxed = true)
     val scheduler: AlarmScheduler
 
     init {
         coEvery { repository.updateNextTrigger(any(), any()) } answers {
             rows.computeIfPresent(firstArg()) { _, row -> row.copy(nextTriggerTime = secondArg()) }
+        }
+        coEvery { repository.updateOneOffRing(any(), any(), any()) } answers {
+            rows.computeIfPresent(firstArg()) { _, row ->
+                row.copy(oneOffRingAt = secondArg(), oneOffReplacesDate = thirdArg())
+            }
         }
         coEvery { repository.setEnabled(any(), any(), any()) } answers {
             rows.computeIfPresent(firstArg()) { _, row ->
@@ -84,10 +94,13 @@ internal class SchedulerHarness(private val context: Context) {
             calculator = calculator,
             preferencesManager = preferencesManager,
             holidayRepository = holidayRepository,
-            alarmIncidentRepository = mockk<AlarmIncidentRepository>(relaxed = true),
+            alarmIncidentRepository = incidents,
             weatherRepository = weatherRepository,
             calendarRepository = mockk<CalendarRepository>().also {
-                every { it.hasReadPermission() } returns false
+                every { it.hasReadPermission() } answers { readsCalendar }
+                every { it.getEventsOverlapping(any(), any()) } answers {
+                    Result.success(offEvents(firstArg(), secondArg()))
+                }
             }
         )
     }
@@ -120,6 +133,12 @@ internal class SchedulerHarness(private val context: Context) {
 
     fun ring(id: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDateTime =
         Instant.ofEpochMilli(rows.getValue(id).nextTriggerTime).atZone(zone).toLocalDateTime()
+
+    private fun offEvents(from: Long, to: Long): List<CalendarEvent> = offDays.mapNotNull { day ->
+        val start = day.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        CalendarEvent(1L, "Off", start, start + 24 * 60 * 60_000L, true, "", 0)
+            .takeIf { it.startTime < to && it.endTime > from }
+    }
 
     private fun snowForecast(): WeatherResponse? {
         if (snowDays.isEmpty()) return null

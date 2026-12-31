@@ -178,7 +178,10 @@ class AdjustAlarmAction : ActionCallback {
             }
             val newTrigger = alarm.nextTriggerTime + deltaMs
             if (newTrigger <= System.currentTimeMillis()) return
-            ep.alarmScheduler().scheduleAt(alarm, newTrigger)
+            // A repeating alarm keeps the change on its row, so nothing that
+            // works its ring out again puts the old time back.
+            val scheduler = ep.alarmScheduler()
+            if (!scheduler.moveNextRing(alarm, newTrigger)) scheduler.scheduleAt(alarm, newTrigger)
         } catch (_: Exception) {
             // Non-fatal — widget tap should never crash
         }

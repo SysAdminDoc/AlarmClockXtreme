@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -136,6 +137,7 @@ import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
 import com.sysadmindoc.alarmclock.ui.adaptive.shouldUseTwoPaneLayout
 import com.sysadmindoc.alarmclock.ui.alarmlist.components.SwipeableAlarmCard
+import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AlarmClockHeroHeader
@@ -145,6 +147,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppInlineNotice
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
+import com.sysadmindoc.alarmclock.ui.components.AppTimePickerDialog
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
@@ -166,6 +169,7 @@ import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -202,6 +206,22 @@ fun AlarmListScreen(
                 pauseAlarmId = null
             },
             onDismiss = { pauseAlarmId = null }
+        )
+    }
+
+    var changingRingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    state.alarms.firstOrNull { it.id == changingRingId }?.let { changing ->
+        val shown = OneOffRing.nextRingTime(changing)
+        AppTimePickerDialog(
+            title = stringResource(R.string.alarm_list_change_next_ring_title),
+            hour = shown.hour,
+            minute = shown.minute,
+            is24Hour = state.is24HourFormat,
+            onPick = { hour, minute ->
+                viewModel.changeNextRing(changing, LocalTime.of(hour, minute))
+                changingRingId = null
+            },
+            onDismiss = { changingRingId = null }
         )
     }
 
@@ -373,6 +393,21 @@ fun AlarmListScreen(
             viewModel.undoSkip(skipped)
         } else {
             viewModel.skipUndoShown(skipped)
+        }
+    }
+
+    val ringChange by viewModel.ringChange.collectAsStateWithLifecycle()
+    LaunchedEffect(ringChange) {
+        val changed = ringChange ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = changed.message,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Short
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoRingChange(changed)
+        } else {
+            viewModel.ringChangeShown(changed)
         }
     }
 
@@ -712,6 +747,8 @@ fun AlarmListScreen(
                                             skipReason = state.skipReasons[alarm.id],
                                             pausedUntilMillis = state.pausedUntilMillis,
                                             snoozedUntilMillis = state.snoozedUntil[alarm.id] ?: 0L,
+                                            oneOff = state.oneOffRings[alarm.id],
+                                            onUndoOneOff = { viewModel.undoNextRingChange(alarm) },
                                             onDismissNow = { until ->
                                                 context.startActivity(
                                                     AlarmFireDismissContract.earlyDismissActivityIntent(context, alarm.id, until)
@@ -729,6 +766,7 @@ fun AlarmListScreen(
                                             },
                                             onDelete = { viewModel.deleteAlarm(alarm) },
                                             onSkipNext = { viewModel.skipNextOccurrence(alarm) },
+                                            onChangeNextRing = { changingRingId = alarm.id },
                                             onPauseUntil = { pauseAlarmId = alarm.id },
                                             onEndPause = { viewModel.endAlarmPause(alarm) },
                                             onDuplicate = { viewModel.duplicateAlarm(alarm) },
@@ -819,6 +857,12 @@ fun AlarmListScreen(
                             onForceToggle = { alarm -> viewModel.forceDisableAlarm(alarm) },
                             onDelete = { alarm -> viewModel.deleteAlarm(alarm) },
                             onSkipNext = { alarm -> viewModel.skipNextOccurrence(alarm) },
+                            oneOff = selectedAlarm?.let { state.oneOffRings[it.id] },
+                            canChangeNextRing = selectedAlarm?.canChangeNextRing(
+                                snoozed = selectedAlarm.id in state.snoozedUntil
+                            ) == true,
+                            onChangeNextRing = { alarm -> changingRingId = alarm.id },
+                            onUndoOneOff = { alarm -> viewModel.undoNextRingChange(alarm) },
                             onPauseUntil = { alarm -> pauseAlarmId = alarm.id },
                             onEndPause = { alarm -> viewModel.endAlarmPause(alarm) },
                             onDuplicate = { alarm -> viewModel.duplicateAlarm(alarm) },
@@ -916,6 +960,10 @@ private fun AlarmDetailPane(
     onForceToggle: (Alarm) -> Unit,
     onDelete: (Alarm) -> Unit,
     onSkipNext: (Alarm) -> Unit,
+    oneOff: OneOffNote?,
+    canChangeNextRing: Boolean,
+    onChangeNextRing: (Alarm) -> Unit,
+    onUndoOneOff: (Alarm) -> Unit,
     onPauseUntil: (Alarm) -> Unit,
     onEndPause: (Alarm) -> Unit,
     onDuplicate: (Alarm) -> Unit,
@@ -980,6 +1028,7 @@ private fun AlarmDetailPane(
                 color = if (alarm.isEnabled) TextPrimary else TextMuted,
                 style = ClockTimeSmall
             )
+            if (oneOff != null) OneOffRingRow(oneOff, is24Hour, onUndo = { onUndoOneOff(alarm) })
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -1140,6 +1189,17 @@ private fun AlarmDetailPane(
                         Icon(Icons.Default.SkipNext, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(stringResource(R.string.alarm_list_skip_next_occurrence))
+                    }
+                    if (canChangeNextRing) {
+                        OutlinedButton(
+                            onClick = { onChangeNextRing(alarm) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = AppButtonShape
+                        ) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.alarm_list_change_next_ring))
+                        }
                     }
                     OutlinedButton(
                         onClick = { onPauseUntil(alarm) },
@@ -1397,6 +1457,34 @@ private fun QuickAlarmRow(
     }
 }
 
+/** The next ring of a repeating alarm can be moved while it is set and not snoozed. */
+private fun Alarm.canChangeNextRing(snoozed: Boolean): Boolean =
+    isEnabled && isRecurringSchedule && nextTriggerTime > 0L && !snoozed
+
+/** "Once at 6:15, then 7:00", with the way back to normal. */
+@Composable
+internal fun OneOffRingRow(note: OneOffNote, is24Hour: Boolean, onUndo: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(
+                R.string.alarmlist_one_off,
+                AlarmTimeFormatter.format(note.at.hour, note.at.minute, is24Hour),
+                AlarmTimeFormatter.format(note.then.hour, note.then.minute, is24Hour)
+            ),
+            color = SnoozeYellow,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        TextButton(onClick = onUndo) {
+            Text(stringResource(R.string.common_undo))
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AlarmCard(
@@ -1406,6 +1494,8 @@ private fun AlarmCard(
     skipReason: String? = null,
     pausedUntilMillis: Long = 0L,
     snoozedUntilMillis: Long = 0L,
+    oneOff: OneOffNote? = null,
+    onUndoOneOff: () -> Unit = {},
     onDismissNow: (Long) -> Unit = {},
     isActivePaneSelection: Boolean = false,
     onToggle: () -> Unit,
@@ -1413,6 +1503,7 @@ private fun AlarmCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
     onSkipNext: () -> Unit,
+    onChangeNextRing: () -> Unit,
     onPauseUntil: () -> Unit,
     onEndPause: () -> Unit,
     onDuplicate: () -> Unit,
@@ -1542,6 +1633,13 @@ private fun AlarmCard(
                                     leadingIcon = { Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(18.dp)) },
                                     onClick = { showMenu = false; onSkipNext() }
                                 )
+                                if (alarm.canChangeNextRing(snoozed = snoozedUntilMillis > 0L)) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.alarm_list_change_next_ring)) },
+                                        leadingIcon = { Icon(Icons.Default.Schedule, null, modifier = Modifier.size(18.dp)) },
+                                        onClick = { showMenu = false; onChangeNextRing() }
+                                    )
+                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.alarm_list_pause_until_date)) },
                                     leadingIcon = { Icon(Icons.Default.Pause, null, modifier = Modifier.size(18.dp)) },
@@ -1589,6 +1687,7 @@ private fun AlarmCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (oneOff != null) OneOffRingRow(oneOff, is24Hour, onUndo = onUndoOneOff)
             if (snoozedUntilMillis > 0L) {
                 // #84: up before the snooze ends. Solve it now, quietly.
                 Row(

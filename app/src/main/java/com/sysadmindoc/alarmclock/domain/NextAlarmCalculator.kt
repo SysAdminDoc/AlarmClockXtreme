@@ -148,29 +148,6 @@ class NextAlarmCalculator private constructor(
         return 0L
     }
 
-    /**
-     * Resolve a wall-clock (date, time) to a concrete instant with an explicit
-     * DST policy instead of letting [ZonedDateTime.of] decide silently.
-     *
-     * - Spring-forward gap (the requested wall time doesn't exist, e.g. 02:30
-     *   on a US spring-forward day): fire at the instant the skipped hour ends,
-     *   so the alarm goes off as soon as a valid clock time exists rather than
-     *   drifting a full gap-length (~1h) past the requested time, which is what
-     *   `ZonedDateTime.of` does by default.
-     * - Fall-back overlap (the wall time happens twice): keep the earlier
-     *   offset — the first occurrence — which is also `ZonedDateTime.of`'s
-     *   default. Made explicit here so the choice is deliberate and testable.
-     */
-    private fun resolveZoned(date: LocalDate, time: LocalTime, zone: ZoneId): ZonedDateTime {
-        val local = LocalDateTime.of(date, time)
-        val transition = zone.rules.getTransition(local)
-        return if (transition != null && transition.isGap) {
-            transition.instant.atZone(zone)
-        } else {
-            ZonedDateTime.of(date, time, zone)
-        }
-    }
-
     private fun Alarm.shiftScheduleOrNull(): ShiftSchedule? {
         val pattern = ShiftPattern.fromKey(shiftPattern) ?: return null
         val startDate = runCatching { LocalDate.parse(shiftPatternStartDate) }.getOrNull()
@@ -265,4 +242,27 @@ class NextAlarmCalculator private constructor(
     }
 
     private enum class RemainingUnit { NOW, UNDER_A_MINUTE, DAYS, HOURS, MINUTES }
+}
+
+/**
+ * Resolve a wall-clock (date, time) to a concrete instant with an explicit
+ * DST policy instead of letting [ZonedDateTime.of] decide silently.
+ *
+ * - Spring-forward gap (the requested wall time doesn't exist, e.g. 02:30
+ *   on a US spring-forward day): fire at the instant the skipped hour ends,
+ *   so the alarm goes off as soon as a valid clock time exists rather than
+ *   drifting a full gap-length (~1h) past the requested time, which is what
+ *   `ZonedDateTime.of` does by default.
+ * - Fall-back overlap (the wall time happens twice): keep the earlier
+ *   offset — the first occurrence — which is also `ZonedDateTime.of`'s
+ *   default. Made explicit here so the choice is deliberate and testable.
+ */
+internal fun resolveZoned(date: LocalDate, time: LocalTime, zone: ZoneId): ZonedDateTime {
+    val local = LocalDateTime.of(date, time)
+    val transition = zone.rules.getTransition(local)
+    return if (transition != null && transition.isGap) {
+        transition.instant.atZone(zone)
+    } else {
+        ZonedDateTime.of(date, time, zone)
+    }
 }
