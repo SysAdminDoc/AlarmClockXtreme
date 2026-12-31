@@ -96,6 +96,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -145,9 +146,12 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTileShape
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
+import com.sysadmindoc.alarmclock.ui.components.LocalSearchTarget
+import com.sysadmindoc.alarmclock.ui.components.SearchTarget
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.components.horizontalBleed
+import com.sysadmindoc.alarmclock.ui.components.searchTarget
 import com.sysadmindoc.alarmclock.ui.components.shareExport
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
@@ -245,6 +249,11 @@ private val settingsPaneCategories = listOf(
         icon = Icons.Outlined.Widgets
     )
 )
+
+/** How long the row a search result opened stays tinted. */
+private const val SEARCH_TINT_MILLIS = 2_500L
+
+private fun settingsPaneTitle(paneId: String): Int = settingsPaneCategories.first { it.id == paneId }.titleRes
 
 /** A section may hold several cards, so they go in a column: in a box they drew over each other. */
 internal fun LazyListScope.settingsItem(
@@ -377,16 +386,48 @@ fun SettingsScreen(
             ?: settingsPaneCategories.first()
         val showSettingsHome = !useTwoPane && selectedPaneId == null
         val settingsListState = rememberLazyListState()
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        val searchResources = LocalResources.current
+        val searchResults = remember(searchQuery, searchResources, hasCoverDisplay) {
+            searchSettings(searchQuery, settingsOnThisPhone(hasCoverDisplay), searchResources::getString)
+        }
+        var openedResult by remember { mutableStateOf<SettingsSearchEntry?>(null) }
+        var searchTarget by remember { mutableStateOf<SearchTarget?>(null) }
+        val openResult = { entry: SettingsSearchEntry ->
+            selectedPaneId = entry.paneId
+            openedResult = entry
+        }
 
         // System back from a category goes to the category list, like the
         // header's Settings button, instead of leaving Settings altogether.
+        // The results are still there after a look at one of them.
+        BackHandler(enabled = showSettingsHome && searchQuery.isNotEmpty()) { searchQuery = "" }
         BackHandler(enabled = !useTwoPane && selectedPaneId != null) { selectedPaneId = null }
 
         androidx.compose.runtime.LaunchedEffect(useTwoPane, selectedPane.id) {
-            if (useTwoPane) settingsListState.scrollToItem(0)
+            if (useTwoPane && openedResult == null) settingsListState.scrollToItem(0)
+        }
+        LaunchedEffect(openedResult, showSettingsHome) {
+            val opened = openedResult ?: return@LaunchedEffect
+            if (showSettingsHome) {
+                // Back before the tint was gone.
+                searchTarget = null
+                openedResult = null
+                return@LaunchedEffect
+            }
+            val onScreen = listOfNotNull(opened.labelRes, opened.nearRes).any { label ->
+                val target = SearchTarget(searchResources.getString(label))
+                searchTarget = target
+                settingsListState.scrollTo(target)
+            }
+            if (!onScreen) settingsListState.scrollToItem(0)
+            delay(SEARCH_TINT_MILLIS)
+            searchTarget = null
+            openedResult = null
         }
 
         val settingsContent: @Composable (Modifier) -> Unit = { contentModifier ->
+            CompositionLocalProvider(LocalSearchTarget provides searchTarget) {
             LazyColumn(
                 modifier = contentModifier,
                 state = settingsListState,
@@ -403,6 +444,16 @@ fun SettingsScreen(
                             subtitle = state.appVersion
                         )
                     }
+                    settingsItem("settings-home-search") {
+                        SettingsSearchField(searchQuery, onQueryChange = { searchQuery = it })
+                    }
+                    if (searchQuery.isNotBlank()) {
+                        settingsItem("settings-home-results") {
+                            AppSurfaceCard {
+                                SettingsSearchResults(searchQuery, searchResults, ::settingsPaneTitle, openResult)
+                            }
+                        }
+                    } else {
                     settingsItem("settings-home-readiness") {
                         WakeReadinessSection(
                             state = state,
@@ -419,6 +470,7 @@ fun SettingsScreen(
                             categories = settingsPaneCategories.filterNot { it.id == "readiness" },
                             onSelect = { selectedPaneId = it }
                         )
+                    }
                     }
                 } else {
                     item(key = "settings-pane-header-${selectedPane.id}") {
@@ -963,7 +1015,7 @@ fun SettingsScreen(
                 BufferedSettingsTextField(
                     value = state.settings.googleRoutesApiKey,
                     onCommit = viewModel::updateGoogleRoutesApiKey,
-                    label = { Text(stringResource(R.string.settings_routes_api_key)) },
+                    label = stringResource(R.string.settings_routes_api_key),
                     placeholder = { Text(stringResource(R.string.settings_routes_api_placeholder)) },
                     enabled = state.settings.calendarCommuteAwareEnabled,
                     modifier = Modifier.fillMaxWidth(),
@@ -1260,6 +1312,7 @@ fun SettingsScreen(
             }
         }
         }
+        }
 
         if (useTwoPane) {
             Row(
@@ -1269,9 +1322,14 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 SettingsPaneRail(
-                    categories = settingsPaneCategories,
+                    // The results take the place of the groups.
+                    categories = if (searchQuery.isBlank()) settingsPaneCategories else emptyList(),
                     selectedId = selectedPane.id,
                     onSelect = { selectedPaneId = it },
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    searchResults = searchResults,
+                    onOpenResult = openResult,
                     state = state,
                     modifier = Modifier
                         .widthIn(min = 248.dp, max = 304.dp)
@@ -1429,6 +1487,10 @@ private fun SettingsPaneRail(
     categories: List<SettingsPaneCategory>,
     selectedId: String,
     onSelect: (String) -> Unit,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    searchResults: List<SettingsSearchEntry>,
+    onOpenResult: (SettingsSearchEntry) -> Unit,
     state: SettingsUiState,
     modifier: Modifier = Modifier
 ) {
@@ -1481,8 +1543,13 @@ private fun SettingsPaneRail(
                 )
             }
 
+            SettingsSearchField(searchQuery, onSearchQueryChange)
+
             HorizontalDivider(color = TextMuted.copy(alpha = 0.14f))
 
+            if (searchQuery.isNotBlank()) {
+                SettingsSearchResults(searchQuery, searchResults, ::settingsPaneTitle, onOpenResult)
+            }
             categories.forEach { category ->
                 val selected = category.id == selectedId
                 Surface(
@@ -1581,6 +1648,7 @@ internal fun SettingsToggle(
             .horizontalBleed(SettingsRowInset)
             .fillMaxWidth()
             .heightIn(min = 58.dp)
+            .searchTarget(label)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -1645,6 +1713,7 @@ internal fun SettingsActionRow(
             .horizontalBleed(SettingsRowInset)
             .fillMaxWidth()
             .heightIn(min = 58.dp)
+            .searchTarget(label)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = androidx.compose.ui.graphics.Color.Transparent
@@ -1758,6 +1827,7 @@ internal fun SettingsInfo(label: String, description: String) {
     // Filled with SurfaceInset so the box shows on the card; a SurfaceCard
     // tint disappeared and left the label looking oddly indented.
     Surface(
+        modifier = Modifier.searchTarget(label),
         shape = AppTileShape,
         color = SurfaceInset
     ) {
@@ -1845,6 +1915,7 @@ private fun UtilityShortcutCard(
             .horizontalBleed(SettingsRowInset)
             .fillMaxWidth()
             .heightIn(min = 64.dp)
+            .searchTarget(title)
             .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(10.dp),
         color = androidx.compose.ui.graphics.Color.Transparent
@@ -1999,7 +2070,7 @@ internal fun BufferedSettingsTextField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     transformInput: (String) -> String = { it },
-    label: @Composable (() -> Unit)? = null,
+    label: String,
     placeholder: @Composable (() -> Unit)? = null,
     singleLine: Boolean = false,
     minLines: Int = 1,
@@ -2038,11 +2109,11 @@ internal fun BufferedSettingsTextField(
         value = draft,
         onValueChange = { draft = transformInput(it) },
         enabled = enabled,
-        label = label,
+        label = { Text(label) },
         placeholder = placeholder,
         colors = appOutlinedTextFieldColors(),
         shape = AppInputShape,
-        modifier = modifier.onFocusChanged { focusState ->
+        modifier = modifier.searchTarget(label).onFocusChanged { focusState ->
             val lostFocus = isFocused && !focusState.isFocused
             isFocused = focusState.isFocused
             if (lostFocus && draft != value) {
@@ -2078,6 +2149,7 @@ internal fun DateField(
     val fieldDescription = stringResource(R.string.settings_date_field_description, label, value)
     Box(
         modifier = modifier
+            .searchTarget(label)
             .background(
                 color = SurfaceCard.copy(alpha = 0.8f),
                 shape = RoundedCornerShape(10.dp)

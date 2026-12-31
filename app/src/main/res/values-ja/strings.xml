@@ -839,6 +839,8 @@
     <string name="settings_battery_setup_needed">バッテリー設定が必要</string>
     <string name="settings_categories_accessibility">設定カテゴリ</string>
     <string name="settings_choose_group_hint">ワイド画面を集中させるためにグループを選択してください。</string>
+    <string name="settings_search">設定を検索</string>
+    <string name="settings_search_empty">「%1$s」に一致する設定はありません</string>
     <string name="settings_protected">保護済み</string>
     <string name="settings_setup_needed">セットアップが必要</string>
     <string name="common_selected">選択済み</string>
@@ -1536,7 +1538,7 @@
     <string name="alarm_list_stats_missed">%1$d 回のミス</string>
     <string name="alarm_list_groups">グループ</string>
     <string name="alarm_list_profiles">プロファイル</string>
-    <string name="alarm_list_search_placeholder">ラベル・グループ名検索</string>
+    <string name="alarm_list_search_placeholder">時刻・ラベル・グループで検索</string>
     <string name="alarm_list_empty_title">アラームはまだありません</string>
     <string name="alarm_list_empty_description">最初のアラームを作成するか、テンプレートから始めてください。</string>
     <string name="alarm_list_no_matches_title">検索に一致するアラームはありません</string>

@@ -174,6 +174,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,7 +189,7 @@ fun AlarmListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val motionEnabled = LocalMotionEnabled.current
     var showTemplates by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     // v1.7.1: Prominent (non-tucked) YouTube download entry. The user can
     // build up an alarm-sound library without first creating an alarm.
@@ -414,16 +415,10 @@ fun AlarmListScreen(
     }
 
     val searchContext = LocalContext.current
-    val filteredAlarms = remember(state.alarms, searchQuery, searchContext) {
+    val filteredAlarms = remember(state.alarms, searchQuery, searchContext, state.is24HourFormat) {
         state.alarms
             .filter { alarm ->
-                if (searchQuery.isBlank()) {
-                    true
-                } else {
-                    alarm.label.contains(searchQuery, ignoreCase = true) ||
-                        alarm.repeatLabel(searchContext).contains(searchQuery, ignoreCase = true) ||
-                        alarm.group.contains(searchQuery, ignoreCase = true)
-                }
+                searchQuery.isBlank() || alarm.matchesSearch(searchQuery, searchContext, state.is24HourFormat)
             }
     }
     val visibleAlarmIds = filteredAlarms.map { it.id }
@@ -2022,6 +2017,21 @@ internal fun Alarm.repeatLabel(context: Context): String = when {
     repeatDays.isEmpty() && hasValidShiftPattern ->
         ShiftPattern.fromKey(shiftPattern)?.shortLabel(context).orEmpty()
     else -> repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
+}
+
+/** Finds an alarm by its label, days, group, profile or time. */
+internal fun Alarm.matchesSearch(query: String, context: Context, is24Hour: Boolean): Boolean {
+    val words = query.trim()
+    if (listOf(label, repeatLabel(context), group, profileName).any { it.contains(words, ignoreCase = true) }) return true
+    // From the start of the time, so "6:30" doesn't find 16:30.
+    val typed = words.replace(" ", "")
+    val times = listOf(
+        AlarmTimeFormatter.format(hour, minute, is24Hour),
+        AlarmTimeFormatter.format(hour, minute, is24Hour, Locale.ENGLISH),
+        "%d:%02d".format(Locale.ROOT, hour, minute),
+        "%02d:%02d".format(Locale.ROOT, hour, minute)
+    )
+    return times.any { it.replace(" ", "").startsWith(typed, ignoreCase = true) }
 }
 
 /** "Every 3 days", "4 on, 3 off", "2-2-3 cycle", or a preset's own name. */

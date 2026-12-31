@@ -130,6 +130,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
+import com.sysadmindoc.alarmclock.ui.components.searchTarget
 import com.sysadmindoc.alarmclock.ui.adaptive.shouldUseTwoPaneLayout
 import com.sysadmindoc.alarmclock.data.backup.BackupExportWarning
 import com.sysadmindoc.alarmclock.data.backup.BackupImportMode
@@ -333,7 +334,7 @@ internal fun PersonalizationSection(state: SettingsUiState, viewModel: SettingsV
         BufferedSettingsTextField(
             value = state.settings.customTypingPhrases,
             onCommit = viewModel::updateCustomTypingPhrases,
-            label = { Text(stringResource(R.string.settings_custom_typing_phrases), color = TextMuted) },
+            label = stringResource(R.string.settings_custom_typing_phrases),
             placeholder = { Text(stringResource(R.string.settings_custom_typing_phrases_placeholder), color = TextMuted) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
@@ -444,7 +445,7 @@ internal fun PersonalizationSection(state: SettingsUiState, viewModel: SettingsV
         BufferedSettingsTextField(
             value = state.settings.bedtimeChecklist,
             onCommit = viewModel::updateBedtimeChecklist,
-            label = { Text(stringResource(R.string.settings_bedtime_checklist), color = TextMuted) },
+            label = stringResource(R.string.settings_bedtime_checklist),
             placeholder = { Text(stringResource(R.string.settings_bedtime_checklist_placeholder), color = TextMuted) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
@@ -480,7 +481,9 @@ private fun AccentColorPicker(
             text = stringResource(R.string.settings_accent_color),
             color = TextPrimary,
             style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.semantics { heading() }
+            modifier = Modifier
+                .searchTarget(stringResource(R.string.settings_accent_color))
+                .semantics { heading() }
         )
         Text(
             text = stringResource(

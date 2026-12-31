@@ -433,7 +433,7 @@ fun AppSectionTitle(
     // which parked a short action like "Review" in the middle of the card.
     val gap = 12.dp
     Layout(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().searchTarget(title),
         content = {
             AppSectionTitleText(title, description)
             if (action != null) {

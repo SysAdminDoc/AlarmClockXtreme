@@ -880,6 +880,8 @@
     <string name="settings_battery_setup_needed">Needs battery setup</string>
     <string name="settings_categories_accessibility">Settings categories</string>
     <string name="settings_choose_group_hint">Choose a group to keep wide screens focused.</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_empty">No setting matches “%1$s”</string>
     <string name="settings_protected">Protected</string>
     <string name="settings_setup_needed">Setup needed</string>
     <string name="common_selected">Selected</string>
@@ -1592,7 +1594,7 @@
     <string name="alarm_list_stats_missed">%1$d missed</string>
     <string name="alarm_list_groups">Groups</string>
     <string name="alarm_list_profiles">Profiles</string>
-    <string name="alarm_list_search_placeholder">Try “weekday”, “gym”, or “medication”</string>
+    <string name="alarm_list_search_placeholder">Try “6:30”, “weekday” or “gym”</string>
     <string name="alarm_list_empty_title">No alarms yet</string>
     <string name="alarm_list_empty_description">Create your first wake-up, or start from a template.</string>
     <string name="alarm_list_no_matches_title">No alarms match that search</string>

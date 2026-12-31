@@ -197,7 +197,7 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = state.settings.webhookUrl,
             onCommit = viewModel::updateWebhookUrl,
-            label = { Text(stringResource(R.string.settings_webhook_url)) },
+            label = stringResource(R.string.settings_webhook_url),
             placeholder = { Text(stringResource(R.string.settings_webhook_url_placeholder)) },
             enabled = state.settings.webhookEnabled,
             modifier = Modifier.fillMaxWidth(),
@@ -215,7 +215,7 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = state.settings.webhookSigningSecret,
             onCommit = viewModel::updateWebhookSigningSecret,
-            label = { Text(stringResource(R.string.settings_signing_secret)) },
+            label = stringResource(R.string.settings_signing_secret),
             placeholder = { Text(stringResource(R.string.settings_signing_secret_placeholder)) },
             enabled = state.settings.webhookEnabled,
             modifier = Modifier.fillMaxWidth(),
@@ -353,7 +353,7 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = state.settings.homeAssistantBaseUrl,
             onCommit = viewModel::updateHomeAssistantBaseUrl,
-            label = { Text(stringResource(R.string.settings_ha_url)) },
+            label = stringResource(R.string.settings_ha_url),
             placeholder = { Text(stringResource(R.string.settings_ha_url_placeholder)) },
             enabled = state.settings.homeAssistantEnabled,
             modifier = Modifier.fillMaxWidth(),
@@ -363,7 +363,7 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = state.settings.homeAssistantAccessToken,
             onCommit = viewModel::updateHomeAssistantAccessToken,
-            label = { Text(stringResource(R.string.settings_ha_token)) },
+            label = stringResource(R.string.settings_ha_token),
             placeholder = { Text(stringResource(R.string.settings_ha_token_placeholder)) },
             enabled = state.settings.homeAssistantEnabled,
             modifier = Modifier.fillMaxWidth(),
@@ -525,7 +525,7 @@ internal fun HolidaysSection(state: SettingsUiState, viewModel: SettingsViewMode
                     .uppercase(Locale.US)
                     .take(2)
             },
-            label = { Text(stringResource(R.string.settings_country_code)) },
+            label = stringResource(R.string.settings_country_code),
             placeholder = { Text(stringResource(R.string.settings_country_code_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -544,7 +544,7 @@ internal fun HolidaysSection(state: SettingsUiState, viewModel: SettingsViewMode
                     .uppercase(Locale.US)
                     .take(3)
             },
-            label = { Text(stringResource(R.string.settings_region_code)) },
+            label = stringResource(R.string.settings_region_code),
             placeholder = { Text(stringResource(R.string.settings_region_code_placeholder)) },
             supportingText = { Text(stringResource(R.string.settings_region_code_description)) },
             modifier = Modifier.fillMaxWidth(),
@@ -600,7 +600,7 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
         BufferedSettingsTextField(
             value = state.settings.hueBridgeIp,
             onCommit = viewModel::updateHueBridgeIp,
-            label = { Text(stringResource(R.string.settings_hue_ip)) },
+            label = stringResource(R.string.settings_hue_ip),
             placeholder = { Text(stringResource(R.string.settings_hue_ip_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -614,7 +614,7 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
         BufferedSettingsTextField(
             value = state.settings.hueApiKey,
             onCommit = viewModel::updateHueApiKey,
-            label = { Text(stringResource(R.string.settings_hue_api_key)) },
+            label = stringResource(R.string.settings_hue_api_key),
             placeholder = { Text(stringResource(R.string.settings_hue_api_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -624,7 +624,7 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
         BufferedSettingsTextField(
             value = state.settings.hueLightIds,
             onCommit = viewModel::updateHueLightIds,
-            label = { Text(stringResource(R.string.settings_hue_light_ids)) },
+            label = stringResource(R.string.settings_hue_light_ids),
             placeholder = { Text(stringResource(R.string.settings_hue_light_ids_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -848,7 +848,7 @@ internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = settings.dirigeraHubIp,
             onCommit = viewModel::updateDirigeraHubIp,
-            label = { Text(stringResource(R.string.settings_dirigera_ip)) },
+            label = stringResource(R.string.settings_dirigera_ip),
             placeholder = { Text(stringResource(R.string.settings_dirigera_ip_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = !dirigera.isBusy,
@@ -1353,7 +1353,7 @@ private fun HomeAssistantServiceField(value: String, onCommit: (String) -> Unit,
     BufferedSettingsTextField(
         value = value,
         onCommit = onCommit,
-        label = { Text(label) },
+        label = label,
         placeholder = { Text(stringResource(R.string.settings_ha_service_placeholder)) },
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
@@ -1378,7 +1378,7 @@ internal fun AutomationAppsSection(packages: String, onCommit: (String) -> Unit)
         BufferedSettingsTextField(
             value = packages,
             onCommit = onCommit,
-            label = { Text(stringResource(R.string.settings_event_apps_field)) },
+            label = stringResource(R.string.settings_event_apps_field),
             placeholder = { Text(AutomationApps.EXAMPLE) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
