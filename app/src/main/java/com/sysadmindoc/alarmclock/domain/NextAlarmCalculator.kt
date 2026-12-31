@@ -22,6 +22,7 @@ class NextAlarmCalculator private constructor(
 ) {
     private companion object {
         const val MAX_RECURRING_SEARCH_DAYS = 370L
+        const val MAX_CYCLE_START_YEARS = 10L
         // This month plus a year: every monthly day exists in each month.
         const val MAX_MONTHLY_SEARCH_MONTHS = 13L
     }
@@ -114,10 +115,19 @@ class NextAlarmCalculator private constructor(
             null
         }
 
+        // A custom cycle begins on its start date. A preset's date only marks
+        // day 0, so the preset runs before it too.
+        val firstDate = shiftSchedule?.startDate
+            ?.takeIf { shiftSchedule.pattern.isCustom && it.isAfter(today) }
+            ?: today
+        if (firstDate.isAfter(today.plusYears(MAX_CYCLE_START_YEARS))) return 0L
+        // Weekday picks can hold a long cycle back for up to seven rounds of it.
+        val searchDays = maxOf(MAX_RECURRING_SEARCH_DAYS, 7L * (shiftSchedule?.pattern?.cycleLength ?: 0))
+
         // Repeating alarm: find next matching day (solar time is recomputed per day
         // because sunrise/sunset drifts by minutes across the week).
-        for (daysAhead in 0L..MAX_RECURRING_SEARCH_DAYS) {
-            val candidateDate = today.plusDays(daysAhead)
+        for (daysAhead in 0L..searchDays) {
+            val candidateDate = firstDate.plusDays(daysAhead)
             val dayOfWeek = candidateDate.dayOfWeek
             val matchesRepeatDays = alarm.repeatDays.isEmpty() || dayOfWeek in alarm.repeatDays
             val matchesWeekInterval = weekAnchorDate == null ||
@@ -128,7 +138,7 @@ class NextAlarmCalculator private constructor(
                 val candidateTime = solarTimeFor(alarm, candidateDate, scheduleZone)
                     ?: alarm.time
                 val candidate = resolveZoned(candidateDate, candidateTime, scheduleZone)
-                if (daysAhead == 0L && !candidate.isAfter(scheduleTime)) {
+                if (candidateDate == today && !candidate.isAfter(scheduleTime)) {
                     continue  // Today's time already passed
                 }
                 return candidate.toInstant().toEpochMilli()

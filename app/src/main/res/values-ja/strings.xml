@@ -319,7 +319,7 @@
     <string name="alarm_edit_section_wake_confirmation_description">停止後の起床確認。</string>
     <string name="alarm_edit_section_smart_alarm_description">自然なタイミングで早めに鳴動。</string>
     <string name="alarm_edit_section_holidays_description">祝日やカレンダーで印を付けた日の鳴動をスキップ。</string>
-    <string name="alarm_edit_section_monthly_description">毎月同じ日に鳴らし、数日前にお知らせします。</string>
+    <string name="alarm_edit_section_monthly_description">数日ごと、鳴る日と休みの日の周期、または毎月同じ日に鳴らします。毎月のアラームは数日前にお知らせできます。</string>
     <string name="alarm_edit_section_spotify_description">ミュージックサービスをアラーム音に。</string>
     <string name="alarm_edit_section_hue_description">照明を連動して穏やかに起こす。</string>
     <string name="alarm_edit_section_anti_snooze_description">繰り返しスヌーズを防止。</string>
@@ -648,7 +648,16 @@
     <string name="alarm_edit_smart_alarm_hint">動きのスコアを使い、十分な証拠が得られるまで待って早めに作動します。</string>
     <string name="alarm_edit_skip_holidays">公休日はスキップ</string>
     <string name="alarm_edit_holidays_hint">[設定] → [連携] で祝日スキップと国コードを設定します。</string>
-    <string name="alarm_edit_monthly">毎月</string>
+    <string name="alarm_edit_monthly">周期と毎月</string>
+    <string name="alarm_edit_cycle">数日ごと</string>
+    <string name="alarm_edit_cycle_custom">カスタム周期…</string>
+    <string name="alarm_edit_cycle_start">最初に鳴る日 (YYYY-MM-DD)</string>
+    <string name="alarm_edit_cycle_start_invalid">最初の日をYYYY-MM-DDの形式で入力してください。入力しないと1回だけ鳴ります。</string>
+    <string name="alarm_edit_cycle_hint">この日から週末も含めて数えます。曜日を選ぶとさらに絞り込めます。</string>
+    <string name="alarm_edit_cycle_dialog_title">カスタム周期</string>
+    <string name="alarm_edit_cycle_dialog_help">鳴る日数、休みの日数の順に入力します。例: 4-3、2-2-3</string>
+    <string name="alarm_edit_cycle_dialog_field">鳴る日数と休みの日数</string>
+    <string name="alarm_edit_cycle_dialog_error">2～%1$d個の数字で、合計%2$d日以内にしてください。</string>
     <string name="alarm_edit_monthly_day">毎月の日付</string>
     <string name="alarm_edit_monthly_day_value">%1$d日</string>
     <string name="alarm_edit_monthly_last_day">月末</string>
@@ -2535,6 +2544,11 @@
     <string name="alarm_repeat_every_day">毎日</string>
     <string name="alarm_repeat_weekdays">平日</string>
     <string name="alarm_repeat_weekend">週末</string>
+    <plurals name="alarm_repeat_every_n_days">
+        <item quantity="other">%1$d日ごと</item>
+    </plurals>
+    <string name="alarm_repeat_on_off">%1$d日オン、%2$d日オフ</string>
+    <string name="alarm_repeat_cycle">%1$sサイクル</string>
     <string name="alarm_repeat_monthly_day">毎月%1$d日</string>
     <string name="alarm_repeat_monthly_last">毎月月末</string>
     <string name="share_import_saved_off">確認するまでオフで保存</string>

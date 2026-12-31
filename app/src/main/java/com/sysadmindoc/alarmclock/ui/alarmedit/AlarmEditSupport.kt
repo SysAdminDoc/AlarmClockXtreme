@@ -59,6 +59,7 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
+import com.sysadmindoc.alarmclock.ui.alarmlist.shortLabel
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
@@ -295,7 +296,8 @@ internal fun AlarmEditorCategoryOverview(
     ).count { it }
     val advancedFeatures = listOfNotNull(
         stringResource(R.string.alarm_edit_feature_profile).takeIf { state.profileName.isNotBlank() },
-        stringResource(R.string.alarm_edit_feature_shift).takeIf { state.shiftPattern.isNotBlank() },
+        stringResource(R.string.alarm_edit_feature_shift)
+            .takeIf { ShiftPattern.fromKey(state.shiftPattern)?.isCustom == false },
         stringResource(R.string.alarm_edit_feature_solar).takeIf { state.solarOffsetMinutes != 0 },
         stringResource(R.string.alarm_edit_feature_wifi).takeIf { state.wifiDismissSsid.isNotBlank() }
     )
@@ -810,7 +812,7 @@ internal fun ChallengeChainPickerSheet(
     }
 }
 
-/** The schedule in words: monthly (#66 / Nth-weekday) wins, otherwise weekday chips + cadence. */
+/** The schedule in words: monthly (#66 / Nth-weekday) wins, then a cycle, otherwise weekday chips + cadence. */
 @Composable
 internal fun AlarmEditUiState.repeatSummary(): String = when {
     hasMonthlyWeekdayRule -> {
@@ -827,6 +829,10 @@ internal fun AlarmEditUiState.repeatSummary(): String = when {
     }
     monthlyDay >= Alarm.MONTHLY_LAST_DAY -> stringResource(R.string.alarm_repeat_monthly_last)
     monthlyDay > 0 -> stringResource(R.string.alarm_repeat_monthly_day, monthlyDay)
+    ShiftPattern.fromKey(shiftPattern) != null -> listOfNotNull(
+        ShiftPattern.fromKey(shiftPattern)?.shortLabel(LocalContext.current),
+        repeatDays.takeIf { it.isNotEmpty() }?.toAlarmRepeatSummary()
+    ).joinToString(" · ")
     shiftPattern.isBlank() &&
         repeatDays.isNotEmpty() &&
         repeatWeekInterval in 2..Alarm.MAX_WEEK_INTERVAL &&

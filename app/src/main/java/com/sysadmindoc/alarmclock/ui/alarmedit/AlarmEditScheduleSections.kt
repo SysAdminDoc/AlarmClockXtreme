@@ -58,6 +58,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.ui.alarmlist.shortLabel
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -83,8 +84,9 @@ internal fun LazyListScope.alarmEditScheduleSections(
     state: AlarmEditUiState,
     viewModel: AlarmEditViewModel
 ) {
-    // Monthly and alternating-week recurrence (#66 + advanced cadence)
+    // Custom cycles, then monthly and alternating-week recurrence (#66 + advanced cadence)
     SettingsSection(editorPage, AlarmEditorSection.MONTHLY) {
+        CustomCycleRows(state, viewModel)
         if (state.repeatDays.isNotEmpty() && !state.isMonthlySchedule && state.shiftPattern.isBlank()) {
             var showIntervalMenu by remember { mutableStateOf(false) }
             SettingsRow(label = stringResource(R.string.alarm_edit_week_interval)) {
@@ -379,6 +381,138 @@ internal fun LazyListScope.alarmEditScheduleSections(
         SkipPlaceControls(state = state, viewModel = viewModel)
     }
 }
+
+/** "Every 3 days" and typed on/off cycles, which share the shift pattern's fields. */
+@Composable
+private fun CustomCycleRows(state: AlarmEditUiState, viewModel: AlarmEditViewModel) {
+    val context = LocalContext.current
+    val cycle = ShiftPattern.fromKey(state.shiftPattern)?.takeIf { it.isCustom }
+    var showMenu by remember { mutableStateOf(false) }
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+    SettingsRow(label = stringResource(R.string.alarm_edit_cycle)) {
+        Box {
+            SettingsValueButton(
+                label = cycle?.shortLabel(context) ?: stringResource(R.string.alarm_edit_off),
+                onClick = { showMenu = true }
+            )
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false }
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.alarm_edit_off),
+                            color = if (cycle == null) MaterialTheme.colorScheme.primary else TextPrimary
+                        )
+                    },
+                    onClick = {
+                        // A shift preset set on the Advanced page isn't this row's to clear.
+                        if (cycle != null) viewModel.updateShiftPattern("")
+                        showMenu = false
+                    }
+                )
+                EVERY_N_DAYS_CHOICES.mapNotNull(ShiftPattern::everyDays).forEach { choice ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                choice.shortLabel(context),
+                                color = if (choice == cycle) MaterialTheme.colorScheme.primary else TextPrimary
+                            )
+                        },
+                        onClick = { viewModel.updateShiftPattern(choice.key); showMenu = false }
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.alarm_edit_cycle_custom), color = TextPrimary) },
+                    onClick = { showMenu = false; showDialog = true }
+                )
+            }
+        }
+    }
+    if (cycle != null) {
+        EditorDateField(
+            value = state.shiftPatternStartDate,
+            onValueChange = viewModel::updateShiftPatternStartDate,
+            label = stringResource(R.string.alarm_edit_cycle_start)
+        )
+        if (!state.isRecurringSchedule) {
+            // Without a readable date the cycle is dropped on save.
+            SettingsHint(stringResource(R.string.alarm_edit_cycle_start_invalid), tone = HintTone.Danger)
+        } else if (state.forecastDates.isEmpty()) {
+            // Weekday picks the cycle never lands on, every 7 days say.
+            SettingsHint(stringResource(R.string.alarm_edit_will_not_ring), tone = HintTone.Warning)
+        } else {
+            SettingsHint(stringResource(R.string.alarm_edit_cycle_hint), tone = HintTone.Neutral)
+        }
+    }
+    if (showDialog) {
+        CustomCycleDialog(
+            initial = cycle?.runs?.joinToString("-").orEmpty(),
+            onPick = { viewModel.updateShiftPattern(it.key); showDialog = false },
+            onDismiss = { showDialog = false }
+        )
+    }
+}
+
+private val EVERY_N_DAYS_CHOICES = listOf(2, 3, 4, 5, 6, 7, 10, 14, 21, 28, 30)
+
+/** One field for any cycle, "2-2-3", with the days it makes spelled out below. */
+@Composable
+private fun CustomCycleDialog(initial: String, onPick: (ShiftPattern) -> Unit, onDismiss: () -> Unit) {
+    var typed by rememberSaveable { mutableStateOf(initial) }
+    val cycle = ShiftPattern.fromTyped(typed)
+    // Half a cycle isn't a mistake yet, so it only turns red once it can't be one.
+    val wrong = cycle == null && typed.count { it.isDigit() } > 1
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.alarm_edit_cycle_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.alarm_edit_cycle_dialog_help),
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = typed,
+                    onValueChange = { typed = it.take(MAX_TYPED_CYCLE_CHARS) },
+                    label = { Text(stringResource(R.string.alarm_edit_cycle_dialog_field), color = TextMuted) },
+                    supportingText = {
+                        Text(
+                            when {
+                                cycle != null -> ShiftPattern.wholeCycle(cycle.runs).chunked(2)
+                                    .map { (on, off) -> stringResource(R.string.alarm_repeat_on_off, on, off) }
+                                    .joinToString(", ")
+                                wrong -> stringResource(
+                                    R.string.alarm_edit_cycle_dialog_error,
+                                    ShiftPattern.MAX_CYCLE_RUNS,
+                                    ShiftPattern.MAX_CYCLE_DAYS
+                                )
+                                else -> ""
+                            }
+                        )
+                    },
+                    isError = wrong,
+                    colors = appOutlinedTextFieldColors(),
+                    shape = AppInputShape,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            AppTextButton(onClick = { cycle?.let(onPick) }, enabled = cycle != null) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            AppTextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+private const val MAX_TYPED_CYCLE_CHARS = 60
 
 @Composable
 private fun CalendarTagSkipField(state: AlarmEditUiState, viewModel: AlarmEditViewModel) {

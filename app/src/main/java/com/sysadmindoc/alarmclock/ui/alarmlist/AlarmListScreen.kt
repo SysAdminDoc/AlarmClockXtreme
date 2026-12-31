@@ -1895,7 +1895,8 @@ internal fun Alarm.challengeChainLabel(): String? {
  *
  * [Alarm.repeatLabelRes] is null for an arbitrary set of days, which is the
  * case that has no name and falls back to the day list. It's also null for a
- * monthly alarm (#66), whose label needs the day filled in.
+ * monthly alarm (#66), whose label needs the day filled in. A shift or custom
+ * cycle with no weekday picks is named by the cycle, since it isn't "Once".
  */
 internal fun Alarm.repeatLabel(context: Context): String = when {
     hasMonthlyWeekdayRule -> {
@@ -1917,14 +1918,29 @@ internal fun Alarm.repeatLabel(context: Context): String = when {
         repeatWeekInterval,
         repeatDaysLabelRes?.let { context.getString(it) } ?: repeatDayNames()
     )
+    repeatDays.isEmpty() && hasValidShiftPattern ->
+        ShiftPattern.fromKey(shiftPattern)?.shortLabel(context).orEmpty()
     else -> repeatLabelRes?.let { context.getString(it) } ?: repeatDayNames()
 }
 
+/** "Every 3 days", "4 on, 3 off", "2-2-3 cycle", or a preset's own name. */
+internal fun ShiftPattern.shortLabel(context: Context): String {
+    val everyDays = everyDays
+    return when {
+        !isCustom -> context.getString(shortLabelRes)
+        everyDays != null -> context.resources.getQuantityString(
+            R.plurals.alarm_repeat_every_n_days, everyDays, everyDays
+        )
+        runs.size == 2 -> context.getString(R.string.alarm_repeat_on_off, runs[0], runs[1])
+        else -> context.getString(R.string.alarm_repeat_cycle, runs.joinToString("-"))
+    }
+}
+
+/** The cycle beside its weekday picks. Without any, [repeatLabel] names it already. */
 @Composable
 private fun Alarm.shiftPatternChipLabel(): String? {
-    val pattern = ShiftPattern.fromKey(shiftPattern) ?: return null
-    if (shiftPatternStartDate.isBlank()) return null
-    return stringResource(pattern.shortLabelRes)
+    if (repeatDays.isEmpty() || !hasValidShiftPattern) return null
+    return ShiftPattern.fromKey(shiftPattern)?.shortLabel(LocalContext.current)
 }
 
 @Composable

@@ -29,6 +29,19 @@ class MonthlyRepeatLabelTest {
     }
 
     @Test
+    fun `a cycle without weekday picks is named by the cycle`() {
+        fun label(key: String, days: Set<DayOfWeek> = emptySet()) = Alarm(
+            shiftPattern = key, shiftPatternStartDate = "2026-12-28", repeatDays = days
+        ).repeatLabel(context)
+
+        assertEquals("Every 3 days", label("CYCLE:1-2"))
+        assertEquals("4 on, 3 off", label("CYCLE:4-3"))
+        assertEquals("2-2-3 cycle", label("CYCLE:2-2-3"))
+        assertEquals("Panama", label("PANAMA"))
+        assertEquals("Weekend", label("CYCLE:1-2", setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)))
+    }
+
+    @Test
     fun `weekly alarms keep their old labels`() {
         assertEquals("Once", Alarm().repeatLabel(context))
         assertEquals(

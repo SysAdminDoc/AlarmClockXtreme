@@ -57,6 +57,7 @@ import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
+import com.sysadmindoc.alarmclock.ui.alarmlist.shortLabel
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
@@ -169,7 +170,7 @@ internal fun LazyListScope.alarmEditAdvancedSection(
             Box {
                 SettingsValueButton(
                     label = selectedShiftPattern
-                        ?.let { stringResource(it.titleRes) }
+                        ?.let { if (it.isCustom) it.shortLabel(LocalContext.current) else stringResource(it.titleRes) }
                         ?: stringResource(R.string.alarm_edit_disabled),
                     onClick = { showShiftPatternMenu = true }
                 )
@@ -205,7 +206,8 @@ internal fun LazyListScope.alarmEditAdvancedSection(
                 }
             }
         }
-        AnimatedVisibility(visible = selectedShiftPattern != null) {
+        // A custom cycle is set up on the Schedule page, start date included.
+        AnimatedVisibility(visible = selectedShiftPattern?.isCustom == false) {
             Column {
                 EditorDateField(
                     value = state.shiftPatternStartDate,

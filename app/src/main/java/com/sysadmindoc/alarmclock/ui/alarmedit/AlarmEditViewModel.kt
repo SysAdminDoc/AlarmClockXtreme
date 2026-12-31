@@ -47,6 +47,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
@@ -261,6 +262,33 @@ internal fun AlarmEditUiState.withMonthlyWeekday(ordinal: Int, weekday: Int): Al
         repeatWeekAnchorDate = "",
         shiftPattern = "",
         shiftPatternStartDate = ""
+    )
+}
+
+/**
+ * A shift preset or a custom cycle takes over from monthly and from the week
+ * interval. "Every 3 days" picked on a weekday alarm means every third day,
+ * so a custom cycle clears the chips too; tapping one again narrows it. It
+ * starts on the first day the alarm can still ring, a preset today.
+ */
+internal fun AlarmEditUiState.withShiftPattern(key: String, now: LocalDateTime): AlarmEditUiState {
+    val pattern = ShiftPattern.fromKey(key) ?: return copy(shiftPattern = "", shiftPatternStartDate = "")
+    val firstDay = if (pattern.isCustom && !LocalTime.of(hour, minute).isAfter(now.toLocalTime())) {
+        now.toLocalDate().plusDays(1)
+    } else {
+        now.toLocalDate()
+    }
+    return copy(
+        monthlyDay = 0,
+        monthlyWeekdayOrdinal = 0,
+        monthlyWeekday = 0,
+        monthlyNoticeDays = 0,
+        monthlyHeadsUpDays = 0,
+        repeatDays = if (pattern.isCustom) emptySet() else repeatDays,
+        repeatWeekInterval = 1,
+        repeatWeekAnchorDate = "",
+        shiftPattern = pattern.key,
+        shiftPatternStartDate = shiftPatternStartDate.ifBlank { firstDay.toString() }
     )
 }
 
@@ -908,24 +936,7 @@ class AlarmEditViewModel @Inject constructor(
     }
     fun updateProfileName(name: String) { _uiState.value = _uiState.value.copy(profileName = name) }
     fun updateShiftPattern(pattern: String) {
-        val sanitized = ShiftPattern.normalizedKey(pattern)
-        _uiState.value = if (sanitized.isBlank()) {
-            _uiState.value.copy(shiftPattern = "", shiftPatternStartDate = "")
-        } else {
-            _uiState.value.copy(
-                monthlyDay = 0,
-                monthlyWeekdayOrdinal = 0,
-                monthlyWeekday = 0,
-                monthlyNoticeDays = 0,
-                monthlyHeadsUpDays = 0,
-                repeatWeekInterval = 1,
-                repeatWeekAnchorDate = "",
-                shiftPattern = sanitized,
-                shiftPatternStartDate = _uiState.value.shiftPatternStartDate.ifBlank {
-                    LocalDate.now().toString()
-                }
-            )
-        }
+        _uiState.value = _uiState.value.withShiftPattern(pattern, LocalDateTime.now())
     }
     fun updateShiftPatternStartDate(date: String) {
         _uiState.value = _uiState.value.copy(shiftPatternStartDate = date)

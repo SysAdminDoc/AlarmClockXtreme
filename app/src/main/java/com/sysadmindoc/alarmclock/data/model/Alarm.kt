@@ -148,7 +148,8 @@ data class Alarm(
     // v1.15.13: User-defined alarm list order. 0 means "not assigned yet".
     val sortOrder: Int = 0,
     // v1.15.27: Optional rotating shift pattern. When set, the alarm fires
-    // only on D/N/W days in the selected preset. Empty = regular schedule.
+    // only on D/N/W days in the selected preset, or on the days on of a custom
+    // cycle ("CYCLE:1-2"). Empty = regular schedule.
     val shiftPattern: String = "",
     // ISO local date that marks day 0 of [shiftPattern].
     val shiftPatternStartDate: String = "",
@@ -407,6 +408,7 @@ data class Alarm(
         }
         monthlyDay >= MONTHLY_LAST_DAY -> "MONTHLY_LAST"
         monthlyDay > 0 -> "MONTHLY_$monthlyDay"
+        repeatDays.isEmpty() && hasValidShiftPattern -> ShiftPattern.normalizedKey(shiftPattern)
         repeatDays.isEmpty() -> "ONCE"
         hasWeekInterval -> "EVERY_${repeatWeekInterval}W_" +
             repeatDays.sortedBy { it.value }.joinToString(",") { it.name.take(3) }

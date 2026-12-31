@@ -106,6 +106,18 @@ class AlarmBackupMappersTest {
     }
 
     @Test
+    fun aCustomCycleSurvivesARoundTrip() {
+        val alarm = Alarm(
+            id = 6L, hour = 7, minute = 0, shiftPattern = "CYCLE:2-2-3", shiftPatternStartDate = "2026-12-28"
+        ).sanitized()
+
+        val restored = requireNotNull(alarm.toAlarmBackup().toAlarmOrNull())
+
+        assertEquals("CYCLE:2-2-3", restored.shiftPattern)
+        assertEquals("2026-12-28", restored.shiftPatternStartDate)
+    }
+
+    @Test
     fun aLongTagListSurvivesBackupAndShareRoundTrips() {
         // Longer than the old 128 character cap on the field, which cut lists short.
         val tags = (1..6).joinToString("\n") { "04:A2:3B:1C:5D:80:0$it\tRoom number $it" }
