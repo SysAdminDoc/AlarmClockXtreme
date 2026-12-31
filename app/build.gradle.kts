@@ -604,6 +604,14 @@ tasks.matching { it.name == "check" }.configureEach {
     dependsOn(rootProject.tasks.named("verifyReleaseMetadata"))
 }
 
+// Hilt 2.61 brings a Kotlin metadata reader that stops at Kotlin 2.4. Drop this
+// once a Hilt release reads 2.5.
+configurations.configureEach {
+    if (name.startsWith("hiltAnnotationProcessor")) {
+        resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+    }
+}
+
 dependencies {
     // Compose BOM
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
