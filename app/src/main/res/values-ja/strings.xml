@@ -1091,6 +1091,10 @@
     <string name="settings_manufacturer_battery_steps">%1$s のバッテリー対策</string>
     <string name="settings_battery_guide_link">dontkillmyapp.com で最新の %1$s ガイドを表示</string>
     <string name="settings_cover_display">カバーディスプレイ</string>
+    <string name="settings_cover_display_ring_off">本体を閉じていると、アラームが鳴っても通知しか表示されない折りたたみ機種があります。「他のアプリの上に重ねて表示」を許可すると、アラーム画面がカバーディスプレイに開きます。</string>
+    <string name="settings_cover_display_ring_on">本体を閉じている間は、アラーム画面がカバーディスプレイに開きます。</string>
+    <string name="settings_cover_display_allow">他のアプリの上に重ねて表示を許可</string>
+    <string name="settings_cover_display_cannot_allow">設定画面を開けませんでした。本体の設定で「他のアプリの上に重ねて表示」を探してください。</string>
     <string name="settings_cover_display_description">Motorola では、許可するまでアプリをカバーディスプレイに表示できません。一覧で AlarmClockXtreme をオンにすると、本体を閉じたままでも開けるようになります。</string>
     <string name="settings_cover_display_open">カバーディスプレイのアプリを選ぶ</string>
     <string name="settings_cover_display_cannot_open">一覧を開けませんでした。本体の設定でカバーディスプレイの項目を探してください。</string>

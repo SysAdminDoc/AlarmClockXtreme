@@ -178,6 +178,7 @@ import com.sysadmindoc.alarmclock.ui.theme.SurfaceLight
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
+import com.sysadmindoc.alarmclock.service.CoverDisplays
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.worker.GuardianReadiness
 import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
@@ -303,6 +304,7 @@ fun SettingsScreen(
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val coverDisplaySettings = remember(context) { ManufacturerCompat.coverDisplaySettings(context) }
+    val hasCoverDisplay = remember(context) { coverDisplaySettings != null || CoverDisplays.hasCover(context) }
     var selectedLanguageOption by remember(context) {
         mutableStateOf(AppLanguageManager.currentOption(context))
     }
@@ -458,7 +460,7 @@ fun SettingsScreen(
                 }
             }
 
-            if (coverDisplaySettings != null) {
+            if (hasCoverDisplay) {
                 settingsItem("readiness-cover-display") {
                     CoverDisplaySection(coverDisplaySettings)
                 }

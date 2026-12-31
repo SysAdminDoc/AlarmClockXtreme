@@ -483,7 +483,8 @@ fun AlarmFiringScreen(
         )
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isCoverViewport = maxHeight <= 360.dp || (maxWidth <= 320.dp && maxHeight <= 420.dp)
+            // Cover displays run from about 300 dp square to 420 by 480 dp.
+            val isCoverViewport = maxHeight <= 360.dp || (maxWidth <= 480.dp && maxHeight <= 420.dp)
             val actionButtonHeight = if (isCoverViewport) 48.dp else 56.dp
 
         Column(

@@ -112,6 +112,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AlarmClockHeroHeader
@@ -796,26 +797,62 @@ internal fun VacationModeSection(state: SettingsUiState, viewModel: SettingsView
     }
 }
 
-/** Shown only when [ManufacturerCompat.coverDisplaySettings] found the phone's own screen for it. */
+/**
+ * Shown on a phone with a cover display. [allowedApps] is Motorola's own list
+ * from [ManufacturerCompat.coverDisplaySettings], null on other phones.
+ */
 @Composable
-internal fun CoverDisplaySection(settings: Intent) {
+internal fun CoverDisplaySection(allowedApps: Intent?) {
     val context = LocalContext.current
-    val cannotOpen = stringResource(R.string.settings_cover_display_cannot_open)
+    var canOpenThere by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    LifecycleResumeEffect(Unit) {
+        canOpenThere = Settings.canDrawOverlays(context)
+        onPauseOrDispose { }
+    }
     AppSurfaceCard {
         AppSectionTitle(
             title = stringResource(R.string.settings_cover_display),
-            description = stringResource(R.string.settings_cover_display_description)
+            description = stringResource(
+                if (canOpenThere) R.string.settings_cover_display_ring_on else R.string.settings_cover_display_ring_off
+            )
         )
-        Button(
-            onClick = {
-                runCatching { context.startActivity(settings) }
-                    .onFailure { Toast.makeText(context, cannotOpen, Toast.LENGTH_LONG).show() }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            shape = AppButtonShape
-        ) {
-            Text(stringResource(R.string.settings_cover_display_open))
+        if (!canOpenThere) {
+            OpenSettingsButton(
+                label = R.string.settings_cover_display_allow,
+                cannotOpen = R.string.settings_cover_display_cannot_allow,
+                settings = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+            )
         }
+        if (allowedApps != null) {
+            Text(
+                text = stringResource(R.string.settings_cover_display_description),
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            OpenSettingsButton(
+                label = R.string.settings_cover_display_open,
+                cannotOpen = R.string.settings_cover_display_cannot_open,
+                settings = allowedApps
+            )
+        }
+    }
+}
+
+@Composable
+private fun OpenSettingsButton(@StringRes label: Int, @StringRes cannotOpen: Int, settings: Intent) {
+    val context = LocalContext.current
+    Button(
+        onClick = {
+            runCatching { context.startActivity(settings) }
+                .onFailure { Toast.makeText(context, cannotOpen, Toast.LENGTH_LONG).show() }
+        },
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+        shape = AppButtonShape
+    ) {
+        Text(stringResource(label))
     }
 }
 

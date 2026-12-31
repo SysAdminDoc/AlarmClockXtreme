@@ -14,6 +14,7 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -790,11 +791,19 @@ class AlarmFiringActivity : ComponentActivity() {
         locationDismissListener = null
     }
 
+    /**
+     * Closed, a flip phone covers the proximity sensor beside its main display
+     * and can count as face down. On the cover display that must not snooze the
+     * alarm or block the taps that end it.
+     */
+    private val onCoverDisplay: Boolean
+        get() = ContextCompat.getDisplayOrDefault(this).displayId != Display.DEFAULT_DISPLAY
+
     private fun startFlipDetector() {
         if (flipDetector != null) return
         flipDetector = FlipDetector(
             context = this,
-            onFaceDown = { snooze() },
+            onFaceDown = { if (!onCoverDisplay) snooze() },
             onFaceUp = { /* face-up alone does not dismiss; user must use button or swipe */ }
         ).also { it.start() }
     }
@@ -808,7 +817,7 @@ class AlarmFiringActivity : ComponentActivity() {
         if (coverDetector != null) return
         coverDetector = ProximityCoverDetector(
             context = this,
-            onCovered = { snooze() }
+            onCovered = { if (!onCoverDisplay) snooze() }
         ).also { it.start() }
     }
 
@@ -823,8 +832,8 @@ class AlarmFiringActivity : ComponentActivity() {
             context = this,
             onCovered = {},
             onCoverChanged = { covered ->
-                screenCovered = covered
-                viewModel.setScreenCovered(covered)
+                screenCovered = covered && !onCoverDisplay
+                viewModel.setScreenCovered(screenCovered)
             }
         ).also { it.start() }
     }

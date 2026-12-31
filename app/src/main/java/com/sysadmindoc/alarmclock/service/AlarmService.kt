@@ -19,6 +19,7 @@ import android.os.*
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyManager
 import android.util.Log
+import android.view.Display
 import androidx.annotation.OptIn as AndroidXOptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -387,6 +388,7 @@ class AlarmService : Service() {
     @Volatile
     private var notifiedAlarm: Alarm? = null
     private val swipeWatcher = RingSwipeWatcher(this, NOTIFICATION_ID) { putNotificationBack() }
+    private val coverDisplay = CoverDisplayLauncher(this)
     // v1.5.1: Guard against re-entering startAudio() from the internet-radio
     // error path — if both the radio and the default fallback fail, we could
     // otherwise leak orphaned playback instances.
@@ -860,6 +862,7 @@ class AlarmService : Service() {
                 source = "AlarmService"
             )
         }
+        coverDisplay.start(firingIntent, ::recordDisplayMove)
         // Without a full-screen intent on the post, nothing else puts the
         // screen up if the app left the screen before this launch and Android
         // refused it. A newer ring that took over in the meantime runs its own,
@@ -2027,6 +2030,16 @@ class AlarmService : Service() {
                 source = "AlarmService"
             )
         }
+    }
+
+    private fun recordDisplayMove(displayId: Int, failure: Exception?) {
+        val display = if (displayId == Display.DEFAULT_DISPLAY) "MAIN_DISPLAY" else "COVER_DISPLAY"
+        recordIncidentAsync(
+            type = AlarmIncidentEvent.TYPE_ACTIVITY_LAUNCH,
+            status = if (failure == null) AlarmIncidentEvent.STATUS_REQUESTED else AlarmIncidentEvent.STATUS_FAILED,
+            reasonCode = if (failure == null) "${display}_LAUNCHED" else "${display}_FAILED_${failure.javaClass.simpleName}",
+            source = "AlarmService"
+        )
     }
 
     private fun cancelPlaybackWatchdog() {
@@ -3326,6 +3339,7 @@ class AlarmService : Service() {
         volumeLockJob?.cancel()
         volumeLockJob = null
         nameSpeaker.stop()
+        coverDisplay.stop()
         restoreBackupSoundVolume()
         flashlightJob?.cancel()
         flashlightJob = null

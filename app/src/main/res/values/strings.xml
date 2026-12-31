@@ -1127,6 +1127,10 @@
     <string name="settings_manufacturer_battery_steps">%1$s battery steps</string>
     <string name="settings_battery_guide_link">View the up-to-date %1$s guide at dontkillmyapp.com</string>
     <string name="settings_cover_display">Cover display</string>
+    <string name="settings_cover_display_ring_off">While the phone is closed, some flip phones only show a notification when an alarm rings. Allow “Display over other apps” and the ringing screen opens on the cover display.</string>
+    <string name="settings_cover_display_ring_on">The ringing screen opens on the cover display while the phone is closed.</string>
+    <string name="settings_cover_display_allow">Allow display over other apps</string>
+    <string name="settings_cover_display_cannot_allow">The phone wouldn’t open that setting. Look for “Display over other apps” in its settings.</string>
     <string name="settings_cover_display_description">Motorola keeps an app off the cover display until you allow it. Turn on AlarmClockXtreme in the list so it can open there while the phone is closed.</string>
     <string name="settings_cover_display_open">Choose cover display apps</string>
     <string name="settings_cover_display_cannot_open">The phone wouldn\'t open that list. Look for the cover display in its settings.</string>
