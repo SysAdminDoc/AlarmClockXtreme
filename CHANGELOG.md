@@ -60,6 +60,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Fixed
 
+- When a busy phone kept an alarm's sound from starting in time and the backup tone took over, the stalled player got shut down twice and kept receiving fade-in steps after it was gone. It now ignores anything sent after it stops.
 - An alarm on a built-in tone said "Custom tone" in the editor's summary and "Custom ringtone" when someone opened a shared link to it. Both now say it's a built-in tone, and a shared alarm on one of the new built-in sounds no longer warns that its sound might be missing.
 - Hardened the wake-up check prompt and full-screen alarm fallback against Android 16 silent auto-grouping by assigning explicit unique notification groups with `GROUP_ALERT_ALL`, and isolated `WakeConfirmActivity` in its own `singleInstance` lock-screen task with `showOnLockScreen`, `FLAG_KEEP_SCREEN_ON`, and live `onNewIntent` countdown updates.
 - Background jobs that run once work again in the release build. Shrinking the app stripped something WorkManager builds on the fly, so every one of those jobs failed. The home screen widget stopped updating, alarms stopped starting a Hue or DIRIGERA sunrise, webhook retries never ran, and the full reschedule after a restart or an app update never finished. Repeating jobs weren't affected (#85, #63).

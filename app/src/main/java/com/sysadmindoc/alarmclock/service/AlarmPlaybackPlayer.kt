@@ -116,20 +116,30 @@ internal class MediaPlayerAlarmPlaybackPlayer(
 internal class Media3AlarmPlaybackPlayer(
     private val player: ExoPlayer
 ) : AlarmPlaybackPlayer {
+    // Main thread only. A fade step or seek posted from a worker thread can
+    // run after the stall watchdog released the player; each one would hit
+    // ExoPlayer's dead playback thread. The watchdog and the fallback can
+    // also both release the same player.
+    private var released = false
+
     override fun setVolume(left: Float, right: Float) {
         PlaybackMainThread.run {
-            player.volume = minOf(left, right).coerceIn(0f, 1f)
+            if (!released) player.volume = minOf(left, right).coerceIn(0f, 1f)
         }
     }
 
-    override fun durationMs(): Long = callOnPlaybackMainThread { player.duration.coerceAtLeast(0L) }
+    override fun durationMs(): Long = callOnPlaybackMainThread {
+        if (released) 0L else player.duration.coerceAtLeast(0L)
+    }
 
     override fun seekTo(positionMs: Long) {
-        PlaybackMainThread.run { player.seekTo(positionMs.coerceAtLeast(0L)) }
+        PlaybackMainThread.run { if (!released) player.seekTo(positionMs.coerceAtLeast(0L)) }
     }
 
     override fun stopAndRelease() {
         PlaybackMainThread.runBlocking {
+            if (released) return@runBlocking
+            released = true
             try {
                 player.stop()
             } finally {
