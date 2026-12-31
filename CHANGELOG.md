@@ -189,6 +189,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The widget's 10-minute steps on a repeating alarm got lost when alarms were set again, after a restart for example.
 - Swiping away the ringing notification left the alarm ringing with nothing in the shade to stop it. It comes back by itself now, for timers too.
 - AM and PM sit where your language puts them, distances use feet and miles where the phone does, and the voice challenge listens for English when its phrase is English.
+- The Clear history button on Stats was squeezed to nothing beside its heading, so there was no way to press it.
 - With swiping turned off, the ringing screen still told you to swipe. Counts of laps, sessions, retries and shakes read right for one and in Japanese.
 - Row arrows and Spot the difference's grids sit the right way round in right-to-left languages.
 - Emptying the World Clock brought the starter cities back, and turning the phone cleared the alarm search.

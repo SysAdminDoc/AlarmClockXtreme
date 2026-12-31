@@ -1,13 +1,16 @@
 package com.sysadmindoc.alarmclock.ui.stats
 
 import android.app.Application
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
@@ -70,7 +73,7 @@ class ClearHistoryUndoTest {
             }.isSuccess
         }
 
-        composeRule.onNodeWithText(clear).performClick()
+        composeRule.onNodeWithText(clear).performScrollTo().assertWidthIsAtLeast(80.dp).performClick()
         composeRule.waitUntil(5_000L) { runBlocking { dao.count() } == 0 }
         composeRule.onNode(isDialog()).assertDoesNotExist()
         composeRule.waitUntil(5_000L) { shown(R.string.stats_history_cleared) }

@@ -421,18 +421,10 @@ fun StatsScreen(
             }
 
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppSectionTitle(
-                        title = stringResource(R.string.stats_recent_history),
-                        description = stringResource(R.string.stats_last_few_alarm_outcomes_useful)
-                    )
-                    if (state.recentEvents.isNotEmpty()) {
+                // In the title's own action slot: beside it in a Row, the title
+                // took the whole width and left the button none.
+                val clearButton: (@Composable RowScope.() -> Unit)? = if (state.recentEvents.isEmpty()) null else {
+                    {
                         OutlinedButton(
                             onClick = viewModel::clearHistory,
                             shape = AppButtonShape,
@@ -444,6 +436,12 @@ fun StatsScreen(
                         }
                     }
                 }
+                AppSectionTitle(
+                    title = stringResource(R.string.stats_recent_history),
+                    description = stringResource(R.string.stats_last_few_alarm_outcomes_useful),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    action = clearButton
+                )
             }
 
             if (state.recentEvents.isNotEmpty()) {
