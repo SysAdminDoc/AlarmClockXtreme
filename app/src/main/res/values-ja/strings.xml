@@ -3181,4 +3181,30 @@
     <plurals name="alarm_reason_unanswered_after">
         <item quantity="other">%1$d分間鳴りましたが、誰も止めなかったため自動的に停止しました。</item>
     </plurals>
+
+    <!-- Don't ring at a place -->
+    <string name="alarm_edit_skip_place">特定の場所では鳴らさない</string>
+    <string name="alarm_edit_section_skip_place_description">選んだ場所にスマートフォンがある間は鳴らしません。</string>
+    <string name="skip_place_switch">この場所では鳴動をスキップ</string>
+    <string name="skip_place_within">範囲</string>
+    <string name="skip_place_none">先に場所を保存してください。それまではどこでも鳴ります。</string>
+    <string name="skip_place_looking">現在の場所を確認しています…</string>
+    <string name="skip_place_saved">場所を保存しました。</string>
+    <string name="skip_place_failed">場所を特定できませんでした。位置情報をオンにし、窓の近くでもう一度お試しください。</string>
+    <string name="skip_place_needs_precise">正確な位置情報がないと場所を見分けられないため、どこでも鳴ります。</string>
+    <string name="skip_place_allow_precise">正確な位置情報を許可</string>
+    <string name="skip_place_needs_always">アプリを閉じている間に場所を確認します。位置情報で「%1$s」を選ぶまでは、どこでも鳴ります。</string>
+    <string name="skip_place_always_option">常に許可</string>
+    <string name="skip_place_allow_always">位置情報の権限を変更</string>
+    <string name="alarm_edit_save_error_skip_place">「特定の場所では鳴らさない」を使う前に場所を保存してください。</string>
+    <string name="skip_place_notice_title">この場所のためアラームをスキップ</string>
+    <string name="skip_place_notice_text">スマートフォンが鳴らさない場所にあるため、%2$sの%1$sは鳴りません。</string>
+    <string name="skip_place_ring_anyway">それでも鳴らす</string>
+    <string name="skip_place_too_late">その時刻はもう過ぎています。</string>
+    <string name="skip_place_checking">スマートフォンの場所を確認中</string>
+    <string name="share_risk_skip_place">アラームを鳴らさない場所</string>
+    <string name="alarm_reason_skipped_at_place">スマートフォンがこのアラームを鳴らさない場所にあったため、スキップされました。</string>
+    <plurals name="skip_place_hint">
+        <item quantity="other">鳴る%1$d分前に場所を確認します。確実にこの範囲内なら、その1回だけスキップし、「それでも鳴らす」を選べる通知を出します。判断できないときは鳴ります。</item>
+    </plurals>
 </resources>

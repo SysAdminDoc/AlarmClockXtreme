@@ -3301,4 +3301,31 @@
         <item quantity="one">It rang for %1$d minute, nobody turned it off, and it stopped by itself.</item>
         <item quantity="other">It rang for %1$d minutes, nobody turned it off, and it stopped by itself.</item>
     </plurals>
+
+    <!-- Don't ring at a place -->
+    <string name="alarm_edit_skip_place">Don’t ring at a place</string>
+    <string name="alarm_edit_section_skip_place_description">Stay quiet while the phone is somewhere you choose.</string>
+    <string name="skip_place_switch">Skip the ring at this place</string>
+    <string name="skip_place_within">Within</string>
+    <string name="skip_place_none">Save the place first. Until then the alarm rings everywhere.</string>
+    <string name="skip_place_looking">Finding this place…</string>
+    <string name="skip_place_saved">Place saved.</string>
+    <string name="skip_place_failed">Couldn’t pin this place down. Turn on Location, move near a window and try again.</string>
+    <string name="skip_place_needs_precise">Without precise location the app can’t tell this place from the next street, so the alarm rings everywhere.</string>
+    <string name="skip_place_allow_precise">Allow precise location</string>
+    <string name="skip_place_needs_always">The app looks while it’s closed. Until you choose “%1$s” for location, the alarm rings everywhere.</string>
+    <string name="skip_place_always_option">Allow all the time</string>
+    <string name="skip_place_allow_always">Change location access</string>
+    <string name="alarm_edit_save_error_skip_place">Save the place before you use “Don’t ring at a place”.</string>
+    <string name="skip_place_notice_title">Alarm skipped at this place</string>
+    <string name="skip_place_notice_text">%1$s won’t ring at %2$s, because the phone is where you keep it quiet.</string>
+    <string name="skip_place_ring_anyway">Ring anyway</string>
+    <string name="skip_place_too_late">The time for that ring has passed.</string>
+    <string name="skip_place_checking">Checking where the phone is</string>
+    <string name="share_risk_skip_place">The place where it doesn’t ring</string>
+    <string name="alarm_reason_skipped_at_place">It was skipped, because the phone was at the place where this alarm doesn’t ring.</string>
+    <plurals name="skip_place_hint">
+        <item quantity="one">The app looks where the phone is %1$d minute ahead. If it’s clearly within this distance, that one ring is skipped, and a notice offers “Ring anyway”. If the app can’t tell, the alarm rings.</item>
+        <item quantity="other">The app looks where the phone is %1$d minutes ahead. If it’s clearly within this distance, that one ring is skipped, and a notice offers “Ring anyway”. If the app can’t tell, the alarm rings.</item>
+    </plurals>
 </resources>

@@ -39,6 +39,16 @@ class LastAlarmTest {
     }
 
     @Test
+    fun `a ring left out because of the place says so`() {
+        val skipped = event(AlarmEvent.ACTION_SKIPPED, firedAt = due, endedAt = due - 3 * MINUTE)
+        assertEquals(AlarmReason.SKIPPED, LastAlarm.from(listOf(skipped), emptyList())!!.reason)
+
+        val atPlace = LastAlarm.from(listOf(skipped), listOf(incident("SKIPPED_AT_PLACE", at = due - 3 * MINUTE)))!!
+        assertEquals(AlarmReason.SKIPPED_AT_PLACE, atPlace.reason)
+        assertEquals(due, atPlace.dueAt)
+    }
+
+    @Test
     fun `each snooze is judged on its own ring`() {
         val second = due + 12 * MINUTE
         val events = listOf(

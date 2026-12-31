@@ -432,6 +432,10 @@ abstract class AlarmDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE alarms ADD COLUMN randomSavedTarget INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE alarms ADD COLUMN oneOffRingAt TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE alarms ADD COLUMN oneOffReplacesDate TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN skipPlaceEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN skipPlaceLat REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN skipPlaceLng REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN skipPlaceRadius INTEGER NOT NULL DEFAULT 200")
             }
         }
 

@@ -160,14 +160,17 @@ class SupportBundleTest {
         morningRoutine = "call the lawyer",
         dismissActionType = "WEBHOOK",
         dismissActionPayload = "https://dismiss.example.net/hook",
-        skipCalendarTag = "court date"
+        skipCalendarTag = "court date",
+        skipPlaceEnabled = true,
+        skipPlaceLat = 41.3851,
+        skipPlaceLng = 2.1734
     )
 
     private companion object {
         const val DAY = 24L * 60 * 60 * 1000
         val PRIVATE = listOf(
             "example.net", "example.automation", "192.168.", "-secret", "secret-", "token-value", "key-value",
-            "pin-value", "light-9", "bedroom_lamp", "27.09", "27.1", "82.45", "Venice", "Harbor", "555-01", "5550143",
+            "pin-value", "light-9", "bedroom_lamp", "27.09", "27.1", "82.45", "41.38", "2.17", "Venice", "Harbor", "555-01", "5550143",
             "secret phrase", "blue pills", "Chemo", "Hospital", "nurse", "private-", "track:private", "tag-value",
             "barcode-value", "HomeNetwork5G", "lawyer", "court date"
         )

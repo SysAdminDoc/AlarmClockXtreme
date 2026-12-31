@@ -64,8 +64,11 @@ class SkipNextReceiver : BroadcastReceiver() {
          * Skips [alarmId]'s next ring. The tile and the watch call this rather
          * than send the broadcast: from Android 17 QPR2 a broadcast an app sends
          * itself doesn't keep it running, and the skip could come too late.
+         *
+         * Returns the history row it wrote (0 if that failed), or null when
+         * nothing was skipped.
          */
-        suspend fun skip(context: Context, alarmId: Long) {
+        suspend fun skip(context: Context, alarmId: Long): Long? =
             try {
                 // Match BootReceiver / MissedAlarmUnlockReceiver: goAsync()'s
                 // BroadcastReceiver window is ~10 s on most Android versions;
@@ -81,7 +84,7 @@ class SkipNextReceiver : BroadcastReceiver() {
                     val eventRepo = ep.alarmEventRepository()
                     val webhookService = ep.webhookService()
 
-                    val alarm = repo.getById(alarmId) ?: return@withTimeout
+                    val alarm = repo.getById(alarmId) ?: return@withTimeout null
                     if (SnoozedAlarmLock.isLocked(context, alarm)) {
                         val appContext = context.applicationContext
                         Handler(Looper.getMainLooper()).post {
@@ -91,10 +94,10 @@ class SkipNextReceiver : BroadcastReceiver() {
                                 Toast.LENGTH_LONG
                             ).show()
                         }
-                        return@withTimeout
+                        return@withTimeout null
                     }
 
-                    runCatching {
+                    val eventId = runCatching {
                         eventRepo.record(
                             AlarmEvent(
                                 alarmId = alarm.id,
@@ -109,7 +112,7 @@ class SkipNextReceiver : BroadcastReceiver() {
                                 ).atZone(ZoneId.systemDefault()).dayOfWeek.value
                             )
                         )
-                    }
+                    }.getOrDefault(0L)
 
                     webhookService.fireAsync(
                         event = WebhookEvent.AlarmSkipped,
@@ -138,12 +141,14 @@ class SkipNextReceiver : BroadcastReceiver() {
                         // of landing raw on a policy-skipped day.
                         scheduler.schedule(alarm, notBeforeMillis = scheduler.markSkipped(alarm))
                     }
+                    eventId
                 }
             } catch (e: TimeoutCancellationException) {
                 Log.e("SkipNextReceiver", "Timed out skipping alarm $alarmId", e)
+                null
             } catch (e: Exception) {
                 Log.e("SkipNextReceiver", "Failed to skip alarm $alarmId", e)
+                null
             }
-        }
     }
 }

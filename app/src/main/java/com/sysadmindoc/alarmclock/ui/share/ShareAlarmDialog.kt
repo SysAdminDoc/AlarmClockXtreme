@@ -25,6 +25,7 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.backup.BackupManager
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
+import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
@@ -41,6 +42,7 @@ internal fun Alarm.privateDetailLabelRes(): List<Int> = buildList {
     if (photoMatchUri.isNotBlank()) add(R.string.share_risk_photo)
     if (wifiDismissSsid.isNotBlank()) add(R.string.share_risk_wifi)
     if (hasDismissLocation()) add(R.string.share_risk_location)
+    if (SkipPlacePolicy.hasPlace(this@privateDetailLabelRes)) add(R.string.share_risk_skip_place)
     if (morningRoutine.isNotBlank()) add(R.string.share_risk_morning_routine)
     if (dismissActionPayload.isNotBlank()) add(R.string.share_risk_dismiss_action)
 }

@@ -81,6 +81,7 @@ data class LastAlarm(
         private fun causesOf(action: String): Set<AlarmReason> = when (action) {
             AlarmEvent.ACTION_MISSED -> WHY_MISSED
             AlarmEvent.ACTION_SNOOZED -> setOf(AlarmReason.SNOOZED_UNANSWERED)
+            AlarmEvent.ACTION_SKIPPED -> setOf(AlarmReason.SKIPPED_AT_PLACE)
             else -> emptySet()
         }
 

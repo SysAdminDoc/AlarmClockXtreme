@@ -51,6 +51,8 @@ class ShareLeavesPrivateDetailsOutTest {
         locationDismissEnabled = false,
         locationDismissLat = 27.0998,
         locationDismissLng = -82.4543,
+        skipPlaceLat = 41.3851,
+        skipPlaceLng = 2.1734,
         wifiDismissSsid = "Home network",
         internetRadioUrl = "https://radio.example.net/stream",
         morningRoutine = "Take the pills",
@@ -81,6 +83,7 @@ class ShareLeavesPrivateDetailsOutTest {
         assertEquals("NONE", received.dismissActionType)
         assertEquals("", received.dismissActionPayload)
         assertEquals(0.0, received.locationDismissLat, 0.0)
+        assertEquals(0.0, received.skipPlaceLat, 0.0)
         assertEquals("NONE", received.challengeType)
         assertEquals("MATH_EASY", received.challengeChain)
         // What makes it this alarm goes along.
@@ -90,7 +93,7 @@ class ShareLeavesPrivateDetailsOutTest {
 
         val text = AlarmShareCodec.encodeJson(requireNotNull(shared))
         listOf(
-            "5555550100", "27.09", "82.45", "Home network", "04a1b2", "5012345678900",
+            "5555550100", "27.09", "82.45", "41.38", "2.17", "Home network", "04a1b2", "5012345678900",
             "Jane", "hooks.example", "radio.example", "pills"
         ).forEach { assertFalse("the link holds $it", text.contains(it)) }
     }
@@ -118,7 +121,8 @@ class ShareLeavesPrivateDetailsOutTest {
             setOf(
                 R.string.share_risk_custom_sound, R.string.share_risk_radio, R.string.share_risk_guardian,
                 R.string.share_risk_nfc, R.string.share_risk_barcode, R.string.share_risk_photo,
-                R.string.share_risk_wifi, R.string.share_risk_location, R.string.share_risk_morning_routine,
+                R.string.share_risk_wifi, R.string.share_risk_location, R.string.share_risk_skip_place,
+                R.string.share_risk_morning_routine,
                 R.string.share_risk_dismiss_action
             ),
             alarm.privateDetailLabelRes().toSet()

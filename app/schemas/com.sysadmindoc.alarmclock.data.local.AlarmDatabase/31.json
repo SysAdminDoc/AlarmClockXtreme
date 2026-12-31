@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 31,
-    "identityHash": "9cd7b3761a22e9b70bc5595fc3532db9",
+    "identityHash": "3db71c909aaafabb68f874a2240509e3",
     "entities": [
       {
         "tableName": "alarms",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hour` INTEGER NOT NULL, `minute` INTEGER NOT NULL, `label` TEXT NOT NULL, `isEnabled` INTEGER NOT NULL, `repeatDays` TEXT NOT NULL, `ringtoneUri` TEXT NOT NULL, `vibrationEnabled` INTEGER NOT NULL, `vibrationIntensity` INTEGER NOT NULL, `volume` INTEGER NOT NULL, `overrideSystemVolume` INTEGER NOT NULL, `gradualVolumeSeconds` INTEGER NOT NULL, `snoozeDurationMinutes` INTEGER NOT NULL, `maxSnoozeCount` INTEGER NOT NULL, `showOnLockScreen` INTEGER NOT NULL, `challengeType` TEXT NOT NULL, `group` TEXT NOT NULL, `flashWake` INTEGER NOT NULL, `vibrationPattern` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `nextTriggerTime` INTEGER NOT NULL, `ttsEnabled` INTEGER NOT NULL, `walkStepsRequired` INTEGER NOT NULL, `wakeConfirmEnabled` INTEGER NOT NULL, `wakeConfirmDelayMinutes` INTEGER NOT NULL, `smartAlarmEnabled` INTEGER NOT NULL, `smartAlarmWindowMinutes` INTEGER NOT NULL, `skipOnHolidays` INTEGER NOT NULL, `nfcTagId` TEXT NOT NULL, `barcodeValue` TEXT NOT NULL, `spotifyUri` TEXT NOT NULL, `hueEnabled` INTEGER NOT NULL, `huePreWakeMinutes` INTEGER NOT NULL, `photoMatchUri` TEXT NOT NULL, `challengeChain` TEXT NOT NULL, `progressiveSnooze` INTEGER NOT NULL, `backupSoundEnabled` INTEGER NOT NULL, `backupSoundDelaySec` INTEGER NOT NULL, `sunriseSimulation` INTEGER NOT NULL, `sunriseMinutes` INTEGER NOT NULL, `specificDate` TEXT NOT NULL, `profileName` TEXT NOT NULL, `earlyDismissMinutes` INTEGER NOT NULL, `guardianEnabled` INTEGER NOT NULL, `guardianPhone` TEXT NOT NULL, `guardianDelaySec` INTEGER NOT NULL, `locationDismissEnabled` INTEGER NOT NULL, `locationDismissLat` REAL NOT NULL, `locationDismissLng` REAL NOT NULL, `locationDismissRadius` INTEGER NOT NULL, `wifiDismissSsid` TEXT NOT NULL, `internetRadioUrl` TEXT NOT NULL, `flashlightStrobe` INTEGER NOT NULL, `morningRoutine` TEXT NOT NULL, `hardwareButtonAction` TEXT NOT NULL, `dismissAtRingtoneEnd` INTEGER NOT NULL, `holdToDismissEnabled` INTEGER NOT NULL, `ringtonePool` TEXT NOT NULL, `solarOffsetMinutes` INTEGER NOT NULL, `solarAnchor` TEXT NOT NULL, `vibrationDelaySeconds` INTEGER NOT NULL, `weatherEarlyMinutes` INTEGER NOT NULL, `requiredSquats` INTEGER NOT NULL, `dismissActionType` TEXT NOT NULL, `dismissActionPayload` TEXT NOT NULL, `firingBackgroundImageEnabled` INTEGER NOT NULL, `firingBackgroundImageUri` TEXT NOT NULL, `firingBackgroundBlurEnabled` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `shiftPattern` TEXT NOT NULL, `shiftPatternStartDate` TEXT NOT NULL, `timezonePolicy` TEXT NOT NULL, `fixedTimezoneId` TEXT NOT NULL, `skipCalendarTag` TEXT NOT NULL, `challengeRepeatCount` INTEGER NOT NULL, `snoozeEnabled` INTEGER NOT NULL, `monthlyDay` INTEGER NOT NULL, `monthlyNoticeDays` INTEGER NOT NULL, `monthlyHeadsUpDays` INTEGER NOT NULL, `barcodeOpenLink` INTEGER NOT NULL, `memoryGridSize` INTEGER NOT NULL, `memoryPatternLength` INTEGER NOT NULL, `simonSequenceLength` INTEGER NOT NULL, `emojiPairs` INTEGER NOT NULL, `pausedUntilMillis` INTEGER NOT NULL, `autoDeleteAfterDismiss` INTEGER NOT NULL, `repeatWeekInterval` INTEGER NOT NULL, `repeatWeekAnchorDate` TEXT NOT NULL, `monthlyWeekdayOrdinal` INTEGER NOT NULL, `monthlyWeekday` INTEGER NOT NULL, `snoozeCutoffMinute` INTEGER NOT NULL, `soundDelaySeconds` INTEGER NOT NULL, `wakeConfirmAnswerSeconds` INTEGER NOT NULL, `wakeConfirmRounds` INTEGER NOT NULL, `placeChallengeExitEnabled` INTEGER NOT NULL, `speakLabelWhileRinging` INTEGER NOT NULL, `randomSavedTarget` INTEGER NOT NULL, `oneOffRingAt` TEXT NOT NULL, `oneOffReplacesDate` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `hour` INTEGER NOT NULL, `minute` INTEGER NOT NULL, `label` TEXT NOT NULL, `isEnabled` INTEGER NOT NULL, `repeatDays` TEXT NOT NULL, `ringtoneUri` TEXT NOT NULL, `vibrationEnabled` INTEGER NOT NULL, `vibrationIntensity` INTEGER NOT NULL, `volume` INTEGER NOT NULL, `overrideSystemVolume` INTEGER NOT NULL, `gradualVolumeSeconds` INTEGER NOT NULL, `snoozeDurationMinutes` INTEGER NOT NULL, `maxSnoozeCount` INTEGER NOT NULL, `showOnLockScreen` INTEGER NOT NULL, `challengeType` TEXT NOT NULL, `group` TEXT NOT NULL, `flashWake` INTEGER NOT NULL, `vibrationPattern` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `nextTriggerTime` INTEGER NOT NULL, `ttsEnabled` INTEGER NOT NULL, `walkStepsRequired` INTEGER NOT NULL, `wakeConfirmEnabled` INTEGER NOT NULL, `wakeConfirmDelayMinutes` INTEGER NOT NULL, `smartAlarmEnabled` INTEGER NOT NULL, `smartAlarmWindowMinutes` INTEGER NOT NULL, `skipOnHolidays` INTEGER NOT NULL, `nfcTagId` TEXT NOT NULL, `barcodeValue` TEXT NOT NULL, `spotifyUri` TEXT NOT NULL, `hueEnabled` INTEGER NOT NULL, `huePreWakeMinutes` INTEGER NOT NULL, `photoMatchUri` TEXT NOT NULL, `challengeChain` TEXT NOT NULL, `progressiveSnooze` INTEGER NOT NULL, `backupSoundEnabled` INTEGER NOT NULL, `backupSoundDelaySec` INTEGER NOT NULL, `sunriseSimulation` INTEGER NOT NULL, `sunriseMinutes` INTEGER NOT NULL, `specificDate` TEXT NOT NULL, `profileName` TEXT NOT NULL, `earlyDismissMinutes` INTEGER NOT NULL, `guardianEnabled` INTEGER NOT NULL, `guardianPhone` TEXT NOT NULL, `guardianDelaySec` INTEGER NOT NULL, `locationDismissEnabled` INTEGER NOT NULL, `locationDismissLat` REAL NOT NULL, `locationDismissLng` REAL NOT NULL, `locationDismissRadius` INTEGER NOT NULL, `wifiDismissSsid` TEXT NOT NULL, `internetRadioUrl` TEXT NOT NULL, `flashlightStrobe` INTEGER NOT NULL, `morningRoutine` TEXT NOT NULL, `hardwareButtonAction` TEXT NOT NULL, `dismissAtRingtoneEnd` INTEGER NOT NULL, `holdToDismissEnabled` INTEGER NOT NULL, `ringtonePool` TEXT NOT NULL, `solarOffsetMinutes` INTEGER NOT NULL, `solarAnchor` TEXT NOT NULL, `vibrationDelaySeconds` INTEGER NOT NULL, `weatherEarlyMinutes` INTEGER NOT NULL, `requiredSquats` INTEGER NOT NULL, `dismissActionType` TEXT NOT NULL, `dismissActionPayload` TEXT NOT NULL, `firingBackgroundImageEnabled` INTEGER NOT NULL, `firingBackgroundImageUri` TEXT NOT NULL, `firingBackgroundBlurEnabled` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, `shiftPattern` TEXT NOT NULL, `shiftPatternStartDate` TEXT NOT NULL, `timezonePolicy` TEXT NOT NULL, `fixedTimezoneId` TEXT NOT NULL, `skipCalendarTag` TEXT NOT NULL, `challengeRepeatCount` INTEGER NOT NULL, `snoozeEnabled` INTEGER NOT NULL, `monthlyDay` INTEGER NOT NULL, `monthlyNoticeDays` INTEGER NOT NULL, `monthlyHeadsUpDays` INTEGER NOT NULL, `barcodeOpenLink` INTEGER NOT NULL, `memoryGridSize` INTEGER NOT NULL, `memoryPatternLength` INTEGER NOT NULL, `simonSequenceLength` INTEGER NOT NULL, `emojiPairs` INTEGER NOT NULL, `pausedUntilMillis` INTEGER NOT NULL, `autoDeleteAfterDismiss` INTEGER NOT NULL, `repeatWeekInterval` INTEGER NOT NULL, `repeatWeekAnchorDate` TEXT NOT NULL, `monthlyWeekdayOrdinal` INTEGER NOT NULL, `monthlyWeekday` INTEGER NOT NULL, `snoozeCutoffMinute` INTEGER NOT NULL, `soundDelaySeconds` INTEGER NOT NULL, `wakeConfirmAnswerSeconds` INTEGER NOT NULL, `wakeConfirmRounds` INTEGER NOT NULL, `placeChallengeExitEnabled` INTEGER NOT NULL, `speakLabelWhileRinging` INTEGER NOT NULL, `randomSavedTarget` INTEGER NOT NULL, `oneOffRingAt` TEXT NOT NULL, `oneOffReplacesDate` TEXT NOT NULL, `skipPlaceEnabled` INTEGER NOT NULL, `skipPlaceLat` REAL NOT NULL, `skipPlaceLng` REAL NOT NULL, `skipPlaceRadius` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -601,6 +601,30 @@
             "columnName": "oneOffReplacesDate",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "skipPlaceEnabled",
+            "columnName": "skipPlaceEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skipPlaceLat",
+            "columnName": "skipPlaceLat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skipPlaceLng",
+            "columnName": "skipPlaceLng",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skipPlaceRadius",
+            "columnName": "skipPlaceRadius",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -1109,7 +1133,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9cd7b3761a22e9b70bc5595fc3532db9')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3db71c909aaafabb68f874a2240509e3')"
     ]
   }
 }

@@ -97,6 +97,10 @@
          WifiManager.connectionInfo to return a real SSID instead of <unknown ssid> -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Only for "Don't ring at a saved place", which looks where the phone is
+         a few minutes before a ring. Asked for in the alarm editor, never at
+         setup, and without it those alarms just ring. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Manufacturer Battery Killer Detection + Spotify ringtone visibility (Android 11+) -->
     <queries>
@@ -269,6 +273,11 @@
              doesn't hold back the way it holds delayed work (#63). -->
         <receiver
             android:name=".receiver.SunriseStartReceiver"
+            android:exported="false" />
+
+        <!-- Looks where the phone is a few minutes before a "don't ring here" alarm -->
+        <receiver
+            android:name=".receiver.SkipPlaceReceiver"
             android:exported="false" />
 
         <!-- Snooze Receiver -->

@@ -83,10 +83,6 @@ Moved from Roadmap_Blocked.md on 2026-11-14. Each was parked as "needs a device 
   Why: No rendered UI test suite. Needs instrumentation + emulator.
   Complexity: M
 
-- [ ] P3: Geofence "don't fire here" alarm suppression (opt-in, risk-gated)
-  Why: L effort, complex risk gating, needs device testing.
-  Complexity: L
-
 ## Research-Driven Additions, 2026-11-14
 
 Added from the 2026-11-14 research pass in RESEARCH.md.

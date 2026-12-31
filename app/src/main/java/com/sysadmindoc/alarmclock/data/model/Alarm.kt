@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.BarcodeLinkPolicy
+import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import androidx.room.Entity
@@ -216,7 +217,12 @@ data class Alarm(
     // "Change only the next ring": the local date and time it moves to, and
     // the local date of the ring it stands in for. Both empty = no change.
     val oneOffRingAt: String = "",
-    val oneOffReplacesDate: String = ""
+    val oneOffReplacesDate: String = "",
+    // "Don't ring at a saved place": skips one ring when the phone is surely there.
+    val skipPlaceEnabled: Boolean = false,
+    val skipPlaceLat: Double = 0.0,
+    val skipPlaceLng: Double = 0.0,
+    val skipPlaceRadius: Int = SkipPlacePolicy.DEFAULT_RADIUS_METERS
 ) {
     /** True when nothing that decides which days and times it rings differs. */
     fun ringsOnTheSameScheduleAs(other: Alarm): Boolean =
@@ -593,7 +599,8 @@ data class Alarm(
             ),
             wakeConfirmRounds = wakeConfirmRounds.coerceIn(1, MAX_WAKE_CONFIRM_ROUNDS),
             oneOffRingAt = if (hasOneOffRing) oneOffRingAt.trim() else "",
-            oneOffReplacesDate = if (hasOneOffRing) oneOffReplacesDate.trim() else ""
+            oneOffReplacesDate = if (hasOneOffRing) oneOffReplacesDate.trim() else "",
+            skipPlaceRadius = SkipPlacePolicy.coerceRadius(skipPlaceRadius)
         )
     }
 }

@@ -374,6 +374,10 @@ internal fun LazyListScope.alarmEditScheduleSections(
         )
         CalendarTagSkipField(state = state, viewModel = viewModel)
     }
+
+    SettingsSection(editorPage, AlarmEditorSection.SKIP_PLACE) {
+        SkipPlaceControls(state = state, viewModel = viewModel)
+    }
 }
 
 @Composable

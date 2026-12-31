@@ -102,7 +102,11 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         speakLabelWhileRinging = speakLabelWhileRinging,
         randomSavedTarget = randomSavedTarget,
         oneOffRingAt = oneOffRingAt,
-        oneOffReplacesDate = oneOffReplacesDate
+        oneOffReplacesDate = oneOffReplacesDate,
+        skipPlaceEnabled = skipPlaceEnabled,
+        skipPlaceLat = skipPlaceLat,
+        skipPlaceLng = skipPlaceLng,
+        skipPlaceRadius = skipPlaceRadius
     )
 }
 
@@ -207,7 +211,11 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             speakLabelWhileRinging = speakLabelWhileRinging,
             randomSavedTarget = randomSavedTarget,
             oneOffRingAt = oneOffRingAt,
-            oneOffReplacesDate = oneOffReplacesDate
+            oneOffReplacesDate = oneOffReplacesDate,
+            skipPlaceEnabled = skipPlaceEnabled,
+            skipPlaceLat = skipPlaceLat,
+            skipPlaceLng = skipPlaceLng,
+            skipPlaceRadius = skipPlaceRadius
         ).sanitized()
     }.getOrNull()
 }

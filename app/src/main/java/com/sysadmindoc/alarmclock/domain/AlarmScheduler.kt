@@ -25,6 +25,7 @@ import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.receiver.MonthlyReminderReceiver
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
 import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
+import com.sysadmindoc.alarmclock.receiver.SkipPlaceReceiver
 import com.sysadmindoc.alarmclock.receiver.SunriseStartReceiver
 import com.sysadmindoc.alarmclock.service.BedtimeZenRuleManager
 import com.sysadmindoc.alarmclock.service.SmartAlarmService
@@ -1322,6 +1323,7 @@ class AlarmScheduler @Inject constructor(
         // Monthly notice and heads-up (#66). Disarms both for anything else,
         // so turning monthly off or switching a reminder off takes them down.
         MonthlyReminderReceiver.sync(context, alarm, triggerTime)
+        SkipPlaceReceiver.sync(context, alarm, triggerTime, snoozedRing)
     }
 
     /**
@@ -1541,6 +1543,7 @@ class AlarmScheduler @Inject constructor(
 
         cancelSmartAlarmStart(alarmId)
         MonthlyReminderReceiver.cancel(context, alarmId)
+        SkipPlaceReceiver.cancel(context, alarmId)
         cancelSunrise(alarmId)
 
         val workManager = WorkManager.getInstance(context)

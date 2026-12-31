@@ -141,7 +141,7 @@ class AlarmDatabaseMigrationJvmTest {
             db.query(
                 "SELECT label, snoozeCutoffMinute, soundDelaySeconds, wakeConfirmAnswerSeconds, wakeConfirmRounds, " +
                     "placeChallengeExitEnabled, speakLabelWhileRinging, randomSavedTarget, oneOffRingAt, " +
-                    "oneOffReplacesDate FROM alarms"
+                    "oneOffReplacesDate, skipPlaceEnabled, skipPlaceRadius FROM alarms"
             ).use { cursor ->
                 assertEquals(1, cursor.count)
                 cursor.moveToFirst()
@@ -155,6 +155,8 @@ class AlarmDatabaseMigrationJvmTest {
                 assertEquals(0, cursor.getInt(7))
                 assertEquals("", cursor.getString(8))
                 assertEquals("", cursor.getString(9))
+                assertEquals(0, cursor.getInt(10))
+                assertEquals(200, cursor.getInt(11))
             }
         }
     }

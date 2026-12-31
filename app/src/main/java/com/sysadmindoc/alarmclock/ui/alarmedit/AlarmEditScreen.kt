@@ -123,6 +123,7 @@ internal enum class AlarmEditorSection(
     WAKE_CONFIRM(AlarmEditorPage.WAKE, R.string.alarm_edit_wake_confirmation, R.string.alarm_edit_section_wake_confirmation_description),
     SMART_ALARM(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_smart_alarm, R.string.alarm_edit_section_smart_alarm_description),
     HOLIDAYS(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_holidays, R.string.alarm_edit_section_holidays_description),
+    SKIP_PLACE(AlarmEditorPage.SCHEDULE, R.string.alarm_edit_skip_place, R.string.alarm_edit_section_skip_place_description),
     SPOTIFY(AlarmEditorPage.INTEGRATIONS, R.string.alarm_edit_spotify, R.string.alarm_edit_section_spotify_description),
     // Its own entry, never a reuse of SPOTIFY: the section name is the
     // LazyColumn key, and a repeated key crashed the whole page (#59).

@@ -21,11 +21,13 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
 import com.sysadmindoc.alarmclock.domain.NfcTagIds
 import com.sysadmindoc.alarmclock.domain.NfcTagList
+import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
+import com.sysadmindoc.alarmclock.util.PlaceFixes
 import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import com.squareup.moshi.JsonClass
@@ -36,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -181,6 +184,10 @@ data class AlarmEditUiState(
     val placeChallengeExitEnabled: Boolean = true,
     val speakLabelWhileRinging: Boolean = false,
     val randomSavedTarget: Boolean = false,
+    val skipPlaceEnabled: Boolean = false,
+    val skipPlaceLat: Double = 0.0,
+    val skipPlaceLng: Double = 0.0,
+    val skipPlaceRadius: Int = SkipPlacePolicy.DEFAULT_RADIUS_METERS,
     @Transient val forecastDates: List<ForecastEntry> = emptyList(),
     @Transient val hasUnsavedChanges: Boolean = false
 ) {
@@ -455,7 +462,11 @@ class AlarmEditViewModel @Inject constructor(
                         wakeConfirmRounds = alarm.wakeConfirmRounds,
                         placeChallengeExitEnabled = alarm.placeChallengeExitEnabled,
                         speakLabelWhileRinging = alarm.speakLabelWhileRinging,
-                        randomSavedTarget = alarm.randomSavedTarget
+                        randomSavedTarget = alarm.randomSavedTarget,
+                        skipPlaceEnabled = alarm.skipPlaceEnabled,
+                        skipPlaceLat = alarm.skipPlaceLat,
+                        skipPlaceLng = alarm.skipPlaceLng,
+                        skipPlaceRadius = alarm.skipPlaceRadius
                     )
                     finishLoad(_uiState.value)
                 } else {
@@ -933,6 +944,27 @@ class AlarmEditViewModel @Inject constructor(
             locationDismissRadius = LocationDismissPolicy.coerceRadius(radiusMeters)
         )
     }
+    fun updateSkipPlace(enabled: Boolean) { _uiState.value = _uiState.value.copy(skipPlaceEnabled = enabled) }
+    fun updateSkipPlaceTarget(latitude: Double, longitude: Double) {
+        if (!LocationDismissPolicy.hasTarget(latitude, longitude)) return
+        applyResult { it.copy(skipPlaceEnabled = true, skipPlaceLat = latitude, skipPlaceLng = longitude) }
+    }
+    private val _skipPlaceSaving = MutableStateFlow(SkipPlaceSaving.IDLE)
+    val skipPlaceSaving: StateFlow<SkipPlaceSaving> = _skipPlaceSaving.asStateFlow()
+
+    /** Saves where the phone is now as the place this alarm stays quiet at. */
+    fun saveSkipPlaceHere() {
+        if (_skipPlaceSaving.value == SkipPlaceSaving.LOOKING) return
+        _skipPlaceSaving.value = SkipPlaceSaving.LOOKING
+        viewModelScope.launch {
+            val here = PlaceFixes(context).here()
+            here?.let { updateSkipPlaceTarget(it.latitude, it.longitude) }
+            _skipPlaceSaving.value = if (here == null) SkipPlaceSaving.FAILED else SkipPlaceSaving.SAVED
+        }
+    }
+    fun updateSkipPlaceRadius(meters: Int) {
+        _uiState.value = _uiState.value.copy(skipPlaceRadius = SkipPlacePolicy.coerceRadius(meters))
+    }
     fun updateWifiDismissSsid(ssid: String) { _uiState.value = _uiState.value.copy(wifiDismissSsid = ssid) }
     fun updateInternetRadioUrl(url: String) { _uiState.value = _uiState.value.copy(internetRadioUrl = url) }
     fun updateFlashlightStrobe(enabled: Boolean) { _uiState.value = _uiState.value.copy(flashlightStrobe = enabled) }
@@ -1092,6 +1124,13 @@ class AlarmEditViewModel @Inject constructor(
                 )
                 return@launch
             }
+            if (s.skipPlaceEnabled && !LocationDismissPolicy.hasTarget(s.skipPlaceLat, s.skipPlaceLng)) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    saveError = context.getString(R.string.alarm_edit_save_error_skip_place)
+                )
+                return@launch
+            }
 
             val alarm = Alarm(
                 id = if (s.isEditing) alarmId else 0,
@@ -1187,7 +1226,11 @@ class AlarmEditViewModel @Inject constructor(
                 wakeConfirmRounds = s.wakeConfirmRounds,
                 placeChallengeExitEnabled = s.placeChallengeExitEnabled,
                 speakLabelWhileRinging = s.speakLabelWhileRinging,
-                randomSavedTarget = s.randomSavedTarget
+                randomSavedTarget = s.randomSavedTarget,
+                skipPlaceEnabled = s.skipPlaceEnabled,
+                skipPlaceLat = s.skipPlaceLat,
+                skipPlaceLng = s.skipPlaceLng,
+                skipPlaceRadius = s.skipPlaceRadius
             ).sanitized()
 
             // A snoozed alarm that needs its challenge to stop can't lose that

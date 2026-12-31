@@ -19,6 +19,7 @@ import com.sysadmindoc.alarmclock.data.template.NewAlarmTemplate
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.BedtimeReminderScheduler
 import com.sysadmindoc.alarmclock.domain.LongPressThreshold
+import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.service.AutomationApps
 import com.sysadmindoc.alarmclock.worker.SettingsWork
@@ -168,7 +169,11 @@ data class AlarmBackup(
     val speakLabelWhileRinging: Boolean = false,
     val randomSavedTarget: Boolean = false,
     val oneOffRingAt: String = "",
-    val oneOffReplacesDate: String = ""
+    val oneOffReplacesDate: String = "",
+    val skipPlaceEnabled: Boolean = false,
+    val skipPlaceLat: Double = 0.0,
+    val skipPlaceLng: Double = 0.0,
+    val skipPlaceRadius: Int = SkipPlacePolicy.DEFAULT_RADIUS_METERS
 )
 
 @JsonClass(generateAdapter = true)
@@ -673,7 +678,8 @@ class BackupManager @Inject constructor(
         private fun Alarm.hasPrivateAlarmDetails(): Boolean =
             guardianPhone.isNotBlank() ||
                 wifiDismissSsid.isNotBlank() ||
-                (locationDismissEnabled && (locationDismissLat != 0.0 || locationDismissLng != 0.0))
+                (locationDismissEnabled && (locationDismissLat != 0.0 || locationDismissLng != 0.0)) ||
+                SkipPlacePolicy.hasPlace(this)
 
         private fun String.hasDeviceLocalUriScheme(): Boolean {
             val value = trim()

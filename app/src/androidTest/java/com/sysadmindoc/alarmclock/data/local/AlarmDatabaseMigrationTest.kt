@@ -470,6 +470,7 @@ class AlarmDatabaseMigrationTest {
         assertEquals(3L, db.queryLong("SELECT wakeConfirmRounds FROM alarms LIMIT 1"))
         assertEquals(0L, db.queryLong("SELECT placeChallengeExitEnabled FROM alarms LIMIT 1"))
         assertEquals("", db.queryString("SELECT oneOffRingAt FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT skipPlaceEnabled FROM alarms LIMIT 1"))
         db.close()
     }
 

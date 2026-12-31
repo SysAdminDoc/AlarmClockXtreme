@@ -65,6 +65,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
+import com.sysadmindoc.alarmclock.domain.SkipPlacePolicy
 import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.ui.alarmlist.repeatLabel
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
@@ -386,6 +387,7 @@ internal fun Alarm.sharedImportRiskLabelRes(): List<Int> = buildList {
     if (photoMatchUri.isNotBlank()) add(R.string.share_risk_photo)
     if (wifiDismissSsid.isNotBlank()) add(R.string.share_risk_wifi)
     if (hasDismissLocation()) add(R.string.share_risk_location)
+    if (SkipPlacePolicy.hasPlace(this@sharedImportRiskLabelRes)) add(R.string.share_risk_skip_place)
     if (morningRoutine.isNotBlank()) add(R.string.share_risk_morning_routine)
     if (dismissActionPayload.isNotBlank()) add(R.string.share_risk_dismiss_action)
     if (challengeType.uppercase(Locale.US) in referenceBackedChallenges) {

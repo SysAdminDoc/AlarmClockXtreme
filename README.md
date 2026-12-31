@@ -74,7 +74,7 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 
 | Area | What you can do |
 |---|---|
-| Scheduling | Exact alarms, date-specific alarms, solar offsets, shift patterns, calendar-tag skips, profiles, groups, manual order, shareable alarm links, and a Test now ring that leaves the schedule alone |
+| Scheduling | Exact alarms, date-specific alarms, solar offsets, shift patterns, calendar-tag skips, a place where an alarm doesn't ring, profiles, groups, manual order, shareable alarm links, and a Test now ring that leaves the schedule alone |
 | Wake-up | Twenty-eight challenge types, mission chains, adaptive math, progressive snooze, hold-to-dismiss, wake confirmation, and a guardian contact |
 | Sound | Gradual volume, vibration patterns, built-in classic alarm sounds, ringtone pools, Spotify, HTTPS radio, YouTube audio in the Play build, and haptic-only alarms |
 | Context | Weather, air quality, NWS alerts in the US, calendar events, public holidays, sunrise and sunset, plus optional RSS news |
@@ -147,7 +147,7 @@ AlarmClockXtreme asks only when a feature needs access.
 | Alarms and reminders | Exact wake-up scheduling |
 | Notifications and full-screen alarms | Showing the ringing screen and alarm controls |
 | Battery optimization exemption | Reducing missed alarms on aggressive Android builds |
-| Calendar and location | Optional Today dashboard, calendar-tag skips, commute timing, weather, and location dismissal |
+| Calendar and location | Optional Today dashboard, calendar-tag skips, commute timing, weather, location dismissal, and alarms that stay quiet at a place you choose (that last one needs location "all the time") |
 | Microphone, camera, NFC, and activity recognition | Optional voice, Sonar, photo, barcode, tag, walking, and exercise challenges |
 | Local network, on Android 17 and newer | Optional Philips Hue, IKEA DIRIGERA and Home Assistant connections |
 | Do Not Disturb | Optional bedtime and on-call alarm rules |
@@ -181,7 +181,7 @@ Tasker, MacroDroid and similar apps on the same phone can react to alarms too. I
 | `com.sysadmindoc.alarmclock.action.ALARM_SNOOZED` | It's snoozed |
 | `com.sysadmindoc.alarmclock.action.ALARM_DISMISSED` | It's dismissed |
 | `com.sysadmindoc.alarmclock.action.ALARM_MISSED` | It rang out with no answer |
-| `com.sysadmindoc.alarmclock.action.ALARM_SKIPPED` | Its next ring is skipped from a notification, the tile or the watch |
+| `com.sysadmindoc.alarmclock.action.ALARM_SKIPPED` | Its next ring is skipped from a notification, the tile or the watch, or because of the place the phone is at |
 
 Each one carries `alarmId`, `label`, `displayTime` and `occurredAt`, plus a `fireId` that ties the events of one ring together. Only the apps you name get them.
 

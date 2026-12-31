@@ -23,6 +23,7 @@ enum class AlarmReason(@StringRes val textRes: Int) {
     ALARM_GONE(R.string.alarm_reason_gone),
     TURNED_OFF(R.string.alarm_reason_turned_off),
     SKIPPED(R.string.alarm_reason_skipped),
+    SKIPPED_AT_PLACE(R.string.alarm_reason_skipped_at_place),
     SNOOZED(R.string.alarm_reason_snoozed),
     DISMISSED(R.string.alarm_reason_dismissed),
     MISSED(R.string.alarm_reason_missed);
@@ -60,6 +61,7 @@ enum class AlarmReason(@StringRes val textRes: Int) {
             code == "WAKE_CONFIRM_TIMED_OUT" -> WAKE_CHECK_UNANSWERED
             code.endsWith("ROW_MISSING") || code.endsWith("ALARM_DISABLED") -> ALARM_GONE
             code == "CANCELLED" -> TURNED_OFF
+            code == "SKIPPED_AT_PLACE" -> SKIPPED_AT_PLACE
             code == "SNOOZED" -> SNOOZED
             code == "DISMISSED" || code == "MAX_SNOOZE_DISMISSED" -> DISMISSED
             else -> null
