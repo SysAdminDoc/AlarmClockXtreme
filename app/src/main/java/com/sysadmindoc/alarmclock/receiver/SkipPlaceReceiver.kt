@@ -63,6 +63,8 @@ class SkipPlaceReceiver : BroadcastReceiver() {
         const val EXTRA_RING_AT = "ring_at"
         private const val EXTRA_EVENT_ID = "event_id"
         private const val EXTRA_DONE_BEFORE = "done_before"
+        private const val EXTRA_ONE_OFF_AT = "one_off_at"
+        private const val EXTRA_ONE_OFF_REPLACES = "one_off_replaces"
         private const val TAG = "SkipPlaceReceiver"
         private const val PREFS_NAME = "skip_place"
 
@@ -120,22 +122,35 @@ class SkipPlaceReceiver : BroadcastReceiver() {
                 ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
                 ?.let { SkippedOccurrences.set(context, alarmId, it) }
             if (!alarm.isEnabled) app.alarmRepository().setEnabled(alarmId, enabled = true, nextTrigger = ringAt)
-            app.alarmScheduler().schedule(alarm.copy(isEnabled = true))
+            // The skipped ring may have been a changed one, and the skip took the
+            // change with it. The normal time of that day can be behind us by now.
+            val changedTo = intent.getStringExtra(EXTRA_ONE_OFF_AT).orEmpty()
+            val back = if (changedTo.isBlank() || alarm.oneOffRingAt.isNotBlank()) {
+                alarm
+            } else {
+                alarm.copy(
+                    oneOffRingAt = changedTo,
+                    oneOffReplacesDate = intent.getStringExtra(EXTRA_ONE_OFF_REPLACES).orEmpty()
+                )
+            }
+            app.alarmScheduler().restoreNextRing(back.copy(isEnabled = true))
             intent.getLongExtra(EXTRA_EVENT_ID, 0L).takeIf { it > 0L }?.let { app.alarmEventRepository().delete(it) }
         }
 
         fun ringAnywayIntent(
             context: Context,
-            alarmId: Long,
+            alarm: Alarm,
             ringAt: Long,
             eventId: Long,
             doneBefore: LocalDateTime?
         ): PendingIntent = PendingIntent.getBroadcast(
             context,
             0,
-            intent(context, ACTION_RING_ANYWAY, alarmId, ringAt)
+            intent(context, ACTION_RING_ANYWAY, alarm.id, ringAt)
                 .putExtra(EXTRA_EVENT_ID, eventId)
-                .putExtra(EXTRA_DONE_BEFORE, doneBefore?.toString()),
+                .putExtra(EXTRA_DONE_BEFORE, doneBefore?.toString())
+                .putExtra(EXTRA_ONE_OFF_AT, alarm.oneOffRingAt)
+                .putExtra(EXTRA_ONE_OFF_REPLACES, alarm.oneOffReplacesDate),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

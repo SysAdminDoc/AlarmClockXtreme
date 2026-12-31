@@ -118,6 +118,26 @@ class SkipPlaceReceiverTest {
     }
 
     @Test
+    fun `ring anyway puts back the changed time of a changed ring`() = runBlocking {
+        val saved = phone.save(daily())
+        val normal = saved.nextTriggerTime
+        phone.scheduler.changeNextRing(saved, time.plusMinutes(40))
+        val alarm = phone.rows.getValue(saved.id)
+        val ring = alarm.nextTriggerTime
+        assertTrue("the next ring wasn't changed", ring != normal)
+        phone.skip(alarm.id)
+        assertEquals("the skip takes the change with it", "", phone.rows.getValue(alarm.id).oneOffRingAt)
+        SkipPlaceNotice.post(app, alarm, ring, eventId = 12L, doneBefore = null, settings = AppSettings())
+
+        tapRingAnyway()
+
+        val back = phone.rows.getValue(alarm.id)
+        assertEquals("it went back to the normal time", ring, back.nextTriggerTime)
+        assertEquals(alarm.oneOffRingAt, back.oneOffRingAt)
+        assertNull("the same ring was going to be looked at again", checkTime())
+    }
+
+    @Test
     fun `ring anyway switches a one-time alarm on again`() = runBlocking {
         val tomorrow = LocalDate.now().plusDays(1)
         val alarm = phone.save(

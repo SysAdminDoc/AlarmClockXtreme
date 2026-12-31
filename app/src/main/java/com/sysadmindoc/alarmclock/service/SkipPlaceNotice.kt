@@ -66,7 +66,7 @@ object SkipPlaceNotice {
             .addAction(
                 R.drawable.ic_alarm,
                 context.getString(R.string.skip_place_ring_anyway),
-                SkipPlaceReceiver.ringAnywayIntent(context, alarm.id, ringAt, eventId, doneBefore)
+                SkipPlaceReceiver.ringAnywayIntent(context, alarm, ringAt, eventId, doneBefore)
             )
             .build()
         try {
