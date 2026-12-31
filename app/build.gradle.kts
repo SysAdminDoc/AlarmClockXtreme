@@ -687,7 +687,7 @@ dependencies {
     // crowing alarm" -> list of short clips you can tap to download). Keep on
     // the current 0.27.x line (Java 17) for YouTube integrity/poToken fixes.
     // JitPack repo declared in settings.gradle.kts.
-    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.27.2")
+    "playImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.27.3")
     // Wear OS Data Layer bridge (play flavor only). F-Droid keeps the wearable
     // bridge as a no-op because Play Services is proprietary.
     "playImplementation"("com.google.android.gms:play-services-wearable:20.0.1")
@@ -735,7 +735,7 @@ dependencies {
             because("Keep Rhino engine aligned with constrained Rhino runtime")
         }
         "playImplementation"("org.jsoup:jsoup:1.24.1") {
-            because("OSV GHSA-pmhh-3w7g-xqp8 is fixed in jsoup 1.23.1+; aligned with NewPipeExtractor v0.27.2")
+            because("OSV GHSA-pmhh-3w7g-xqp8 is fixed in jsoup 1.23.1+; aligned with NewPipeExtractor v0.27.3")
         }
         // Both flavors: fdroid resolves Guava transitively too, not just the Play-only Health Connect graph.
         implementation("com.google.guava:guava:33.8.0-android") {
