@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
@@ -17,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -32,6 +34,12 @@ class UnansweredSnoozeCapTest {
     private val context: Application = ApplicationProvider.getApplicationContext()
     private val unlimited = Alarm(id = 1L, hour = 7, minute = 0, snoozeEnabled = true, maxSnoozeCount = 0)
     private var service: AlarmService? = null
+
+    @Before
+    fun setUp() {
+        // A snooze by hand calls off the emergency contact, which WorkManager holds.
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+    }
 
     @After
     fun tearDown() {

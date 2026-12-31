@@ -18,9 +18,12 @@ import com.sysadmindoc.alarmclock.data.repository.CalendarRepository
 import com.sysadmindoc.alarmclock.data.repository.HolidayRepository
 import com.sysadmindoc.alarmclock.data.repository.WeatherRepository
 import com.sysadmindoc.alarmclock.receiver.SunriseStartReceiver
+import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.service.SmartAlarmService
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import com.sysadmindoc.alarmclock.worker.HueSunriseWorker
 import io.mockk.Runs
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
@@ -54,6 +57,7 @@ class AlarmSchedulerSunriseStartTest {
     private lateinit var calculator: NextAlarmCalculator
     private lateinit var workManager: WorkManager
     private lateinit var scheduler: AlarmScheduler
+    private val repository = mockk<AlarmRepository>(relaxed = true)
     private val enqueued = mutableListOf<Enqueued>()
 
     private data class Enqueued(
@@ -92,7 +96,7 @@ class AlarmSchedulerSunriseStartTest {
 
         scheduler = AlarmScheduler(
             context = context,
-            repository = mockk<AlarmRepository>(relaxed = true),
+            repository = repository,
             calculator = calculator,
             preferencesManager = preferencesManager,
             holidayRepository = holidayRepository,
@@ -185,6 +189,51 @@ class AlarmSchedulerSunriseStartTest {
     }
 
     @Test
+    fun aSnoozeLeavesTheLightsAsTheyAre() = runTest {
+        scheduler.scheduleSnooze(sunriseAlarm(), customMinutes = 5)
+
+        // The sunrise ended with the ring. A second one would start at 1%.
+        assertTrue(sunriseWork().isEmpty())
+        assertTrue(sunriseStartAlarms().isEmpty())
+    }
+
+    @Test
+    fun aRescheduleDuringASnoozeLeavesTheLightsAsTheyAre() = runTest {
+        scheduler.scheduleSnooze(sunriseAlarm(), customMinutes = 5)
+        val snoozedUntil = AlarmRuntimeState.snoozedUntil(context, ALARM_ID)
+        assertTrue(snoozedUntil > System.currentTimeMillis())
+
+        scheduler.scheduleAt(sunriseAlarm(), snoozedUntil, requestWidgetUpdate = false)
+
+        assertTrue(sunriseWork().isEmpty())
+    }
+
+    @Test
+    fun aLongSnoozeGetsAWholeSunriseOfItsOwn() = runTest {
+        val until = System.currentTimeMillis() + 60 * MINUTE
+
+        scheduler.scheduleSnoozeAt(sunriseAlarm(), until)
+
+        assertEquals(until - 15 * MINUTE, sunriseStartAlarms().single().triggerAtMs)
+        assertTrue(sunriseWork().isEmpty())
+    }
+
+    @Test
+    fun aSnoozeStartsNoLightSleepWindow() = runTest {
+        val alarm = sunriseAlarm().copy(smartAlarmEnabled = true, smartAlarmWindowMinutes = 30)
+
+        scheduler.scheduleSnooze(alarm, customMinutes = 20)
+        assertTrue(smartWindowStarts().isEmpty())
+
+        // The next morning's ring still gets its window.
+        val trigger = System.currentTimeMillis() + 20 * MINUTE
+        AlarmRuntimeState.clear(context, ALARM_ID)
+        every { calculator.calculate(any<Alarm>(), any()) } returns trigger
+        scheduler.schedule(alarm, requestWidgetUpdate = false)
+        assertEquals(1, smartWindowStarts().size)
+    }
+
+    @Test
     fun turningTheSunriseOffClearsItsStartAlarm() = runTest {
         every { calculator.calculate(any<Alarm>(), any()) } returns
             System.currentTimeMillis() + 60 * MINUTE
@@ -195,6 +244,21 @@ class AlarmSchedulerSunriseStartTest {
 
         assertTrue(sunriseStartAlarms().isEmpty())
         assertTrue(sunriseWork().isEmpty())
+    }
+
+    @Test
+    fun aOneTimeAlarmEndedEarlyTakesItsSunriseWithIt() = runTest {
+        val alarm = sunriseAlarm().copy(repeatDays = emptySet())
+        coEvery { repository.getById(ALARM_ID) } returns alarm
+        val snoozedUntil = System.currentTimeMillis() + 60 * MINUTE
+        scheduler.scheduleSnoozeAt(alarm, snoozedUntil)
+        assertEquals(1, sunriseStartAlarms().size)
+        clearMocks(workManager, answers = false)
+
+        scheduler.handleAlarmFired(ALARM_ID, snoozedUntil)
+
+        assertTrue(sunriseStartAlarms().isEmpty())
+        verify { workManager.cancelUniqueWork(SUNRISE_WORK) }
     }
 
     @Test
@@ -216,6 +280,16 @@ class AlarmSchedulerSunriseStartTest {
                 shadowOf(it.operation).savedIntent.component?.className ==
                 SunriseStartReceiver::class.java.name
         }
+
+    /** Smart alarm windows opened now or waiting on an alarm of their own. */
+    private fun smartWindowStarts(): List<Intent> {
+        val name = SmartAlarmService::class.java.name
+        val started = generateSequence { shadowOf(context as Application).nextStartedService }.toList()
+        val armed = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+            .mapNotNull { it.operation }
+            .map { shadowOf(it).savedIntent }
+        return (started + armed).filter { it.component?.className == name }
+    }
 
     private fun sunriseWork(): List<Enqueued> = enqueued.filter { it.name == SUNRISE_WORK }
 

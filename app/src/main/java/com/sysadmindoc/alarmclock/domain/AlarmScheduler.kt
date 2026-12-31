@@ -689,7 +689,11 @@ class AlarmScheduler @Inject constructor(
             sanitizedAlarm.id,
             ArmedOccurrences.forGivenTrigger(context, sanitizedAlarm, armAt)
         )
-        armOccurrence(sanitizedAlarm, armAt)
+        armOccurrence(
+            sanitizedAlarm,
+            armAt,
+            snoozedRing = snoozeArm || (snoozedUntil > now && armAt == snoozedUntil)
+        )
         requestWidgetUpdateIfNeeded(requestWidgetUpdate)
         // Recorded before the bedtime sync, which tells a snoozed ring from a
         // new morning by it. Written after, a 12 or 24 hour snooze moved
@@ -882,6 +886,11 @@ class AlarmScheduler @Inject constructor(
             // *early* fire bypasses that PendingIntent, so without this the original
             // exact alarm would fire a second time at the unmodified trigger minute.
             cancelMainScheduledAlarm(alarmId)
+            // Ended before its time (a smart-wake early fire, or a snooze
+            // dismissed early), it can still have a light-sleep window or a
+            // sunrise going. The next schedule() clears a repeating alarm's.
+            cancelSmartAlarmStart(alarmId)
+            cancelSunrise(alarmId)
             repository.setEnabled(alarmId, enabled = false, nextTrigger = 0)
             // The Direct Boot cache can still hold this alarm at a time that
             // hasn't come yet: a snooze dismissed before it rang, or the
@@ -1155,7 +1164,8 @@ class AlarmScheduler @Inject constructor(
     private suspend fun armOccurrence(
         alarm: Alarm,
         triggerTime: Long,
-        scheduleReasonCode: String? = null
+        scheduleReasonCode: String? = null,
+        snoozedRing: Boolean = false
     ) {
         HeldByPause.release(context, alarm.id)
         armLocks.getOrPut(alarm.id) { Mutex() }.withLock {
@@ -1165,7 +1175,7 @@ class AlarmScheduler @Inject constructor(
             if (kept != null) repository.updateNextTrigger(alarm.id, kept)
             val ringsAt = kept?.takeIf { it > System.currentTimeMillis() } ?: triggerTime
             cacheForDirectBoot(alarm, ringsAt)
-            scheduleSupportingWork(alarm, ringsAt, watchdogAt = triggerTime)
+            scheduleSupportingWork(alarm, ringsAt, watchdogAt = triggerTime, snoozedRing = snoozedRing)
         }
     }
 
@@ -1300,10 +1310,13 @@ class AlarmScheduler @Inject constructor(
     private suspend fun scheduleSupportingWork(
         alarm: Alarm,
         triggerTime: Long,
-        watchdogAt: Long = triggerTime
+        watchdogAt: Long = triggerTime,
+        snoozedRing: Boolean = false
     ) {
-        scheduleSmartAlarmStart(alarm, triggerTime)
-        scheduleHueSunrise(alarm, triggerTime)
+        // A snooze rings when it said it would, so no light-sleep window may
+        // end it early.
+        if (snoozedRing) cancelSmartAlarmStart(alarm.id) else scheduleSmartAlarmStart(alarm, triggerTime)
+        scheduleHueSunrise(alarm, triggerTime, snoozedRing)
         scheduleFireWatchdog(alarm, watchdogAt)
         scheduleWeatherPrefetch(alarm, triggerTime)
         // Monthly notice and heads-up (#66). Disarms both for anything else,
@@ -1442,8 +1455,12 @@ class AlarmScheduler @Inject constructor(
      * phone asleep overnight can come after the alarm, and the ramp is then
      * skipped (#63). The alarm hands the ramp to expedited work, which Doze
      * runs straight away.
+     *
+     * A [snoozedRing] too close for a whole ramp gets none. The lights are up
+     * by then, and joining the ramp late would drop them to its first step in
+     * the middle of the snooze.
      */
-    private fun scheduleHueSunrise(alarm: Alarm, triggerTime: Long) {
+    private fun scheduleHueSunrise(alarm: Alarm, triggerTime: Long, snoozedRing: Boolean) {
         val workManager = WorkManager.getInstance(context)
         val workName = HueSunriseWorker.uniqueName(alarm.id)
         if (!alarm.hueEnabled || alarm.huePreWakeMinutes <= 0) {
@@ -1457,6 +1474,7 @@ class AlarmScheduler @Inject constructor(
         val now = System.currentTimeMillis()
         if (rampStart <= now) {
             cancelSunriseStart(alarm.id)
+            if (snoozedRing) return
             workManager.enqueueUniqueWork(
                 workName,
                 ExistingWorkPolicy.REPLACE,
@@ -1523,13 +1541,9 @@ class AlarmScheduler @Inject constructor(
 
         cancelSmartAlarmStart(alarmId)
         MonthlyReminderReceiver.cancel(context, alarmId)
-        cancelSunriseStart(alarmId)
+        cancelSunrise(alarmId)
 
         val workManager = WorkManager.getInstance(context)
-        workManager.cancelUniqueWork(HueSunriseWorker.uniqueName(alarmId))
-        // A cancelled continuation never runs, so nothing else would clear the
-        // ongoing "Sunrise in progress" notification.
-        HueSunriseNotifications.cancel(context, alarmId)
         workManager.cancelUniqueWork(FireWatchdogWorker.uniqueName(alarmId))
         workManager.cancelUniqueWork(WeatherPrefetchWorker.uniqueName(alarmId))
         if (includeFollowUpWorkers) {
@@ -1537,6 +1551,15 @@ class AlarmScheduler @Inject constructor(
             workManager.cancelUniqueWork("wake_confirm_$alarmId")
             runCatching { WakeConfirmReceiver.cancel(context, alarmId) }
         }
+    }
+
+    /** Drops a sunrise that hasn't started and stops one on its way up. */
+    private fun cancelSunrise(alarmId: Long) {
+        cancelSunriseStart(alarmId)
+        WorkManager.getInstance(context).cancelUniqueWork(HueSunriseWorker.uniqueName(alarmId))
+        // A cancelled continuation never runs, so nothing else would clear the
+        // ongoing "Sunrise in progress" notification.
+        HueSunriseNotifications.cancel(context, alarmId)
     }
 
     private fun cancelSmartAlarmStart(alarmId: Long) {
