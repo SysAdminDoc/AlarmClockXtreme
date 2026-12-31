@@ -107,6 +107,10 @@
     <string name="notif_timer_running_text">Countdown in progress</string>
     <string name="notif_timer_stop_action">Stop</string>
     <string name="notif_timer_restart_labeled">Restart %1$s</string>
+    <string name="notif_timer_add_minute_action">+1 minute</string>
+    <string name="notif_timer_pause_action">Pause</string>
+    <string name="notif_timer_resume_action">Resume</string>
+    <string name="notif_timer_paused_text">Paused with %1$s left</string>
     <plurals name="notif_timers_finished_count">
         <item quantity="one">%1$d timer finished</item>
         <item quantity="other">%1$d timers finished</item>

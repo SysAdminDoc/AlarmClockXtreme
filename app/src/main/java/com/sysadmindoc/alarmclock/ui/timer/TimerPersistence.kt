@@ -8,6 +8,10 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
@@ -199,14 +203,56 @@ class TimerStore @Inject constructor(@ApplicationContext context: Context) {
         replace(readStoredRecords().filterNot { it.id == id })
     }
 
-    fun markFinished(id: Int): PersistedTimerRecord? = synchronized(WRITE_LOCK) {
+    /**
+     * @param endedAt the time it is now. "+1 minute" in the notification may
+     *   have moved the end past it, and then nothing has finished.
+     */
+    fun markFinished(id: Int, endedAt: Long? = null): PersistedTimerRecord? =
+        change(id, TimerState.RUNNING) { timer ->
+            timer.asFinished().takeIf { endedAt == null || timer.endElapsedRealtime <= endedAt }
+        }
+
+    /** When the running timer [id] ends, or null when it isn't running. */
+    fun runningEnd(id: Int): Long? =
+        readStoredRecords().firstOrNull { it.id == id && it.state == TimerState.RUNNING }?.endElapsedRealtime
+
+    // The three below are the notification's buttons. An overdue timer is left
+    // alone, because its ring is already on the way. The length it was set to
+    // stays, so Restart runs that again.
+
+    fun addTime(
+        id: Int,
+        millis: Long,
+        nowElapsed: Long = SystemClock.elapsedRealtime()
+    ): PersistedTimerRecord? = change(id, TimerState.RUNNING) { timer ->
+        val end = timer.endElapsedRealtime + millis
+        timer.copy(endElapsedRealtime = end, remainingMillis = end - nowElapsed)
+            .takeIf { timer.endElapsedRealtime > nowElapsed }
+    }
+
+    fun pause(id: Int, nowElapsed: Long = SystemClock.elapsedRealtime()): PersistedTimerRecord? =
+        change(id, TimerState.RUNNING) { timer ->
+            val left = timer.endElapsedRealtime - nowElapsed
+            timer.copy(state = TimerState.PAUSED, remainingMillis = left, endElapsedRealtime = 0L)
+                .takeIf { left > 0L }
+        }
+
+    fun resume(id: Int, nowElapsed: Long = SystemClock.elapsedRealtime()): PersistedTimerRecord? =
+        change(id, TimerState.PAUSED) { timer ->
+            timer.copy(state = TimerState.RUNNING, endElapsedRealtime = nowElapsed + timer.remainingMillis)
+        }
+
+    /** Rewrites timer [id] if it is still in [from] and [transform] has something to say. */
+    private fun change(
+        id: Int,
+        from: TimerState,
+        transform: (PersistedTimerRecord) -> PersistedTimerRecord?
+    ): PersistedTimerRecord? = synchronized(WRITE_LOCK) {
         val records = readStoredRecords()
-        val timer = records.firstOrNull {
-            it.id == id && it.state == TimerState.RUNNING
-        } ?: return@synchronized null
-        val finished = timer.asFinished()
-        replace(records.map { if (it.id == id) finished else it })
-        finished
+        val changed = records.firstOrNull { it.id == id && it.state == from }?.let(transform)
+            ?: return@synchronized null
+        replace(records.map { if (it.id == id) changed else it })
+        changed
     }
 
     /**
@@ -299,18 +345,33 @@ class TimerStore @Inject constructor(@ApplicationContext context: Context) {
         // Process-wide: guards the read-modify-write of the shared prefs across
         // all TimerStore instances.
         private val WRITE_LOCK = Any()
+
+        private val changes = MutableSharedFlow<Unit>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
+
+        /** A timer changed outside the Timer tab, which may be open under the shade. */
+        internal val changedOutside: SharedFlow<Unit> = changes.asSharedFlow()
+
+        internal fun announceChange() {
+            changes.tryEmit(Unit)
+        }
     }
 }
 
 object TimerAlarmScheduler {
     const val ACTION_TIMER_EXPIRED = "com.sysadmindoc.alarmclock.action.TIMER_EXPIRED"
     const val EXTRA_TIMER_ID = "timer_id"
+
+    /** The end this alarm was set for. "+1 minute" may move the stored one while it goes out. */
+    const val EXTRA_END_ELAPSED = "timer_end_elapsed"
     private const val REQUEST_BASE = 40_000
 
     fun schedule(context: Context, timerId: Int, endElapsedRealtime: Long) {
         if (timerId <= 0 || endElapsedRealtime <= SystemClock.elapsedRealtime()) return
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val pendingIntent = pendingIntent(context, timerId)
+        val pendingIntent = pendingIntent(context, timerId, endElapsedRealtime)
         try {
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -338,10 +399,11 @@ object TimerAlarmScheduler {
         alarmManager.cancel(pendingIntent(context, timerId))
     }
 
-    private fun pendingIntent(context: Context, timerId: Int): PendingIntent {
+    private fun pendingIntent(context: Context, timerId: Int, endElapsedRealtime: Long = 0L): PendingIntent {
         val intent = Intent(context, TimerExpiryReceiver::class.java).apply {
             action = ACTION_TIMER_EXPIRED
             putExtra(EXTRA_TIMER_ID, timerId)
+            if (endElapsedRealtime > 0L) putExtra(EXTRA_END_ELAPSED, endElapsedRealtime)
         }
         return PendingIntent.getBroadcast(
             context,

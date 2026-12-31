@@ -79,6 +79,10 @@
     <string name="notif_timer_running_text">カウントダウン中</string>
     <string name="notif_timer_stop_action">停止</string>
     <string name="notif_timer_restart_labeled">%1$sを再開</string>
+    <string name="notif_timer_add_minute_action">＋1分</string>
+    <string name="notif_timer_pause_action">一時停止</string>
+    <string name="notif_timer_resume_action">再開</string>
+    <string name="notif_timer_paused_text">一時停止中（残り%1$s）</string>
     <plurals name="notif_timers_finished_count">
         <item quantity="other">%1$d個のタイマーが終了しました</item>
     </plurals>

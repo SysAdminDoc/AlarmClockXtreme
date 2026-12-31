@@ -25,7 +25,8 @@ data class TimerInstance(
     val displayMinutes: Int get() = ((remainingMillis % 3600000) / 60000).toInt()
     val displaySeconds: Int get() = ((remainingMillis % 60000) / 1000).toInt()
     val progress: Float get() = if (totalSeconds > 0) {
-        remainingMillis.toFloat() / (totalSeconds * 1000f)
+        // Over 1 once "+1 minute" gave it more than it was set to.
+        (remainingMillis.toFloat() / (totalSeconds * 1000f)).coerceAtMost(1f)
     } else 0f
 }
 
@@ -99,6 +100,7 @@ class TimerViewModel @Inject constructor(
 
     init {
         restorePersistedTimers()
+        viewModelScope.launch { TimerStore.changedOutside.collect { resyncFromStore() } }
     }
 
     fun appendDigit(digit: Int) {
@@ -182,6 +184,7 @@ class TimerViewModel @Inject constructor(
         updateTimer(id) { timer ->
             timer.copy(state = TimerState.PAUSED).also { timerStore.upsert(it.toPersistedRecord()) }
         }
+        TimerNotifications.refreshPromotion(appContext)
     }
 
     fun resume(timerId: Int? = null) {
@@ -216,6 +219,7 @@ class TimerViewModel @Inject constructor(
         TimerAlarmService.dismiss(appContext, id)
         cancelTimerFinishedNotification(id)
         timerStore.remove(id)
+        TimerNotifications.refreshPromotion(appContext)
         _uiState.value = _uiState.value.copy(
             activeTimers = _uiState.value.activeTimers.filter { it.id != id }
         )
@@ -312,8 +316,15 @@ class TimerViewModel @Inject constructor(
 
                     if (remaining <= 0) {
                         runningEndTimes.remove(id)
+                        val finished = timerStore.markFinished(id, endedAt = now)
+                        // The notification's "+1 minute" moved the end and the
+                        // system alarm with it. Cancelling that one here would
+                        // leave the timer to run out in silence.
+                        if (finished == null && timerStore.runningEnd(id) != null) {
+                            resyncFromStore()
+                            break
+                        }
                         TimerAlarmScheduler.cancel(appContext, id)
-                        val finished = timerStore.markFinished(id)
                         updateTimer(id) { timer ->
                             timer.copy(
                                 remainingMillis = 0L,

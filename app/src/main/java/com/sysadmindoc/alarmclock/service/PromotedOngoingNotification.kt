@@ -6,6 +6,9 @@ import android.os.Bundle
 internal object PromotedOngoingNotification {
     private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
 
+    fun isRequested(notification: Notification): Boolean =
+        notification.extras.getBoolean(EXTRA_REQUEST_PROMOTED_ONGOING)
+
     fun request(builder: Notification.Builder) {
         builder.addExtras(Bundle().apply {
             putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)

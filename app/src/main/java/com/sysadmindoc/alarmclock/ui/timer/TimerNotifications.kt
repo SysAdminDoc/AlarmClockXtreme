@@ -6,8 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.SystemClock
+import android.text.format.DateUtils
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -39,13 +41,25 @@ object TimerNotifications {
         nowWallClockMillis: Long = System.currentTimeMillis()
     ) {
         if (timer.state != TimerState.RUNNING || timer.endElapsedRealtime <= nowElapsedRealtime) return
+        notifyRunning(context, timer, hidePublicLabel, nowElapsedRealtime, nowWallClockMillis)
+        refreshPromotion(context)
+    }
+
+    private fun notifyRunning(
+        context: Context,
+        timer: PersistedTimerRecord,
+        hidePublicLabel: Boolean = shouldHidePublicLabels(context),
+        nowElapsedRealtime: Long = SystemClock.elapsedRealtime(),
+        nowWallClockMillis: Long = System.currentTimeMillis()
+    ) {
         createRunningChannel(context)
         val notification = buildRunningNotification(
             context = context,
             timer = timer,
             hidePublicLabel = hidePublicLabel,
             nowElapsedRealtime = nowElapsedRealtime,
-            nowWallClockMillis = nowWallClockMillis
+            nowWallClockMillis = nowWallClockMillis,
+            promoted = promotedTimerId(context).let { it == null || it == timer.id }
         )
         try {
             NotificationManagerCompat.from(context).notify(notificationId(timer.id), notification)
@@ -56,12 +70,88 @@ object TimerNotifications {
         }
     }
 
+    private fun promotedTimerId(context: Context): Int? =
+        endingFirst(TimerStore(context).loadRecords())?.id
+
+    /** The one running timer that asks to be the phone's Live Update. */
+    internal fun endingFirst(timers: List<PersistedTimerRecord>): PersistedTimerRecord? =
+        timers.filter { it.state == TimerState.RUNNING }.minByOrNull { it.endElapsedRealtime }
+
+    /**
+     * Hands the Live Update on after a timer started, stopped or moved. With
+     * several asking for it the phone swapped between them. Only notifications
+     * still in the shade and asking for the wrong thing are posted again.
+     */
+    fun refreshPromotion(context: Context) {
+        if (Build.VERSION.SDK_INT < ANDROID_16_API) return
+        runCatching {
+            val asking = context.getSystemService(NotificationManager::class.java).activeNotifications
+                .associate { it.id to PromotedOngoingNotification.isRequested(it.notification) }
+            staleRequests(TimerStore(context).loadRecords(), asking).forEach { notifyRunning(context, it) }
+        }.onFailure { Log.w(TAG, "Could not hand on the Live Update", it) }
+    }
+
+    /** @param asking what each notification in the shade asks for now, by notification id. */
+    internal fun staleRequests(
+        timers: List<PersistedTimerRecord>,
+        asking: Map<Int, Boolean>
+    ): List<PersistedTimerRecord> {
+        val first = endingFirst(timers)?.id
+        return timers.filter { timer ->
+            timer.state == TimerState.RUNNING &&
+                asking[notificationId(timer.id)]?.let { it != (timer.id == first) } == true
+        }
+    }
+
+    /** Stands in for the countdown while a timer paused from its notification waits. */
+    fun postPaused(
+        context: Context,
+        timer: PersistedTimerRecord,
+        hidePublicLabel: Boolean = shouldHidePublicLabels(context)
+    ) {
+        createRunningChannel(context)
+        val left = context.getString(
+            R.string.notif_timer_paused_text,
+            DateUtils.formatElapsedTime(timer.remainingMillis / 1_000L)
+        )
+        fun builder(title: String) = NotificationCompat.Builder(context, CHANNEL_RUNNING_TIMER)
+            .setSmallIcon(R.drawable.ic_notif_timer)
+            .setContentTitle(title)
+            .setContentText(left)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setContentIntent(openAppIntent(context, notificationId(timer.id)))
+            .addAction(
+                R.drawable.ic_alarm,
+                context.getString(R.string.notif_timer_resume_action),
+                timerActionIntent(context, timer.id, TimerExpiryReceiver.ACTION_RESUME)
+            )
+        val generic = context.getString(R.string.notif_timer_generic)
+        val publicVersion = builder(generic).setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build()
+        try {
+            NotificationManagerCompat.from(context).notify(
+                notificationId(timer.id),
+                applyPublicLabelPolicy(
+                    builder(timer.label.ifBlank { generic }), hidePublicLabel, publicVersion
+                ).build()
+            )
+        } catch (_: SecurityException) {
+            // Notification permission denied; the timer waits in the app.
+        } catch (error: Exception) {
+            Log.w(TAG, "Failed to post paused timer notification", error)
+        }
+        refreshPromotion(context)
+    }
+
     internal fun buildRunningNotification(
         context: Context,
         timer: PersistedTimerRecord,
         hidePublicLabel: Boolean,
         nowElapsedRealtime: Long,
-        nowWallClockMillis: Long
+        nowWallClockMillis: Long,
+        promoted: Boolean = true
     ): Notification {
         val endWallClock = LiveUpdateCountdown.elapsedEndToWallClock(
             endElapsedRealtime = timer.endElapsedRealtime,
@@ -76,7 +166,8 @@ object TimerNotifications {
                 hidePublicLabel = hidePublicLabel,
                 endWallClock = endWallClock,
                 contentIntent = contentIntent,
-                nowElapsedRealtime = nowElapsedRealtime
+                nowElapsedRealtime = nowElapsedRealtime,
+                promoted = promoted
             )
             Build.VERSION.SDK_INT >= ANDROID_16_API -> buildLiveUpdateNotification(
                 context = context,
@@ -84,7 +175,8 @@ object TimerNotifications {
                 hidePublicLabel = hidePublicLabel,
                 endWallClock = endWallClock,
                 contentIntent = contentIntent,
-                nowElapsedRealtime = nowElapsedRealtime
+                nowElapsedRealtime = nowElapsedRealtime,
+                promoted = promoted
             )
             else -> buildCompatRunningNotification(
                 context = context,
@@ -105,12 +197,14 @@ object TimerNotifications {
     ): Notification {
         val privateBuilder = compatRunningBuilder(
             context = context,
+            timerId = timer.id,
             title = timer.label.ifBlank { context.getString(R.string.notif_timer_generic) },
             endWallClock = endWallClock,
             contentIntent = contentIntent
         )
         val publicVersion = compatRunningBuilder(
             context = context,
+            timerId = timer.id,
             title = context.getString(R.string.notif_timer_generic),
             endWallClock = endWallClock,
             contentIntent = contentIntent
@@ -120,6 +214,7 @@ object TimerNotifications {
 
     private fun compatRunningBuilder(
         context: Context,
+        timerId: Int,
         title: String,
         endWallClock: Long,
         contentIntent: PendingIntent
@@ -138,6 +233,25 @@ object TimerNotifications {
         .setUsesChronometer(true)
         .setChronometerCountDown(true)
         .setContentIntent(contentIntent)
+        .apply {
+            runningActions(context, timerId).forEach { (label, tap) -> addAction(R.drawable.ic_alarm, label, tap) }
+        }
+
+    /** "+1 minute" and Pause, on the lock screen's version of the notification too. */
+    private fun runningActions(context: Context, timerId: Int): List<Pair<String, PendingIntent>> = listOf(
+        context.getString(R.string.notif_timer_add_minute_action) to
+            timerActionIntent(context, timerId, TimerExpiryReceiver.ACTION_ADD_MINUTE),
+        context.getString(R.string.notif_timer_pause_action) to
+            timerActionIntent(context, timerId, TimerExpiryReceiver.ACTION_PAUSE)
+    )
+
+    private fun Notification.Builder.addRunningActions(context: Context, timerId: Int): Notification.Builder =
+        apply {
+            val icon = Icon.createWithResource(context, R.drawable.ic_alarm)
+            runningActions(context, timerId).forEach { (label, tap) ->
+                addAction(Notification.Action.Builder(icon, label, tap).build())
+            }
+        }
 
     @RequiresApi(ANDROID_17_API)
     private fun buildMetricStyleNotification(
@@ -146,12 +260,14 @@ object TimerNotifications {
         hidePublicLabel: Boolean,
         endWallClock: Long,
         contentIntent: PendingIntent,
-        nowElapsedRealtime: Long
+        nowElapsedRealtime: Long,
+        promoted: Boolean
     ): Notification {
         val remainingMs = (timer.endElapsedRealtime - nowElapsedRealtime).coerceAtLeast(0L)
         val semanticStyle = metricSemanticStyle(remainingMs)
         val publicVersion = platformMetricBuilder(
             context = context,
+            timerId = timer.id,
             title = context.getString(R.string.notif_timer_generic),
             endWallClock = endWallClock,
             endElapsedRealtime = timer.endElapsedRealtime,
@@ -160,6 +276,7 @@ object TimerNotifications {
         ).setVisibility(Notification.VISIBILITY_PUBLIC).build()
         val builder = platformMetricBuilder(
             context = context,
+            timerId = timer.id,
             title = timer.label.ifBlank { context.getString(R.string.notif_timer_generic) },
             endWallClock = endWallClock,
             endElapsedRealtime = timer.endElapsedRealtime,
@@ -173,13 +290,14 @@ object TimerNotifications {
         } else {
             builder.setVisibility(Notification.VISIBILITY_PUBLIC)
         }
-        PromotedOngoingNotification.request(builder)
+        if (promoted) PromotedOngoingNotification.request(builder)
         return builder.build()
     }
 
     @RequiresApi(ANDROID_17_API)
     private fun platformMetricBuilder(
         context: Context,
+        timerId: Int,
         title: String,
         endWallClock: Long,
         endElapsedRealtime: Long,
@@ -212,6 +330,7 @@ object TimerNotifications {
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setContentIntent(contentIntent)
+            .addRunningActions(context, timerId)
             .setStyle(style)
     }
 
@@ -230,7 +349,8 @@ object TimerNotifications {
         hidePublicLabel: Boolean,
         endWallClock: Long,
         contentIntent: PendingIntent,
-        nowElapsedRealtime: Long
+        nowElapsedRealtime: Long,
+        promoted: Boolean
     ): Notification {
         val startElapsedRealtime = timer.endElapsedRealtime - timer.totalSeconds * 1_000L
         val progress = LiveUpdateCountdown.progress(
@@ -240,6 +360,7 @@ object TimerNotifications {
         )
         val publicVersion = platformRunningBuilder(
             context = context,
+            timerId = timer.id,
             title = context.getString(R.string.notif_timer_generic),
             endWallClock = endWallClock,
             contentIntent = contentIntent,
@@ -247,6 +368,7 @@ object TimerNotifications {
         ).setVisibility(Notification.VISIBILITY_PUBLIC).build()
         val builder = platformRunningBuilder(
             context = context,
+            timerId = timer.id,
             title = timer.label.ifBlank { context.getString(R.string.notif_timer_generic) },
             endWallClock = endWallClock,
             contentIntent = contentIntent,
@@ -259,13 +381,14 @@ object TimerNotifications {
         } else {
             builder.setVisibility(Notification.VISIBILITY_PUBLIC)
         }
-        PromotedOngoingNotification.request(builder)
+        if (promoted) PromotedOngoingNotification.request(builder)
         return builder.build()
     }
 
     @RequiresApi(ANDROID_16_API)
     private fun platformRunningBuilder(
         context: Context,
+        timerId: Int,
         title: String,
         endWallClock: Long,
         contentIntent: PendingIntent,
@@ -284,6 +407,7 @@ object TimerNotifications {
         .setUsesChronometer(true)
         .setChronometerCountDown(true)
         .setContentIntent(contentIntent)
+        .addRunningActions(context, timerId)
         .setStyle(LiveUpdateCountdown.progressStyle(context, progress, R.drawable.ic_alarm))
 
     private fun createRunningChannel(context: Context) {
@@ -432,6 +556,16 @@ object TimerNotifications {
             .putExtra(TimerAlarmService.EXTRA_TIMER_ID, timerId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
+
+    private fun timerActionIntent(context: Context, timerId: Int, action: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            notificationId(timerId),
+            Intent(context, TimerExpiryReceiver::class.java)
+                .setAction(action)
+                .putExtra(TimerAlarmScheduler.EXTRA_TIMER_ID, timerId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
     private fun openAppIntent(context: Context, requestCode: Int): PendingIntent {
         val openIntent = Intent(context, MainActivity::class.java).apply {

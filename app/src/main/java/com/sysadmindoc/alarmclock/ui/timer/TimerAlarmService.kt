@@ -166,6 +166,7 @@ class TimerAlarmService : Service() {
                 startForegroundAlert()
                 ensureSoundPlaying()
                 scheduleAutoStop()
+                TimerNotifications.refreshPromotion(this)
             }
             ACTION_DISMISS -> {
                 val id = intent.getIntExtra(EXTRA_TIMER_ID, -1)
