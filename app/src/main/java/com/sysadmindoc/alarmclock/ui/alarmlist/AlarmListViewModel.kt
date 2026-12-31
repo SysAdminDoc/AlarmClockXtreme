@@ -564,7 +564,7 @@ class AlarmListViewModel @Inject constructor(
                 nextTriggerTime = 0,
                 sortOrder = 0,
                 pausedUntilMillis = 0L
-            )
+            ).withoutOneOffRing()
             val id = repository.save(duplicate)
             val saved = duplicate.copy(id = id)
             val nextTrigger = calculator.calculate(saved)

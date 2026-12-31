@@ -155,7 +155,20 @@ data class AlarmBackup(
     val repeatWeekInterval: Int = 1,
     val repeatWeekAnchorDate: String = "",
     val monthlyWeekdayOrdinal: Int = 0,
-    val monthlyWeekday: Int = 0
+    val monthlyWeekday: Int = 0,
+    // v31: snooze cutoff, delayed sound, wake check answer time and rounds,
+    // the way out of place-bound challenges (off for older backups), the
+    // spoken name, a random saved target and a one-off next ring. Shares and
+    // the new-alarm template never carry the one-off.
+    val snoozeCutoffMinute: Int = Alarm.NO_SNOOZE_CUTOFF,
+    val soundDelaySeconds: Int = 0,
+    val wakeConfirmAnswerSeconds: Int = Alarm.DEFAULT_WAKE_CONFIRM_ANSWER_SECONDS,
+    val wakeConfirmRounds: Int = Alarm.DEFAULT_WAKE_CONFIRM_ROUNDS,
+    val placeChallengeExitEnabled: Boolean = false,
+    val speakLabelWhileRinging: Boolean = false,
+    val randomSavedTarget: Boolean = false,
+    val oneOffRingAt: String = "",
+    val oneOffReplacesDate: String = ""
 )
 
 @JsonClass(generateAdapter = true)
@@ -373,7 +386,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         /** Highest backup format version we know how to read end-to-end. */
-        const val MAX_SUPPORTED_BACKUP_VERSION = 30
+        const val MAX_SUPPORTED_BACKUP_VERSION = 31
 
         /**
          * Ceiling on an imported file. A full export of the maximum alarm count

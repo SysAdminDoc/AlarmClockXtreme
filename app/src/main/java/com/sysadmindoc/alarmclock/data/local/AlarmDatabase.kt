@@ -21,7 +21,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
         SnoreEvent::class,
         PreSleepTagEntry::class
     ],
-    version = 30,
+    version = 31,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -417,6 +417,24 @@ abstract class AlarmDatabase : RoomDatabase() {
             }
         }
 
+        // v31: snooze cutoff, delayed sound, wake check answer time and rounds,
+        // the way out of place-bound challenges, the spoken name, a random
+        // saved target and a one-off next ring. The way out starts off for
+        // alarms that already exist, so none gets easier on its own.
+        val MIGRATION_30_31 = object : Migration(30, 31) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarms ADD COLUMN snoozeCutoffMinute INTEGER NOT NULL DEFAULT -1")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN soundDelaySeconds INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN wakeConfirmAnswerSeconds INTEGER NOT NULL DEFAULT 60")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN wakeConfirmRounds INTEGER NOT NULL DEFAULT 3")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN placeChallengeExitEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN speakLabelWhileRinging INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN randomSavedTarget INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN oneOffRingAt TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE alarms ADD COLUMN oneOffReplacesDate TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
@@ -447,6 +465,7 @@ abstract class AlarmDatabase : RoomDatabase() {
             MIGRATION_27_28,
             MIGRATION_28_29,
             MIGRATION_29_30,
+            MIGRATION_30_31,
         )
     }
 }

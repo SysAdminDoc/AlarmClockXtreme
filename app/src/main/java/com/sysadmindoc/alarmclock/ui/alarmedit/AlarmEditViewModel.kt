@@ -174,6 +174,13 @@ data class AlarmEditUiState(
     val challengeRepeatCount: Int = 1,
     val snoozeEnabled: Boolean = true,
     val autoDeleteAfterDismiss: Boolean = false,
+    val snoozeCutoffMinute: Int = Alarm.NO_SNOOZE_CUTOFF,
+    val soundDelaySeconds: Int = 0,
+    val wakeConfirmAnswerSeconds: Int = Alarm.DEFAULT_WAKE_CONFIRM_ANSWER_SECONDS,
+    val wakeConfirmRounds: Int = Alarm.DEFAULT_WAKE_CONFIRM_ROUNDS,
+    val placeChallengeExitEnabled: Boolean = true,
+    val speakLabelWhileRinging: Boolean = false,
+    val randomSavedTarget: Boolean = false,
     @Transient val forecastDates: List<ForecastEntry> = emptyList(),
     @Transient val hasUnsavedChanges: Boolean = false
 ) {
@@ -441,7 +448,14 @@ class AlarmEditViewModel @Inject constructor(
                         repeatWeekInterval = alarm.repeatWeekInterval,
                         repeatWeekAnchorDate = alarm.repeatWeekAnchorDate,
                         barcodeOpenLink = alarm.barcodeOpenLink,
-                        autoDeleteAfterDismiss = alarm.autoDeleteAfterDismiss
+                        autoDeleteAfterDismiss = alarm.autoDeleteAfterDismiss,
+                        snoozeCutoffMinute = alarm.snoozeCutoffMinute,
+                        soundDelaySeconds = alarm.soundDelaySeconds,
+                        wakeConfirmAnswerSeconds = alarm.wakeConfirmAnswerSeconds,
+                        wakeConfirmRounds = alarm.wakeConfirmRounds,
+                        placeChallengeExitEnabled = alarm.placeChallengeExitEnabled,
+                        speakLabelWhileRinging = alarm.speakLabelWhileRinging,
+                        randomSavedTarget = alarm.randomSavedTarget
                     )
                     finishLoad(_uiState.value)
                 } else {
@@ -1166,7 +1180,14 @@ class AlarmEditViewModel @Inject constructor(
                 repeatWeekInterval = s.repeatWeekInterval,
                 repeatWeekAnchorDate = s.repeatWeekAnchorDate,
                 barcodeOpenLink = s.barcodeOpenLink,
-                autoDeleteAfterDismiss = s.autoDeleteAfterDismiss
+                autoDeleteAfterDismiss = s.autoDeleteAfterDismiss,
+                snoozeCutoffMinute = s.snoozeCutoffMinute,
+                soundDelaySeconds = s.soundDelaySeconds,
+                wakeConfirmAnswerSeconds = s.wakeConfirmAnswerSeconds,
+                wakeConfirmRounds = s.wakeConfirmRounds,
+                placeChallengeExitEnabled = s.placeChallengeExitEnabled,
+                speakLabelWhileRinging = s.speakLabelWhileRinging,
+                randomSavedTarget = s.randomSavedTarget
             ).sanitized()
 
             // A snoozed alarm that needs its challenge to stop can't lose that
@@ -1192,13 +1213,17 @@ class AlarmEditViewModel @Inject constructor(
                 }
                 // A photo picked from the template is shared; this alarm gets its own copy.
                 // The save replaces the stored row, so what the editor doesn't
-                // show comes from that row: the list place under Manual sort
-                // and a "pause until a date".
+                // show comes from that row: the list place under Manual sort,
+                // a "pause until a date", and a changed next ring while the
+                // days and times it belongs to are the same.
                 val toSave = withContext(ioDispatcher) {
+                    val keptOneOff = stored?.takeIf { it.ringsOnTheSameScheduleAs(alarm) }
                     alarm.copy(
                         photoMatchUri = PhotoMatcher.adoptForAlarm(context, alarm.photoMatchUri, alarm.createdAt),
                         sortOrder = stored?.sortOrder ?: 0,
-                        pausedUntilMillis = stored?.pausedUntilMillis ?: 0L
+                        pausedUntilMillis = stored?.pausedUntilMillis ?: 0L,
+                        oneOffRingAt = keptOneOff?.oneOffRingAt.orEmpty(),
+                        oneOffReplacesDate = keptOneOff?.oneOffReplacesDate.orEmpty()
                     )
                 }
                 val savedId = repository.save(toSave)

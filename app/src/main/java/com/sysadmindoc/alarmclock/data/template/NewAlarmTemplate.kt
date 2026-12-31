@@ -13,7 +13,7 @@ import java.io.IOException
  *
  * A template is a setup, not an alarm. It never carries an id, an on or off
  * state, a next ring time, a one-off date, a place in the list, a creation
- * time or a pause, whichever alarm it was saved from. It never carries the calendar
+ * time, a pause or a changed next ring, whichever alarm it was saved from. It never carries the calendar
  * auto-alarm's profile either: that name marks the one row the calendar
  * worker owns, and it deletes every extra row that has it.
  */
@@ -28,7 +28,7 @@ object NewAlarmTemplate {
         createdAt = 0,
         pausedUntilMillis = 0L,
         profileName = alarm.profileName.takeUnless { it == CalendarAutoAlarmWorker.AUTO_PROFILE }.orEmpty()
-    )
+    ).withoutOneOffRing()
 
     fun encode(alarm: Alarm): String = AlarmShareCodec.encodeJson(fromAlarm(alarm))
 

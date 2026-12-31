@@ -128,6 +128,34 @@ class AlarmDatabaseMigrationJvmTest {
         }
     }
 
+    // An alarm saved before v31 rings exactly as it did: no cutoff, no delay,
+    // the old wake check, and no new way out of its challenge.
+    @Test
+    fun aVersion30AlarmKeepsItsBehavior() {
+        createWithOneAlarm(version = 30)
+
+        openMigrated { db ->
+            db.query(
+                "SELECT label, snoozeCutoffMinute, soundDelaySeconds, wakeConfirmAnswerSeconds, wakeConfirmRounds, " +
+                    "placeChallengeExitEnabled, speakLabelWhileRinging, randomSavedTarget, oneOffRingAt, " +
+                    "oneOffReplacesDate FROM alarms"
+            ).use { cursor ->
+                assertEquals(1, cursor.count)
+                cursor.moveToFirst()
+                assertEquals("Migration alarm", cursor.getString(0))
+                assertEquals(-1, cursor.getInt(1))
+                assertEquals(0, cursor.getInt(2))
+                assertEquals(60, cursor.getInt(3))
+                assertEquals(3, cursor.getInt(4))
+                assertEquals(0, cursor.getInt(5))
+                assertEquals(0, cursor.getInt(6))
+                assertEquals(0, cursor.getInt(7))
+                assertEquals("", cursor.getString(8))
+                assertEquals("", cursor.getString(9))
+            }
+        }
+    }
+
     private fun openMigrated(check: (androidx.sqlite.db.SupportSQLiteDatabase) -> Unit) {
         val database = Room.databaseBuilder(context, AlarmDatabase::class.java, name)
             .addMigrations(*AlarmDatabase.ALL_MIGRATIONS)
@@ -194,6 +222,6 @@ class AlarmDatabaseMigrationJvmTest {
     }
 
     private companion object {
-        const val LATEST_VERSION = 30
+        const val LATEST_VERSION = 31
     }
 }

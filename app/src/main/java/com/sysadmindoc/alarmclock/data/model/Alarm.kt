@@ -10,6 +10,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -194,7 +195,28 @@ data class Alarm(
     // paired with ISO DayOfWeek.value (1..7). 0 = off. Mutually exclusive with
     // monthlyDay, repeatDays, and shiftPattern.
     val monthlyWeekdayOrdinal: Int = 0,
-    val monthlyWeekday: Int = 0
+    val monthlyWeekday: Int = 0,
+    // "No snoozing after": minute of the day (0..1439) no snooze may end
+    // past. [NO_SNOOZE_CUTOFF] = off.
+    val snoozeCutoffMinute: Int = NO_SNOOZE_CUTOFF,
+    // Vibrate and flash first, and start the sound this many seconds later.
+    // 0 = sound at once.
+    val soundDelaySeconds: Int = 0,
+    // How long the wake check waits for an answer, and how many times it asks.
+    val wakeConfirmAnswerSeconds: Int = DEFAULT_WAKE_CONFIRM_ANSWER_SECONDS,
+    val wakeConfirmRounds: Int = DEFAULT_WAKE_CONFIRM_ROUNDS,
+    // "I can't get to it" on barcode, NFC, photo and Wi-Fi challenges swaps
+    // in typed sentences. New alarms offer it. Alarms saved before it existed
+    // keep it off, so none gets easier by itself.
+    val placeChallengeExitEnabled: Boolean = true,
+    // Say the alarm's name out loud while it rings.
+    val speakLabelWhileRinging: Boolean = false,
+    // Pick one of the saved barcodes, tags or photos at ring time.
+    val randomSavedTarget: Boolean = false,
+    // "Change only the next ring": the local date and time it moves to, and
+    // the local date of the ring it stands in for. Both empty = no change.
+    val oneOffRingAt: String = "",
+    val oneOffReplacesDate: String = ""
 ) {
     /** True when nothing that decides which days and times it rings differs. */
     fun ringsOnTheSameScheduleAs(other: Alarm): Boolean =
@@ -205,6 +227,9 @@ data class Alarm(
         repeatWeekInterval, repeatWeekAnchorDate, shiftPattern, shiftPatternStartDate,
         solarOffsetMinutes, solarAnchor, timezonePolicy, fixedTimezoneId
     )
+
+    /** The same alarm with no "change only the next ring" on it. */
+    fun withoutOneOffRing(): Alarm = copy(oneOffRingAt = "", oneOffReplacesDate = "")
 
     /** Its own pause still holds at [now]. */
     fun isPausedAt(now: Long = System.currentTimeMillis()): Boolean = pausedUntilMillis > now
@@ -230,6 +255,14 @@ data class Alarm(
         const val MAX_SMART_ALARM_WINDOW_MINUTES = 60
         const val MAX_CALENDAR_TAG_CHARS = 64
         const val MAX_CHALLENGE_REPEAT_COUNT = 10
+        /** [snoozeCutoffMinute] value for "snooze at any time". */
+        const val NO_SNOOZE_CUTOFF = -1
+        const val MAX_SOUND_DELAY_SECONDS = 24 * 60
+        const val DEFAULT_WAKE_CONFIRM_ANSWER_SECONDS = 60
+        const val MIN_WAKE_CONFIRM_ANSWER_SECONDS = 30
+        const val MAX_WAKE_CONFIRM_ANSWER_SECONDS = 300
+        const val DEFAULT_WAKE_CONFIRM_ROUNDS = 3
+        const val MAX_WAKE_CONFIRM_ROUNDS = 10
         private const val MAX_LABEL_CHARS = 120
         private const val MAX_GROUP_CHARS = 40
         private const val MAX_PHONE_CHARS = 40
@@ -454,6 +487,11 @@ data class Alarm(
             timezonePolicy.equals(TIMEZONE_POLICY_FIXED, ignoreCase = true) &&
             normalizedFixedTimezoneId.isNotBlank()
         ) TIMEZONE_POLICY_FIXED else TIMEZONE_POLICY_LOCAL
+        // A one-off time only means something together with the ring it replaces.
+        val hasOneOffRing = runCatching {
+            LocalDateTime.parse(oneOffRingAt.trim())
+            LocalDate.parse(oneOffReplacesDate.trim())
+        }.isSuccess
 
         return copy(
             hour = hour.coerceIn(0, 23),
@@ -546,7 +584,16 @@ data class Alarm(
             repeatWeekInterval = normalizedWeekInterval,
             repeatWeekAnchorDate = normalizedWeekAnchor,
             monthlyWeekdayOrdinal = normalizedMonthlyWeekdayOrdinal,
-            monthlyWeekday = normalizedMonthlyWeekday
+            monthlyWeekday = normalizedMonthlyWeekday,
+            snoozeCutoffMinute = snoozeCutoffMinute.takeIf { it in 0..1439 } ?: NO_SNOOZE_CUTOFF,
+            soundDelaySeconds = soundDelaySeconds.coerceIn(0, MAX_SOUND_DELAY_SECONDS),
+            wakeConfirmAnswerSeconds = wakeConfirmAnswerSeconds.coerceIn(
+                MIN_WAKE_CONFIRM_ANSWER_SECONDS,
+                MAX_WAKE_CONFIRM_ANSWER_SECONDS
+            ),
+            wakeConfirmRounds = wakeConfirmRounds.coerceIn(1, MAX_WAKE_CONFIRM_ROUNDS),
+            oneOffRingAt = if (hasOneOffRing) oneOffRingAt.trim() else "",
+            oneOffReplacesDate = if (hasOneOffRing) oneOffReplacesDate.trim() else ""
         )
     }
 }

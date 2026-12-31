@@ -450,6 +450,29 @@ class AlarmDatabaseMigrationTest {
         db.close()
     }
 
+    // An alarm from before v31 rings as it did, with no new way out of its challenge.
+    @Test
+    fun migrationThirtyToThirtyOneKeepsBehavior() {
+        var db = helper.createDatabase("migration-30-to-31.db", 30)
+        insertSyntheticAlarm(db)
+        db.close()
+
+        db = helper.runMigrationsAndValidate(
+            "migration-30-to-31.db",
+            31,
+            true,
+            AlarmDatabase.MIGRATION_30_31,
+        )
+
+        assertEquals(-1L, db.queryLong("SELECT snoozeCutoffMinute FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT soundDelaySeconds FROM alarms LIMIT 1"))
+        assertEquals(60L, db.queryLong("SELECT wakeConfirmAnswerSeconds FROM alarms LIMIT 1"))
+        assertEquals(3L, db.queryLong("SELECT wakeConfirmRounds FROM alarms LIMIT 1"))
+        assertEquals(0L, db.queryLong("SELECT placeChallengeExitEnabled FROM alarms LIMIT 1"))
+        assertEquals("", db.queryString("SELECT oneOffRingAt FROM alarms LIMIT 1"))
+        db.close()
+    }
+
     @Test
     fun freshInstallVersionMatchesLatestExportedSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -653,6 +676,6 @@ class AlarmDatabaseMigrationTest {
     )
 
     private companion object {
-        const val LATEST_SCHEMA_VERSION = 30
+        const val LATEST_SCHEMA_VERSION = 31
     }
 }

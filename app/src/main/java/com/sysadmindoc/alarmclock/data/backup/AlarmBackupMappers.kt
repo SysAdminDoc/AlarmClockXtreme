@@ -93,7 +93,16 @@ fun Alarm.toAlarmBackup(): AlarmBackup {
         repeatWeekInterval = repeatWeekInterval,
         repeatWeekAnchorDate = repeatWeekAnchorDate,
         monthlyWeekdayOrdinal = monthlyWeekdayOrdinal,
-        monthlyWeekday = monthlyWeekday
+        monthlyWeekday = monthlyWeekday,
+        snoozeCutoffMinute = snoozeCutoffMinute,
+        soundDelaySeconds = soundDelaySeconds,
+        wakeConfirmAnswerSeconds = wakeConfirmAnswerSeconds,
+        wakeConfirmRounds = wakeConfirmRounds,
+        placeChallengeExitEnabled = placeChallengeExitEnabled,
+        speakLabelWhileRinging = speakLabelWhileRinging,
+        randomSavedTarget = randomSavedTarget,
+        oneOffRingAt = oneOffRingAt,
+        oneOffReplacesDate = oneOffReplacesDate
     )
 }
 
@@ -189,7 +198,16 @@ fun AlarmBackup.toAlarmOrNull(): Alarm? {
             repeatWeekInterval = repeatWeekInterval,
             repeatWeekAnchorDate = repeatWeekAnchorDate,
             monthlyWeekdayOrdinal = monthlyWeekdayOrdinal,
-            monthlyWeekday = monthlyWeekday
+            monthlyWeekday = monthlyWeekday,
+            snoozeCutoffMinute = snoozeCutoffMinute,
+            soundDelaySeconds = soundDelaySeconds,
+            wakeConfirmAnswerSeconds = wakeConfirmAnswerSeconds,
+            wakeConfirmRounds = wakeConfirmRounds,
+            placeChallengeExitEnabled = placeChallengeExitEnabled,
+            speakLabelWhileRinging = speakLabelWhileRinging,
+            randomSavedTarget = randomSavedTarget,
+            oneOffRingAt = oneOffRingAt,
+            oneOffReplacesDate = oneOffReplacesDate
         ).sanitized()
     }.getOrNull()
 }
