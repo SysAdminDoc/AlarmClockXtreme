@@ -115,7 +115,7 @@ class UnprotectedRingTest {
     fun `when Android stops the service the tone goes on and the screen can ring again`() {
         val service = ring()
 
-        service.onDestroy()
+        service.destroyAndWait()
 
         assertNotNull("the alarm went quiet unanswered", tone())
         val screen = shadowOf(card()!!.fullScreenIntent).savedIntent
@@ -124,14 +124,14 @@ class UnprotectedRingTest {
 
     @Test
     fun `a dismissal after that takes the notification away`() {
-        ring().onDestroy()
+        ring().destroyAndWait()
         assertNotNull(card())
 
         val next = service()
         next.onStartCommand(AlarmFireDismissContract.dismissServiceIntent(app, 9L, due, "fire-9"), 0, 1)
 
         await("the notification outlived the alarm") { card() == null }
-        next.onDestroy()
+        next.destroyAndWait()
     }
 
     @Test
@@ -145,7 +145,7 @@ class UnprotectedRingTest {
         assertEquals("acx_ring_without_service_1001", card()!!.group)
         service.onStartCommand(AlarmFireDismissContract.dismissServiceIntent(app, 9L, due, "fire-9"), 0, 3)
         await("the notification outlived the alarm") { card() == null }
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test
@@ -169,7 +169,7 @@ class UnprotectedRingTest {
 
         service.onStartCommand(AlarmFireDismissContract.dismissServiceIntent(app, 9L, due, "fire-9"), 0, 2)
         await("the notification outlived the alarm") { card() == null }
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test
@@ -186,7 +186,7 @@ class UnprotectedRingTest {
 
         assertNull("a dismissed alarm put its notification back", card())
         assertNull("a dismissed alarm started its service again", shadowOf(app).nextStartedService)
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test

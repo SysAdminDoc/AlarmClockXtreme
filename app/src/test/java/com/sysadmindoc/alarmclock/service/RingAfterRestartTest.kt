@@ -171,7 +171,7 @@ class RingAfterRestartTest {
         await("the notification outlived the ring") {
             shadowOf(notifications).getNotification(AlarmService.NOTIFICATION_ID) == null
         }
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test

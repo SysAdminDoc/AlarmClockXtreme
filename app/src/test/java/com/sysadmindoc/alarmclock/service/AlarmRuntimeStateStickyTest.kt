@@ -161,7 +161,7 @@ class AlarmRuntimeStateStickyTest {
         val persistedAfter = requireNotNull(AlarmRuntimeState.readActiveRing(context))
         assertEquals(originalStartedAt, persistedAfter.startedAtMillis)
         assertEquals(originalElapsed, persistedAfter.startedElapsedMillis)
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test
@@ -187,7 +187,7 @@ class AlarmRuntimeStateStickyTest {
             action = AlarmService.ACTION_END_TEST
         }
         assertEquals(Service.START_STICKY, service.onStartCommand(lateEndTestIntent, 0, 3))
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test
@@ -201,7 +201,7 @@ class AlarmRuntimeStateStickyTest {
         }
         assertEquals(Service.START_NOT_STICKY, service.onStartCommand(testIntent, 0, 1))
         assertNull(AlarmRuntimeState.readActiveRing(context))
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     private fun buildService(): AlarmService {

@@ -190,7 +190,7 @@ class CoverDisplayLauncherTest {
         hinge(170f)
         drain()
         assertTrue("a dismissed alarm opened its screen again", launches.isEmpty())
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     @Test

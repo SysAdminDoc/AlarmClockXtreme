@@ -56,7 +56,7 @@ class SnoozeCutoffRingTest {
 
     @After
     fun tearDown() {
-        service?.onDestroy()
+        service?.destroyAndWait()
         AlarmService.activeAlarm.set(null)
         AlarmRuntimeState.clearActiveRing(context)
         AlarmRuntimeState.clear(context, 1L)

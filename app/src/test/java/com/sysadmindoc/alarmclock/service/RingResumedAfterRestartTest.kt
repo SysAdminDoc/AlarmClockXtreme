@@ -91,7 +91,7 @@ class RingResumedAfterRestartTest {
         }
         assertEquals("dismissed, so it stays gone", null, DirectBootAlarmCache.readRinging(app))
         assertTrue(AlarmRuntimeState.readActiveRing(app) == null)
-        service.onDestroy()
+        service.destroyAndWait()
     }
 
     private fun scheduler(): AlarmScheduler = EntryPointAccessors

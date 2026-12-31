@@ -270,7 +270,7 @@ class RingNameSpeakerTest {
         seconds(6)
         engine()?.let { voiceIsReady() }
         main.idle()
-        service.onDestroy()
+        service.destroyAndWait()
         AlarmService.activeAlarm.set(null)
         AlarmRuntimeState.clearActiveRing(context)
         engine()?.let { assertTrue("the voice outlived the ring", shadowOf(it).isShutdown) }

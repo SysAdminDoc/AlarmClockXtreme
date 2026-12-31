@@ -174,7 +174,7 @@ class MorningAnnouncementAudioTest {
 
         assertNotNull(AlarmService.activeAlarm.get())
         assertTrue("it talked over the alarm", speech.isShutdown)
-        service.onDestroy()
+        service.destroyAndWait()
         AlarmService.activeAlarm.set(null)
         AlarmRuntimeState.clearActiveRing(context)
     }
