@@ -64,7 +64,7 @@ Choose a quick math problem or build a chain of challenges. The list also includ
 
 ### Sound and automation that fit your routine
 
-Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. There are eleven funny wake-up songs too, from thrash metal "Wake the Fuck Up" to a sea shanty, and the two that swear are tagged Explicit. They all play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, Philips Hue scenes and Home Assistant services can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
+Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. There are eleven funny wake-up songs too, from thrash metal "Wake the Fuck Up" to a sea shanty, and the two that swear are tagged Explicit. They all play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, Home Assistant services, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
 
 ### Useful after the alarm stops
 
@@ -86,7 +86,7 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 
 The alarm engine, challenge state, schedules, statistics, and settings stay on your device. There's no analytics SDK or ad network in it, and no account to sign up for. The Play build's handwriting challenge uses Google's ML Kit, which reports its own performance and usage to Google. The F-Droid build doesn't have it.
 
-Network access is optional and tied to features you choose. Weather uses Open-Meteo. Public-holiday skips use Nager.Date, US alerts use the National Weather Service, and the radar card loads Windy. RSS feeds, internet radio, webhooks, Philips Hue, IKEA DIRIGERA, Home Assistant, and the Play-only YouTube downloader contact the service or hub you configure. The YouTube engine downloads its updates from GitHub when you ask for one. The update check stays off until you turn it on, and then asks GitHub once a day whether a newer release is out.
+Network access is optional and tied to features you choose. Weather uses Open-Meteo. Public-holiday skips use Nager.Date, US alerts use the National Weather Service, and the radar card loads Windy. RSS feeds, internet radio, webhooks, Home Assistant, Philips Hue, IKEA DIRIGERA, and the Play-only YouTube downloader contact the service or hub you configure. The downloader's engine is updated from GitHub only when you tap Update. The update check stays off until you turn it on, and then asks GitHub once a day whether a newer release is out. Check now asks once, when you tap it.
 
 Sonar tracking keeps compact movement and loud-sound summaries for 30 days. It does not save raw audio. Crash logs are capped, app-private files. They are never uploaded automatically and only leave the phone when you export a support bundle.
 
@@ -98,7 +98,7 @@ Requirements:
 
 - Android Studio or the included Gradle wrapper
 - JDK 17 or 21
-- Android SDK 37.1
+- Android SDK 37.1 to compile. The app targets SDK 36 and runs on Android 8.0 (API 26) and up
 
 ```bash
 git clone https://github.com/SysAdminDoc/AlarmClockXtreme.git
@@ -149,8 +149,9 @@ AlarmClockXtreme asks only when a feature needs access.
 | Battery optimization exemption | Reducing missed alarms on aggressive Android builds |
 | Calendar and location | Optional Today dashboard, calendar-tag skips, commute timing, weather, location dismissal, and alarms that stay quiet at a place you choose (that last one needs location "all the time") |
 | Microphone, camera, NFC, and activity recognition | Optional voice, Sonar, photo, barcode, tag, walking, and exercise challenges |
-| Local network, on Android 17 and newer | Optional Philips Hue, IKEA DIRIGERA and Home Assistant connections |
 | Do Not Disturb | Optional bedtime and on-call alarm rules |
+| Display over other apps | Optional. Opens the ringing screen on a closed flip phone's cover display. Nothing is ever drawn over another app |
+| Local network (`ACCESS_LOCAL_NETWORK`) | Reaching Hue, DIRIGERA, Home Assistant, and webhooks at home. The app does not list it yet, so Android 17 allows it along with internet access and there is nothing to approve |
 | Health Connect | Optional Play-build sleep summaries |
 | SMS (`SEND_SMS`) and phone (`CALL_PHONE`) | Optional Guardian Angel escalation. Once you allow them it texts and calls your contact itself, otherwise it opens a prefilled text and the dialer |
 
@@ -185,6 +186,8 @@ Tasker, MacroDroid and similar apps on the same phone can react to alarms too. I
 
 Each one carries `alarmId`, `label`, `displayTime` and `occurredAt`, plus a `fireId` that ties the events of one ring together. Only the apps you name get them.
 
+Home Assistant can run a script, scene, or other service when an alarm rings, is snoozed, or is dismissed. In Settings > Integrations, enter your server's HTTPS address and a long-lived access token, then name the service for each event, like `script.morning_wake`. The app calls your server directly, and the token stays encrypted on the phone.
+
 A single alarm can also send a broadcast of your own when you dismiss it. In its editor, set **Run when dismissed** to **Send a broadcast** and enter the app's package, a slash and the action, like `net.dinglisch.android.taskerm/com.example.WAKE`.
 
 ## FAQ
@@ -208,6 +211,10 @@ No. Smart wake and Sonar provide local motion or sound summaries. They are not m
 ### Is the F-Droid build reduced?
 
 It keeps the full scheduling, challenge, weather, bedtime, timer, backup, and automation core. Only libraries tied to Play distribution or proprietary SDKs are removed.
+
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) lists what's planned next, and [CHANGELOG.md](CHANGELOG.md) has everything already done. If you're missing something, [open an issue](https://github.com/SysAdminDoc/AlarmClockXtreme/issues).
 
 ## Contributing
 
