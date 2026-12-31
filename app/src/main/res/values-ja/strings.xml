@@ -2588,6 +2588,17 @@
     <string name="tone_classic_car_horn_subtitle">昔ながらのクラクションが2回鳴る音</string>
     <string name="tone_classic_brass_band">ブラスバンド</string>
     <string name="tone_classic_brass_band_subtitle">マーチングバンドの演奏が始まる</string>
+    <string name="tone_song_wake_the_fuck_up_subtitle">スラッシュメタル</string>
+    <string name="tone_song_get_your_ass_out_of_bed_subtitle">スケートパンク</string>
+    <string name="tone_song_boots_on_the_floor_subtitle">行進の掛け声</string>
+    <string name="tone_song_coffee_coffee_coffee_subtitle">ブルーグラス</string>
+    <string name="tone_song_your_boss_already_called_subtitle">スカパンク</string>
+    <string name="tone_song_hallelujah_youre_late_subtitle">ゴスペル</string>
+    <string name="tone_song_heave_ho_out_of_bed_subtitle">船乗りの労働歌</string>
+    <string name="tone_song_drop_the_blanket_subtitle">ビッグルームEDM</string>
+    <string name="tone_song_five_more_minutes_subtitle">パワーバラード</string>
+    <string name="tone_song_snooze_button_blues_subtitle">エレクトリック・ブルース</string>
+    <string name="tone_song_monday_again_subtitle">ドゥームメタル</string>
     <string name="tone_classic_eight_bit_rise">8ビット・ライズ</string>
     <string name="tone_classic_eight_bit_rise_subtitle">駆け上がるチップチューンのアルペジオ</string>
     <string name="backup_private_home_assistant">Home Assistant サーバーURL</string>

@@ -64,7 +64,7 @@ Choose a quick math problem or build a chain of challenges. The list also includ
 
 ### Sound and automation that fit your routine
 
-Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. They play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
+Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. There are eleven funny wake-up songs too, from thrash metal "Wake the Fuck Up" to a sea shanty, and the two that swear are tagged Explicit. They all play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
 
 ### Useful after the alarm stops
 
@@ -216,4 +216,4 @@ Bug reports and focused pull requests are welcome. Please include the Android ve
 
 [Apache License 2.0](LICENSE)
 
-Most of the classic alarm sounds are synthesized from scratch by [scripts/tones/make_classic_tones.py](scripts/tones/make_classic_tones.py). The twin bell, rooster, car horn and brass band are recordings Slunder made for this app. All of them ship under the same license.
+Most of the classic alarm sounds are synthesized from scratch by [scripts/tones/make_classic_tones.py](scripts/tones/make_classic_tones.py). The twin bell, rooster, car horn and brass band are recordings Slunder made for this app, and so are the wake-up songs. All of them ship under the same license.

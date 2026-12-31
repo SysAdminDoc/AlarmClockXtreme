@@ -8,7 +8,9 @@ import com.sysadmindoc.alarmclock.R
 
 /**
  * Alarm sounds shipped inside the APK next to [AlarmToneFallback]'s melodic chime: classic
- * alarm clock sounds (synthesized by `scripts/tones/make_classic_tones.py`) and wake-up songs.
+ * alarm clock sounds (most synthesized by `scripts/tones/make_classic_tones.py`, four recorded)
+ * and wake-up songs (a chorus of each, faded out with a short rest so the looping player
+ * repeats it like a ringtone).
  *
  * An alarm saves one by name, `android.resource://<package>/raw/<name>`, because numeric
  * resource ids move between builds. `BackupManager.isPortableMediaUri` already treats this
@@ -40,6 +42,17 @@ object BundledAlarmTones {
         Tone("classic_car_horn", R.raw.classic_car_horn, R.string.tone_classic_car_horn, R.string.tone_classic_car_horn_subtitle, Kind.CLASSIC),
         Tone("classic_brass_band", R.raw.classic_brass_band, R.string.tone_classic_brass_band, R.string.tone_classic_brass_band_subtitle, Kind.CLASSIC),
         Tone("classic_eight_bit_rise", R.raw.classic_eight_bit_rise, R.string.tone_classic_eight_bit_rise, R.string.tone_classic_eight_bit_rise_subtitle, Kind.CLASSIC),
+        Tone("song_wake_the_fuck_up", R.raw.song_wake_the_fuck_up, R.string.tone_song_wake_the_fuck_up, R.string.tone_song_wake_the_fuck_up_subtitle, Kind.SONG, explicit = true),
+        Tone("song_get_your_ass_out_of_bed", R.raw.song_get_your_ass_out_of_bed, R.string.tone_song_get_your_ass_out_of_bed, R.string.tone_song_get_your_ass_out_of_bed_subtitle, Kind.SONG, explicit = true),
+        Tone("song_boots_on_the_floor", R.raw.song_boots_on_the_floor, R.string.tone_song_boots_on_the_floor, R.string.tone_song_boots_on_the_floor_subtitle, Kind.SONG),
+        Tone("song_coffee_coffee_coffee", R.raw.song_coffee_coffee_coffee, R.string.tone_song_coffee_coffee_coffee, R.string.tone_song_coffee_coffee_coffee_subtitle, Kind.SONG),
+        Tone("song_your_boss_already_called", R.raw.song_your_boss_already_called, R.string.tone_song_your_boss_already_called, R.string.tone_song_your_boss_already_called_subtitle, Kind.SONG),
+        Tone("song_hallelujah_youre_late", R.raw.song_hallelujah_youre_late, R.string.tone_song_hallelujah_youre_late, R.string.tone_song_hallelujah_youre_late_subtitle, Kind.SONG),
+        Tone("song_heave_ho_out_of_bed", R.raw.song_heave_ho_out_of_bed, R.string.tone_song_heave_ho_out_of_bed, R.string.tone_song_heave_ho_out_of_bed_subtitle, Kind.SONG),
+        Tone("song_drop_the_blanket", R.raw.song_drop_the_blanket, R.string.tone_song_drop_the_blanket, R.string.tone_song_drop_the_blanket_subtitle, Kind.SONG),
+        Tone("song_five_more_minutes", R.raw.song_five_more_minutes, R.string.tone_song_five_more_minutes, R.string.tone_song_five_more_minutes_subtitle, Kind.SONG),
+        Tone("song_snooze_button_blues", R.raw.song_snooze_button_blues, R.string.tone_song_snooze_button_blues, R.string.tone_song_snooze_button_blues_subtitle, Kind.SONG),
+        Tone("song_monday_again", R.raw.song_monday_again, R.string.tone_song_monday_again, R.string.tone_song_monday_again_subtitle, Kind.SONG),
     )
 
     fun uri(packageName: String, tone: Tone): Uri =

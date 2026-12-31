@@ -2727,6 +2727,28 @@
     <string name="tone_classic_car_horn_subtitle">An antique klaxon honking twice</string>
     <string name="tone_classic_brass_band">Brass band</string>
     <string name="tone_classic_brass_band_subtitle">A marching band strikes up</string>
+    <string name="tone_song_wake_the_fuck_up" translatable="false">Wake the Fuck Up</string>
+    <string name="tone_song_wake_the_fuck_up_subtitle">Thrash metal</string>
+    <string name="tone_song_get_your_ass_out_of_bed" translatable="false">Get Your Ass Out of Bed</string>
+    <string name="tone_song_get_your_ass_out_of_bed_subtitle">Skate punk</string>
+    <string name="tone_song_boots_on_the_floor" translatable="false">Boots on the Floor</string>
+    <string name="tone_song_boots_on_the_floor_subtitle">Marching cadence</string>
+    <string name="tone_song_coffee_coffee_coffee" translatable="false">Coffee, Coffee, Coffee</string>
+    <string name="tone_song_coffee_coffee_coffee_subtitle">Bluegrass</string>
+    <string name="tone_song_your_boss_already_called" translatable="false">Your Boss Already Called</string>
+    <string name="tone_song_your_boss_already_called_subtitle">Ska punk</string>
+    <string name="tone_song_hallelujah_youre_late" translatable="false">Hallelujah, You\'re Late</string>
+    <string name="tone_song_hallelujah_youre_late_subtitle">Gospel</string>
+    <string name="tone_song_heave_ho_out_of_bed" translatable="false">Heave Ho, Out of Bed</string>
+    <string name="tone_song_heave_ho_out_of_bed_subtitle">Sea shanty</string>
+    <string name="tone_song_drop_the_blanket" translatable="false">Drop the Blanket</string>
+    <string name="tone_song_drop_the_blanket_subtitle">Big room EDM</string>
+    <string name="tone_song_five_more_minutes" translatable="false">Five More Minutes</string>
+    <string name="tone_song_five_more_minutes_subtitle">Power ballad</string>
+    <string name="tone_song_snooze_button_blues" translatable="false">Snooze Button Blues</string>
+    <string name="tone_song_snooze_button_blues_subtitle">Electric blues</string>
+    <string name="tone_song_monday_again" translatable="false">Monday Again</string>
+    <string name="tone_song_monday_again_subtitle">Doom metal</string>
     <string name="tone_classic_eight_bit_rise">8-bit rise</string>
     <string name="tone_classic_eight_bit_rise_subtitle">Chiptune arpeggios climbing up</string>
     <string name="backup_private_home_assistant">Home Assistant server URL</string>
