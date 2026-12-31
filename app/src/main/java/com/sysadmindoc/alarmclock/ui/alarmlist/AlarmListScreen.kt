@@ -773,7 +773,7 @@ fun AlarmListScreen(
                                             onShare = { requestShare(alarm) },
                                             onTestNow = { testNow(alarm) },
                                             onShowHistory = {
-                                                statsAlarmLabel = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }
+                                                statsAlarmLabel = alarm.historyTitle(state.is24HourFormat)
                                                 viewModel.loadAlarmStats(alarm.id)
                                             },
                                             onLongClick = { viewModel.toggleSelection(alarm.id) }
@@ -869,7 +869,7 @@ fun AlarmListScreen(
                             onShare = requestShare,
                             onTestNow = testNow,
                             onShowHistory = { alarm ->
-                                statsAlarmLabel = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }
+                                statsAlarmLabel = alarm.historyTitle(state.is24HourFormat)
                                 viewModel.loadAlarmStats(alarm.id)
                             },
                             onAddAlarm = onAddAlarm,

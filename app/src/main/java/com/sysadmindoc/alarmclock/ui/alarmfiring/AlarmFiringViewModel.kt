@@ -24,6 +24,7 @@ import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
 import com.sysadmindoc.alarmclock.ui.components.touchExploration
 import com.sysadmindoc.alarmclock.ui.references.savedReferenceTitle
+import com.sysadmindoc.alarmclock.util.DistanceText
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -284,9 +285,13 @@ internal fun locationDismissStatusText(
     distanceMeters: Int,
     remainingMeters: Int
 ): String = if (outsideFence) {
-    context.getString(R.string.alarmfiring_location_confirmed, distanceMeters)
+    context.getString(R.string.alarmfiring_location_confirmed, DistanceText.short(distanceMeters))
 } else {
-    context.getString(R.string.alarmfiring_location_still_inside, distanceMeters, remainingMeters)
+    context.getString(
+        R.string.alarmfiring_location_still_inside,
+        DistanceText.short(distanceMeters),
+        DistanceText.short(remainingMeters)
+    )
 }
 
 @HiltViewModel
@@ -589,7 +594,10 @@ class AlarmFiringViewModel @Inject constructor(
             locationDismissStatus = when {
                 !alarm.locationDismissEnabled -> ""
                 !hasLocationDismissTarget -> appContext.getString(R.string.alarmfiring_no_saved_place_is_set_so)
-                else -> appContext.getString(R.string.alarmfiring_waiting_for_a_location_fix_leave, LocationDismissPolicy.coerceRadius(alarm.locationDismissRadius))
+                else -> appContext.getString(
+                    R.string.alarmfiring_waiting_for_a_location_fix_leave,
+                    DistanceText.short(LocationDismissPolicy.coerceRadius(alarm.locationDismissRadius))
+                )
             },
             weatherTemp = weatherTemp,
             weatherDescription = weatherDesc,

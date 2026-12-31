@@ -76,6 +76,29 @@ object AlarmTimeFormatter {
     // Clock screens format every second; the pattern only changes with the locale.
     private val bestPatterns = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /**
+     * A clock time in two parts, for screens that draw AM/PM smaller than the
+     * digits. [meridiem] is blank on a 24-hour clock, and [meridiemFirst] says
+     * which side of the digits the language puts it on.
+     */
+    data class SplitTime(val digits: String, val meridiem: String, val meridiemFirst: Boolean)
+
+    fun split(time: LocalTime, is24Hour: Boolean, locale: Locale = Locale.getDefault()): SplitTime {
+        val pattern = pattern(is24Hour, locale)
+        val field = MERIDIEM_FIELD.find(pattern.replace(QUOTED_TEXT) { " ".repeat(it.value.length) })
+            ?: return SplitTime(time.format(DateTimeFormatter.ofPattern(pattern, locale)), "", false)
+        val before = pattern.substring(0, field.range.first).trim()
+        val after = pattern.substring(field.range.last + 1).trim()
+        return SplitTime(
+            digits = time.format(DateTimeFormatter.ofPattern("$before $after".trim(), locale)),
+            meridiem = time.format(DateTimeFormatter.ofPattern(field.value, locale)),
+            meridiemFirst = before.isEmpty()
+        )
+    }
+
+    private val MERIDIEM_FIELD = Regex("[aBb]+")
+    private val QUOTED_TEXT = Regex("'[^']*'")
+
     fun formatter(
         is24Hour: Boolean,
         locale: Locale = Locale.getDefault()

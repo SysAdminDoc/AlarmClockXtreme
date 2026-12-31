@@ -99,7 +99,6 @@ class NightClockActivity : ComponentActivity() {
 fun NightClockScreen(onExit: () -> Unit) {
     val context = LocalContext.current
     val is24Hour = DateFormat.is24HourFormat(context)
-    val timePattern = if (is24Hour) "HH:mm" else "h:mm"
     val currentTime by produceState(initialValue = LocalTime.now()) {
         while (true) {
             value = LocalTime.now()
@@ -126,7 +125,7 @@ fun NightClockScreen(onExit: () -> Unit) {
     } else {
         0.24f
     }
-    val amPm = if (is24Hour) "" else currentTime.format(DateTimeFormatter.ofPattern("a"))
+    val clock = AlarmTimeFormatter.split(currentTime, is24Hour)
 
     // Burn-in drift is a hardware safeguard (imperceptibly slow pixel shifting), not
     // decorative motion, so it deliberately ignores the reduce-motion gate. Only the
@@ -228,29 +227,17 @@ fun NightClockScreen(onExit: () -> Unit) {
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.Center
                 ) {
+                    if (clock.meridiemFirst) {
+                        NightClockMeridiem(clock.meridiem, before = true)
+                    }
                     Text(
-                        text = currentTime.format(DateTimeFormatter.ofPattern(timePattern)),
+                        text = clock.digits,
                         color = TextPrimary.copy(alpha = 0.9f),
                         style = MaterialTheme.typography.displayLarge,
                         fontWeight = FontWeight.Light
                     )
-                    // Anchor AM/PM to the right of the centered digits
-                    // without shifting the digits' own bounding box. A 0-dp width box
-                    // allows its content to overflow (wrapContentSize) while taking no
-                    // space in the Row's arrangement measurement.
-                    Box(
-                        modifier = Modifier
-                            .width(0.dp)
-                            .wrapContentSize(unbounded = true, align = Alignment.CenterStart)
-                    ) {
-                        if (amPm.isNotBlank()) {
-                            Text(
-                                text = amPm,
-                                color = SnoozeYellow.copy(alpha = 0.72f),
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.padding(start = 10.dp, bottom = 10.dp)
-                            )
-                        }
+                    if (!clock.meridiemFirst) {
+                        NightClockMeridiem(clock.meridiem, before = false)
                     }
                 }
 
@@ -298,6 +285,33 @@ fun NightClockScreen(onExit: () -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * AM/PM beside the centered digits without shifting the digits' own bounding
+ * box. A 0-dp width box allows its content to overflow (wrapContentSize) while
+ * taking no space in the Row's arrangement measurement.
+ */
+@Composable
+private fun NightClockMeridiem(text: String, before: Boolean) {
+    Box(
+        modifier = Modifier
+            .width(0.dp)
+            .wrapContentSize(unbounded = true, align = if (before) Alignment.CenterEnd else Alignment.CenterStart)
+    ) {
+        if (text.isNotBlank()) {
+            Text(
+                text = text,
+                color = SnoozeYellow.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(
+                    start = if (before) 0.dp else 10.dp,
+                    end = if (before) 10.dp else 0.dp,
+                    bottom = 10.dp
+                )
+            )
         }
     }
 }

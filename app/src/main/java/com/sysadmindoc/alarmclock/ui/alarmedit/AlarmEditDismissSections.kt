@@ -92,6 +92,7 @@ import com.sysadmindoc.alarmclock.ui.references.savedReferenceValueLabel
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.*
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
+import com.sysadmindoc.alarmclock.util.DistanceText
 import com.sysadmindoc.alarmclock.util.LocationHelper
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.GuardianEscalationPolicy
@@ -707,7 +708,7 @@ internal fun LazyListScope.alarmEditDismissSections(
             SettingsRow(label = stringResource(R.string.alarm_edit_unlock_radius)) {
                 Box {
                     SettingsValueButton(
-                        label = stringResource(R.string.alarm_edit_meters_short, state.locationDismissRadius),
+                        label = DistanceText.short(state.locationDismissRadius),
                         onClick = { showRadiusMenu = true }
                     )
                     DropdownMenu(
@@ -718,7 +719,7 @@ internal fun LazyListScope.alarmEditDismissSections(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        pluralStringResource(R.plurals.alarm_edit_meters, radius, radius),
+                                        DistanceText.wide(radius),
                                         color = if (radius == state.locationDismissRadius) MaterialTheme.colorScheme.primary else TextPrimary
                                     )
                                 },
@@ -751,7 +752,7 @@ internal fun LazyListScope.alarmEditDismissSections(
             }
             SettingsHint(
                 text = if (hasLocationTarget) {
-                    stringResource(R.string.alarm_edit_location_radius_hint, state.locationDismissRadius)
+                    stringResource(R.string.alarm_edit_location_radius_hint, DistanceText.short(state.locationDismissRadius))
                 } else {
                     stringResource(R.string.alarm_edit_location_save_first)
                 },

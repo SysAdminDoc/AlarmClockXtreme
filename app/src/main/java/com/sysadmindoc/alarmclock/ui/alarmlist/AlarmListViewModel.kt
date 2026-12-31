@@ -293,7 +293,7 @@ class AlarmListViewModel @Inject constructor(
             for (alarm in alarms.filter { it.isEnabled }) {
                 val avg = eventRepository.avgSnoozeCountForAlarm(alarm.id) ?: continue
                 if (avg >= 3.0) {
-                    val label = alarm.label.ifBlank { "%d:%02d".format(alarm.hour, alarm.minute) }
+                    val label = alarm.historyTitle(preferencesManager.getCachedSettings().is24HourFormat)
                     emitFeedback(
                         context.resources.getQuantityString(
                             R.plurals.alarmlist_feedback_snooze_habit,
@@ -975,6 +975,10 @@ class AlarmListViewModel @Inject constructor(
 }
 
 /** "Skipped the next one. Back on Tue, Dec 23 at 7:00 AM", in the phone's language. */
+/** What an alarm without a name is called in its history and the snooze tip: its time. */
+internal fun Alarm.historyTitle(is24Hour: Boolean): String =
+    label.ifBlank { AlarmTimeFormatter.format(hour, minute, is24Hour) }
+
 internal fun skippedNextFeedback(
     context: android.content.Context,
     backOn: java.time.ZonedDateTime,

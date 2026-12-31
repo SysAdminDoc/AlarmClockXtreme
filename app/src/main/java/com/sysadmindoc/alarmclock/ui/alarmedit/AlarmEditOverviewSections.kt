@@ -65,6 +65,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
+import com.sysadmindoc.alarmclock.ui.components.SplitClock
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
@@ -113,21 +114,28 @@ internal fun LazyListScope.alarmEditOverviewSections(
                     color = TextPrimary
                 )
             } else {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    val hour12 = if (state.hour % 12 == 0) 12 else state.hour % 12
-                    val locale = LocalConfiguration.current.locales[0]
-                    val amPm = java.time.LocalTime.of(state.hour, state.minute)
-                        .format(java.time.format.DateTimeFormatter.ofPattern("a"))
+                val clock = AlarmTimeFormatter.split(
+                    java.time.LocalTime.of(state.hour, state.minute),
+                    is24Hour = false,
+                    locale = LocalConfiguration.current.locales[0]
+                )
+                SplitClock(
+                    time = clock,
+                    gap = 6.dp,
+                    meridiemBottom = 12.dp,
+                    meridiem = { modifier ->
+                        Text(
+                            text = clock.meridiem,
+                            fontSize = 24.sp,
+                            color = TextSecondary,
+                            modifier = modifier
+                        )
+                    }
+                ) {
                     Text(
-                        text = String.format(locale, "%d:%02d", hour12, state.minute),
+                        text = clock.digits,
                         style = ClockTimeLarge,
                         color = TextPrimary
-                    )
-                    Text(
-                        text = " $amPm",
-                        fontSize = 24.sp,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(bottom = 12.dp)
                     )
                 }
             }

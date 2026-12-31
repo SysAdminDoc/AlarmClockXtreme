@@ -275,6 +275,9 @@ private val TYPING_PHRASES = listOf(
     "Turn off the alarm and turn on your life"
 )
 
+/** What the app's own phrases are written in, or null for one the user typed. */
+internal fun builtInPhraseLanguage(phrase: String): String? = if (phrase in TYPING_PHRASES) "en-US" else null
+
 private val TYPING_SPEED_PHRASES = listOf(
     "Wake up and start the day",
     "Rise and shine right now",

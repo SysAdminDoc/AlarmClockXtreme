@@ -247,6 +247,20 @@ fun TypingChallengeView(
     }
 }
 
+/** The app's own phrases are English whatever the phone speaks, so the recognizer has to be told. */
+internal fun voicePhraseIntent(phrase: String): Intent =
+    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        )
+        builtInPhraseLanguage(phrase)?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
+        putExtra(RecognizerIntent.EXTRA_PROMPT, phrase)
+        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+    }
+
 @Composable
 fun VoicePhraseChallengeView(
     challenge: Challenge.VoicePhraseChallenge,
@@ -288,18 +302,7 @@ fun VoicePhraseChallengeView(
     val speechRecognizer = remember(speechAvailable) {
         if (speechAvailable) SpeechRecognizer.createSpeechRecognizer(context) else null
     }
-    val listenIntent = remember(challenge.phrase) {
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(
-                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-            )
-            putExtra(RecognizerIntent.EXTRA_PROMPT, challenge.phrase)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-        }
-    }
+    val listenIntent = remember(challenge.phrase) { voicePhraseIntent(challenge.phrase) }
 
     DisposableEffect(speechRecognizer, listenIntent) {
         val listener = object : RecognitionListener {
@@ -484,6 +487,8 @@ private fun speechErrorMessage(error: Int): Int = when (error) {
     SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.alarmfiring_speech_recognition_is_busy_wait_a
     SpeechRecognizer.ERROR_SERVER -> R.string.alarmfiring_speech_service_error_type_the_phrase
     SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.alarmfiring_no_speech_was_heard_try_again
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+        R.string.alarmfiring_speech_language_missing
     else -> R.string.alarmfiring_speech_recognition_failed_try_again_or
 }
 

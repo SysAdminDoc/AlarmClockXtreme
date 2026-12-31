@@ -162,6 +162,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
+import com.sysadmindoc.alarmclock.ui.components.SplitClock
 import com.sysadmindoc.alarmclock.ui.components.readAloud
 import com.sysadmindoc.alarmclock.ui.components.touchExplorationOn
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
@@ -179,6 +180,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
+import com.sysadmindoc.alarmclock.util.DistanceText
 import java.time.LocalDate
 import java.time.Instant
 import java.time.LocalTime
@@ -313,9 +315,7 @@ fun AlarmFiringScreen(
         value = loadFiringBackgroundImage(context, uri)
     }
 
-    val timePattern = if (is24Hour) "HH:mm" else "h:mm"
-    val timeText = currentTime.format(DateTimeFormatter.ofPattern(timePattern))
-    val amPm = if (is24Hour) "" else currentTime.format(DateTimeFormatter.ofPattern("a"))
+    val clock = AlarmTimeFormatter.split(currentTime, is24Hour)
     val dateText = currentDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
     val alarmLabel = state.alarm?.label?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.notif_alarm_ringing)
@@ -574,21 +574,25 @@ fun AlarmFiringScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        SplitClock(
+                            time = clock,
+                            gap = 4.dp,
+                            meridiemBottom = 4.dp,
+                            meridiem = { modifier ->
+                                Text(
+                                    text = clock.meridiem,
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = modifier
+                                )
+                            }
+                        ) {
                             Text(
-                                text = timeText,
+                                text = clock.digits,
                                 color = TextPrimary.copy(alpha = pulseAlpha),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (amPm.isNotBlank()) {
-                                Text(
-                                    text = amPm,
-                                    color = TextSecondary,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-                                )
-                            }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -681,21 +685,25 @@ fun AlarmFiringScreen(
                     stackedGap = 2.dp,
                     besideAlignment = Alignment.Bottom,
                     fixed = {
-                        Row(verticalAlignment = Alignment.Bottom) {
+                        SplitClock(
+                            time = clock,
+                            gap = 8.dp,
+                            meridiemBottom = 10.dp,
+                            meridiem = { modifier ->
+                                Text(
+                                    text = clock.meridiem,
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = modifier
+                                )
+                            }
+                        ) {
                             Text(
-                                text = timeText,
+                                text = clock.digits,
                                 color = TextPrimary.copy(alpha = pulseAlpha),
                                 style = MaterialTheme.typography.displayLarge,
                                 modifier = Modifier.scale(pulseScale)
                             )
-                            if (amPm.isNotBlank()) {
-                                Text(
-                                    text = amPm,
-                                    color = TextSecondary,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(start = 8.dp, bottom = 10.dp)
-                                )
-                            }
                         }
                     },
                     flexible = {
@@ -763,7 +771,7 @@ fun AlarmFiringScreen(
                                 locationDismissDistanceMeters != null ->
                                     stringResource(
                                         R.string.firing_distance_from_place,
-                                        locationDismissDistanceMeters.toInt()
+                                        DistanceText.short(locationDismissDistanceMeters.toInt())
                                     )
                                 else -> stringResource(R.string.firing_location_lock)
                             },

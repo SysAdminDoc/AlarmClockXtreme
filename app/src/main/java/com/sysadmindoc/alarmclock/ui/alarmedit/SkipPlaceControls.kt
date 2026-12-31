@@ -35,6 +35,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.appSwitchColors
 import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
+import com.sysadmindoc.alarmclock.util.DistanceText
 import com.sysadmindoc.alarmclock.util.LocationHelper
 import com.sysadmindoc.alarmclock.util.PlaceFixes
 
@@ -85,7 +86,7 @@ internal fun SkipPlaceControls(state: AlarmEditUiState, viewModel: AlarmEditView
         var showMenu by remember { mutableStateOf(false) }
         Box {
             SettingsValueButton(
-                label = stringResource(R.string.alarm_edit_meters_short, state.skipPlaceRadius),
+                label = DistanceText.short(state.skipPlaceRadius),
                 onClick = { showMenu = true }
             )
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
@@ -93,7 +94,7 @@ internal fun SkipPlaceControls(state: AlarmEditUiState, viewModel: AlarmEditView
                     DropdownMenuItem(
                         text = {
                             Text(
-                                pluralStringResource(R.plurals.alarm_edit_meters, meters, meters),
+                                DistanceText.wide(meters),
                                 color = if (meters == state.skipPlaceRadius) MaterialTheme.colorScheme.primary else TextPrimary
                             )
                         },

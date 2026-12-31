@@ -148,7 +148,7 @@
     <string name="firing_weather_early">早めに作動: %1$s</string>
     <string name="firing_weather_summary">%1$s %2$s</string>
     <string name="firing_left_saved_place">保存済みの場所から離れました</string>
-    <string name="firing_distance_from_place">場所から%1$d m</string>
+    <string name="firing_distance_from_place">場所から%1$s</string>
     <string name="firing_location_lock">位置ロック</string>
     <plurals name="firing_retry_count">
         <item quantity="other">再試行: %1$d回</item>
@@ -380,7 +380,6 @@
     <string name="alarm_edit_seconds_short">%1$d秒</string>
     <string name="alarm_edit_minutes_seconds_short">%1$d分 %2$d秒</string>
     <string name="alarm_edit_minutes_before_short">%1$d分前</string>
-    <string name="alarm_edit_meters_short">%1$d m</string>
     <plurals name="alarm_edit_minutes">
         <item quantity="other">%1$d分</item>
     </plurals>
@@ -395,9 +394,6 @@
     </plurals>
     <plurals name="alarm_edit_squats">
         <item quantity="other">%1$d回</item>
-    </plurals>
-    <plurals name="alarm_edit_meters">
-        <item quantity="other">%1$dメートル</item>
     </plurals>
     <plurals name="alarm_edit_challenges">
         <item quantity="other">%1$d個のチャレンジ</item>
@@ -536,7 +532,7 @@
     <string name="alarm_edit_unlock_radius">解除半径</string>
     <string name="alarm_edit_update_saved_place">保存済みの場所を更新</string>
     <string name="alarm_edit_save_current_place">現在の場所を保存</string>
-    <string name="alarm_edit_location_radius_hint">保存済みエリアから%1$d m以内では停止できません。スヌーズは利用できます。</string>
+    <string name="alarm_edit_location_radius_hint">保存済みエリアから%1$s以内では停止できません。スヌーズは利用できます。</string>
     <string name="alarm_edit_location_save_first">有効にする前に、開始場所を保存してください。</string>
     <string name="alarm_edit_location_optional_hint">位置情報で保存済みエリア外を確認後にのみ停止できます。</string>
     <string name="alarm_edit_challenge_chain">チャレンジチェーン</string>
@@ -2248,7 +2244,7 @@
     <string name="bedtime_local_estimate">ローカル推定</string>
     <string name="bedtime_fits_sleep_target">%1$s の睡眠目標に適合</string>
     <string name="alarmfiring_no_saved_place_is_set_so">保存済みの場所が設定されていないため、位置情報による停止ロックはかかっていません。</string>
-    <string name="alarmfiring_waiting_for_a_location_fix_leave">位置情報の取得を待機中。保存済みの %1$d mのエリアを離れて停止を解除してください。</string>
+    <string name="alarmfiring_waiting_for_a_location_fix_leave">位置情報の取得を待機中。保存した場所から %1$s 離れるとアラームを止められます。</string>
     <string name="alarmfiring_handwriting_recognition_is_unavailable_type_the">手書き認識は利用できません。代わりに単語を入力してください。</string>
     <string name="alarmfiring_recognized_draw_again">「%1$s」を認識しました。%2$s をもう一度描いてください。</string>
     <string name="alarmfiring_no_handwriting_match_draw_again">手書きが一致しません。%1$s をもう一度描いてください。</string>
@@ -2326,6 +2322,7 @@
     <string name="alarmfiring_speech_recognition_is_busy_wait_a">音声認識がビジー状態です。しばらく待ってから再試行してください。</string>
     <string name="alarmfiring_speech_service_error_type_the_phrase">音声サービスエラー。頻繁に発生する場合はフレーズを入力してください。</string>
     <string name="alarmfiring_no_speech_was_heard_try_again">音声が聞こえませんでした。もう一度試すか、フレーズを入力してください。</string>
+    <string name="alarmfiring_speech_language_missing">このスマートフォンには、フレーズの言語のオフライン音声認識がありません。下にフレーズを入力してください。</string>
     <string name="alarmfiring_speech_recognition_failed_try_again_or">音声認識に失敗しました。もう一度試すか、フレーズを入力してください。</string>
     <string name="dashboard_earlier">前</string>
     <string name="dashboard_showing_the_last_saved_forecast">最後に保存済みの予報を表示中。</string>
@@ -3204,8 +3201,8 @@
     <string name="backup_private_challenge_values">NFC やバーコードのチャレンジの値</string>
     <string name="backup_private_dismiss_actions">アラーム停止後に実行するアクション</string>
     <string name="backup_fossify_import_group">インポート済み</string>
-    <string name="alarmfiring_location_confirmed">位置を確認しました。保存した場所から %1$d m 離れています。アラームを止められます。</string>
-    <string name="alarmfiring_location_still_inside">まだ保存したエリアの中です（%1$d m）。あと約 %2$d m 離れるとアラームを止められます。</string>
+    <string name="alarmfiring_location_confirmed">位置を確認しました。保存した場所から %1$s 離れています。アラームを止められます。</string>
+    <string name="alarmfiring_location_still_inside">まだ保存したエリアの中です（%1$s）。あと約 %2$s 離れるとアラームを止められます。</string>
     <string name="challenge_sequence_next_target">小さい数字から順にタップしてください。次は %1$d です。</string>
     <string name="challenge_sequence_complete">すべてタップしました。</string>
     <string name="challenge_rps_rock">グー</string>

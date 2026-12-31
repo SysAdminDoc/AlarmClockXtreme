@@ -180,7 +180,7 @@
     <string name="firing_weather_early">Ringing early: %1$s</string>
     <string name="firing_weather_summary">%1$s %2$s</string>
     <string name="firing_left_saved_place">Left saved place</string>
-    <string name="firing_distance_from_place">%1$d m from place</string>
+    <string name="firing_distance_from_place">%1$s from place</string>
     <string name="firing_location_lock">Location lock</string>
     <plurals name="firing_retry_count">
         <item quantity="one">%1$d retry</item>
@@ -429,13 +429,11 @@
     <string name="alarm_edit_seconds_short">%1$d sec</string>
     <string name="alarm_edit_minutes_seconds_short">%1$d min %2$d sec</string>
     <string name="alarm_edit_minutes_before_short">%1$d min before</string>
-    <string name="alarm_edit_meters_short">%1$d m</string>
     <plurals name="alarm_edit_minutes"><item quantity="one">%1$d minute</item><item quantity="other">%1$d minutes</item></plurals>
     <plurals name="alarm_edit_hours"><item quantity="one">%1$d hour</item><item quantity="other">%1$d hours</item></plurals>
     <plurals name="alarm_edit_seconds"><item quantity="one">%1$d second</item><item quantity="other">%1$d seconds</item></plurals>
     <plurals name="alarm_edit_steps"><item quantity="one">%1$d step</item><item quantity="other">%1$d steps</item></plurals>
     <plurals name="alarm_edit_squats"><item quantity="one">%1$d squat</item><item quantity="other">%1$d squats</item></plurals>
-    <plurals name="alarm_edit_meters"><item quantity="one">%1$d meter</item><item quantity="other">%1$d meters</item></plurals>
     <plurals name="alarm_edit_challenges"><item quantity="one">%1$d challenge</item><item quantity="other">%1$d challenges</item></plurals>
     <plurals name="alarm_edit_step_chain"><item quantity="one">%1$d-step chain</item><item quantity="other">%1$d-step chain</item></plurals>
     <plurals name="alarm_edit_active_integrations"><item quantity="one">%1$d active</item><item quantity="other">%1$d active</item></plurals>
@@ -571,7 +569,7 @@
     <string name="alarm_edit_unlock_radius">Unlock radius</string>
     <string name="alarm_edit_update_saved_place">Update saved place</string>
     <string name="alarm_edit_save_current_place">Save current place</string>
-    <string name="alarm_edit_location_radius_hint">Dismiss stays locked until the phone is outside the saved %1$d m radius. Snooze remains available.</string>
+    <string name="alarm_edit_location_radius_hint">Dismiss stays locked until the phone is %1$s from the saved place. Snooze remains available.</string>
     <string name="alarm_edit_location_save_first">Save the place where the alarm starts before enabling this lock.</string>
     <string name="alarm_edit_location_optional_hint">Optional Anti-Sleepyhead mode: dismiss unlocks only after location confirms you left the saved area.</string>
     <string name="alarm_edit_challenge_chain">Challenge chain</string>
@@ -2356,7 +2354,7 @@
     <string name="bedtime_local_estimate">Local estimate</string>
     <string name="bedtime_fits_sleep_target">Fits %1$s sleep target</string>
     <string name="alarmfiring_no_saved_place_is_set_so">No saved place is set, so location dismissal isn’t locked.</string>
-    <string name="alarmfiring_waiting_for_a_location_fix_leave">Waiting for a location fix. Leave the saved %1$d m area to unlock dismiss.</string>
+    <string name="alarmfiring_waiting_for_a_location_fix_leave">Waiting for a location fix. Dismiss unlocks %1$s from the saved place.</string>
     <string name="alarmfiring_handwriting_recognition_is_unavailable_type_the">Handwriting recognition is unavailable. Type the word instead.</string>
     <string name="alarmfiring_recognized_draw_again">Recognized "%1$s". Draw %2$s again.</string>
     <string name="alarmfiring_no_handwriting_match_draw_again">No handwriting match. Draw %1$s again.</string>
@@ -2436,6 +2434,7 @@
     <string name="alarmfiring_speech_recognition_is_busy_wait_a">Speech recognition is busy. Wait a moment and retry.</string>
     <string name="alarmfiring_speech_service_error_type_the_phrase">Speech service error. Type the phrase if it keeps happening.</string>
     <string name="alarmfiring_no_speech_was_heard_try_again">No speech was heard. Try again or type the phrase.</string>
+    <string name="alarmfiring_speech_language_missing">This phone has no offline speech recognition for the phrase’s language. Type the phrase below.</string>
     <string name="alarmfiring_speech_recognition_failed_try_again_or">Speech recognition failed. Try again or type the phrase.</string>
     <string name="dashboard_earlier">earlier</string>
     <string name="dashboard_showing_the_last_saved_forecast">Showing the last saved forecast.</string>
@@ -3332,8 +3331,8 @@
     <string name="backup_private_challenge_values">NFC or barcode challenge values</string>
     <string name="backup_private_dismiss_actions">Actions that run after an alarm is dismissed</string>
     <string name="backup_fossify_import_group">Imported</string>
-    <string name="alarmfiring_location_confirmed">Location confirmed: %1$d m from the saved place. Dismiss is unlocked.</string>
-    <string name="alarmfiring_location_still_inside">Still inside the saved area: %1$d m away. Move about %2$d m farther to unlock dismiss.</string>
+    <string name="alarmfiring_location_confirmed">Location confirmed: %1$s from the saved place. Dismiss is unlocked.</string>
+    <string name="alarmfiring_location_still_inside">Still inside the saved area: %1$s away. Move about %2$s farther to unlock dismiss.</string>
     <string name="challenge_sequence_next_target">Tap the numbers from lowest to highest. Next target: %1$d.</string>
     <string name="challenge_sequence_complete">Sequence complete.</string>
     <string name="challenge_rps_rock">Rock</string>
