@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
 import com.sysadmindoc.alarmclock.data.references.SavedReferences
+import com.sysadmindoc.alarmclock.data.references.SurpriseTargets
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NfcTag
@@ -551,6 +553,11 @@ internal fun LazyListScope.alarmEditDismissSections(
             )
         }
 
+        val surpriseTypes = SurpriseTargets.TYPES.filter { needs(it.challengeType) }
+        if (surpriseTypes.isNotEmpty()) {
+            SurpriseTargetControls(types = surpriseTypes, state = state, viewModel = viewModel)
+        }
+
         if (needs("NFC_SCAN") || needs("BARCODE_SCAN") || needs("WIFI_CONNECT") || needs("PHOTO_MATCH")) {
             SettingsRow(
                 label = stringResource(R.string.alarm_edit_place_exit),
@@ -995,6 +1002,42 @@ private fun NfcTagListEditor(
 }
 
 private const val NFC_TAG_UNDO_MILLIS = 6_000L
+
+/** "Surprise me": each ring asks for one of the saved targets, and this lists which. */
+@Composable
+private fun SurpriseTargetControls(
+    types: List<SavedReferenceType>,
+    state: AlarmEditUiState,
+    viewModel: AlarmEditViewModel
+) {
+    val saved by viewModel.savedReferences.collectAsStateWithLifecycle()
+    val names = types.flatMap { type ->
+        SurpriseTargets.choices(saved, type).mapIndexed { index, entry -> savedReferenceTitle(entry, index) }
+    }
+    SettingsRow(
+        label = stringResource(R.string.alarm_edit_surprise),
+        trailing = {
+            Switch(
+                checked = state.randomSavedTarget,
+                onCheckedChange = viewModel::updateRandomSavedTarget,
+                enabled = names.isNotEmpty() || state.randomSavedTarget,
+                colors = appSwitchColors()
+            )
+        }
+    )
+    val locale = LocalConfiguration.current.locales[0]
+    SettingsHint(
+        if (names.isEmpty()) {
+            stringResource(R.string.alarm_edit_surprise_needs_two)
+        } else {
+            stringResource(
+                R.string.alarm_edit_surprise_hint,
+                android.icu.text.ListFormatter.getInstance(locale).format(names)
+            )
+        },
+        tone = HintTone.Neutral
+    )
+}
 
 /**
  * Pick saved fills this alarm's field from the list kept in Settings (a tag

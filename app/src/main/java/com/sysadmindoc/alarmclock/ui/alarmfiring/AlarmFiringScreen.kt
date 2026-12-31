@@ -136,6 +136,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PhotoMatchChallengeV
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SequenceChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ShakeChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SquatChallengeView
+import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.SurpriseTargetView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PushUpChallengeView
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlaceChallengeExitOption
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.PlankHoldChallengeView
@@ -1080,6 +1081,12 @@ fun AlarmFiringScreen(
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (state.surpriseName.isNotEmpty()) {
+                        SurpriseTargetView(
+                            name = state.surpriseName,
+                            photo = (challenge as? Challenge.PhotoMatchChallenge)?.referencePhotoUri
                         )
                     }
                 }

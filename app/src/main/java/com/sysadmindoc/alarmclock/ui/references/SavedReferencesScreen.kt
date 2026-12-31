@@ -263,7 +263,7 @@ private fun SavedReferenceRow(
 
 /** A small preview, decoded off the main thread at thumbnail size. */
 @Composable
-private fun SavedPhotoThumbnail(path: String) {
+internal fun SavedPhotoThumbnail(path: String) {
     val context = LocalContext.current
     val image by produceState<ImageBitmap?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) {

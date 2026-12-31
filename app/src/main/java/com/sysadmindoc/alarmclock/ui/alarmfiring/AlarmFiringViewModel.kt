@@ -5,6 +5,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.references.SavedReferenceType
+import com.sysadmindoc.alarmclock.data.references.SavedReferences
+import com.sysadmindoc.alarmclock.data.references.SurpriseTargets
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
@@ -20,6 +23,7 @@ import com.sysadmindoc.alarmclock.service.AlarmSoundDelay
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
 import com.sysadmindoc.alarmclock.ui.components.touchExploration
+import com.sysadmindoc.alarmclock.ui.references.savedReferenceTitle
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -171,8 +175,12 @@ data class FiringUiState(
     val placeExitCost: Int = 0,
     /** Which of the exit's sentences is up, out of how many. 0 when it wasn't used on this step. */
     val placeExitSentence: Int = 0,
-    val placeExitSentences: Int = 0
+    val placeExitSentences: Int = 0,
+    /** Names of the saved targets "Surprise me" picked, by the challenge that asks for them. */
+    val surpriseNames: Map<ChallengeType, String> = emptyMap()
 ) {
+    /** Name of the saved code or photo the step on screen asks for, or "" when it's the alarm's own. */
+    val surpriseName: String get() = surpriseNames[challenge?.type].orEmpty()
     val requiresLocationDismiss: Boolean get() = alarm?.locationDismissEnabled == true
     val requiresChallenge: Boolean get() {
         val type = alarm?.challengeType ?: "NONE"
@@ -420,6 +428,7 @@ class AlarmFiringViewModel @Inject constructor(
     // v1.2.0: Challenge chain list built from alarm config
     private var challengeChainTypes: List<ChallengeType> = emptyList()
     private var currentAlarm: Alarm? = null
+    private var surpriseNames: Map<ChallengeType, String> = emptyMap()
 
     init {
         loadAlarm()
@@ -448,21 +457,21 @@ class AlarmFiringViewModel @Inject constructor(
         // v1.5.1: Signal the activity to finish if the row disappeared
         // between schedule and fire. Also sanitise the row so corrupt
         // challengeType / vibrationPattern don't make it into the UI.
-        val alarm = repository.getById(alarmId)?.sanitized() ?: run {
+        val stored = repository.getById(alarmId)?.sanitized() ?: run {
             _uiState.value = _uiState.value.copy(alarmLoaded = true)
             _finish.tryEmit(Unit)
             return
         }
-        currentAlarm = alarm
+        currentAlarm = stored
         val challengeType = try {
-            ChallengeType.valueOf(alarm.challengeType)
+            ChallengeType.valueOf(stored.challengeType)
         } catch (_: Exception) {
             ChallengeType.NONE
         }
 
         // v1.2.0: Build challenge chain or single challenge
-        val chainTypes = if (alarm.challengeChain.isNotBlank()) {
-            alarm.challengeChain.split(",").mapNotNull { name ->
+        val chainTypes = if (stored.challengeChain.isNotBlank()) {
+            stored.challengeChain.split(",").mapNotNull { name ->
                 try { ChallengeType.valueOf(name.trim()) } catch (_: Exception) { null }
             }
         } else if (challengeType != ChallengeType.NONE) {
@@ -475,6 +484,8 @@ class AlarmFiringViewModel @Inject constructor(
         val firingSettings = preferencesManager.getCurrentSettings()
         customPhrases = firingSettings.customTypingPhrases
         customPhrasesOnly = firingSettings.customPhrasesOnly
+        val alarm = withSurpriseTargets(stored, chainTypes, firingSettings.savedChallengeReferences)
+        currentAlarm = alarm
         val adaptiveDifficultyEnabled = firingSettings.adaptiveDifficultyEnabled
         val adaptedChain = if (adaptiveDifficultyEnabled && chainTypes.isNotEmpty()) {
             try {
@@ -564,6 +575,7 @@ class AlarmFiringViewModel @Inject constructor(
             } else {
                 0
             },
+            surpriseNames = surpriseNames,
             challenge = firstChallenge,
             challengeSolved = adaptedChain.isEmpty(),
             challengeStartedAtMillis = if (firstChallenge != null) System.currentTimeMillis() else 0L,
@@ -653,6 +665,29 @@ class AlarmFiringViewModel @Inject constructor(
 
     private fun buildChallengeForType(type: ChallengeType, alarm: Alarm): Challenge? =
         buildChallenge(type, alarm, customPhrases, customPhrasesOnly, photoReadable)
+
+    /**
+     * "Surprise me": the alarm with this ring's saved targets in place of its
+     * own. It keeps its own where none was picked or a picked photo won't open.
+     */
+    private suspend fun withSurpriseTargets(alarm: Alarm, types: List<ChallengeType>, savedJson: String): Alarm {
+        if (!alarm.randomSavedTarget) return alarm
+        val saved = SavedReferences.decode(savedJson)
+        val names = mutableMapOf<ChallengeType, String>()
+        var ringing = alarm
+        types.toSet().forEach { type ->
+            val kind = SavedReferenceType.forChallenge(type.name) ?: return@forEach
+            val target = SurpriseTargets.pick(appContext, alarm.id, kind, saved, occurrenceAt, remember = !isTestRun)
+                ?: return@forEach
+            if (kind == SavedReferenceType.PHOTO && !canReadPhoto(target.value)) return@forEach
+            val title = savedReferenceTitle(appContext, target, SavedReferences.ofType(saved, kind).indexOf(target))
+            ringing = SurpriseTargets.applyTo(ringing, target, title)
+            // The tag step names its tag itself.
+            if (kind != SavedReferenceType.NFC) names[type] = title
+        }
+        surpriseNames = names
+        return ringing
+    }
 
     /** False when the alarm's saved photo is gone or damaged, so no photo could match it. */
     private var photoReadable = true

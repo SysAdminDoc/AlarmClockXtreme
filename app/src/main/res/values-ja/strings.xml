@@ -514,6 +514,9 @@
     <string name="alarm_edit_barcode_camera_failed">カメラを起動できませんでした。上の欄にコードを入力することもできます。</string>
     <string name="alarm_edit_barcode_open_link">停止後にリンクを開く</string>
     <string name="alarm_edit_barcode_open_link_hint">保存したコードがウェブアドレスの場合、スキャンしてアラームが止まった後にブラウザで開きます。httpとhttpsのリンクのみ使えます。</string>
+    <string name="alarm_edit_surprise">おまかせ</string>
+    <string name="alarm_edit_surprise_hint">鳴るたびに、保存したものから1つを選びます。同じものは続けて選ばれません：%1$s。削除されていた場合は、このアラームのものを使います。</string>
+    <string name="alarm_edit_surprise_needs_two">他のアラーム用にタグ、コード、写真を2つ以上保存すると、鳴るたびに違うものを選べます。</string>
     <string name="alarm_edit_place_exit">「ここではできません」を表示</string>
     <string name="alarm_edit_place_exit_hint">家にいない朝のためのボタンです。このチャレンジの代わりに文を入力します。同じ月に使うたびに1文ずつ増えます。</string>
     <string name="alarm_edit_wifi_name">Wi-Fiネットワーク名 (SSID)</string>
@@ -2781,6 +2784,7 @@
     <string name="alarm_edit_section_dismiss_action_description">このアラームを止めた直後に、自動化をひとつ実行します。</string>
     <string name="alarm_edit_spotify_not_recognised">Spotifyのリンクではないため、保存時に削除されます。Spotifyの共有メニューから曲、アルバム、プレイリストのリンクをコピーしてください。</string>
     <string name="firing_challenge_photo_unreadable">このアラームに保存した写真を開けないため、代わりに計算問題を出します。アラームを編集して写真を撮り直してください。</string>
+    <string name="firing_surprise_target">今日はこちら：%1$s</string>
     <string name="firing_challenge_technical_failure">このチャレンジは現在この端末で実行できないため、代わりに計算問題を出します。</string>
     <string name="firing_place_exit">ここではできません</string>
     <plurals name="firing_place_exit_cost"><item quantity="other">代わりに%1$d文を入力します。同じ月に使うたびに1文ずつ増えます。</item></plurals>

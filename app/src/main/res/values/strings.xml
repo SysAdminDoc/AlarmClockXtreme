@@ -547,6 +547,9 @@
     <string name="alarm_edit_barcode_camera_failed">The camera couldn’t start. You can still type the code above.</string>
     <string name="alarm_edit_barcode_open_link">Open the link after dismissing</string>
     <string name="alarm_edit_barcode_open_link_hint">If the saved code is a web address, it opens in your browser once you scan it and the alarm stops. Only http and https links work.</string>
+    <string name="alarm_edit_surprise">Surprise me</string>
+    <string name="alarm_edit_surprise_hint">Each ring asks for one of your saved targets, never the same one twice in a row: %1$s. If it’s been deleted, this alarm’s own is used.</string>
+    <string name="alarm_edit_surprise_needs_two">Save two or more tags, codes or photos for other alarms, and each ring can ask for a different one.</string>
     <string name="alarm_edit_place_exit">Offer “I can’t get to it”</string>
     <string name="alarm_edit_place_exit_hint">For mornings away from home. It swaps this challenge for a sentence to type, one more each time you use it in a month.</string>
     <string name="alarm_edit_wifi_name">Wi-Fi network name (SSID)</string>
@@ -2049,6 +2052,7 @@
     <string name="world_add_city_action">Add %1$s, %2$s, %3$s</string>
     <string name="firing_challenge_reference_missing">This alarm has no saved tag, code, photo or network to check against, so here’s a math problem instead. Edit the alarm to set one.</string>
     <string name="firing_challenge_photo_unreadable">This alarm’s saved photo can’t be opened, so here’s a math problem instead. Edit the alarm and take the photo again.</string>
+    <string name="firing_surprise_target">Today: %1$s</string>
     <string name="firing_challenge_technical_failure">This challenge can’t run on this phone right now, so here’s a math problem instead.</string>
     <string name="firing_place_exit">I can’t get to it</string>
     <plurals name="firing_place_exit_cost"><item quantity="one">Type %1$d sentence instead. Each time you use this in a month adds one more.</item><item quantity="other">Type %1$d sentences instead. Each time you use this in a month adds one more.</item></plurals>

@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.ui.references
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
@@ -13,6 +14,14 @@ import com.sysadmindoc.alarmclock.domain.NfcTagIds
 internal fun savedReferenceTitle(entry: SavedReference, index: Int): String = entry.name.ifBlank {
     when (entry.referenceType) {
         SavedReferenceType.PHOTO -> stringResource(R.string.saved_references_photo_number, index + 1)
+        else -> savedReferenceValueLabel(entry)
+    }
+}
+
+/** The same outside a composable. */
+internal fun savedReferenceTitle(context: Context, entry: SavedReference, index: Int): String = entry.name.ifBlank {
+    when (entry.referenceType) {
+        SavedReferenceType.PHOTO -> context.getString(R.string.saved_references_photo_number, index + 1)
         else -> savedReferenceValueLabel(entry)
     }
 }
