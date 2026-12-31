@@ -335,6 +335,12 @@ class AlarmService : Service() {
     private var autoSilenceJob: Job? = null
     private var backupSoundJob: Job? = null
     private var volumeLockJob: Job? = null
+    private val nameSpeaker = RingNameSpeaker(
+        this,
+        // As loud as the ring would be without it, through a fade-in or a turned-down challenge.
+        voiceVolume = { ringGain(onCall = false) },
+        onToneChange = { applyPlaybackGain() }
+    )
     // Every STREAM_ALARM write of a ring goes through here (#74).
     private val streamVolume: AlarmStreamVolume? by lazy {
         (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmStreamVolume)
@@ -1497,6 +1503,7 @@ class AlarmService : Service() {
             }
         }
         startVolumeLock()
+        if (alarm.speakLabelWhileRinging) nameSpeaker.start { nameToSpeak(alarm) }
 
         // v1.5.1: Re-entry guard — the internet-radio error path re-calls
         // startAudio on serviceScope; without this, a transient failure
@@ -3318,6 +3325,7 @@ class AlarmService : Service() {
         backupSoundJob = null
         volumeLockJob?.cancel()
         volumeLockJob = null
+        nameSpeaker.stop()
         restoreBackupSoundVolume()
         flashlightJob?.cancel()
         flashlightJob = null
@@ -3438,6 +3446,7 @@ class AlarmService : Service() {
     private fun applyPhoneCall(onCall: Boolean) {
         if (onCall && !phoneCallActive) {
             phoneCallActive = true
+            nameSpeaker.hush()
             applyPlaybackGain()
         } else if (!onCall && phoneCallActive) {
             phoneCallActive = false
@@ -3445,13 +3454,20 @@ class AlarmService : Service() {
         }
     }
 
+    private fun ringGain(onCall: Boolean): Float = alarmPlaybackGain(
+        onCall = onCall,
+        challengeDuckingActive = challengeAudioDuckingActive,
+        challengeDuckPercent = challengeAudioDuckPercent,
+        rampGain = playbackRampGain
+    )
+
+    /** What [nameSpeaker] says, or null while it has to stay quiet. */
+    private fun nameToSpeak(alarm: Alarm): String? = alarm.label.takeUnless {
+        phoneCallActive || preferencesManager.shouldHideLabelsOnPublicSurfaces()
+    }
+
     private fun applyPlaybackGain() {
-        val gain = alarmPlaybackGain(
-            onCall = phoneCallActive,
-            challengeDuckingActive = challengeAudioDuckingActive,
-            challengeDuckPercent = challengeAudioDuckPercent,
-            rampGain = playbackRampGain
-        )
+        val gain = ringGain(onCall = phoneCallActive) * nameSpeaker.toneGain
         try { alarmPlayback?.setVolume(gain, gain) } catch (_: Exception) {}
     }
 

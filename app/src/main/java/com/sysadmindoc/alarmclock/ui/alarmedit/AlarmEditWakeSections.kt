@@ -200,6 +200,20 @@ internal fun LazyListScope.alarmEditWakeSections(
     // Morning Announcement (TTS)
     SettingsSection(editorPage, AlarmEditorSection.ANNOUNCEMENT) {
         SettingsRow(
+            label = stringResource(R.string.alarm_edit_speak_label),
+            trailing = {
+                Switch(
+                    checked = state.speakLabelWhileRinging,
+                    onCheckedChange = viewModel::updateSpeakLabelWhileRinging,
+                    colors = appSwitchColors()
+                )
+            }
+        )
+        SettingsHint(
+            stringResource(R.string.alarm_edit_speak_label_hint),
+            tone = HintTone.Neutral
+        )
+        SettingsRow(
             label = stringResource(R.string.alarm_edit_speak_context),
             trailing = {
                 Switch(

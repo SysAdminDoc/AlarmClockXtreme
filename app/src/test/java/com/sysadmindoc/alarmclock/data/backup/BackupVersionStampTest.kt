@@ -18,9 +18,9 @@ class BackupVersionStampTest {
     private companion object {
         /** Bump with [BackupData.version] whenever these change. */
         // 101 alarm fields since v31 added thirteen (88 since v28).
-        // 105 settings fields since v30 added alarmEventPackages (104 since v29 added holidayRegionCode).
+        // 106 settings fields since v31 added speakTimerNames (105 since v30 added alarmEventPackages).
         const val ALARM_BACKUP_FIELDS = 101
-        const val SETTINGS_BACKUP_FIELDS = 105
+        const val SETTINGS_BACKUP_FIELDS = 106
     }
 
     @Test

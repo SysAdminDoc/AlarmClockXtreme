@@ -235,6 +235,8 @@ data class AppSettings(
      * the level the alarm should be at right now (#67). Off by default.
      */
     val alarmVolumeLockEnabled: Boolean = false,
+    /** A finished timer says its name once a minute while it rings. */
+    val speakTimerNames: Boolean = false,
     /** Off hides the persistent next-alarm notification and drops its lead wakeup. */
     val nextAlarmNotificationEnabled: Boolean = true,
     /** Keeps bedtime at the next alarm minus the sleep goal, re-derived whenever alarms change. */
@@ -540,6 +542,7 @@ class PreferencesManager @Inject constructor(
         val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
         val UPDATE_CHECK_LAST_NOTIFIED_TAG = stringPreferencesKey("update_check_last_notified_tag")
         val ALARM_VOLUME_LOCK_ENABLED = booleanPreferencesKey("alarm_volume_lock_enabled")
+        val SPEAK_TIMER_NAMES = booleanPreferencesKey("speak_timer_names")
         val NEXT_ALARM_NOTIFICATION_ENABLED = booleanPreferencesKey("next_alarm_notification_enabled")
         val BEDTIME_FROM_NEXT_ALARM = booleanPreferencesKey("bedtime_from_next_alarm")
         val HUE_SUNRISE_MAX_LEVEL = intPreferencesKey("hue_sunrise_max_level")
@@ -775,6 +778,7 @@ class PreferencesManager @Inject constructor(
         updateCheckEnabled = this[Keys.UPDATE_CHECK_ENABLED] ?: false,
         updateCheckLastNotifiedTag = this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] ?: "",
         alarmVolumeLockEnabled = this[Keys.ALARM_VOLUME_LOCK_ENABLED] ?: false,
+        speakTimerNames = this[Keys.SPEAK_TIMER_NAMES] ?: false,
         nextAlarmNotificationEnabled = this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] ?: true,
         bedtimeFromNextAlarm = this[Keys.BEDTIME_FROM_NEXT_ALARM] ?: false,
         hueSunriseMaxLevel = this[Keys.HUE_SUNRISE_MAX_LEVEL] ?: SUNRISE_MAX_LEVEL,
@@ -916,6 +920,7 @@ class PreferencesManager @Inject constructor(
         this[Keys.UPDATE_CHECK_ENABLED] = s.updateCheckEnabled
         this[Keys.UPDATE_CHECK_LAST_NOTIFIED_TAG] = s.updateCheckLastNotifiedTag
         this[Keys.ALARM_VOLUME_LOCK_ENABLED] = s.alarmVolumeLockEnabled
+        this[Keys.SPEAK_TIMER_NAMES] = s.speakTimerNames
         this[Keys.NEXT_ALARM_NOTIFICATION_ENABLED] = s.nextAlarmNotificationEnabled
         this[Keys.BEDTIME_FROM_NEXT_ALARM] = s.bedtimeFromNextAlarm
         this[Keys.HUE_SUNRISE_MAX_LEVEL] = s.hueSunriseMaxLevel

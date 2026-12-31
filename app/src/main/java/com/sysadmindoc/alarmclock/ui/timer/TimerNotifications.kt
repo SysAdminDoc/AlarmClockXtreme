@@ -501,6 +501,12 @@ object TimerNotifications {
         }.getOrDefault(true)
     }
 
+    /** Whether a finished timer says its name while it rings. */
+    internal fun speaksNames(context: Context): Boolean {
+        val app = context.applicationContext as? AlarmClockApp ?: return false
+        return runCatching { app.preferencesManager.getCachedSettings().speakTimerNames }.getOrDefault(false)
+    }
+
     fun postTimersCanceledAfterRestart(context: Context, canceledCount: Int) {
         if (canceledCount <= 0) return
         AlarmService.createNotificationChannels(context)

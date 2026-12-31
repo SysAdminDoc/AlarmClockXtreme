@@ -362,7 +362,7 @@
     <string name="alarm_edit_section_challenge_description">Add a wake-up task, or a chain of them, so dismissing the alarm takes real intent.</string>
     <string name="alarm_edit_section_location_description">Keep Dismiss locked until the phone leaves the saved area.</string>
     <string name="alarm_edit_section_wake_effects_description">Layer in extra visual or physical cues to make waking up harder to ignore.</string>
-    <string name="alarm_edit_section_announcement_description">Let the alarm speak useful context once you’re up.</string>
+    <string name="alarm_edit_section_announcement_description">What the alarm says out loud while it rings and once you’re up.</string>
     <string name="alarm_edit_section_wake_confirmation_description">Require a second check-in if this alarm needs extra accountability.</string>
     <string name="alarm_edit_section_smart_alarm_description">Allow the alarm to ring inside a window when the timing is more natural.</string>
     <string name="alarm_edit_section_holidays_description">Keep routine alarms quiet on public holidays or on days your calendar marks.</string>
@@ -681,6 +681,8 @@
     <string name="alarm_edit_background_disabled_hint">Image is saved for this alarm but the ringing screen still uses the standard gradient.</string>
     <string name="alarm_edit_speak_context">Speak time, date &amp; weather</string>
     <string name="alarm_edit_speak_context_hint">Uses on-device text-to-speech to announce the time, date, and weather after dismissal.</string>
+    <string name="alarm_edit_speak_label">Say its name while it rings</string>
+    <string name="alarm_edit_speak_label_hint">Once a minute, with the sound turned down while it talks. The alarm needs a name and a sound, and it stays quiet when alarm names are hidden on the lock screen.</string>
     <string name="alarm_edit_confirm_awake">Confirm you’re awake</string>
     <string name="alarm_edit_realarm_delay">Re-alarm delay if not confirmed</string>
     <string name="alarm_edit_wake_answer_time">Time to answer</string>
@@ -896,6 +898,8 @@
     <string name="settings_phone_speakers_description">Route alarm playback through the loudspeaker even with accessories connected.</string>
     <string name="settings_alarm_volume_lock">Keep alarm volume up</string>
     <string name="settings_alarm_volume_lock_description">If the alarm volume gets turned down while an alarm rings, it goes right back to the alarm’s level.</string>
+    <string name="settings_speak_timer_names">Say a finished timer’s name</string>
+    <string name="settings_speak_timer_names_description">Once a minute while it rings, with the sound turned down. It stays quiet when alarm names are hidden on the lock screen.</string>
     <string name="settings_flip_snooze">Flip phone to snooze</string>
     <string name="settings_flip_snooze_description">A quick face-down gesture can snooze instead of tapping the screen.</string>
     <string name="settings_default_snooze">Default snooze</string>

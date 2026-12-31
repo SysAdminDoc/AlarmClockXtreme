@@ -319,7 +319,7 @@
     <string name="alarm_edit_section_challenge_description">停止前の起床タスク。複数を順番につなげることもできます。</string>
     <string name="alarm_edit_section_location_description">エリア外まで停止をロック。</string>
     <string name="alarm_edit_section_wake_effects_description">視覚・物理エフェクトで起床を促す。</string>
-    <string name="alarm_edit_section_announcement_description">起床後に時刻・日付・天気を読み上げ。</string>
+    <string name="alarm_edit_section_announcement_description">鳴っている間の名前と、起床後の時刻・日付・天気を読み上げ。</string>
     <string name="alarm_edit_section_wake_confirmation_description">停止後の起床確認。</string>
     <string name="alarm_edit_section_smart_alarm_description">自然なタイミングで早めに鳴動。</string>
     <string name="alarm_edit_section_holidays_description">祝日やカレンダーで印を付けた日の鳴動をスキップ。</string>
@@ -647,6 +647,8 @@
     <string name="alarm_edit_background_disabled_hint">画像は保存済みですが、アラーム画面は標準グラデーションを使います。</string>
     <string name="alarm_edit_speak_context">時刻、日付、天気を読み上げる</string>
     <string name="alarm_edit_speak_context_hint">停止後に時刻・日付・天気を読み上げます。</string>
+    <string name="alarm_edit_speak_label">鳴っている間に名前を読み上げる</string>
+    <string name="alarm_edit_speak_label_hint">1分ごとに読み上げ、その間はアラーム音を小さくします。名前と音のあるアラームで使えます。ロック画面でアラーム名を隠す設定のときは読み上げません。</string>
     <string name="alarm_edit_confirm_awake">起床を確認する</string>
     <string name="alarm_edit_realarm_delay">未確認時の再アラーム遅延</string>
     <string name="alarm_edit_wake_answer_time">確認できる時間</string>
@@ -859,6 +861,8 @@
     <string name="settings_phone_speakers_description">アクセサリが接続されていても、アラーム音をラウドスピーカーから再生します。</string>
     <string name="settings_alarm_volume_lock">アラーム音量を維持</string>
     <string name="settings_alarm_volume_lock_description">アラームが鳴っている間に音量が下げられても、すぐにアラームの音量に戻します。</string>
+    <string name="settings_speak_timer_names">終了したタイマーの名前を読み上げる</string>
+    <string name="settings_speak_timer_names_description">鳴っている間、1分ごとに音を小さくして読み上げます。ロック画面でアラーム名を隠す設定のときは読み上げません。</string>
     <string name="settings_flip_snooze">スマホを裏返してスヌーズ</string>
     <string name="settings_flip_snooze_description">画面をタップする代わりに、スマホを裏返すジェスチャーでスヌーズできます。</string>
     <string name="settings_default_snooze">デフォルトスヌーズ時間</string>

@@ -23,6 +23,7 @@ import com.sysadmindoc.alarmclock.service.AlarmAudioFocus
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.AlarmService
+import com.sysadmindoc.alarmclock.service.RingNameSpeaker
 import com.sysadmindoc.alarmclock.service.RingSwipeWatcher
 import com.sysadmindoc.alarmclock.service.setPutBack
 import java.util.concurrent.atomic.AtomicReference
@@ -139,6 +140,7 @@ class TimerAlarmService : Service() {
     private val alerts = TimerAlertBatch()
     private val handler = Handler(Looper.getMainLooper())
     private val autoStop = Runnable { autoSilenceAndStop() }
+    private val nameSpeaker = RingNameSpeaker(this) { applyNameGain() }
     private val swipeWatcher = RingSwipeWatcher(this, NOTIFICATION_ID) {
         if (!alerts.isEmpty) refreshNotification(putBack = true)
     }
@@ -165,6 +167,7 @@ class TimerAlarmService : Service() {
                 publishFinished()
                 startForegroundAlert()
                 ensureSoundPlaying()
+                nameSpeaker.start { nameToSpeak() }
                 scheduleAutoStop()
                 TimerNotifications.refreshPromotion(this)
             }
@@ -353,6 +356,20 @@ class TimerAlarmService : Service() {
         }
     }
 
+    /** Turns the tone down while a name is said, and back up after. */
+    private fun applyNameGain() {
+        val gain = nameSpeaker.toneGain
+        runCatching { mediaPlayer?.setVolume(gain, gain) }
+    }
+
+    /** The finished timers' names, or null while [nameSpeaker] has to stay quiet. */
+    private fun nameToSpeak(): String? {
+        if (!TimerNotifications.speaksNames(this) || TimerNotifications.shouldHidePublicLabels(this)) return null
+        val audio = getSystemService(AUDIO_SERVICE) as? AudioManager
+        if (audio != null && AlarmService.isCallAudioMode(audio.mode)) return null
+        return alerts.snapshot().map { it.label.trim() }.filter { it.isNotEmpty() }.distinct().joinToString(", ")
+    }
+
     private fun acquireOrRefreshWakeLock() {
         runCatching {
             val existing = wakeLock
@@ -413,6 +430,7 @@ class TimerAlarmService : Service() {
 
     private fun stopEverything() {
         handler.removeCallbacks(autoStop)
+        nameSpeaker.stop()
         audioFocus?.abandon()
         runCatching {
             mediaPlayer?.let { if (it.isPlaying) it.stop(); it.release() }
@@ -429,6 +447,7 @@ class TimerAlarmService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
+        nameSpeaker.stop()
         audioFocus?.abandon()
         runCatching { mediaPlayer?.release() }
         mediaPlayer = null

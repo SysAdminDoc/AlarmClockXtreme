@@ -311,6 +311,7 @@ data class SettingsBackup(
     val challengeBypassDelaySeconds: Int = 30,
     val updateCheckEnabled: Boolean = false,
     val alarmVolumeLockEnabled: Boolean = false,
+    val speakTimerNames: Boolean = false,
     val nextAlarmNotificationEnabled: Boolean = true,
     val bedtimeFromNextAlarm: Boolean = false,
     // Backup v21+: the setup new alarms start from, carried like any alarm
@@ -798,6 +799,7 @@ class BackupManager @Inject constructor(
                 challengeBypassDelaySeconds = settings.challengeBypassDelaySeconds,
                 updateCheckEnabled = settings.updateCheckEnabled,
                 alarmVolumeLockEnabled = settings.alarmVolumeLockEnabled,
+                speakTimerNames = settings.speakTimerNames,
                 nextAlarmNotificationEnabled = settings.nextAlarmNotificationEnabled,
                 bedtimeFromNextAlarm = settings.bedtimeFromNextAlarm,
                 hueSunriseMaxLevel = settings.hueSunriseMaxLevel,
@@ -1121,6 +1123,7 @@ class BackupManager @Inject constructor(
         challengeBypassDelaySeconds = s.challengeBypassDelaySeconds,
         updateCheckEnabled = s.updateCheckEnabled,
         alarmVolumeLockEnabled = s.alarmVolumeLockEnabled,
+        speakTimerNames = s.speakTimerNames,
         nextAlarmNotificationEnabled = s.nextAlarmNotificationEnabled,
         bedtimeFromNextAlarm = s.bedtimeFromNextAlarm,
         hueSunriseMaxLevel = s.hueSunriseMaxLevel,

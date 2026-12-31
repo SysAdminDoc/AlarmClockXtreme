@@ -696,6 +696,10 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(ttsEnabled = enabled)
     }
 
+    fun updateSpeakLabelWhileRinging(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(speakLabelWhileRinging = enabled)
+    }
+
     fun updateWalkSteps(steps: Int) {
         _uiState.value = _uiState.value.copy(walkStepsRequired = steps)
     }
