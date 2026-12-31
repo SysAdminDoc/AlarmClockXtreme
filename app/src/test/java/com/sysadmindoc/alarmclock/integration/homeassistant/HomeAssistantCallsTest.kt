@@ -21,8 +21,8 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -153,7 +153,11 @@ class HomeAssistantCallsTest {
         answer = { if ("light" in it.url.toString()) throw ConnectException("no route") else 200 to "[]" }
 
         val ring = async { call(WebhookEvent.AlarmFired) }
-        delay(500)
+        // It goes out on another thread, which the test's clock doesn't wait for.
+        while (requests.isEmpty()) {
+            runCurrent()
+            Thread.sleep(5)
+        }
         call(WebhookEvent.AlarmDismissed)
         ring.await()
 
