@@ -2565,7 +2565,7 @@
     <string name="ringtone_chip_classic">クラシック</string>
     <string name="ringtone_chip_song">曲</string>
     <string name="ringtone_chip_explicit">過激な表現</string>
-    <string name="ringtone_search_terms_classic">クラシック レトロ 目覚まし時計 ビープ ベル ブザー ニワトリ ホーン ブラスバンド 内蔵 オフライン</string>
+    <string name="ringtone_search_terms_classic">クラシック レトロ 目覚まし時計 内蔵 オフライン</string>
     <string name="ringtone_search_terms_song">曲 音楽 おもしろ 目覚まし 内蔵 オフライン</string>
     <string name="ringtone_search_terms_explicit">過激 汚い言葉</string>
     <string name="alarm_edit_built_in_tone">内蔵トーン</string>

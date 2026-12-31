@@ -49,4 +49,16 @@ class BundledAlarmTonesTest {
             "file:///sdcard/raw/classic_digital_beep"
         ).forEach { assertNull(it, BundledAlarmTones.find(it)) }
     }
+
+    @Test
+    fun `searching for one sound by name lists only that sound`() {
+        val listed = loadRingtones(context).items
+        listOf("rooster", "buzzer", "horn").forEach { query ->
+            val hits = listed.filter { ringtoneSearchText(context, it).contains(query, ignoreCase = true) }
+            assertEquals(query, 1, hits.size)
+        }
+        // The shared word still finds the whole group.
+        val classics = listed.count { it.bundled?.kind == BundledAlarmTones.Kind.CLASSIC }
+        assertEquals(classics, listed.count { ringtoneSearchText(context, it).contains("retro", ignoreCase = true) })
+    }
 }

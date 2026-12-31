@@ -647,7 +647,7 @@ private fun ringtoneSubtitle(ringtone: RingtoneItem): String? = when {
     else -> null
 }
 
-private fun ringtoneSearchText(context: Context, ringtone: RingtoneItem): String = buildString {
+internal fun ringtoneSearchText(context: Context, ringtone: RingtoneItem): String = buildString {
     append(ringtone.title)
     if (ringtone.isDefault) append(' ').append(context.getString(R.string.ringtone_search_terms_default))
     if (ringtone.isSilent) append(' ').append(context.getString(R.string.ringtone_search_terms_silent))
