@@ -768,4 +768,8 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     // Espresso before 3.7.0 breaks on Android 17's new message queue at targetSdk 37.
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
+    // MainScreensDeviceTest: the rendered screens, with Accessibility Scanner's checks.
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4-accessibility")
 }
