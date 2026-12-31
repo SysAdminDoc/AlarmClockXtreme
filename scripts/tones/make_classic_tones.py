@@ -157,6 +157,13 @@ def clock_radio_buzzer(rng):
     return period, 4
 
 
+def low_tone(rng):
+    """A 520 Hz square wave, half a second on and half a second off."""
+    period = np.zeros(samples(1.0))
+    place(period, edges(pulse(520, 0.5), 0.004, 0.004), 0.0)
+    return period, 4
+
+
 def _strike_train(period_sec, ring_sec, rate_hz, bells, rng, jitter=0.0015):
     """Impulses for a hammer that alternates between bells while ringing."""
     trains = [np.zeros(samples(period_sec)) for _ in bells]
@@ -275,6 +282,7 @@ def eight_bit_rise(rng):
 TONES = {
     "classic_digital_beep": digital_beep,
     "classic_clock_radio_buzzer": clock_radio_buzzer,
+    "classic_low_tone": low_tone,
     "classic_rotary_phone": rotary_phone,
     "classic_school_bell": school_bell,
     "classic_cuckoo": cuckoo,

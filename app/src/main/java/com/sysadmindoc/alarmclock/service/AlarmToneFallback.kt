@@ -37,7 +37,7 @@ internal object AlarmToneFallback {
     fun bundledToneByName(packageName: String): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/raw/alarm_fallback")
 
-    /** Optional offline melodic wake chime bundled inside the APK to reduce sleep inertia. */
+    /** Optional offline melodic wake chime bundled inside the APK. */
     fun bundledMelodicTone(packageName: String): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/raw/$BUNDLED_MELODIC_RESOURCE_NAME")
 

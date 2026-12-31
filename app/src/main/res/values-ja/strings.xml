@@ -2623,7 +2623,7 @@
     <string name="ringtone_advanced_protection_title">高度な保護機能が有効です</string>
     <string name="ringtone_advanced_protection_message">Androidの高度な保護機能がオンの間、外部サウンドの読み込みとWebhook送信は一時停止されます。内蔵音とシステムのアラーム音は引き続き利用できます。</string>
     <string name="ringtone_melodic_wake_chime">メロディック目覚ましチャイム</string>
-    <string name="ringtone_melodic_wake_chime_subtitle">寝起きのぼんやり感を和らげる内蔵の穏やかな上昇チャイム</string>
+    <string name="ringtone_melodic_wake_chime_subtitle">だんだん高くなる穏やかな内蔵チャイム</string>
     <string name="ringtone_melodic_chip">内蔵</string>
     <string name="ringtone_search_terms_melodic">メロディ チャイム 穏やか 内蔵 オフライン 目覚まし</string>
     <string name="ringtone_chip_classic">クラシック</string>
@@ -2638,6 +2638,8 @@
     <string name="tone_classic_digital_beep_subtitle">枕元のクォーツ時計の短いビープ音4回</string>
     <string name="tone_classic_clock_radio_buzzer">クロックラジオのブザー</string>
     <string name="tone_classic_clock_radio_buzzer_subtitle">昔のクロックラジオの耳ざわりなブザー</string>
+    <string name="tone_classic_low_tone">低い音</string>
+    <string name="tone_classic_low_tone_subtitle">低く一定の音が0.5秒ごとに鳴ったり止まったり</string>
     <string name="tone_classic_twin_bell">ツインベル目覚まし</string>
     <string name="tone_classic_twin_bell_subtitle">2つの小さなベルをハンマーが打ち続ける音</string>
     <string name="tone_classic_rotary_phone">黒電話</string>

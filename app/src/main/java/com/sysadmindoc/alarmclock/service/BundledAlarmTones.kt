@@ -34,6 +34,7 @@ object BundledAlarmTones {
     val all: List<Tone> = listOf(
         Tone("classic_digital_beep", R.raw.classic_digital_beep, R.string.tone_classic_digital_beep, R.string.tone_classic_digital_beep_subtitle, Kind.CLASSIC),
         Tone("classic_clock_radio_buzzer", R.raw.classic_clock_radio_buzzer, R.string.tone_classic_clock_radio_buzzer, R.string.tone_classic_clock_radio_buzzer_subtitle, Kind.CLASSIC),
+        Tone("classic_low_tone", R.raw.classic_low_tone, R.string.tone_classic_low_tone, R.string.tone_classic_low_tone_subtitle, Kind.CLASSIC),
         Tone("classic_twin_bell", R.raw.classic_twin_bell, R.string.tone_classic_twin_bell, R.string.tone_classic_twin_bell_subtitle, Kind.CLASSIC),
         Tone("classic_rotary_phone", R.raw.classic_rotary_phone, R.string.tone_classic_rotary_phone, R.string.tone_classic_rotary_phone_subtitle, Kind.CLASSIC),
         Tone("classic_school_bell", R.raw.classic_school_bell, R.string.tone_classic_school_bell, R.string.tone_classic_school_bell_subtitle, Kind.CLASSIC),

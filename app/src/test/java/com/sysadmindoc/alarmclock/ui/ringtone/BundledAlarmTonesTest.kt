@@ -2,6 +2,11 @@ package com.sysadmindoc.alarmclock.ui.ringtone
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.alarmclock.data.backup.BackupManager
+import com.sysadmindoc.alarmclock.data.backup.toAlarmBackup
+import com.sysadmindoc.alarmclock.data.backup.toAlarmOrNull
+import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
 import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -36,6 +41,18 @@ class BundledAlarmTonesTest {
             assertEquals(uri, listed[silentAt + 1 + i].uri)
             assertNotEquals("", context.getString(tone.titleRes))
         }
+    }
+
+    @Test
+    fun `the low tone survives a backup and a share link`() {
+        val low = BundledAlarmTones.all.single { it.resourceName == "classic_low_tone" }
+        val alarm = Alarm(hour = 7, minute = 0, ringtoneUri = BundledAlarmTones.uri(context.packageName, low).toString())
+
+        val restored = BackupManager.withoutUnportableMedia(alarm.toAlarmBackup().toAlarmOrNull()!!)
+        assertEquals(low, BundledAlarmTones.find(restored.ringtoneUri))
+
+        val link = AlarmShareCodec.encodeJson(AlarmShareCodec.withoutPrivateDetails(alarm))
+        assertEquals(low, BundledAlarmTones.find(AlarmShareCodec.decodeJson(link).ringtoneUri))
     }
 
     @Test

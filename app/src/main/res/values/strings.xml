@@ -2782,7 +2782,7 @@
     <string name="ringtone_advanced_protection_title">Advanced Protection is active</string>
     <string name="ringtone_advanced_protection_message">External sound imports and outbound webhooks are paused while Android Advanced Protection is on. Built-in and system alarm tones stay available.</string>
     <string name="ringtone_melodic_wake_chime">Melodic wake chime</string>
-    <string name="ringtone_melodic_wake_chime_subtitle">Built-in gentle ascending chime designed to reduce morning grogginess</string>
+    <string name="ringtone_melodic_wake_chime_subtitle">Built-in gentle rising chime</string>
     <string name="ringtone_melodic_chip">Built-in</string>
     <string name="ringtone_search_terms_melodic">melodic chime gentle built-in offline wake</string>
     <string name="ringtone_chip_classic">Classic</string>
@@ -2797,6 +2797,8 @@
     <string name="tone_classic_digital_beep_subtitle">Four quick beeps from a bedside quartz clock</string>
     <string name="tone_classic_clock_radio_buzzer">Clock radio buzzer</string>
     <string name="tone_classic_clock_radio_buzzer_subtitle">The harsh buzz of an old clock radio</string>
+    <string name="tone_classic_low_tone">Low tone</string>
+    <string name="tone_classic_low_tone_subtitle">A deep, steady pitch, half a second on and half a second off</string>
     <string name="tone_classic_twin_bell">Twin bell wind-up</string>
     <string name="tone_classic_twin_bell_subtitle">A hammer rattling between two little bells</string>
     <string name="tone_classic_rotary_phone">Rotary phone</string>
