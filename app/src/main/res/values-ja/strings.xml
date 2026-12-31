@@ -979,6 +979,14 @@
     <string name="settings_version">バージョン</string>
     <string name="settings_update_check">アップデートを確認</string>
     <string name="settings_update_check_description">1日に1回、新しいリリースが出ていないか GitHub に確認し、通知でお知らせします。自動でダウンロードはしません。</string>
+    <string name="settings_update_check_now">今すぐ確認</string>
+    <string name="settings_update_checking">GitHub に確認中…</string>
+    <string name="settings_update_no_answer">GitHub から応答がありません。しばらくしてからもう一度お試しください。</string>
+    <string name="settings_update_not_checked">まだ確認していません</string>
+    <string name="settings_update_latest">最新バージョンです</string>
+    <string name="settings_update_available">バージョン %1$s が公開されています</string>
+    <string name="settings_update_last_checked">最終確認: %1$s</string>
+    <string name="settings_update_open_release">リリースページを開く</string>
     <string name="settings_device">デバイス</string>
     <string name="settings_android">Android</string>
     <string name="settings_license">ライセンス</string>
@@ -2616,6 +2624,7 @@
     <string name="onboarding_first_alarm">目覚まし %1$s</string>
     <string name="onboarding_first_alarm_off">%1$s。オンにするまで鳴りません。</string>
     <string name="onboarding_first_alarm_on">%1$s。時刻はアラーム一覧で変えられます。</string>
+    <string name="onboarding_update_check_description">アップデートは GitHub でのみ配布しています。オンにすると、1日1回確認してお知らせします。</string>
     <string name="onboarding_readiness_review">アラームを使う前に、アラーム・通知・バッテリー設定とテストアラームを確認してください。</string>
     <string name="ringtone_folder_added">フォルダが追加されました。そのオーディオファイルが以下で利用可能になりました。</string>
     <string name="ringtone_folder_lost">そのフォルダへのアクセスを維持できませんでした。必要なら再度選択してください。</string>

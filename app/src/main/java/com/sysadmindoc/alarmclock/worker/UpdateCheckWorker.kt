@@ -9,16 +9,12 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.squareup.moshi.JsonDataException
 import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
-import com.sysadmindoc.alarmclock.data.remote.ReleaseApi
 import com.sysadmindoc.alarmclock.domain.UpdateCheckPolicy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import java.io.IOException
 import java.util.concurrent.TimeUnit
-import retrofit2.HttpException
 
 /**
  * Opt-in daily check of GitHub Releases. It reads only the latest release's
@@ -29,24 +25,14 @@ class UpdateCheckWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val preferencesManager: PreferencesManager,
-    private val releaseApi: ReleaseApi
+    private val updateChecker: UpdateChecker
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val settings = preferencesManager.getCurrentSettings()
         if (!settings.updateCheckEnabled) return Result.success()
-        val tag = try {
-            releaseApi.latest().tagName
-        } catch (_: IOException) {
-            // Offline or GitHub unreachable: say nothing, try again tomorrow.
-            return Result.success()
-        } catch (_: HttpException) {
-            // Rate limited (60 an hour per IP) or no release published.
-            return Result.success()
-        } catch (_: JsonDataException) {
-            // A response without a tag. Same as no answer.
-            return Result.success()
-        }
+        // No answer: say nothing, try again tomorrow.
+        val tag = updateChecker.check() ?: return Result.success()
         if (!UpdateCheckPolicy.isNewer(tag, BuildConfig.VERSION_NAME)) return Result.success()
         if (tag == settings.updateCheckLastNotifiedTag) return Result.success()
         // Notifications off: remember nothing, so the notice shows once they're back on.

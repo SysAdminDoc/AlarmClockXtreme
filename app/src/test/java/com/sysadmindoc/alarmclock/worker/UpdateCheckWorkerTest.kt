@@ -60,7 +60,9 @@ class UpdateCheckWorkerTest {
                         appContext: Context,
                         workerClassName: String,
                         workerParameters: WorkerParameters
-                    ) = UpdateCheckWorker(appContext, workerParameters, preferences, releaseApi)
+                    ) = UpdateCheckWorker(
+                        appContext, workerParameters, preferences, UpdateChecker(preferences, releaseApi)
+                    )
                 }
             )
             .build()
@@ -76,6 +78,23 @@ class UpdateCheckWorkerTest {
         assertEquals(Result.success(), run())
         coVerify(exactly = 0) { releaseApi.latest() }
         assertTrue(posted().isEmpty())
+    }
+
+    @Test
+    fun `an answer is kept with its time, and no answer leaves the last one alone`() = runBlocking {
+        settings = AppSettings()
+        val checker = UpdateChecker(preferences, releaseApi)
+        coEvery { releaseApi.latest() } returns ReleaseDto(tagName = "v99.0.0")
+        assertEquals("v99.0.0", checker.check(nowMillis = 1_000L))
+        assertEquals("v99.0.0" to 1_000L, settings.updateCheckLatestTag to settings.updateCheckLastMillis)
+
+        coEvery { releaseApi.latest() } throws IOException("no network")
+        assertEquals(null, checker.check(nowMillis = 2_000L))
+        coEvery { releaseApi.latest() } returns ReleaseDto(tagName = "nightly")
+        assertEquals(null, checker.check(nowMillis = 3_000L))
+        assertEquals("v99.0.0" to 1_000L, settings.updateCheckLatestTag to settings.updateCheckLastMillis)
+        // Asking by hand never switches the daily check on.
+        assertEquals(false, settings.updateCheckEnabled)
     }
 
     @Test

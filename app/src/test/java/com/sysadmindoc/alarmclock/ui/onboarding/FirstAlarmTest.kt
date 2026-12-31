@@ -17,12 +17,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
+import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.domain.FirstAlarm
 import com.sysadmindoc.alarmclock.domain.SchedulerHarness
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
 import dagger.hilt.android.EntryPointAccessors
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.verify
 import java.time.DayOfWeek
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +145,31 @@ class FirstAlarmOfferTest {
 
         composeRule.onNodeWithText(context.getString(R.string.onboarding_skip_permissions)).assertIsDisplayed()
         alarmRow().performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the last step offers update checks, off until turned on`() {
+        val settings = MutableStateFlow(AppSettings())
+        every { phone.preferencesManager.settings } returns settings
+        coEvery { phone.preferencesManager.update(any()) } answers {
+            settings.value = firstArg<(AppSettings) -> AppSettings>().invoke(settings.value)
+        }
+        show(offer = true)
+
+        val row = composeRule.onNodeWithText(context.getString(R.string.settings_update_check))
+        row.performScrollTo()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+        assertFalse(settings.value.updateCheckEnabled)
+
+        row.performClick()
+        composeRule.waitUntil(5_000L) { settings.value.updateCheckEnabled }
+        composeRule.waitForIdle()
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+        verify(timeout = 5_000L) { phone.workManager.enqueueUniquePeriodicWork("update_check", any(), any()) }
+
+        row.performClick()
+        composeRule.waitUntil(5_000L) { !settings.value.updateCheckEnabled }
+        verify(timeout = 5_000L) { phone.workManager.cancelUniqueWork("update_check") }
     }
 
     @Test

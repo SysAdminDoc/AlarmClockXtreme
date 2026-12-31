@@ -57,6 +57,9 @@ class BackupManagerSettingsDriftTest {
         // Which release this install already announced. A restore onto a new
         // phone should announce the current release again, not stay quiet.
         "updateCheckLastNotifiedTag",
+        // When this install last heard from GitHub, and what it heard.
+        "updateCheckLastMillis",
+        "updateCheckLatestTag",
     )
 
     @Test

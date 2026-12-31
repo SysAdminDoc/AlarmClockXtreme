@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
@@ -162,6 +163,7 @@ private enum class TestAlarmNoticeTone {
     Error
 }
 
+/** [offerFirstAlarm] is for first-time setup, which also offers the update check. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
@@ -172,6 +174,7 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val firstAlarm by viewModel.firstAlarm.collectAsStateWithLifecycle()
+    val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(
         initialPage = if (openReadinessChecklist) onboardingPages.lastIndex else 0,
         pageCount = { onboardingPages.size }
@@ -386,6 +389,15 @@ fun OnboardingScreen(
                             FirstAlarmRow(
                                 offer = offer,
                                 onToggle = { on -> viewModel.setFirstAlarm(offer.alarm, on) }
+                            )
+                        }
+                        if (offerFirstAlarm) {
+                            OnboardingSwitchRow(
+                                icon = Icons.Default.SystemUpdate,
+                                title = stringResource(R.string.settings_update_check),
+                                description = stringResource(R.string.onboarding_update_check_description),
+                                checked = updateCheck,
+                                onToggle = viewModel::setUpdateCheck
                             )
                         }
                         AppInlineNotice(
@@ -643,39 +655,47 @@ private fun FeatureRow(text: String, accent: Color) {
 @Composable
 private fun FirstAlarmRow(offer: FirstAlarmOffer, onToggle: (Boolean) -> Unit) {
     val alarm = offer.alarm
-    val days = alarm.repeatLabel(LocalContext.current)
+    OnboardingSwitchRow(
+        icon = Icons.Default.Alarm,
+        title = stringResource(
+            R.string.onboarding_first_alarm,
+            AlarmTimeFormatter.format(alarm.hour, alarm.minute, offer.is24Hour)
+        ),
+        description = stringResource(
+            if (alarm.isEnabled) R.string.onboarding_first_alarm_on else R.string.onboarding_first_alarm_off,
+            alarm.repeatLabel(LocalContext.current)
+        ),
+        checked = alarm.isEnabled,
+        onToggle = onToggle
+    )
+}
+
+@Composable
+private fun OnboardingSwitchRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = alarm.isEnabled, role = Role.Switch, onValueChange = onToggle),
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.Alarm,
+            imageVector = icon,
             contentDescription = null,
-            tint = if (alarm.isEnabled) DismissGreen else TextMuted,
+            tint = if (checked) DismissGreen else TextMuted,
             modifier = Modifier.size(20.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(
-                    R.string.onboarding_first_alarm,
-                    AlarmTimeFormatter.format(alarm.hour, alarm.minute, offer.is24Hour)
-                ),
-                color = TextPrimary,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = stringResource(
-                    if (alarm.isEnabled) R.string.onboarding_first_alarm_on else R.string.onboarding_first_alarm_off,
-                    days
-                ),
-                color = TextMuted,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(text = title, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            Text(text = description, color = TextMuted, style = MaterialTheme.typography.bodySmall)
         }
-        Switch(checked = alarm.isEnabled, onCheckedChange = null, colors = appSwitchColors())
+        Switch(checked = checked, onCheckedChange = null, colors = appSwitchColors())
     }
 }
 

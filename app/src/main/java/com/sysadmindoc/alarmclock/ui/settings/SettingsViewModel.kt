@@ -66,6 +66,7 @@ import com.sysadmindoc.alarmclock.worker.SunriseLightController
 import com.sysadmindoc.alarmclock.worker.SunriseLightHub
 import com.sysadmindoc.alarmclock.worker.SunriseTestResult
 import com.sysadmindoc.alarmclock.worker.UpdateCheckWorker
+import com.sysadmindoc.alarmclock.worker.UpdateChecker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -191,6 +192,9 @@ data class SunriseTestUiState(
     val succeeded: Boolean? = null
 )
 
+/** What "Check now" is doing. The answer itself is in the settings, with its time. */
+enum class UpdateCheckUiState { IDLE, CHECKING, NO_ANSWER }
+
 data class HomeAssistantTestUiState(
     val isRunning: Boolean = false,
     val message: String? = null,
@@ -216,7 +220,8 @@ class SettingsViewModel @Inject constructor(
     private val dirigeraTrustStore: DirigeraTrustStore,
     private val commuteHistoryStore: CommuteHistoryStore,
     private val fossifyImportManager: FossifyImportManager,
-    private val sunriseLightController: SunriseLightController
+    private val sunriseLightController: SunriseLightController,
+    private val updateChecker: UpdateChecker
 ) : AndroidViewModel(application) {
     /** For strings that end up in UI state built here rather than on screen. */
     private val appContext: android.content.Context get() = getApplication()
@@ -1052,6 +1057,19 @@ class SettingsViewModel @Inject constructor(
             preferencesManager.update { it.copy(updateCheckEnabled = enabled) }
             val context = getApplication<Application>()
             if (enabled) UpdateCheckWorker.schedule(context) else UpdateCheckWorker.cancel(context)
+        }
+    }
+
+    private val _updateCheck = MutableStateFlow(UpdateCheckUiState.IDLE)
+    val updateCheck: StateFlow<UpdateCheckUiState> = _updateCheck.asStateFlow()
+
+    /** Works with the daily check switched off too: the tap is the request. */
+    fun checkForUpdateNow() {
+        if (_updateCheck.value == UpdateCheckUiState.CHECKING) return
+        _updateCheck.value = UpdateCheckUiState.CHECKING
+        viewModelScope.launch {
+            _updateCheck.value =
+                if (updateChecker.check() == null) UpdateCheckUiState.NO_ANSWER else UpdateCheckUiState.IDLE
         }
     }
 

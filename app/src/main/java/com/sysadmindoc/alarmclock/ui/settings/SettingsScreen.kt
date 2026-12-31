@@ -116,7 +116,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -133,6 +135,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AlarmClockHeroHeader
+import com.sysadmindoc.alarmclock.BuildConfig
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.ui.components.AppFeedbackCard
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
@@ -149,6 +152,7 @@ import com.sysadmindoc.alarmclock.ui.components.shareExport
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
+import com.sysadmindoc.alarmclock.domain.UpdateCheckPolicy
 import com.sysadmindoc.alarmclock.ui.adaptive.shouldUseTwoPaneLayout
 import com.sysadmindoc.alarmclock.data.backup.BackupExportWarning
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
@@ -272,6 +276,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val supportExportResult by viewModel.supportExportResult.collectAsStateWithLifecycle()
     val supportExportBusy by viewModel.supportExportBusy.collectAsStateWithLifecycle()
+    val updateCheck by viewModel.updateCheck.collectAsStateWithLifecycle()
 
     // v1.7.1: Re-check battery-optimisation status whenever the user returns
     // to this screen — most commonly after they bounced out to the system
@@ -1221,6 +1226,13 @@ fun SettingsScreen(
                     supportingText = stringResource(R.string.settings_update_check_description),
                     onToggle = viewModel::toggleUpdateCheck
                 )
+                UpdateCheckNowRow(
+                    lastCheckedMillis = state.settings.updateCheckLastMillis,
+                    latestTag = state.settings.updateCheckLatestTag,
+                    status = updateCheck,
+                    use24Hour = state.settings.is24HourFormat,
+                    onCheck = viewModel::checkForUpdateNow
+                )
                 SettingsInfo(stringResource(R.string.settings_device), state.deviceModel)
                 SettingsInfo(stringResource(R.string.settings_android), state.androidVersion)
                 SettingsInfo(stringResource(R.string.settings_license), stringResource(R.string.settings_license_value))
@@ -1767,6 +1779,64 @@ internal fun SettingsInfo(label: String, description: String) {
         ) {
             Text(label, color = TextPrimary, style = MaterialTheme.typography.titleSmall)
             Text(description, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** "Check now", what the last answer was and when it came. */
+@Composable
+internal fun UpdateCheckNowRow(
+    lastCheckedMillis: Long,
+    latestTag: String,
+    status: UpdateCheckUiState,
+    use24Hour: Boolean,
+    onCheck: () -> Unit,
+    installedVersion: String = BuildConfig.VERSION_NAME
+) {
+    val uriHandler = LocalUriHandler.current
+    val updateReady = UpdateCheckPolicy.isNewer(latestTag, installedVersion)
+    val result = when {
+        status == UpdateCheckUiState.CHECKING -> stringResource(R.string.settings_update_checking)
+        status == UpdateCheckUiState.NO_ANSWER -> stringResource(R.string.settings_update_no_answer)
+        lastCheckedMillis <= 0L -> stringResource(R.string.settings_update_not_checked)
+        updateReady -> stringResource(
+            R.string.settings_update_available,
+            UpdateCheckPolicy.displayVersion(latestTag)
+        )
+        else -> stringResource(R.string.settings_update_latest)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(result, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            if (lastCheckedMillis > 0L) {
+                Text(
+                    stringResource(
+                        R.string.settings_update_last_checked,
+                        formatIncidentTimestamp(lastCheckedMillis, use24Hour)
+                    ),
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        AppTextButton(onClick = onCheck, enabled = status != UpdateCheckUiState.CHECKING) {
+            Text(stringResource(R.string.settings_update_check_now))
+        }
+    }
+    if (updateReady) {
+        AppTextButton(
+            onClick = { runCatching { uriHandler.openUri(UpdateCheckPolicy.releasePageUrl(latestTag)) } }
+        ) {
+            Text(stringResource(R.string.settings_update_open_release))
         }
     }
 }

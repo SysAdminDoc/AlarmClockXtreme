@@ -1019,6 +1019,14 @@
     <string name="settings_version">Version</string>
     <string name="settings_update_check">Check for updates</string>
     <string name="settings_update_check_description">Once a day, asks GitHub whether a newer release is out and lets you know with a notification. Nothing downloads on its own.</string>
+    <string name="settings_update_check_now">Check now</string>
+    <string name="settings_update_checking">Asking GitHub…</string>
+    <string name="settings_update_no_answer">GitHub didn’t answer. Try again later.</string>
+    <string name="settings_update_not_checked">Not checked yet</string>
+    <string name="settings_update_latest">You have the latest version</string>
+    <string name="settings_update_available">Version %1$s is out</string>
+    <string name="settings_update_last_checked">Last checked %1$s</string>
+    <string name="settings_update_open_release">Open the release page</string>
     <string name="settings_device">Device</string>
     <string name="settings_android">Android</string>
     <string name="settings_license">License</string>
@@ -2772,6 +2780,7 @@
     <string name="onboarding_first_alarm">Wake-up alarm, %1$s</string>
     <string name="onboarding_first_alarm_off">%1$s. It won’t ring unless you turn it on.</string>
     <string name="onboarding_first_alarm_on">%1$s. You can change the time in the alarm list.</string>
+    <string name="onboarding_update_check_description">Updates come only from GitHub. Turn this on to hear about new ones once a day.</string>
     <string name="onboarding_readiness_review">Review exact alarms, notifications, battery access, and the test alarm before relying on an overnight wake-up.</string>
     <string name="ringtone_folder_added">Folder added. Its audio files are now available below.</string>
     <string name="ringtone_folder_lost">Could not keep access to that folder. Choose it again if needed.</string>
