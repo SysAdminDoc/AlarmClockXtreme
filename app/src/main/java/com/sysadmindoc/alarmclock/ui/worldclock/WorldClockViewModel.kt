@@ -1,7 +1,6 @@
 package com.sysadmindoc.alarmclock.ui.worldclock
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,6 +10,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
+import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -86,33 +86,13 @@ class WorldClockViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(WorldClockUiState())
     val uiState: StateFlow<WorldClockUiState> = _uiState.asStateFlow()
 
-    /**
-     * Saved zones are persisted in a tiny SharedPreferences string list so that
-     * adding/removing zones survives app restarts. Without this the user-curated
-     * world-clock list reset to defaults every cold-start.
-     */
-    private val prefs = application.getSharedPreferences("world_clock_prefs", Context.MODE_PRIVATE)
-    private val savedZones = mutableListOf<String>().apply {
-        val stored = prefs.getString("zones", null)
-        if (stored.isNullOrBlank()) {
-            addAll(DEFAULT_ZONES)
-        } else {
-            // Filter out any zones the JVM no longer knows about so a stale value
-            // can't crash ZoneId.of() during updateTimes().
-            val available = ZoneId.getAvailableZoneIds()
-            addAll(stored.split('|').filter { it in available })
-            if (isEmpty()) addAll(DEFAULT_ZONES)
-        }
-    }
+    private val savedZones = SavedCities.read(application).toMutableList()
 
     private val allZones: List<Pair<String, String>> by lazy {
         ZoneId.getAvailableZoneIds()
             .filter { it.contains("/") && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
             .sorted()
-            .map { zoneId ->
-                val city = zoneId.substringAfterLast("/").replace("_", " ")
-                zoneId to city
-            }
+            .map { zoneId -> zoneId to SavedCities.cityName(zoneId) }
     }
 
     init {
@@ -159,7 +139,7 @@ class WorldClockViewModel @Inject constructor(
             clocks = entries,
             localTime = displayedLocalTime,
             localDate = targetNow.format(zoneDateFormatter),
-            localZone = localZone.id.substringAfterLast("/").replace("_", " "),
+            localZone = SavedCities.cityName(localZone.id),
             converterOffsetMinutes = converterOffsetMinutes
         )
     }
@@ -230,7 +210,7 @@ class WorldClockViewModel @Inject constructor(
         persistZones()
         updateTimes()
         _uiState.value = _uiState.value.copy(
-            removedCity = RemovedCity(zoneId, zoneId.substringAfterLast("/").replace("_", " "), position)
+            removedCity = RemovedCity(zoneId, SavedCities.cityName(zoneId), position)
         )
     }
 
@@ -248,7 +228,8 @@ class WorldClockViewModel @Inject constructor(
     }
 
     private fun persistZones() {
-        prefs.edit().putString("zones", savedZones.joinToString("|")).apply()
+        SavedCities.write(getApplication(), savedZones)
+        WidgetUpdater.requestWorldClockUpdate(getApplication())
     }
 
     private fun buildWorldClockEntry(
@@ -291,7 +272,7 @@ class WorldClockViewModel @Inject constructor(
             }
             return WorldClockEntry(
                 zoneId = zoneId,
-                cityName = zoneId.substringAfterLast("/").replace("_", " "),
+                cityName = SavedCities.cityName(zoneId),
                 time = zdt.format(timeFormatter),
                 date = zdt.format(dateFormatter),
                 offsetHours = diffHours,
@@ -299,12 +280,5 @@ class WorldClockViewModel @Inject constructor(
                 dayRelation = dayRelation
             )
         }
-
-        private val DEFAULT_ZONES = listOf(
-            "America/New_York",
-            "America/Los_Angeles",
-            "Europe/London",
-            "Asia/Tokyo"
-        )
     }
 }

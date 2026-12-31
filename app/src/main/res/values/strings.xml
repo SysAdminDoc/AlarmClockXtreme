@@ -15,6 +15,10 @@
 
     <!-- Widget -->
     <string name="widget_description">Shows the next scheduled alarm time and countdown</string>
+    <string name="widget_world_clock_description">Shows the time and date in up to four of your cities</string>
+    <string name="widget_world_clock_preview_new_york" translatable="false">New York</string>
+    <string name="widget_world_clock_preview_london" translatable="false">London</string>
+    <string name="widget_world_clock_preview_tokyo" translatable="false">Tokyo</string>
     <string name="widget_loading">Loading…</string>
     <string name="direct_boot_alarm_title">Alarm</string>
     <string name="direct_boot_alarm_message">Device is still locked after reboot. Stop this fallback alarm, then unlock to restore full alarm controls.</string>

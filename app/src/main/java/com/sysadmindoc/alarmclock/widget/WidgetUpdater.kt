@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import com.sysadmindoc.alarmclock.BuildConfig
@@ -31,11 +32,16 @@ object WidgetUpdater {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun requestUpdate(context: Context) {
+    fun requestUpdate(context: Context) = refresh(context, NextAlarmWidget())
+
+    /** Only a change of cities or of the 12/24-hour setting needs this; the clocks run on their own. */
+    fun requestWorldClockUpdate(context: Context) = refresh(context, WorldClockWidget())
+
+    private fun refresh(context: Context, widget: GlanceAppWidget) {
         val appContext = context.applicationContext
         scope.launch {
             try {
-                NextAlarmWidget().updateAll(appContext)
+                widget.updateAll(appContext)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

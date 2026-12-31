@@ -24,6 +24,7 @@ import com.sysadmindoc.alarmclock.service.YouTubeDownloadInitializer
 import com.sysadmindoc.alarmclock.util.LegacyPhotoMigration
 import com.sysadmindoc.alarmclock.util.ReliabilityDoctor
 import com.sysadmindoc.alarmclock.wear.WearNextAlarmBridge
+import com.sysadmindoc.alarmclock.widget.WidgetUpdater
 import com.sysadmindoc.alarmclock.worker.AlarmHealthWorker
 import com.sysadmindoc.alarmclock.worker.HolidaySyncWorker
 import com.sysadmindoc.alarmclock.worker.SettingsWork
@@ -32,6 +33,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -165,7 +169,7 @@ class AlarmClockApp : Application(), Configuration.Provider {
                         }
                     }
             }
-            com.sysadmindoc.alarmclock.widget.WidgetUpdater.publishPreviewIfNeeded(this@AlarmClockApp)
+            WidgetUpdater.publishPreviewIfNeeded(this@AlarmClockApp)
         }
 
         // F13: Schedule weekly holiday sync
@@ -189,6 +193,14 @@ class AlarmClockApp : Application(), Configuration.Provider {
         appScope.launch {
             val settings = preferencesManager.getCurrentSettings()
             SettingsWork.sync(this@AlarmClockApp, settings, "app_start")
+        }
+
+        appScope.launch {
+            preferencesManager.settings
+                .map { it.is24HourFormat }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { WidgetUpdater.requestWorldClockUpdate(this@AlarmClockApp) }
         }
 
         // Start persistent next-alarm notification observer
