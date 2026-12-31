@@ -2087,7 +2087,9 @@ internal fun BufferedSettingsTextField(
     var draft by rememberSaveable { mutableStateOf(value) }
     var isFocused by remember { mutableStateOf(false) }
     var beforeEditing by remember { mutableStateOf(value) }
-    val effectiveKeyboardOptions = if (singleLine && keyboardOptions.imeAction == ImeAction.Default) {
+    val noKeyChosen = keyboardOptions.imeAction == ImeAction.Unspecified ||
+        keyboardOptions.imeAction == ImeAction.Default
+    val effectiveKeyboardOptions = if (singleLine && noKeyChosen) {
         keyboardOptions.copy(imeAction = ImeAction.Done)
     } else {
         keyboardOptions
