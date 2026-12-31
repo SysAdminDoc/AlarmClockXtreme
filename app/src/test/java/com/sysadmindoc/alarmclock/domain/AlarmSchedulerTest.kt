@@ -61,7 +61,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [30], application = Application::class)
+// 26 is the oldest Android the app installs on.
+@Config(sdk = [26, 30], application = Application::class)
 class AlarmSchedulerTest {
     private lateinit var context: Context
     private lateinit var repository: AlarmRepository

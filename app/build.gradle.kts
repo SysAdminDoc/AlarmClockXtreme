@@ -745,7 +745,7 @@ dependencies {
 
     // Testing
     testImplementation("junit:junit:4.13.2")
-    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test:core:1.7.0")
     testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("org.robolectric:robolectric:4.18.1")
@@ -763,8 +763,9 @@ dependencies {
     // without a backup round-trip again.
     testImplementation(kotlin("reflect"))
     androidTestImplementation("androidx.room:room-testing:2.8.5")
-    androidTestImplementation("androidx.test:core:1.6.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    // Espresso before 3.7.0 breaks on Android 17's new message queue at targetSdk 37.
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }

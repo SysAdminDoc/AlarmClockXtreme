@@ -25,7 +25,8 @@ import java.time.DayOfWeek
  * so the newest steps are checked on every unit test run too.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+// 26 is the oldest Android the app installs on.
+@Config(sdk = [26, 35], application = Application::class)
 class AlarmDatabaseMigrationJvmTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

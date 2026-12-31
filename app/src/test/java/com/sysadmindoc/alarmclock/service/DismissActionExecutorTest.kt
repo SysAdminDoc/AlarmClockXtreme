@@ -1,5 +1,6 @@
 package com.sysadmindoc.alarmclock.service
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.squareup.moshi.Moshi
@@ -8,6 +9,7 @@ import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.integration.hue.HueBridgeClient
 import com.sysadmindoc.alarmclock.integration.hue.HueTrustStore
+import com.sysadmindoc.alarmclock.util.LocalNetworkPermission
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -24,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class DismissActionExecutorTest {
@@ -139,6 +142,8 @@ class DismissActionExecutorTest {
 
     @Test
     fun hueSceneExecutesV2Request() = runTest {
+        // Android 17 asks before an app may reach the bridge.
+        shadowOf(context as Application).grantPermissions(LocalNetworkPermission.ACCESS_LOCAL_NETWORK)
         val requests = mutableListOf<Request>()
         val executor = executorWith(
             client = requestRecorder(requests),
