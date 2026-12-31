@@ -17,11 +17,10 @@
 
     <!-- Network for weather API -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- ACCESS_LOCAL_NETWORK is left out while the app targets SDK 36. Android 17
-         grants it along with INTERNET to such an app, but only when the app
-         doesn't list it; listing it turns Hue, DIRIGERA, Home Assistant and
-         LAN webhooks off until someone allows it. It has to be listed from
-         targetSdk 37 on. -->
+    <!-- Android 17 asks before an app may reach other devices on the home network:
+         Hue and DIRIGERA hubs, Home Assistant and webhooks at a home address.
+         Settings asks when one of them is set up. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Android 17+: required to query AdvancedProtectionManager.isAdvancedProtectionEnabled(). -->
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 

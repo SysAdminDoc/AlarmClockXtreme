@@ -2063,6 +2063,7 @@ internal fun formatWebhookDeliveryStatus(settings: AppSettings): String? {
     return stringResource(R.string.settings_last_delivery, timestamp, status)
 }
 
+/** [onFinished] gets a changed value once the field is left, not on every keystroke. */
 @Composable
 internal fun BufferedSettingsTextField(
     value: String,
@@ -2079,11 +2080,13 @@ internal fun BufferedSettingsTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     isError: Boolean = false,
     supportingText: @Composable (() -> Unit)? = null,
-    commitDelayMillis: Long = if (singleLine) 220 else 350
+    commitDelayMillis: Long = if (singleLine) 220 else 350,
+    onFinished: (String) -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     var draft by rememberSaveable { mutableStateOf(value) }
     var isFocused by remember { mutableStateOf(false) }
+    var beforeEditing by remember { mutableStateOf(value) }
     val effectiveKeyboardOptions = if (singleLine && keyboardOptions.imeAction == ImeAction.Default) {
         keyboardOptions.copy(imeAction = ImeAction.Done)
     } else {
@@ -2115,10 +2118,12 @@ internal fun BufferedSettingsTextField(
         shape = AppInputShape,
         modifier = modifier.searchTarget(label).onFocusChanged { focusState ->
             val lostFocus = isFocused && !focusState.isFocused
+            if (!isFocused && focusState.isFocused) beforeEditing = draft
             isFocused = focusState.isFocused
             if (lostFocus && draft != value) {
                 onCommit(draft)
             }
+            if (lostFocus && draft != beforeEditing) onFinished(draft)
         },
         singleLine = singleLine,
         minLines = minLines,

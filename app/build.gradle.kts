@@ -22,7 +22,7 @@ android {
     defaultConfig {
         applicationId = "com.sysadmindoc.alarmclock"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 139
         versionName = "1.17.0"
 
@@ -651,7 +651,7 @@ dependencies {
     // keeps the InputMerger constructors that 2.9.1 lost to R8 full mode.
     // OkHttp 5.5.1, androidx.hilt 1.4.0 and lifecycle 2.11 refuse to build
     // below compileSdk 37 (checkAarMetadata), so they moved with it
-    // (2026-12-18). targetSdk stays 36.
+    // (2026-12-18).
 
     // Room
     implementation("androidx.room:room-runtime:2.8.5")

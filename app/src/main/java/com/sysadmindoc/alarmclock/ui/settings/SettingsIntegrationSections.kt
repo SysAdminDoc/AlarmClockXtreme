@@ -88,6 +88,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -180,9 +181,11 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 
 @Composable
 internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val askForLocalNetwork = rememberLocalNetworkAsk(viewModel::refreshWakeReadiness)
     SettingsGroup(
         title = stringResource(R.string.settings_webhook_integrations),
         description = stringResource(R.string.settings_webhook_description)
@@ -191,12 +194,18 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
             label = stringResource(R.string.settings_enable_webhook),
             checked = state.settings.webhookEnabled,
             supportingText = stringResource(R.string.settings_enable_webhook_description),
-            onToggle = viewModel::toggleWebhook
+            onToggle = { enabled ->
+                viewModel.toggleWebhook(enabled)
+                askForLocalNetwork(
+                    enabled && LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.webhookUrl)
+                )
+            }
         )
 
         BufferedSettingsTextField(
             value = state.settings.webhookUrl,
             onCommit = viewModel::updateWebhookUrl,
+            onFinished = { url -> askForLocalNetwork(LocalNetworkPermission.isLikelyLocalEndpoint(url)) },
             label = stringResource(R.string.settings_webhook_url),
             placeholder = { Text(stringResource(R.string.settings_webhook_url_placeholder)) },
             enabled = state.settings.webhookEnabled,
@@ -347,12 +356,18 @@ internal fun IntegrationsSection(state: SettingsUiState, viewModel: SettingsView
             label = stringResource(R.string.settings_ha_enable),
             checked = state.settings.homeAssistantEnabled,
             supportingText = stringResource(R.string.settings_ha_enable_description),
-            onToggle = viewModel::toggleHomeAssistant
+            onToggle = { enabled ->
+                viewModel.toggleHomeAssistant(enabled)
+                askForLocalNetwork(
+                    enabled && LocalNetworkPermission.isLikelyLocalEndpoint(state.settings.homeAssistantBaseUrl)
+                )
+            }
         )
 
         BufferedSettingsTextField(
             value = state.settings.homeAssistantBaseUrl,
             onCommit = viewModel::updateHomeAssistantBaseUrl,
+            onFinished = { url -> askForLocalNetwork(LocalNetworkPermission.isLikelyLocalEndpoint(url)) },
             label = stringResource(R.string.settings_ha_url),
             placeholder = { Text(stringResource(R.string.settings_ha_url_placeholder)) },
             enabled = state.settings.homeAssistantEnabled,
@@ -584,8 +599,32 @@ private fun LocalNetworkAccessNotice(message: String, onResult: () -> Unit) {
     )
 }
 
+/**
+ * Asks for local-network access when called with true, which is when a feature
+ * that needs it was just turned on or given an address. Does nothing where it's
+ * allowed already, and leaves someone who refused twice to the notice above.
+ */
+@Composable
+internal fun rememberLocalNetworkAsk(onAnswer: () -> Unit): (Boolean) -> Unit {
+    val context = LocalContext.current
+    val request = rememberPermissionRequest(
+        LocalNetworkPermission.ACCESS_LOCAL_NETWORK,
+        openSettings = {},
+        onAllowedInSettings = onAnswer,
+        onAnswer = onAnswer
+    )
+    var asks by remember { mutableIntStateOf(0) }
+    // An effect, because leaving a field can also mean leaving the screen, and
+    // Android can't be asked from there any more.
+    LaunchedEffect(asks) {
+        if (asks > 0 && !LocalNetworkPermission.isGranted(context)) request()
+    }
+    return remember { { needed -> if (needed) asks++ } }
+}
+
 @Composable
 internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val askForLocalNetwork = rememberLocalNetworkAsk(viewModel::refreshWakeReadiness)
     val localNetworkPermissionMissing = LocalNetworkPermission.isRuntimeRequired() &&
         state.settings.hueBridgeIp.isNotBlank() &&
         !state.hasLocalNetworkPermission
@@ -600,6 +639,7 @@ internal fun PhilipsHueSection(state: SettingsUiState, viewModel: SettingsViewMo
         BufferedSettingsTextField(
             value = state.settings.hueBridgeIp,
             onCommit = viewModel::updateHueBridgeIp,
+            onFinished = { host -> askForLocalNetwork(HueBridgeClient.sanitiseHost(host) != null) },
             label = stringResource(R.string.settings_hue_ip),
             placeholder = { Text(stringResource(R.string.settings_hue_ip_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
@@ -828,6 +868,7 @@ private fun SunriseLookControls(
  */
 @Composable
 internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val askForLocalNetwork = rememberLocalNetworkAsk(viewModel::refreshWakeReadiness)
     val dirigera by viewModel.dirigeraState.collectAsStateWithLifecycle()
     val settings = state.settings
     val paired = settings.dirigeraAccessToken.isNotBlank()
@@ -848,6 +889,7 @@ internal fun IkeaDirigeraSection(state: SettingsUiState, viewModel: SettingsView
         BufferedSettingsTextField(
             value = settings.dirigeraHubIp,
             onCommit = viewModel::updateDirigeraHubIp,
+            onFinished = { host -> askForLocalNetwork(DirigeraClient.sanitiseHost(host) != null) },
             label = stringResource(R.string.settings_dirigera_ip),
             placeholder = { Text(stringResource(R.string.settings_dirigera_ip_placeholder)) },
             modifier = Modifier.fillMaxWidth(),

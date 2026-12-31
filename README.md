@@ -151,7 +151,7 @@ AlarmClockXtreme asks only when a feature needs access.
 | Microphone, camera, NFC, and activity recognition | Optional voice, Sonar, photo, barcode, tag, walking, and exercise challenges |
 | Do Not Disturb | Optional bedtime and on-call alarm rules |
 | Display over other apps | Optional. Opens the ringing screen on a closed flip phone's cover display. Nothing is ever drawn over another app |
-| Local network (`ACCESS_LOCAL_NETWORK`) | Reaching Hue, DIRIGERA, Home Assistant, and webhooks at home. The app does not list it yet, so Android 17 allows it along with internet access and there is nothing to approve |
+| Local network (`ACCESS_LOCAL_NETWORK`) | Reaching Hue, DIRIGERA, Home Assistant, and webhooks at home. Android 17 asks once, when you set one of them up in Settings |
 | Health Connect | Optional Play-build sleep summaries |
 | SMS (`SEND_SMS`) and phone (`CALL_PHONE`) | Optional Guardian Angel escalation. Once you allow them it texts and calls your contact itself, otherwise it opens a prefilled text and the dialer |
 

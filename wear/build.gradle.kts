@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId = "com.sysadmindoc.alarmclock"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 139
         versionName = "1.17.0"
     }
