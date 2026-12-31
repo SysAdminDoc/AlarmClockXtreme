@@ -43,6 +43,7 @@ import com.sysadmindoc.alarmclock.domain.OnCallDndOverride
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.SnoozeCapOutcome
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozeCutoff
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.domain.SpotifyUriNormalizer
 import com.sysadmindoc.alarmclock.integration.homeassistant.HomeAssistantClient
@@ -340,6 +341,7 @@ class AlarmService : Service() {
         (getSystemService(AUDIO_SERVICE) as? AudioManager)?.let(::AlarmAudioFocus)
     }
     private var flashlightJob: Job? = null
+    private var snoozeCutoffJob: Job? = null
     private var currentSnoozeCount: Int = 0
     private var currentWakeConfirmRefireCount: Int = 0
     // True while the ring in progress is a "Test now" run. Set together with
@@ -907,7 +909,11 @@ class AlarmService : Service() {
                         alarm = missedAlarm,
                         snoozeCount = currentSnoozeCount,
                         autoSnoozeOnTimeoutEnabled = autoSnoozeEnabled,
-                        unansweredRounds = AlarmRuntimeState.unansweredRounds(this@AlarmService, alarmId)
+                        unansweredRounds = AlarmRuntimeState.unansweredRounds(this@AlarmService, alarmId),
+                        pastCutoff = SnoozeCutoff.reached(
+                            snoozeCutoffAt(missedAlarm, currentScheduledAt, testRun),
+                            System.currentTimeMillis()
+                        )
                     )
                 ) {
                     // Detach job reference before delegating to snoozeAlarm so
@@ -977,6 +983,8 @@ class AlarmService : Service() {
                 stopSelf()
             }
         }
+
+        followSnoozeCutoff(alarm, fireId)
 
         // v1.2.0: Backup sound escalation
         if (alarm.backupSoundEnabled && !AlarmHapticController.usesMutedAlarmAudio(alarm)) {
@@ -1152,6 +1160,8 @@ class AlarmService : Service() {
 
         val timeText = displayAlarmTime(alarm)
         val hideLabel = preferencesManager.getCachedSettings().hideAlarmLabelsOnPublicSurfaces
+        val now = System.currentTimeMillis()
+        val cutoffAt = snoozeCutoffAt(alarm, currentScheduledAt, testRun)
 
         return NotificationCompat.Builder(this, CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_alarm)
@@ -1183,13 +1193,22 @@ class AlarmService : Service() {
             .setAutoCancel(false)
             .apply {
                 // Dropped once a challenge alarm has spent its snooze cap, or
-                // when snooze is switched off for this alarm, so the
-                // notification cannot offer a way out the screen refuses.
-                if (SnoozeCapPolicy.canSnooze(alarm, currentSnoozeCount)) {
+                // when snooze is switched off for this alarm or its cutoff has
+                // come, so the notification cannot offer a way out the screen
+                // refuses.
+                if (SnoozeCapPolicy.canSnooze(alarm, currentSnoozeCount) && !SnoozeCutoff.reached(cutoffAt, now)) {
                     addAction(
                         R.drawable.ic_alarm,
-                        SnoozeLength.wholeHours(alarm.snoozeDurationMinutes)
-                            ?.let { hours -> getString(R.string.notif_snooze_action_hours, hours) }
+                        cutoffAt
+                            ?.takeIf { SnoozeCutoff.snoozeEnd(alarm, currentSnoozeCount + 1, now, it) == it }
+                            ?.let {
+                                getString(
+                                    R.string.firing_snooze_until_time,
+                                    AlarmTimeFormatter.format(it, preferencesManager.getCachedSettings().is24HourFormat)
+                                )
+                            }
+                            ?: SnoozeLength.wholeHours(alarm.snoozeDurationMinutes)
+                                ?.let { hours -> getString(R.string.notif_snooze_action_hours, hours) }
                             ?: getString(R.string.notif_snooze_action, alarm.snoozeDurationMinutes),
                         snoozePi
                     )
@@ -1242,6 +1261,31 @@ class AlarmService : Service() {
                 RingForeground.postAlone(this, NOTIFICATION_ID, notification)
             } else {
                 getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification)
+            }
+        }
+    }
+
+    /**
+     * When the ring due at [scheduledAt] may no longer be snoozed, or null. A
+     * test rings at any time of day, so the alarm's cutoff says nothing about it.
+     */
+    private fun snoozeCutoffAt(alarm: Alarm, scheduledAt: Long, testRun: Boolean): Long? =
+        if (testRun) null else AlarmRuntimeState.snoozeCutoffAt(this, alarm, scheduledAt)
+
+    /**
+     * The notification's Snooze button says when it ends once the cutoff trims
+     * it, and goes when the cutoff comes. Nothing else posts it again mid-ring.
+     */
+    private fun followSnoozeCutoff(alarm: Alarm, fireId: String) {
+        snoozeCutoffJob?.cancel()
+        val cutoffAt = snoozeCutoffAt(alarm, currentScheduledAt, currentIsTest) ?: return
+        snoozeCutoffJob = serviceScope.launch {
+            listOf(alarm.snoozeDurationMinutes * 60_000L, 0L).forEach { lead ->
+                val wait = cutoffAt - lead - System.currentTimeMillis()
+                if (wait <= 0L) return@forEach
+                kotlinx.coroutines.delay(wait)
+                if (currentFireId != fireId) return@launch
+                refreshFiringNotification(alarm)
             }
         }
     }
@@ -2354,13 +2398,16 @@ class AlarmService : Service() {
         // by tapping Snooze past the cap, so check before anything is torn
         // down: the alarm has to keep ringing exactly as it was.
         val capped = repository.getById(alarmId)?.sanitized()
+        val askedAt = System.currentTimeMillis()
+        val cutoffAt = capped?.let { snoozeCutoffAt(it, currentScheduledAt, testRun) }
+        val pastCutoff = SnoozeCutoff.reached(cutoffAt, askedAt)
         if (capped != null &&
-            SnoozeCapPolicy.outcomeFor(capped, currentSnoozeCount) == SnoozeCapOutcome.REFUSE
+            SnoozeCapPolicy.outcomeFor(capped, currentSnoozeCount, pastCutoff) == SnoozeCapOutcome.REFUSE
         ) {
             recordIncident(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_SKIPPED,
-                reasonCode = if (capped.snoozeEnabled) "SNOOZE_CAP_REACHED" else "SNOOZE_DISABLED",
+                reasonCode = snoozeRefusalReason(capped, pastCutoff),
                 source = "AlarmService",
                 alarmId = capped.id,
                 testRun = testRun
@@ -2402,11 +2449,13 @@ class AlarmService : Service() {
             // ACTION_DISMISSED when the snooze cap was hit but still fired the
             // "snoozed" webhook — Tasker integrations got the wrong event.
             val webhookEvent: WebhookEvent
-            if (SnoozeCapPolicy.outcomeFor(alarm, currentSnoozeCount) ==
+            if (SnoozeCapPolicy.outcomeFor(alarm, currentSnoozeCount, pastCutoff) ==
                 SnoozeCapOutcome.AUTO_DISMISS
             ) {
-                // Max snoozes reached - treat as dismiss
-                currentSnoozeCount = alarm.maxSnoozeCount
+                // Max snoozes or the cutoff reached - treat as dismiss
+                if (SnoozeCapPolicy.snoozesRemaining(alarm, currentSnoozeCount) == 0) {
+                    currentSnoozeCount = alarm.maxSnoozeCount
+                }
                 recordEvent(alarm, AlarmEvent.ACTION_DISMISSED, testRun = testRun)
                 recordIncident(
                     type = AlarmIncidentEvent.TYPE_USER_ACTION,
@@ -2444,15 +2493,15 @@ class AlarmService : Service() {
                 }
                 currentSnoozeCount = nextSnoozeCount
                 persistSnoozeCount(alarmId, currentSnoozeCount, testRun)
-                val effectiveSnooze = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
-                    SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, currentSnoozeCount)
-                } else customMinutes
                 val snoozeStartedAt = System.currentTimeMillis()
-                val defaultSnoozeEndAt = snoozeStartedAt +
-                    (effectiveSnooze ?: alarm.snoozeDurationMinutes)
-                        .coerceAtLeast(1) * 60_000L
-                val snoozeEndAt = (snoozeAtMillis ?: defaultSnoozeEndAt)
-                    .coerceAtLeast(snoozeStartedAt + 1_000L)
+                val snoozeEndAt = SnoozeCutoff.snoozeEnd(
+                    alarm = alarm,
+                    snoozeNumber = currentSnoozeCount,
+                    now = snoozeStartedAt,
+                    cutoffAt = cutoffAt,
+                    customMinutes = customMinutes,
+                    untilMillis = snoozeAtMillis
+                )
                 val snoozeArmed = outcomes.scheduleSnooze(testRun, alarm, snoozeEndAt) { _, atMillis ->
                     AlarmTestRun.scheduleSnooze(
                         context = this@AlarmService,
@@ -2507,6 +2556,12 @@ class AlarmService : Service() {
         }
         leaveForeground()
         stopSelf()
+    }
+
+    private fun snoozeRefusalReason(alarm: Alarm, pastCutoff: Boolean): String = when {
+        !alarm.snoozeEnabled -> "SNOOZE_DISABLED"
+        pastCutoff -> "SNOOZE_CUTOFF_REACHED"
+        else -> "SNOOZE_CAP_REACHED"
     }
 
     private suspend fun dismissAlarm(
@@ -2704,12 +2759,14 @@ class AlarmService : Service() {
     ) {
         val alarm = repository.getById(alarmId)?.sanitized() ?: return
         val count = AlarmRuntimeState.snoozeCount(this, alarmId)
-        when (SnoozeCapPolicy.outcomeFor(alarm, count)) {
+        val cutoffAt = snoozeCutoffAt(alarm, scheduledAt, testRun = false)
+        val pastCutoff = SnoozeCutoff.reached(cutoffAt, System.currentTimeMillis())
+        when (SnoozeCapPolicy.outcomeFor(alarm, count, pastCutoff)) {
             SnoozeCapOutcome.REFUSE -> {
                 recordIncident(
                     type = AlarmIncidentEvent.TYPE_USER_ACTION,
                     status = AlarmIncidentEvent.STATUS_SKIPPED,
-                    reasonCode = if (alarm.snoozeEnabled) "SNOOZE_CAP_REACHED" else "SNOOZE_DISABLED",
+                    reasonCode = snoozeRefusalReason(alarm, pastCutoff),
                     source = "AlarmService",
                     alarmId = alarm.id,
                     fireId = fireId,
@@ -2729,14 +2786,8 @@ class AlarmService : Service() {
         alarmScheduler.holdNextArmForSnooze(alarm, scheduledAt, wakeCheckRefire = false)
         AlarmRuntimeState.setSnoozeCount(this, alarmId, nextCount)
         AlarmRuntimeState.setUnansweredRounds(this, alarmId, 0)
-        val minutes = if (alarm.progressiveSnooze && customMinutes == null && snoozeAtMillis == null) {
-            SnoozeLength.progressiveMinutes(alarm.snoozeDurationMinutes, nextCount)
-        } else {
-            customMinutes
-        } ?: alarm.snoozeDurationMinutes
         val startedAt = System.currentTimeMillis()
-        val endAt = (snoozeAtMillis ?: (startedAt + minutes.coerceAtLeast(1) * 60_000L))
-            .coerceAtLeast(startedAt + 1_000L)
+        val endAt = SnoozeCutoff.snoozeEnd(alarm, nextCount, startedAt, cutoffAt, customMinutes, snoozeAtMillis)
         if (outcomes.scheduleSnooze(false, alarm, endAt) { _, _ -> false }) {
             SnoozeCountdownReceiver.schedule(
                 context = this,
@@ -3175,6 +3226,8 @@ class AlarmService : Service() {
         restoreBackupSoundVolume()
         flashlightJob?.cancel()
         flashlightJob = null
+        snoozeCutoffJob?.cancel()
+        snoozeCutoffJob = null
         try {
             val cm = getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
             cm.cameraIdList.firstOrNull()?.let { cm.setTorchMode(it, false) }

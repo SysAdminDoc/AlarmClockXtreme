@@ -921,6 +921,33 @@ class AlarmFiringViewModelTest {
         assertEquals(listOf(20, 90), viewModel.snoozeChoices.value)
     }
 
+    @Test
+    fun `snooze goes the moment the cutoff comes, not when the screen opens`() = runTest(dispatcher) {
+        // The cutoff is a clock time, so it lands on a whole minute one to two
+        // minutes from now.
+        val cutoff = java.time.LocalTime.now().plusMinutes(2)
+        val now = java.time.LocalTime.now()
+        coEvery { repository.getById(any()) } returns Alarm(
+            id = 5L,
+            hour = now.hour,
+            minute = now.minute,
+            challengeType = "MATH_EASY",
+            maxSnoozeCount = 0,
+            snoozeCutoffMinute = cutoff.hour * 60 + cutoff.minute
+        )
+        val viewModel = viewModel()
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.snoozeAllowed)
+        assertFalse(viewModel.uiState.value.pastSnoozeCutoff)
+
+        advanceTimeBy(121_000L)
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.snoozeAllowed)
+        assertTrue(viewModel.uiState.value.pastSnoozeCutoff)
+    }
+
     private fun viewModelFor(
         challengeType: String,
         nfcTagId: String = "",

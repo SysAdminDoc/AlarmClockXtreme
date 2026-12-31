@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmCache
+import com.sysadmindoc.alarmclock.domain.SnoozeCutoff
 
 /**
  * Per-occurrence state that has to survive the service being killed and
@@ -184,6 +186,20 @@ object AlarmRuntimeState {
             endedFirstRingAt in 1..scheduledAt -> endedFirstRingAt
         else -> scheduledAt
     }
+
+    /**
+     * When [alarm]'s snooze cutoff falls for the ring at [scheduledAt], counted
+     * from the occurrence's first ring, or null when it has none.
+     */
+    fun snoozeCutoffAt(
+        context: Context,
+        alarm: Alarm,
+        scheduledAt: Long,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Long? = SnoozeCutoff.at(
+        alarm,
+        occurrenceTime(context, alarm.id, scheduledAt).takeIf { it > 0L } ?: nowMillis
+    )
 
     /** Called at each snooze, so every later row of the occurrence finds its first ring. */
     @SuppressLint("ApplySharedPref")

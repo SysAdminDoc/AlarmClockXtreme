@@ -12,6 +12,7 @@ import com.sysadmindoc.alarmclock.domain.LongPressThreshold
 import com.sysadmindoc.alarmclock.domain.NfcScanStep
 import com.sysadmindoc.alarmclock.domain.NfcTagList
 import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
+import com.sysadmindoc.alarmclock.domain.SnoozeCutoff
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
@@ -157,6 +158,10 @@ data class FiringUiState(
     val snoozesUsed: Int = 0,
     val snoozesRemaining: Int? = null,
     val snoozeAllowed: Boolean = true,
+    /** When this ring can no longer be snoozed ("No snoozing after 7:30"), or null. */
+    val snoozeCutoffAt: Long? = null,
+    /** The cutoff has come: Snooze is refused, or ends an alarm with no challenge. */
+    val pastSnoozeCutoff: Boolean = false,
     /** Set when a challenge was swapped out, so the screen can say why. */
     val challengeNotice: String = ""
 ) {
@@ -278,6 +283,7 @@ class AlarmFiringViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val alarmId: Long = savedStateHandle.get<Long>(AlarmScheduler.EXTRA_ALARM_ID) ?: -1
+    private val scheduledAt: Long = savedStateHandle.get<Long>(AlarmScheduler.EXTRA_SCHEDULED_AT) ?: 0L
     private val isTestRun: Boolean = savedStateHandle.get<Boolean>(AlarmTestRun.EXTRA_TEST_RUN) == true
 
     private val earlyDismissUntil: Long =
@@ -511,6 +517,10 @@ class AlarmFiringViewModel @Inject constructor(
         } else {
             AlarmRuntimeState.snoozeCount(appContext, alarm.id)
         }
+        // A test rings at any time of day, so the alarm's cutoff isn't used for it.
+        val cutoffAt = if (isTestRun) null else AlarmRuntimeState.snoozeCutoffAt(appContext, alarm, scheduledAt)
+        val untilCutoff = cutoffAt?.let { it - SNOOZE_CUTOFF_LEAD_MS - System.currentTimeMillis() }
+        val pastCutoff = untilCutoff != null && untilCutoff <= 0L
         _uiState.value = FiringUiState(
             alarm = alarm,
             isTestRun = isTestRun,
@@ -518,7 +528,9 @@ class AlarmFiringViewModel @Inject constructor(
             alarmLoaded = true,
             snoozesUsed = snoozesUsed,
             snoozesRemaining = SnoozeCapPolicy.snoozesRemaining(alarm, snoozesUsed),
-            snoozeAllowed = SnoozeCapPolicy.canSnooze(alarm, snoozesUsed),
+            snoozeAllowed = SnoozeCapPolicy.canSnooze(alarm, snoozesUsed, pastCutoff),
+            snoozeCutoffAt = cutoffAt,
+            pastSnoozeCutoff = pastCutoff,
             challengeNotice = firstChallengeNotice,
             challenge = firstChallenge,
             challengeSolved = adaptedChain.isEmpty(),
@@ -542,6 +554,15 @@ class AlarmFiringViewModel @Inject constructor(
                     cached?.current?.weatherCode ?: 0
                 )
         )
+        if (untilCutoff != null && !pastCutoff) {
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(untilCutoff)
+                _uiState.value = _uiState.value.copy(
+                    pastSnoozeCutoff = true,
+                    snoozeAllowed = SnoozeCapPolicy.canSnooze(alarm, snoozesUsed, pastCutoff = true)
+                )
+            }
+        }
         // #75: the saved forecast only counts for an hour, so after a night
         // there was none and the weather chip stayed empty. Fetch one now.
         if (cached == null) {
@@ -1656,6 +1677,10 @@ class AlarmFiringViewModel @Inject constructor(
         /** Stand-in when the Wi-Fi check cannot run at all. */
         private val WIFI_SUBSTITUTE_CHALLENGE = ChallengeType.MATH_MEDIUM
         private const val PHOTO_READ_TIMEOUT_MILLIS = 3_000L
+
+        // A second before the service refuses, so a snooze sent from the
+        // screen isn't turned down after the screen has closed.
+        private const val SNOOZE_CUTOFF_LEAD_MS = SnoozeCutoff.MIN_SNOOZE_MS + 1_000L
 
         private const val FIRING_WEATHER_ATTEMPTS = 3
         private const val FIRING_WEATHER_WAIT_MILLIS = 10_000L

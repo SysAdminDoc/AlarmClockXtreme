@@ -76,6 +76,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
+import com.sysadmindoc.alarmclock.ui.components.AppTimePickerDialog
 import com.sysadmindoc.alarmclock.ui.components.NfcTagScanButton
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthLabel
 import com.sysadmindoc.alarmclock.ui.components.snoozeLengthShortLabel
@@ -88,6 +89,7 @@ import com.sysadmindoc.alarmclock.ui.references.savedReferenceTitle
 import com.sysadmindoc.alarmclock.ui.references.savedReferenceValueLabel
 import com.sysadmindoc.alarmclock.ui.ringtone.RingtonePickerSheet
 import com.sysadmindoc.alarmclock.ui.theme.*
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.LocationHelper
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.worker.GuardianEscalationPolicy
@@ -204,6 +206,8 @@ internal fun LazyListScope.alarmEditDismissSections(
                 stringResource(R.string.alarm_edit_snooze_limit_hint),
                 tone = HintTone.Neutral
             )
+
+            SnoozeCutoffRows(state = state, onCutoffChange = viewModel::updateSnoozeCutoff)
         } else {
             SettingsHint(
                 stringResource(R.string.alarm_edit_snooze_off_hint),
@@ -747,6 +751,59 @@ internal fun LazyListScope.alarmEditDismissSections(
     }
 
 }
+
+/** "No snoozing after 7:30": off, or a clock time picked here. */
+@Composable
+private fun SnoozeCutoffRows(state: AlarmEditUiState, onCutoffChange: (Int) -> Unit) {
+    val cutoff = state.snoozeCutoffMinute
+    val hasCutoff = cutoff != Alarm.NO_SNOOZE_CUTOFF
+    val alarmMinute = state.hour * 60 + state.minute
+    var showPicker by remember { mutableStateOf(false) }
+    SettingsRow(
+        label = stringResource(R.string.alarm_edit_snooze_cutoff),
+        trailing = {
+            Switch(
+                checked = hasCutoff,
+                onCheckedChange = { on ->
+                    onCutoffChange(
+                        if (on) (alarmMinute + DEFAULT_SNOOZE_CUTOFF_LEAD_MINUTES) % 1_440 else Alarm.NO_SNOOZE_CUTOFF
+                    )
+                },
+                colors = appSwitchColors()
+            )
+        }
+    )
+    if (!hasCutoff) return
+    val cutoffText = AlarmTimeFormatter.format(cutoff / 60, cutoff % 60, state.is24HourFormat)
+    SettingsRow(label = stringResource(R.string.alarm_edit_snooze_cutoff_time)) {
+        SettingsValueButton(label = cutoffText, onClick = { showPicker = true })
+    }
+    SettingsHint(
+        stringResource(R.string.alarm_edit_snooze_cutoff_hint),
+        tone = HintTone.Neutral
+    )
+    if (cutoff < alarmMinute && state.solarOffsetMinutes == 0) {
+        SettingsHint(
+            stringResource(R.string.alarm_edit_snooze_cutoff_next_day, cutoffText),
+            tone = HintTone.Warning
+        )
+    }
+    if (showPicker) {
+        AppTimePickerDialog(
+            title = stringResource(R.string.alarm_edit_snooze_cutoff_time),
+            hour = cutoff / 60,
+            minute = cutoff % 60,
+            is24Hour = state.is24HourFormat,
+            onPick = { hour, minute ->
+                onCutoffChange(hour * 60 + minute)
+                showPicker = false
+            },
+            onDismiss = { showPicker = false }
+        )
+    }
+}
+
+private const val DEFAULT_SNOOZE_CUTOFF_LEAD_MINUTES = 30
 
 /**
  * Label for the per-alarm snooze cap. 0 is stored as "no limit".

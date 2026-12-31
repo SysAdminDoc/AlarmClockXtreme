@@ -136,6 +136,10 @@
     <!-- Alarm firing screen -->
     <plurals name="firing_snoozes_left"><item quantity="one">%1$d snooze left</item><item quantity="other">%1$d snoozes left</item></plurals>
     <string name="firing_snoozes_none_left">No snoozes left. Solve the challenge to stop the alarm.</string>
+    <string name="firing_snooze_cutoff_note">No snoozing after %1$s.</string>
+    <string name="firing_snooze_cutoff_ends">No snoozing after %1$s, so Snooze stops the alarm now.</string>
+    <string name="firing_snooze_cutoff_passed">No snoozing after %1$s. Solve the challenge to stop the alarm.</string>
+    <string name="firing_snooze_until_time">Snooze until %1$s</string>
     <string name="firing_snooze_hint">Long-press Snooze for exact minutes, or choose a clock time. Your saved default stays unchanged.</string>
     <string name="firing_exact_snooze">Exact snooze</string>
     <string name="firing_exact_snooze_hint">Applies once to this alarm.</string>
@@ -705,6 +709,10 @@
     <string name="alarm_edit_snooze_limit">Snooze limit</string>
     <string name="alarm_edit_snooze_limit_unlimited">Unlimited</string>
     <string name="alarm_edit_snooze_limit_hint">After the last snooze the alarm stops. On an alarm with a dismiss challenge it keeps ringing until you solve the challenge.</string>
+    <string name="alarm_edit_snooze_cutoff">Stop snoozing at a set time</string>
+    <string name="alarm_edit_snooze_cutoff_time">No snoozing after</string>
+    <string name="alarm_edit_snooze_cutoff_hint">A snooze that would run past this time ends at it. After that, Snooze stops the alarm, and an alarm with a dismiss challenge rings until you solve it.</string>
+    <string name="alarm_edit_snooze_cutoff_next_day">%1$s is earlier than this alarm, so it means %1$s the next day.</string>
     <string name="alarm_edit_snooze_enabled">Allow snooze</string>
     <string name="alarm_edit_snooze_off_hint">With snooze off, the button, swipes, flips, covering the phone, volume keys and the notification all leave this alarm ringing until you dismiss it.</string>
     <plurals name="alarm_edit_snooze_limit_value"><item quantity="one">%1$d snooze</item><item quantity="other">%1$d snoozes</item></plurals>

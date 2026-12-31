@@ -104,6 +104,10 @@
         <item quantity="other">残りスヌーズ回数: %1$d回</item>
     </plurals>
     <string name="firing_snoozes_none_left">スヌーズは残っていません。チャレンジを解いて停止してください。</string>
+    <string name="firing_snooze_cutoff_note">%1$s以降はスヌーズできません。</string>
+    <string name="firing_snooze_cutoff_ends">%1$s以降はスヌーズできません。スヌーズを押すとアラームが停止します。</string>
+    <string name="firing_snooze_cutoff_passed">%1$s以降はスヌーズできません。チャレンジを解いて停止してください。</string>
+    <string name="firing_snooze_until_time">%1$sまでスヌーズ</string>
     <string name="firing_snooze_hint">長押しで分数を指定するか、時刻を選択。デフォルト設定は変わりません。</string>
     <string name="firing_exact_snooze">正確なスヌーズ</string>
     <string name="firing_exact_snooze_hint">1回だけ適用します。</string>
@@ -673,6 +677,10 @@
     <string name="alarm_edit_snooze_limit">スヌーズ制限</string>
     <string name="alarm_edit_snooze_limit_unlimited">無制限</string>
     <string name="alarm_edit_snooze_limit_hint">最後のスヌーズ後に停止。チャレンジ付きなら解くまで鳴り続けます。</string>
+    <string name="alarm_edit_snooze_cutoff">決めた時刻でスヌーズを終える</string>
+    <string name="alarm_edit_snooze_cutoff_time">スヌーズできる最終時刻</string>
+    <string name="alarm_edit_snooze_cutoff_hint">この時刻を過ぎるスヌーズは、この時刻で終わります。それ以降はスヌーズを押すとアラームが停止します。停止チャレンジがあるアラームは、解くまで鳴り続けます。</string>
+    <string name="alarm_edit_snooze_cutoff_next_day">%1$sはこのアラームより前の時刻なので、翌日の%1$sになります。</string>
     <string name="alarm_edit_snooze_enabled">スヌーズを許可</string>
     <string name="alarm_edit_snooze_off_hint">スヌーズをオフにすると、ボタン、スワイプ、裏返し、覆う操作、音量キー、通知のどれでもスヌーズできず、停止するまで鳴り続けます。</string>
     <plurals name="alarm_edit_snooze_limit_value">

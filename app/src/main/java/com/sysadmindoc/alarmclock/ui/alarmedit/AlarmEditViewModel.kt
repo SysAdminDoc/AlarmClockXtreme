@@ -624,6 +624,11 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(maxSnoozeCount = count.coerceAtLeast(0))
     }
 
+    /** Minute of the day no snooze may end past, or [Alarm.NO_SNOOZE_CUTOFF]. */
+    fun updateSnoozeCutoff(minute: Int) {
+        _uiState.value = _uiState.value.copy(snoozeCutoffMinute = minute)
+    }
+
     fun updateChallengeType(type: String) {
         _uiState.value = _uiState.value.copy(challengeType = type)
     }

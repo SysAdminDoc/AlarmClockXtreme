@@ -906,10 +906,10 @@ class AlarmFiringActivity : ComponentActivity() {
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_SKIPPED,
-                reasonCode = if (state.alarm?.snoozeEnabled == false) {
-                    "UI_SNOOZE_REFUSED_DISABLED"
-                } else {
-                    "UI_SNOOZE_REFUSED_CAP"
+                reasonCode = when {
+                    state.alarm?.snoozeEnabled == false -> "UI_SNOOZE_REFUSED_DISABLED"
+                    state.pastSnoozeCutoff -> "UI_SNOOZE_REFUSED_CUTOFF"
+                    else -> "UI_SNOOZE_REFUSED_CAP"
                 }
             )
             return

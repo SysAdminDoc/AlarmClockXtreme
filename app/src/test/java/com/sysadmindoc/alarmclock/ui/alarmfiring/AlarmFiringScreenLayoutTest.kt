@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring
 
 import android.app.Application
+import android.text.format.DateFormat
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -19,6 +20,7 @@ import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.ChallengeType
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -131,6 +133,47 @@ class AlarmFiringScreenLayoutTest {
         composeRule.onNodeWithText(context.getString(R.string.early_dismiss_not_now)).performClick()
         assertTrue(left)
     }
+
+    @Test
+    fun `lengths that would run past the snooze cutoff are not offered`() {
+        val cutoffAt = System.currentTimeMillis() + 20 * 60_000L + 30_000L
+        showScreen(solvedState.copy(snoozeCutoffAt = cutoffAt))
+
+        composeRule.onNodeWithText(context.getString(R.string.firing_minutes_short, 15)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 30)).assertCountEquals(0)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_hours_short, 1)).assertCountEquals(0)
+        composeRule.onNodeWithText(context.getString(R.string.firing_snooze_cutoff_note, clock(cutoffAt)))
+            .assertExists()
+    }
+
+    @Test
+    fun `the last snooze before the cutoff says when it ends`() {
+        val cutoffAt = System.currentTimeMillis() + 4 * 60_000L
+        showScreen(solvedState.copy(snoozeCutoffAt = cutoffAt))
+
+        assertWhollyOnScreen(context.getString(R.string.firing_snooze_until_time, clock(cutoffAt)))
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_minutes_short, 5)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a challenge alarm past its cutoff says why Snooze is off`() {
+        val cutoffAt = System.currentTimeMillis() - 60_000L
+        var snoozed = false
+        showScreen(
+            unsolvedState.copy(snoozeCutoffAt = cutoffAt, pastSnoozeCutoff = true, snoozeAllowed = false),
+            onSnooze = { snoozed = true }
+        )
+
+        composeRule.onAllNodesWithText(
+            context.getString(R.string.firing_snooze_cutoff_passed, clock(cutoffAt))
+        ).onFirst().assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.firing_snooze_for_minutes, 10)).performClick()
+        assertEquals(false, snoozed)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_choose_snooze)).assertCountEquals(0)
+    }
+
+    private fun clock(atMillis: Long): String =
+        AlarmTimeFormatter.format(atMillis, DateFormat.is24HourFormat(context))
 
     @Test
     fun `a solved alarm shows its label, Dismiss and Snooze without scrolling`() {

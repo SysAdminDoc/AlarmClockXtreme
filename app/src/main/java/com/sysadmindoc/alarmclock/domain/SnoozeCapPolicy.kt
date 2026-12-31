@@ -7,10 +7,10 @@ enum class SnoozeCapOutcome {
     /** Snooze normally. */
     SNOOZE,
 
-    /** The cap is spent and the alarm has no dismiss challenge, so stop it. */
+    /** No snooze is left and the alarm has no dismiss challenge, so stop it. */
     AUTO_DISMISS,
 
-    /** The cap is spent but the alarm is challenge-protected, so keep ringing. */
+    /** No snooze is left but the alarm is challenge-protected, so keep ringing. */
     REFUSE
 }
 
@@ -53,9 +53,12 @@ object SnoozeCapPolicy {
         else -> (alarm.maxSnoozeCount - snoozeCount.coerceAtLeast(0)).coerceAtLeast(0)
     }
 
-    /** True when the user may still snooze after [snoozeCount] snoozes. */
-    fun canSnooze(alarm: Alarm, snoozeCount: Int): Boolean =
-        outcomeFor(alarm, snoozeCount) != SnoozeCapOutcome.REFUSE
+    /**
+     * True when the user may still snooze after [snoozeCount] snoozes.
+     * [pastCutoff] is [SnoozeCutoff.reached] for this ring.
+     */
+    fun canSnooze(alarm: Alarm, snoozeCount: Int, pastCutoff: Boolean = false): Boolean =
+        outcomeFor(alarm, snoozeCount, pastCutoff) != SnoozeCapOutcome.REFUSE
 
     /**
      * True when an unanswered alarm hitting auto-silence should automatically
@@ -68,20 +71,23 @@ object SnoozeCapPolicy {
         alarm: Alarm,
         snoozeCount: Int,
         autoSnoozeOnTimeoutEnabled: Boolean,
-        unansweredRounds: Int = 0
+        unansweredRounds: Int = 0,
+        pastCutoff: Boolean = false
     ): Boolean = autoSnoozeOnTimeoutEnabled &&
-        outcomeFor(alarm, snoozeCount) == SnoozeCapOutcome.SNOOZE &&
+        outcomeFor(alarm, snoozeCount, pastCutoff) == SnoozeCapOutcome.SNOOZE &&
         (isCapped(alarm) || unansweredRounds < MAX_UNANSWERED_ROUNDS)
 
     /**
      * With snooze switched off every request is refused, never turned into a
      * dismiss: a flip, a volume key or a notification tap must not stop an
-     * alarm the user set up to have no snooze at all.
+     * alarm the user set up to have no snooze at all. A ring past its cutoff
+     * ([pastCutoff]) has no snoozes left, whatever its count says.
      */
-    fun outcomeFor(alarm: Alarm, snoozeCount: Int): SnoozeCapOutcome {
+    fun outcomeFor(alarm: Alarm, snoozeCount: Int, pastCutoff: Boolean = false): SnoozeCapOutcome {
         if (!alarm.snoozeEnabled) return SnoozeCapOutcome.REFUSE
         val next = snoozeCount.coerceAtLeast(0) + 1
-        if (!isCapped(alarm) || next <= alarm.maxSnoozeCount) return SnoozeCapOutcome.SNOOZE
+        val hasSnoozeLeft = !isCapped(alarm) || next <= alarm.maxSnoozeCount
+        if (hasSnoozeLeft && !pastCutoff) return SnoozeCapOutcome.SNOOZE
         return if (hasDismissGate(alarm)) {
             SnoozeCapOutcome.REFUSE
         } else {
