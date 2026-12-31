@@ -46,6 +46,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -53,7 +54,6 @@ import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Download
@@ -1364,7 +1364,7 @@ private fun SettingsCategoryHome(
                         modifier = Modifier.weight(1f)
                     )
                     Icon(
-                        imageVector = Icons.Default.ChevronRight,
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = TextMuted,
                         modifier = Modifier.size(20.dp)
@@ -1677,7 +1677,7 @@ internal fun SettingsActionRow(
                             overflow = TextOverflow.Ellipsis
                         )
                         Icon(
-                            Icons.Default.ChevronRight,
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = if (enabled) TextMuted else TextMuted.copy(alpha = 0.5f),
                             modifier = Modifier.size(20.dp)
@@ -1817,7 +1817,7 @@ private fun UtilityShortcutCard(
                     Text(description, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = TextMuted)
         }
     }
 }

@@ -196,53 +196,55 @@ fun MemoryPatternChallengeView(
         )
 
         // Bigger grids (#80) shrink their tiles to fit the card.
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            val tileSize = ((maxWidth - 8.dp * (challenge.gridSize - 1)) / challenge.gridSize)
-                .coerceAtMost(80.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (row in 0 until challenge.gridSize) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (col in 0 until challenge.gridSize) {
-                            val index = row * challenge.gridSize + col
-                            val isLit = index in lit
-                            val number = when {
-                                !isLit -> null
-                                phase == MemoryPhase.SHOWING -> showingStep + 1
-                                phase == MemoryPhase.INPUT -> tapOrder[index]
-                                else -> null
-                            }
+        LeftToRight {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                val tileSize = ((maxWidth - 8.dp * (challenge.gridSize - 1)) / challenge.gridSize)
+                    .coerceAtMost(80.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (row in 0 until challenge.gridSize) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (col in 0 until challenge.gridSize) {
+                                val index = row * challenge.gridSize + col
+                                val isLit = index in lit
+                                val number = when {
+                                    !isLit -> null
+                                    phase == MemoryPhase.SHOWING -> showingStep + 1
+                                    phase == MemoryPhase.INPUT -> tapOrder[index]
+                                    else -> null
+                                }
 
-                            val tileColor = when {
-                                isLit && phase == MemoryPhase.SHOWING -> MEMORY_SHOWN_TILE
-                                isLit && phase == MemoryPhase.INPUT -> MEMORY_TAPPED_TILE
-                                isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
-                                else -> SurfaceCard
-                            }
+                                val tileColor = when {
+                                    isLit && phase == MemoryPhase.SHOWING -> MEMORY_SHOWN_TILE
+                                    isLit && phase == MemoryPhase.INPUT -> MEMORY_TAPPED_TILE
+                                    isLit && phase == MemoryPhase.WRONG -> AccentRed.copy(alpha = 0.48f)
+                                    else -> SurfaceCard
+                                }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(tileSize)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(tileColor)
-                                    .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) }
-                                    .semantics {
-                                        contentDescription = tileNames[index]
-                                        if (phase == MemoryPhase.INPUT && number != null) {
-                                            stateDescription = number.toString()
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (number != null) {
-                                    Text(
-                                        text = number.toString(),
-                                        color = accentForeground(tileColor),
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 24.sp
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .size(tileSize)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(tileColor)
+                                        .clickable(enabled = phase == MemoryPhase.INPUT) { onTapTile(index) }
+                                        .semantics {
+                                            contentDescription = tileNames[index]
+                                            if (phase == MemoryPhase.INPUT && number != null) {
+                                                stateDescription = number.toString()
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (number != null) {
+                                        Text(
+                                            text = number.toString(),
+                                            color = accentForeground(tileColor),
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 24.sp
+                                        )
+                                    }
                                 }
                             }
                         }

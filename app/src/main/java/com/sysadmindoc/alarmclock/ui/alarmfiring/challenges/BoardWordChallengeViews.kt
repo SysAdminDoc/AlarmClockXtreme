@@ -316,63 +316,65 @@ fun WordleChallengeView(
             )
         }
 
-        BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val tileSize = challengeCellSize(maxWidth, count = 5, gap = 6.dp, max = 48.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                (0 until challenge.maxGuesses).forEach { row ->
-                    val guess = guesses.getOrNull(row)
-                    val tileStates = if (guess != null) computeWordleTileStates(guess, challenge.target) else null
-                    val isCurrentRow = row == guesses.size && !gameOver
+        LeftToRight {
+            BoxWithConstraints(contentAlignment = Alignment.Center) {
+                val tileSize = challengeCellSize(maxWidth, count = 5, gap = 6.dp, max = 48.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (0 until challenge.maxGuesses).forEach { row ->
+                        val guess = guesses.getOrNull(row)
+                        val tileStates = if (guess != null) computeWordleTileStates(guess, challenge.target) else null
+                        val isCurrentRow = row == guesses.size && !gameOver
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        (0 until 5).forEach { col ->
-                            val guessedCh = guess?.getOrNull(col) ?: ' '
-                            val displayCh = if (isCurrentRow) currentInput.getOrNull(col) ?: ' ' else guessedCh
-                            val state = tileStates?.getOrNull(col)
-                            val bgColor = when (state) {
-                                WordleLetterState.CORRECT -> WORDLE_CORRECT
-                                WordleLetterState.PRESENT -> WORDLE_PRESENT
-                                WordleLetterState.ABSENT  -> WORDLE_ABSENT
-                                null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
-                            }
-                            val borderColor = when {
-                                state != null -> Color.Transparent
-                                isCurrentRow  -> AccentBlue.copy(alpha = 0.6f)
-                                else          -> TextMuted.copy(alpha = 0.3f)
-                            }
-                            // Letter state is also signalled by color (green/yellow/dim),
-                            // so expose it to TalkBack / colorblind users as text instead of
-                            // relying on the tile background alone.
-                            val tileDescription = when {
-                                displayCh == ' ' -> stringResource(R.string.alarmfiring_empty)
-                                state == WordleLetterState.CORRECT -> stringResource(R.string.alarmfiring_correct_position, displayCh)
-                                state == WordleLetterState.PRESENT -> stringResource(R.string.alarmfiring_in_the_word_wrong_position, displayCh)
-                                state == WordleLetterState.ABSENT -> stringResource(R.string.alarmfiring_not_in_the_word, displayCh)
-                                else -> "$displayCh"
-                            }
-                            Card(
-                                modifier = Modifier
-                                    .size(tileSize)
-                                    .clearAndSetSemantics { contentDescription = tileDescription },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = bgColor),
-                                border = BorderStroke(1.dp, borderColor)
-                            ) {
-                                Box(
-                                    modifier = Modifier.size(tileSize),
-                                    contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            (0 until 5).forEach { col ->
+                                val guessedCh = guess?.getOrNull(col) ?: ' '
+                                val displayCh = if (isCurrentRow) currentInput.getOrNull(col) ?: ' ' else guessedCh
+                                val state = tileStates?.getOrNull(col)
+                                val bgColor = when (state) {
+                                    WordleLetterState.CORRECT -> WORDLE_CORRECT
+                                    WordleLetterState.PRESENT -> WORDLE_PRESENT
+                                    WordleLetterState.ABSENT  -> WORDLE_ABSENT
+                                    null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
+                                }
+                                val borderColor = when {
+                                    state != null -> Color.Transparent
+                                    isCurrentRow  -> AccentBlue.copy(alpha = 0.6f)
+                                    else          -> TextMuted.copy(alpha = 0.3f)
+                                }
+                                // Letter state is also signalled by color (green/yellow/dim),
+                                // so expose it to TalkBack / colorblind users as text instead of
+                                // relying on the tile background alone.
+                                val tileDescription = when {
+                                    displayCh == ' ' -> stringResource(R.string.alarmfiring_empty)
+                                    state == WordleLetterState.CORRECT -> stringResource(R.string.alarmfiring_correct_position, displayCh)
+                                    state == WordleLetterState.PRESENT -> stringResource(R.string.alarmfiring_in_the_word_wrong_position, displayCh)
+                                    state == WordleLetterState.ABSENT -> stringResource(R.string.alarmfiring_not_in_the_word, displayCh)
+                                    else -> "$displayCh"
+                                }
+                                Card(
+                                    modifier = Modifier
+                                        .size(tileSize)
+                                        .clearAndSetSemantics { contentDescription = tileDescription },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = CardDefaults.cardColors(containerColor = bgColor),
+                                    border = BorderStroke(1.dp, borderColor)
                                 ) {
-                                    if (displayCh != ' ') {
-                                        Text(
-                                            text = displayCh.toString(),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (state != null) accentForeground(bgColor) else TextSecondary
-                                        )
+                                    Box(
+                                        modifier = Modifier.size(tileSize),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (displayCh != ' ') {
+                                            Text(
+                                                text = displayCh.toString(),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (state != null) accentForeground(bgColor) else TextSecondary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -438,26 +440,28 @@ fun SpotDifferenceChallengeView(
     ) {
         ChallengeSupportText(stringResource(R.string.challenge_find_one_tile_changed_right))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DifferenceGrid(
-                title = stringResource(R.string.challenge_original),
-                modifier = Modifier.weight(1f),
-                gridSize = challenge.gridSize,
-                tiles = challenge.baseTiles,
-                enabled = false,
-                onPick = {}
-            )
-            DifferenceGrid(
-                title = stringResource(R.string.challenge_changed),
-                modifier = Modifier.weight(1f),
-                gridSize = challenge.gridSize,
-                tiles = changedTiles,
-                enabled = true,
-                onPick = onPick
-            )
+        LeftToRight {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DifferenceGrid(
+                    title = stringResource(R.string.challenge_original),
+                    modifier = Modifier.weight(1f),
+                    gridSize = challenge.gridSize,
+                    tiles = challenge.baseTiles,
+                    enabled = false,
+                    onPick = {}
+                )
+                DifferenceGrid(
+                    title = stringResource(R.string.challenge_changed),
+                    modifier = Modifier.weight(1f),
+                    gridSize = challenge.gridSize,
+                    tiles = changedTiles,
+                    enabled = true,
+                    onPick = onPick
+                )
+            }
         }
 
         if (wrongAttempts > 0) {
@@ -586,35 +590,37 @@ internal val CHESS_DARK_SQUARE = SurfaceDark
 private fun ChessBoard(board: List<String>) {
     // Everything here is sized in dp: letters that grew with the text size
     // would outgrow their squares.
-    BoxWithConstraints(contentAlignment = Alignment.Center) {
-        val labelWidth = 16.dp
-        val square = challengeCellSize(maxWidth - labelWidth, count = 8, gap = 0.dp, max = 34.dp)
-        Column {
-            board.chunked(8).forEachIndexed { rowIndex, row ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ChessLetter("${8 - rowIndex}", TextSecondary, 11.dp, Modifier.width(labelWidth))
-                    row.forEachIndexed { columnIndex, piece ->
-                        val light = (rowIndex + columnIndex) % 2 == 0
-                        Box(
-                            modifier = Modifier
-                                .size(square)
-                                .background(if (light) CHESS_LIGHT_SQUARE else CHESS_DARK_SQUARE),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (piece != ".") {
-                                ChessLetter(
-                                    text = piece,
-                                    color = if (piece[0].isUpperCase()) TextPrimary else AccentRed,
-                                    size = square * 0.55f
-                                )
+    LeftToRight {
+        BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val labelWidth = 16.dp
+            val square = challengeCellSize(maxWidth - labelWidth, count = 8, gap = 0.dp, max = 34.dp)
+            Column {
+                board.chunked(8).forEachIndexed { rowIndex, row ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChessLetter("${8 - rowIndex}", TextSecondary, 11.dp, Modifier.width(labelWidth))
+                        row.forEachIndexed { columnIndex, piece ->
+                            val light = (rowIndex + columnIndex) % 2 == 0
+                            Box(
+                                modifier = Modifier
+                                    .size(square)
+                                    .background(if (light) CHESS_LIGHT_SQUARE else CHESS_DARK_SQUARE),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (piece != ".") {
+                                    ChessLetter(
+                                        text = piece,
+                                        color = if (piece[0].isUpperCase()) TextPrimary else AccentRed,
+                                        size = square * 0.55f
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-            Row(modifier = Modifier.padding(start = labelWidth, top = 4.dp)) {
-                ('a'..'h').forEach { file ->
-                    ChessLetter(file.toString(), TextSecondary, 11.dp, Modifier.width(square))
+                Row(modifier = Modifier.padding(start = labelWidth, top = 4.dp)) {
+                    ('a'..'h').forEach { file ->
+                        ChessLetter(file.toString(), TextSecondary, 11.dp, Modifier.width(square))
+                    }
                 }
             }
         }

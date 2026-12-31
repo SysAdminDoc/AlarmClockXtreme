@@ -3,7 +3,6 @@ package com.sysadmindoc.alarmclock.ui.alarmfiring.challenges
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.RepeatMode
@@ -54,7 +53,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
@@ -135,59 +133,61 @@ fun MazeChallengeView(
             AppStatusChip(label = stringResource(R.string.challenge_exit), color = AccentRed)
         }
 
-        BoxWithConstraints(contentAlignment = Alignment.Center) {
-            val cellSize = challengeCellSize(maxWidth, count = size, gap = 4.dp, max = 52.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (row in 0 until size) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (col in 0 until size) {
-                            val idx = row * size + col
-                            val isWall = idx in challenge.walls
-                            val isStart = idx == challenge.startPos
-                            val isEnd = idx == challenge.endPos
-                            val isCurrent = idx == currentPos
-                            val isInvalidFlash = idx == invalidFlashIdx
-                            val cellName = gridCellName(idx, size)
-                            val cellState = when {
-                                isWall -> stringResource(R.string.challenge_maze_wall)
-                                isCurrent -> stringResource(R.string.challenge_position)
-                                isStart -> stringResource(R.string.challenge_start)
-                                isEnd -> stringResource(R.string.challenge_exit)
-                                else -> null
-                            }
+        LeftToRight {
+            BoxWithConstraints(contentAlignment = Alignment.Center) {
+                val cellSize = challengeCellSize(maxWidth, count = size, gap = 4.dp, max = 52.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (row in 0 until size) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (col in 0 until size) {
+                                val idx = row * size + col
+                                val isWall = idx in challenge.walls
+                                val isStart = idx == challenge.startPos
+                                val isEnd = idx == challenge.endPos
+                                val isCurrent = idx == currentPos
+                                val isInvalidFlash = idx == invalidFlashIdx
+                                val cellName = gridCellName(idx, size)
+                                val cellState = when {
+                                    isWall -> stringResource(R.string.challenge_maze_wall)
+                                    isCurrent -> stringResource(R.string.challenge_position)
+                                    isStart -> stringResource(R.string.challenge_start)
+                                    isEnd -> stringResource(R.string.challenge_exit)
+                                    else -> null
+                                }
 
-                            val bgColor = when {
-                                isInvalidFlash -> AccentRed.copy(alpha = 0.38f)
-                                isWall -> MAZE_WALL
-                                isCurrent -> AccentBlue
-                                isStart -> DismissGreen
-                                isEnd -> AccentRed
-                                else -> MAZE_PATH
-                            }
+                                val bgColor = when {
+                                    isInvalidFlash -> AccentRed.copy(alpha = 0.38f)
+                                    isWall -> MAZE_WALL
+                                    isCurrent -> AccentBlue
+                                    isStart -> DismissGreen
+                                    isEnd -> AccentRed
+                                    else -> MAZE_PATH
+                                }
 
-                            Box(
-                                modifier = Modifier
-                                    .size(cellSize)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(bgColor)
-                                    .clickable(enabled = !isWall) {
-                                        if (!isAdjacent(currentPos, idx)) {
-                                            invalidFlashIdx = idx
-                                            refusedCell = idx
-                                        } else {
-                                            onTapCell(idx)
+                                Box(
+                                    modifier = Modifier
+                                        .size(cellSize)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(bgColor)
+                                        .clickable(enabled = !isWall) {
+                                            if (!isAdjacent(currentPos, idx)) {
+                                                invalidFlashIdx = idx
+                                                refusedCell = idx
+                                            } else {
+                                                onTapCell(idx)
+                                            }
                                         }
+                                        .semantics {
+                                            contentDescription = cellName
+                                            cellState?.let { stateDescription = it }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    when {
+                                        isCurrent -> Icon(Icons.Default.Person, contentDescription = null, tint = accentForeground(AccentBlue), modifier = Modifier.size(22.dp))
+                                        isStart -> Text(stringResource(R.string.challenge_s), color = accentForeground(DismissGreen), fontWeight = FontWeight.Bold)
+                                        isEnd -> Text(stringResource(R.string.challenge_e), color = accentForeground(AccentRed), fontWeight = FontWeight.Bold)
                                     }
-                                    .semantics {
-                                        contentDescription = cellName
-                                        cellState?.let { stateDescription = it }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                when {
-                                    isCurrent -> Icon(Icons.Default.Person, contentDescription = null, tint = accentForeground(AccentBlue), modifier = Modifier.size(22.dp))
-                                    isStart -> Text(stringResource(R.string.challenge_s), color = accentForeground(DismissGreen), fontWeight = FontWeight.Bold)
-                                    isEnd -> Text(stringResource(R.string.challenge_e), color = accentForeground(AccentRed), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -213,13 +213,12 @@ private fun openWays(challenge: Challenge.MazeChallenge, position: Int): List<In
     val size = challenge.gridSize
     val row = position / size
     val col = position % size
-    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
     fun open(r: Int, c: Int) = r in 0 until size && c in 0 until size && (r * size + c) !in challenge.walls
     return buildList {
         if (open(row - 1, col)) add(R.string.challenge_maze_up)
         if (open(row + 1, col)) add(R.string.challenge_maze_down)
-        if (open(row, if (mirrored) col + 1 else col - 1)) add(R.string.challenge_maze_left)
-        if (open(row, if (mirrored) col - 1 else col + 1)) add(R.string.challenge_maze_right)
+        if (open(row, col - 1)) add(R.string.challenge_maze_left)
+        if (open(row, col + 1)) add(R.string.challenge_maze_right)
     }
 }
 
