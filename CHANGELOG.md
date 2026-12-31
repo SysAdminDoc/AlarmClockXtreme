@@ -51,6 +51,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - The Windy radar card loads over HTTPS only and keeps third-party cookies out. A link inside it that leads away from the radar opens in your browser.
 - Before using a new YouTube download engine, the app checks it against the checksum published with that release, and two updates can't run at once.
 - The YouTube engine trusts the phone's own list of website certificates now, minus emSign ECC Root CA - G3, after keys of authorities under it were stolen. Before, it carried a list from 2025 that still trusted that one.
+- The privacy policy covers Home Assistant, the YouTube engine's updates from GitHub, Android 17's local network permission and what Google's ML Kit sends from the Play build.
 - Security dependency updates: Play builds now pin Mozilla Rhino `1.9.3` and Jackson `2.23.1`, and both flavors pin Guava `33.8.0-android`, clearing newly disclosed advisories.
 - Updated Media3 ExoPlayer to `1.11.2` for improved alarm audio underrun grace periods and consistent PCM buffering.
 - Each kind of notification has its own status bar icon now: the next alarm, snooze, timer, bedtime, the wake-up check, the sunrise, monthly reminders, the smart alarm, sleep sounds, Guardian Angel, updates and warnings. Before, almost all of them showed the same alarm clock.
@@ -65,6 +66,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - Snoozing an alarm with sunrise lights dropped the lamps back to 1% and faded them up all over again. They stay as they are now, and a snooze long enough for a whole sunrise still gets its own (#63).
 - A smart alarm could end a snooze early when it noticed movement. A snoozed alarm rings when it said it would.
 - A one-time alarm ended early, by a smart wake or from its snooze, left its sunrise running. The lights stop with the alarm now, like they do for a repeating one.
+- "What's next" on the What's new screen opened the top of the README instead of the roadmap.
 - When a busy phone kept an alarm's sound from starting in time and the backup tone took over, the stalled player got shut down twice and kept receiving fade-in steps after it was gone. It now ignores anything sent after it stops.
 - An alarm on a built-in tone said "Custom tone" in the editor's summary and "Custom ringtone" when someone opened a shared link to it. Both now say it's a built-in tone, and a shared alarm on one of the new built-in sounds no longer warns that its sound might be missing.
 - Hardened the wake-up check prompt and full-screen alarm fallback against Android 16 silent auto-grouping by assigning explicit unique notification groups with `GROUP_ALERT_ALL`, and isolated `WakeConfirmActivity` in its own `singleInstance` lock-screen task with `showOnLockScreen`, `FLAG_KEEP_SCREEN_ON`, and live `onNewIntent` countdown updates.

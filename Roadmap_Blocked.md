@@ -340,6 +340,12 @@ Re-checked 2026-12-18 (issue drain): 40 entries, none unblocked by a GitHub repo
 
 ## Blocked on Dependency Chain
 
+- [ ] P3 — Room 3 SQLiteDriver migration runway (moved 2026-12-31)
+  Why: Room 2 gets fixes only, and the move to Room 3 rewrites every migration (30 now) and 93 `execSQL` calls. WorkManager still brings in Room 2 as well.
+  Blocked on: Room 3.1.0 stable, the first version that can recover from a database that won't open. Google's Maven listed `3.1.0-rc01` as the newest on 2026-12-31.
+  Recommendation: Start once 3.1.0 is stable, behind the migration tests that now cover every shipped schema version. Nothing is lost by waiting, because Room 2.8.5 is current.
+  Complexity: M
+
 - [ ] P3: AGP 9.5 and KSP 2.3.14 (moved 2026-12-22)
   Why: The repo is on AGP 9.3.3, Kotlin 2.4.21, and KSP 2.3.12. AGP 9.5.3, KSP 2.3.16, and Kotlin 2.5.0 are stable as of 2026-12-22, but Kotlin 2.5.0's official compatibility matrix only supports AGP up to 9.4.1 (not 9.5.x). The item's acceptance explicitly requires waiting until a Kotlin release lists AGP 9.5.
   Blocked on: Upstream Kotlin release listing AGP 9.5.x support.

@@ -17,11 +17,6 @@ Added 2026-09-04 from the research pass recorded in RESEARCH.md.
 
 ## Toolchain
 
-Moved from Roadmap_Blocked.md on 2026-11-12. Nothing outside the repo blocks these.
-
-- [ ] P3: Room 3 SQLiteDriver migration runway (2026-12-22 note: 3.0.3 went stable on 2026-09-09 and 3.1.0-rc01 came out on 2026-12-18. Wait for 3.1.0 stable, which can recover from a database that won't open. The move rewrites 29 migrations and 93 `execSQL` calls, and WorkManager still brings in Room 2)
-  Complexity: M
-
 ### Android 17 follow-ons
 
 Moved from Roadmap_Blocked.md on 2026-11-14. Its "needs an API 37 emulator" blocker no longer holds (android-37.0 and android-37.1 images are installed). The app has compiled against SDK 37 since 2026-12-18.
@@ -128,21 +123,7 @@ Added from the 2026-12-22 research pass in RESEARCH.md. Paths are under `app/src
 
 ### P1
 
-- [ ] P1 — Get CI past dependency verification and keep it there
-  Why: no CI run has reached lint, R8 or the unit suites on `main`. Checksums were written from a warm Windows cache, so a clean Linux runner misses files.
-  Evidence: run 51222213722 (2026-12-22): `guava-parent-33.4.0-jre.pom`, `junit-bom-5.10.2.module`, `junit-bom-5.11.0-M2.module`, `kotlinx-coroutines-bom-1.8.0.pom`. `gradle/verification-metadata.xml:4456` has only the Windows `aapt2` jar.
-  Touches: `gradle/verification-metadata.xml`, `scripts/update-dependency-integrity.ps1` (run the exact CI tasks and resolve the Linux `aapt2`), `.github/workflows/ci.yml` (60 minute limit, upload lint and test reports on failure), `scripts/osv_gradle_audit.py:153` (full path to `gradlew.bat`, it fails with WinError 2 without `--from-lockfiles`).
-  Acceptance: generated once on Linux with an empty Gradle home, every added hash reviewed against its repository, and a CI run on `main` is green to the last step.
-  Complexity: M
-
 ### P2
-
-- [ ] P2 — Update the privacy policy and README facts
-  Why: the policy is dated 2026-11-15. Neither it nor the README mentions Home Assistant or `ACCESS_LOCAL_NETWORK`, and the policy leaves out the Play build's audio engine download from GitHub. README says SDK 36 and thirty challenge types (the picker lists 28), and the What's New link points at a README section that doesn't exist.
-  Evidence: `PRIVACY_POLICY.html`, `README.md:61`, `:78`, `:101`, `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeAudioDownloader.kt:501-506`, `MainActivity.kt:97`.
-  Touches: `PRIVACY_POLICY.html`, `README.md`, `MainActivity.kt`.
-  Acceptance: every host in `di/NetworkModule.kt`, `integration/` and the Play downloader appears in the policy. README matches `app/build.gradle.kts` and the picker, and the link opens a real section.
-  Complexity: S
 
 - [ ] P2 — Add "+1 minute" and Pause to a running timer's notification
   Why: a running timer's notification has no buttons, and with two timers both ask to be the phone's Live Update, so they swap places.

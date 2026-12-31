@@ -16,7 +16,7 @@
   <sub><em>If AlarmClockXtreme helps you wake up on time, a coffee helps me keep its alarms tested and reliable.</em></sub>
 </p>
 
-AlarmClockXtreme is an open-source Android alarm clock built for heavy sleepers and shift workers. It also suits anyone who wants more control than the stock clock provides. Exact scheduling handles the wake-up. Thirty dismiss challenges help make sure you stay awake.
+AlarmClockXtreme is an open-source Android alarm clock built for heavy sleepers and shift workers. It also suits anyone who wants more control than the stock clock provides. Exact scheduling handles the wake-up. Twenty-eight dismiss challenges help make sure you stay awake.
 
 **No ads or account. Nothing tracks you.**
 
@@ -58,13 +58,13 @@ AlarmClockXtreme uses Android's exact alarm path, restores schedules after reboo
 - Vacation mode and public-holiday skips pause the right alarms without deleting them.
 - Any repeating alarm can sit out until a date you pick, then come back on its own.
 
-### Thirty ways to prove you're awake
+### Twenty-eight ways to prove you're awake
 
 Choose a quick math problem or build a chain of challenges. The list also includes typing, memory, walking, squats, push-ups, NFC, barcode, Wi-Fi, photo match, a maze, Wordle, and more. When a physical challenge isn't an option for you, an accessibility bypass can allow dismissal after a delay you choose.
 
 ### Sound and automation that fit your routine
 
-Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. There are eleven funny wake-up songs too, from thrash metal "Wake the Fuck Up" to a sea shanty, and the two that swear are tagged Explicit. They all play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
+Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. There are eleven funny wake-up songs too, from thrash metal "Wake the Fuck Up" to a sea shanty, and the two that swear are tagged Explicit. They all play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, Philips Hue scenes and Home Assistant services can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
 
 ### Useful after the alarm stops
 
@@ -75,7 +75,7 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 | Area | What you can do |
 |---|---|
 | Scheduling | Exact alarms, date-specific alarms, solar offsets, shift patterns, calendar-tag skips, profiles, groups, manual order, shareable alarm links, and a Test now ring that leaves the schedule alone |
-| Wake-up | Thirty challenge types, mission chains, adaptive math, progressive snooze, hold-to-dismiss, wake confirmation, and a guardian contact |
+| Wake-up | Twenty-eight challenge types, mission chains, adaptive math, progressive snooze, hold-to-dismiss, wake confirmation, and a guardian contact |
 | Sound | Gradual volume, vibration patterns, built-in classic alarm sounds, ringtone pools, Spotify, HTTPS radio, YouTube audio in the Play build, and haptic-only alarms |
 | Context | Weather, air quality, NWS alerts in the US, calendar events, public holidays, sunrise and sunset, plus optional RSS news |
 | Bedtime | Sleep goal, wind-down checklist, breathing timer, night clock, chronotype estimate, local Sonar summaries, and Health Connect in the Play build |
@@ -84,9 +84,9 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 
 ## Privacy
 
-The alarm engine, challenge state, schedules, statistics, and settings stay on your device. There's no analytics SDK or ad network in it, and no account to sign up for.
+The alarm engine, challenge state, schedules, statistics, and settings stay on your device. There's no analytics SDK or ad network in it, and no account to sign up for. The Play build's handwriting challenge uses Google's ML Kit, which reports its own performance and usage to Google. The F-Droid build doesn't have it.
 
-Network access is optional and tied to features you choose. Weather uses Open-Meteo. Public-holiday skips use Nager.Date, US alerts use the National Weather Service, and the radar card loads Windy. RSS feeds, internet radio, webhooks, Philips Hue, IKEA DIRIGERA, and the Play-only YouTube downloader contact the service or hub you configure. The update check stays off until you turn it on, and then asks GitHub once a day whether a newer release is out.
+Network access is optional and tied to features you choose. Weather uses Open-Meteo. Public-holiday skips use Nager.Date, US alerts use the National Weather Service, and the radar card loads Windy. RSS feeds, internet radio, webhooks, Philips Hue, IKEA DIRIGERA, Home Assistant, and the Play-only YouTube downloader contact the service or hub you configure. The YouTube engine downloads its updates from GitHub when you ask for one. The update check stays off until you turn it on, and then asks GitHub once a day whether a newer release is out.
 
 Sonar tracking keeps compact movement and loud-sound summaries for 30 days. It does not save raw audio. Crash logs are capped, app-private files. They are never uploaded automatically and only leave the phone when you export a support bundle.
 
@@ -98,7 +98,7 @@ Requirements:
 
 - Android Studio or the included Gradle wrapper
 - JDK 17 or 21
-- Android SDK 36
+- Android SDK 37.1
 
 ```bash
 git clone https://github.com/SysAdminDoc/AlarmClockXtreme.git
@@ -149,6 +149,7 @@ AlarmClockXtreme asks only when a feature needs access.
 | Battery optimization exemption | Reducing missed alarms on aggressive Android builds |
 | Calendar and location | Optional Today dashboard, calendar-tag skips, commute timing, weather, and location dismissal |
 | Microphone, camera, NFC, and activity recognition | Optional voice, Sonar, photo, barcode, tag, walking, and exercise challenges |
+| Local network, on Android 17 and newer | Optional Philips Hue, IKEA DIRIGERA and Home Assistant connections |
 | Do Not Disturb | Optional bedtime and on-call alarm rules |
 | Health Connect | Optional Play-build sleep summaries |
 | SMS (`SEND_SMS`) and phone (`CALL_PHONE`) | Optional Guardian Angel escalation. Once you allow them it texts and calls your contact itself, otherwise it opens a prefilled text and the dialer |
@@ -190,7 +191,7 @@ A single alarm can also send a broadcast of your own when you dismiss it. In its
 
 ### Will it work offline?
 
-Yes. Scheduling, local sounds, challenges, timers, backups, and most bedtime tools work offline. Weather, alerts, RSS, radio, Hue, webhooks, and YouTube audio need a connection.
+Yes. Scheduling, local sounds, challenges, timers, backups, and most bedtime tools work offline. Weather, alerts, RSS, radio, Hue, Home Assistant, webhooks, and YouTube audio need a connection.
 
 ### Why does Android show several reliability settings?
 
