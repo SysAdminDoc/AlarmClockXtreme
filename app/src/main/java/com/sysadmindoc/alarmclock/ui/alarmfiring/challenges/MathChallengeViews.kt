@@ -60,7 +60,6 @@ import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
 import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
@@ -239,7 +238,7 @@ fun TypingChallengeView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
             shape = AppButtonShape
         ) {
             Text(stringResource(R.string.challenge_check_phrase), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -412,7 +411,7 @@ fun VoicePhraseChallengeView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
             shape = AppButtonShape
         ) {
             Text(
@@ -570,7 +569,7 @@ fun TypingSpeedChallengeView(
             modifier = Modifier.fillMaxWidth(),
             enabled = currentInput.isNotBlank(),
             shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue))
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary))
         ) {
             Text(stringResource(R.string.challenge_check_speed), fontWeight = FontWeight.Bold)
         }

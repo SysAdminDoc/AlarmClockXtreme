@@ -170,7 +170,6 @@ import com.sysadmindoc.alarmclock.data.references.SavedReferences
 import com.sysadmindoc.alarmclock.data.support.SupportExportFile
 import com.sysadmindoc.alarmclock.ui.permissions.PermissionRequestCard
 import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.BorderSubtle
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
@@ -966,7 +965,7 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_commute_fallback),
                         message = stringResource(R.string.settings_commute_fallback_description),
                         icon = Icons.Default.Cloud,
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 SettingsActionRow(

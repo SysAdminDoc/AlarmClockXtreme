@@ -165,7 +165,6 @@ import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.SplitClock
 import com.sysadmindoc.alarmclock.ui.components.readAloud
 import com.sysadmindoc.alarmclock.ui.components.touchExplorationOn
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
@@ -538,7 +537,7 @@ fun AlarmFiringScreen(
                     AppStatusChip(
                         label = stringResource(R.string.alarm_test_marker),
                         icon = Icons.Default.Science,
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     AppTextButton(onClick = onEndTest) {
                         Text(
@@ -744,7 +743,7 @@ fun AlarmFiringScreen(
                                 state.weatherDescription ?: stringResource(R.string.firing_weather_fallback)
                             ),
                             icon = Icons.Default.AcUnit,
-                            color = AccentBlue
+                            color = MaterialTheme.colorScheme.primary
                         )
                     } else if (state.weatherTemp != null) {
                         AppStatusChip(

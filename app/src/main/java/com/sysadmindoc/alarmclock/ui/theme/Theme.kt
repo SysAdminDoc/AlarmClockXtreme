@@ -6,6 +6,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +31,11 @@ import com.sysadmindoc.alarmclock.util.MotionPolicy
 val LocalAccentColor = compositionLocalOf { AccentBlue }
 val LocalExpressiveMode = compositionLocalOf { false }
 val LocalMotionEnabled = compositionLocalOf { true }
+
+/** [spec], or an instant change while motion is reduced. */
+@Composable
+fun <T> motionSpec(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
+    if (LocalMotionEnabled.current) spec else snap()
 
 data class AppShapeTokens(
     val card: Shape,
@@ -83,18 +90,39 @@ private val DarkColorScheme = darkColorScheme(
     onSecondaryContainer = TextPrimary,
     tertiary = SnoozeYellow,
     onTertiary = SurfaceDark,
-    background = SurfaceDark,
+    tertiaryContainer = SurfaceLight,
+    onTertiaryContainer = TextPrimary,
     onBackground = TextPrimary,
-    surface = SurfaceMedium,
     onSurface = TextPrimary,
-    surfaceVariant = SurfaceCard,
     onSurfaceVariant = TextSecondary,
+    inverseSurface = TextPrimary,
+    inverseOnSurface = SurfaceDark,
+    inversePrimary = BlueDark,
     error = AccentRed,
     // Near-white on the light coral measured about 2.3:1; the dark label clears AA.
     onError = accentForeground(AccentRed),
     outline = TextMuted,
     outlineVariant = SurfaceLight,
     surfaceTint = BluePrimary,
+).withAppSurfaces()
+
+/**
+ * Material paints its own purple-gray for any surface role left out, and
+ * menus, dialogs, sheets and time pickers each read a different one.
+ */
+private fun ColorScheme.withAppSurfaces() = copy(
+    background = SurfaceDark,
+    surface = SurfaceMedium,
+    surfaceVariant = SurfaceCard,
+    surfaceDim = SurfaceDark,
+    surfaceBright = SurfaceLight,
+    surfaceContainerLowest = SurfaceDark,
+    surfaceContainerLow = SurfaceMedium,
+    // Menus. They open over cards, so a card's own color would hide their edge.
+    surfaceContainer = SurfaceLight,
+    // Dialogs, the same as the ones that name a color themselves.
+    surfaceContainerHigh = SurfaceMedium,
+    surfaceContainerHighest = SurfaceLight
 )
 
 @Composable
@@ -131,11 +159,7 @@ fun AlarmClockXtremeTheme(
     val baseColorScheme = if (supportsDynamic) {
         // Material You: derive the palette from the user's wallpaper. Keep the
         // app's deep-dark surfaces so the identity of the dark theme isn't lost.
-        dynamicDarkColorScheme(context).copy(
-            background = SurfaceDark,
-            surface = SurfaceMedium,
-            surfaceVariant = SurfaceCard
-        )
+        dynamicDarkColorScheme(context).withAppSurfaces()
     } else {
         // The accent replaces primary and secondary outright, so the "on"
         // colours have to be derived from it — a fixed near-white label was
@@ -146,6 +170,8 @@ fun AlarmClockXtremeTheme(
             onPrimary = accentOn,
             secondary = parsedAccent,
             onSecondary = accentOn,
+            primaryContainer = accentShade(parsedAccent),
+            inversePrimary = accentShade(parsedAccent),
             surfaceTint = parsedAccent
         )
     }

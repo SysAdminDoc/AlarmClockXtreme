@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sysadmindoc.alarmclock.R
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -79,7 +79,7 @@ class TimerFinishedActivity : ComponentActivity() {
         }
 
         setContent {
-            AlarmClockXtremeTheme {
+            AlarmClockAppTheme {
                 val alerts by TimerAlarmService.finished.collectAsStateWithLifecycle()
                 TimerFinishedScreen(
                     alerts = alerts,

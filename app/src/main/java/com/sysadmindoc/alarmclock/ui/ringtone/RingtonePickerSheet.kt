@@ -75,7 +75,6 @@ import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmToneFallback
 import com.sysadmindoc.alarmclock.service.BundledAlarmTones
 import com.sysadmindoc.alarmclock.util.AdvancedProtectionPolicy
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
@@ -387,7 +386,7 @@ fun RingtonePickerSheet(
                 if (playingUri != null) {
                     AppStatusChip(
                         label = stringResource(R.string.ringtone_preview_playing),
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 if (previewError.isNotBlank()) {
@@ -499,9 +498,9 @@ private fun RingtoneRow(
     val accent = when {
         ringtone.isSilent -> SnoozeYellow
         ringtone.isDefault -> DismissGreen
-        ringtone.isBundledMelodic || ringtone.bundled != null -> AccentBlue
+        ringtone.isBundledMelodic || ringtone.bundled != null -> MaterialTheme.colorScheme.primary
         isSelected || isPlaying -> MaterialTheme.colorScheme.primary
-        ringtone.title.contains("(notification)", ignoreCase = true) -> AccentBlue
+        ringtone.title.contains("(notification)", ignoreCase = true) -> MaterialTheme.colorScheme.primary
         else -> TextSecondary
     }
     val supportsPreview = !ringtone.isDefault && !ringtone.isSilent
@@ -565,7 +564,7 @@ private fun RingtoneRow(
                     )
                     isPlaying -> AppStatusChip(
                         label = stringResource(R.string.youtube_previewing),
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     ringtone.isDefault -> AppStatusChip(
                         label = stringResource(R.string.ringtone_recommended),
@@ -573,7 +572,7 @@ private fun RingtoneRow(
                     )
                     ringtone.isBundledMelodic -> AppStatusChip(
                         label = stringResource(R.string.ringtone_melodic_chip),
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                     ringtone.bundled != null -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppStatusChip(
@@ -584,7 +583,7 @@ private fun RingtoneRow(
                                     R.string.ringtone_chip_classic
                                 }
                             ),
-                            color = AccentBlue
+                            color = MaterialTheme.colorScheme.primary
                         )
                         if (ringtone.bundled.explicit) {
                             AppStatusChip(

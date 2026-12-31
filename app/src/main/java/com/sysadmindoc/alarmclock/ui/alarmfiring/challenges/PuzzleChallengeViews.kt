@@ -289,7 +289,7 @@ fun CountSheepChallengeView(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            AccentBlue.copy(alpha = 0.18f),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
                             SurfaceDark
                         )
                     )
@@ -332,7 +332,7 @@ fun CountSheepChallengeView(
                     tapped,
                     challenge.targetCount
                 ),
-                color = if (progress >= 1f) DismissGreen else AccentBlue
+                color = if (progress >= 1f) DismissGreen else MaterialTheme.colorScheme.primary
             )
             if (wrongTaps > 0) {
                 AppStatusChip(

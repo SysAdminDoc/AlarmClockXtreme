@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /**
@@ -31,3 +32,7 @@ internal fun accentForeground(accent: Color): Color =
     } else {
         TextPrimary
     }
+
+/** A dark shade of [accent]: a filled container under [TextPrimary], or a label on a light snackbar. */
+internal fun accentShade(accent: Color): Color =
+    if (accent == AccentBlue) BlueDark else lerp(accent, SurfaceDark, 0.6f)

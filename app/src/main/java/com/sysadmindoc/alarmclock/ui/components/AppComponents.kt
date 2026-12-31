@@ -2,7 +2,14 @@
 
 package com.sysadmindoc.alarmclock.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -268,6 +275,19 @@ fun AlarmClockHeroHeader(
     }
 }
 
+/** Slides [content] open and shut, or just shows and hides it while motion is reduced. */
+@Composable
+fun AppReveal(visible: Boolean, content: @Composable () -> Unit) {
+    val motion = LocalMotionEnabled.current
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (motion) fadeIn() + expandVertically() else EnterTransition.None,
+        exit = if (motion) fadeOut() + shrinkVertically() else ExitTransition.None
+    ) {
+        content()
+    }
+}
+
 @Composable
 fun AppSurfaceCard(
     modifier: Modifier = Modifier,
@@ -284,9 +304,13 @@ fun AppSurfaceCard(
     } else {
         SurfaceCard
     }
-    val cardModifier = modifier.animateContentSize(
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-    )
+    val cardModifier = if (LocalMotionEnabled.current) {
+        modifier.animateContentSize(
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+        )
+    } else {
+        modifier
+    }
     val body: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier

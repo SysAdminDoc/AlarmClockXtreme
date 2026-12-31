@@ -85,7 +85,7 @@ fun SequenceChallengeView(
 
         AppStatusChip(
             label = stringResource(R.string.alarmfiring_of_tapped, tappedIndices.size, challenge.numbers.size),
-            color = AccentBlue
+            color = MaterialTheme.colorScheme.primary
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -173,7 +173,7 @@ fun MemoryPatternChallengeView(
             },
             color = when (phase) {
                 MemoryPhase.SHOWING -> SnoozeYellow
-                MemoryPhase.INPUT -> AccentBlue
+                MemoryPhase.INPUT -> MaterialTheme.colorScheme.primary
                 MemoryPhase.WRONG -> AccentRed
             }
         )
@@ -256,7 +256,7 @@ fun MemoryPatternChallengeView(
         if (phase == MemoryPhase.INPUT) {
             AppStatusChip(
                 label = stringResource(R.string.alarmfiring_of_matched, tappedIndices.size, challenge.pattern.size),
-                color = AccentBlue
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -326,7 +326,7 @@ fun SimonSaysChallengeView(
 
         AppStatusChip(
             label = stringResource(R.string.alarmfiring_correct, inputIndices.size, challenge.sequence.size),
-            color = if (inputIndices.size == challenge.sequence.size) DismissGreen else AccentBlue
+            color = if (inputIndices.size == challenge.sequence.size) DismissGreen else MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -421,7 +421,7 @@ fun EmojiMemoryChallengeView(
                             }
                             val borderColor = when {
                                 isMatched                 -> DismissGreen
-                                isFaceUp && !isMatched    -> AccentBlue
+                                isFaceUp && !isMatched    -> MaterialTheme.colorScheme.primary
                                 else                      -> TextMuted.copy(alpha = 0.3f)
                             }
                             Card(

@@ -95,6 +95,7 @@ import com.sysadmindoc.alarmclock.ui.theme.SurfaceMedium
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
+import com.sysadmindoc.alarmclock.ui.theme.motionSpec
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.R
@@ -475,7 +476,7 @@ private fun NumPad(
                     }
                     val pressScale by animateFloatAsState(
                         targetValue = if (pressed) 0.97f else 1f,
-                        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
+                        animationSpec = motionSpec(tween(durationMillis = 90, easing = FastOutSlowInEasing)),
                         label = "key-press-scale"
                     )
                     val accent = when (key) {

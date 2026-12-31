@@ -8,7 +8,6 @@ import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
@@ -60,6 +59,7 @@ import com.sysadmindoc.alarmclock.data.model.ShiftPattern
 import com.sysadmindoc.alarmclock.ui.alarmlist.shortLabel
 import com.sysadmindoc.alarmclock.domain.LocationDismissPolicy
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
+import com.sysadmindoc.alarmclock.ui.components.AppReveal
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AppFilterChip
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
@@ -207,7 +207,7 @@ internal fun LazyListScope.alarmEditAdvancedSection(
             }
         }
         // A custom cycle is set up on the Schedule page, start date included.
-        AnimatedVisibility(visible = selectedShiftPattern?.isCustom == false) {
+        AppReveal(visible = selectedShiftPattern?.isCustom == false) {
             Column {
                 EditorDateField(
                     value = state.shiftPatternStartDate,

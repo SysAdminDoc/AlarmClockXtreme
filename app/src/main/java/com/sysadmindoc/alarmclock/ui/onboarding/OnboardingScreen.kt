@@ -85,6 +85,7 @@ import com.sysadmindoc.alarmclock.ui.permissions.rememberPermissionRequest
 import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
+import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceLight
@@ -92,6 +93,7 @@ import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
+import com.sysadmindoc.alarmclock.ui.theme.motionSpec
 import com.sysadmindoc.alarmclock.util.AlarmAlertAccess
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.util.ManufacturerCompat
@@ -180,6 +182,7 @@ fun OnboardingScreen(
         pageCount = { onboardingPages.size }
     )
     val scope = rememberCoroutineScope()
+    val motionEnabled = LocalMotionEnabled.current
     val isLastPage = pagerState.currentPage == onboardingPages.lastIndex
     var readiness by remember { mutableStateOf(OnboardingReadiness.from(context)) }
     var testAlarmStatus by remember { mutableStateOf("") }
@@ -448,7 +451,7 @@ fun OnboardingScreen(
                         val isActive = index == pagerState.currentPage
                         val dotWidth by animateDpAsState(
                             targetValue = if (isActive) 20.dp else 8.dp,
-                            animationSpec = tween(durationMillis = 250),
+                            animationSpec = motionSpec(tween(durationMillis = 250)),
                             label = "dotWidth$index"
                         )
                         Box(
@@ -474,7 +477,8 @@ fun OnboardingScreen(
                             }
                         } else {
                             scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                val next = pagerState.currentPage + 1
+                                if (motionEnabled) pagerState.animateScrollToPage(next) else pagerState.scrollToPage(next)
                             }
                         }
                     },

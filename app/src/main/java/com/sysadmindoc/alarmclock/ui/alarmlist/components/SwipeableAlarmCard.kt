@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.ui.alarmlist.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
+import com.sysadmindoc.alarmclock.ui.theme.motionSpec
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
 
@@ -72,6 +74,7 @@ fun SwipeableAlarmCard(
             )
             val scale by animateFloatAsState(
                 if (willDelete) 1.05f else 0.86f,
+                animationSpec = motionSpec(spring()),
                 label = "icon_scale"
             )
 

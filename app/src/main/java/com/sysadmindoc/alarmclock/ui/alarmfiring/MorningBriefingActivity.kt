@@ -43,8 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.HeaderTop
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
@@ -93,7 +92,7 @@ class MorningBriefingActivity : ComponentActivity() {
         val routine = intent.getStringExtra(EXTRA_ROUTINE) ?: ""
 
         setContent {
-            AlarmClockXtremeTheme {
+            AlarmClockAppTheme {
                 MorningBriefingScreen(
                     time = time,
                     date = date,
@@ -211,7 +210,7 @@ fun MorningBriefingScreen(
                             AppStatusChip(
                                 label = if (hasWeather) stringResource(R.string.alarmfiring_weather_ready) else stringResource(R.string.alarmfiring_no_weather),
                                 icon = Icons.Default.Cloud,
-                                color = if (hasWeather) AccentBlue else TextMuted
+                                color = if (hasWeather) MaterialTheme.colorScheme.primary else TextMuted
                             )
                             AppStatusChip(
                                 label = if (hasEvent) stringResource(R.string.alarmfiring_next_event) else stringResource(R.string.alarmfiring_open_schedule),
@@ -241,7 +240,7 @@ fun MorningBriefingScreen(
                 if (weather.isNotBlank()) {
                     BriefingRow(
                         icon = Icons.Default.Cloud,
-                        tint = AccentBlue,
+                        tint = MaterialTheme.colorScheme.primary,
                         text = weather
                     )
                 }

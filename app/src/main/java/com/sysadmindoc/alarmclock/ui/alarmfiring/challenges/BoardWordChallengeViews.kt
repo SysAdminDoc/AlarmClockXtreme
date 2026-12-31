@@ -68,7 +68,6 @@ import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
@@ -138,6 +137,7 @@ fun HandwritingChallengeView(
 
         // Resolved outside the semantics lambda, which is not composable.
         val padLabel = stringResource(R.string.challenge_drawing_pad_for, challenge.targetText)
+        val inkColor = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -185,7 +185,7 @@ fun HandwritingChallengeView(
                     }
                     drawPath(
                         path = path,
-                        color = AccentBlue.copy(alpha = alpha),
+                        color = inkColor.copy(alpha = alpha),
                         style = Stroke(
                             width = 8.dp.toPx(),
                             cap = StrokeCap.Round,
@@ -237,7 +237,7 @@ fun HandwritingChallengeView(
                 },
                 enabled = !busy && strokes.isNotEmpty() && canvasSize != IntSize.Zero,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
                 shape = AppButtonShape
             ) {
                 Text(if (busy) stringResource(R.string.alarmfiring_checking) else stringResource(R.string.alarmfiring_check_drawing))
@@ -245,7 +245,7 @@ fun HandwritingChallengeView(
         }
 
         if (busy) {
-            CircularProgressIndicator(color = AccentBlue)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         }
 
         if (status.isNotBlank()) {
@@ -338,11 +338,11 @@ fun WordleChallengeView(
                                     WordleLetterState.CORRECT -> WORDLE_CORRECT
                                     WordleLetterState.PRESENT -> WORDLE_PRESENT
                                     WordleLetterState.ABSENT  -> WORDLE_ABSENT
-                                    null -> if (isCurrentRow && displayCh != ' ') AccentBlue.copy(alpha = 0.2f) else SurfaceDark
+                                    null -> if (isCurrentRow && displayCh != ' ') MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else SurfaceDark
                                 }
                                 val borderColor = when {
                                     state != null -> Color.Transparent
-                                    isCurrentRow  -> AccentBlue.copy(alpha = 0.6f)
+                                    isCurrentRow  -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                                     else          -> TextMuted.copy(alpha = 0.3f)
                                 }
                                 // Letter state is also signalled by color (green/yellow/dim),
@@ -401,7 +401,7 @@ fun WordleChallengeView(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = currentInput.length == 5,
                 shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue))
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary))
             ) {
                 Text(stringResource(R.string.challenge_submit_guess), fontWeight = FontWeight.Bold)
             }
@@ -529,7 +529,7 @@ fun ChessMateChallengeView(
     ) {
         AppStatusChip(
             label = stringResource(R.string.alarmfiring_to_move, stringResource(puzzle.sideToMoveRes)),
-            color = AccentBlue
+            color = MaterialTheme.colorScheme.primary
         )
         Text(
             stringResource(puzzle.titleRes),

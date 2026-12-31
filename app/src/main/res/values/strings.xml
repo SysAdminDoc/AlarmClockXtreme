@@ -1323,7 +1323,7 @@
     <string name="settings_expressive_surfaces">Expressive surfaces</string>
     <string name="settings_expressive_surfaces_description">Adds bolder shape rhythm and clearer accent semantics across shared app surfaces.</string>
     <string name="settings_reduce_motion">Reduce motion and flashing</string>
-    <string name="settings_reduce_motion_description">Stops decorative loops and flashlight strobing. Android’s Remove animations setting is also honored.</string>
+    <string name="settings_reduce_motion_description">Stops screen transitions, decorative loops and flashlight strobing. Android’s Remove animations setting is also honored.</string>
     <string name="settings_cover_to_snooze">Cover-to-snooze</string>
     <string name="settings_cover_to_snooze_description">Hold a hand over the proximity sensor for about 1.5 seconds during an alarm to snooze it.</string>
     <string name="settings_pocket_guard">Ignore taps while covered</string>

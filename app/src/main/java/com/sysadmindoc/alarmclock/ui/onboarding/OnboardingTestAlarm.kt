@@ -28,7 +28,7 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.service.AlarmAudioRouting
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.RingArm
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
@@ -207,7 +207,7 @@ class OnboardingTestAlarmActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         startTestSignal()
         setContent {
-            AlarmClockXtremeTheme {
+            AlarmClockAppTheme {
                 TestAlarmContent(onDismiss = { completeAndFinish() })
             }
         }

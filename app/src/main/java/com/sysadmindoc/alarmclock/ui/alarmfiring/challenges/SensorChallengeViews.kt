@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
@@ -79,7 +78,7 @@ fun ShakeChallengeView(
 
         ChallengeProgressHero(
             icon = Icons.Default.PhoneAndroid,
-            accent = AccentBlue,
+            accent = MaterialTheme.colorScheme.primary,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_complete, currentShakes, challenge.requiredShakes),
             summary = if (currentShakes == 0) stringResource(R.string.alarmfiring_start_shaking_to_build_momentum) else pluralStringResource(R.plurals.alarmfiring_shakes_remaining, remaining, remaining)
@@ -87,7 +86,7 @@ fun ShakeChallengeView(
             Icon(
                 imageVector = Icons.Default.PhoneAndroid,
                 contentDescription = stringResource(R.string.challenge_shake_phone),
-                tint = AccentBlue,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .size(42.dp)
                     .offset(x = shakeOffset.dp)
@@ -262,7 +261,7 @@ fun PlankHoldChallengeView(
 
         ChallengeProgressHero(
             icon = Icons.Default.FitnessCenter,
-            accent = AccentBlue,
+            accent = MaterialTheme.colorScheme.primary,
             progress = progress,
             statusLabel = stringResource(R.string.alarmfiring_seconds, heldSeconds, challenge.requiredSeconds),
             summary = if (heldSeconds == 0) stringResource(R.string.alarmfiring_tap_start_and_hold_position) else pluralStringResource(R.plurals.alarmfiring_seconds_remaining, remaining, remaining)
@@ -271,7 +270,7 @@ fun PlankHoldChallengeView(
         if (!isActive) {
             Button(
                 onClick = onStart,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
                 shape = AppButtonShape
             ) {
                 Text(stringResource(R.string.challenge_start_plank))
@@ -286,7 +285,7 @@ fun PlankHoldChallengeView(
             }
             Text(
                 text = stringResource(R.string.challenge_timer_running_hold_steady),
-                color = AccentBlue,
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodySmall
             )
         }

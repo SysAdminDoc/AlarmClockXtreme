@@ -169,7 +169,7 @@ private fun TemplateCard(
                     AppStatusChip(
                         label = stringResource(R.string.templates_min_snooze, template.snoozeDurationMinutes),
                         icon = Icons.Default.Snooze,
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }

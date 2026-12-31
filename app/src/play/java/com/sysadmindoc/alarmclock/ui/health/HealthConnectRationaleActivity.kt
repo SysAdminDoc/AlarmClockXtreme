@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
@@ -52,7 +52,7 @@ class HealthConnectRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            AlarmClockXtremeTheme {
+            AlarmClockAppTheme {
                 HealthConnectRationaleScreen(
                     onOpenPolicy = ::openPrivacyPolicy,
                     onClose = ::finish

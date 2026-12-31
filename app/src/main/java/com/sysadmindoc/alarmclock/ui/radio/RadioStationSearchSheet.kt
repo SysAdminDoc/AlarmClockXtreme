@@ -61,7 +61,6 @@ import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceMedium
@@ -130,7 +129,7 @@ fun RadioStationSearchSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (search.searching) {
-                    AppStatusChip(label = stringResource(R.string.radio_searching), color = AccentBlue)
+                    AppStatusChip(label = stringResource(R.string.radio_searching), color = MaterialTheme.colorScheme.primary)
                 } else if (search.searchedQuery != null && !search.unreachable) {
                     AppStatusChip(
                         label = pluralStringResource(
@@ -142,7 +141,7 @@ fun RadioStationSearchSheet(
                     )
                 }
                 if (previewState is RadioPreview.State.Playing) {
-                    AppStatusChip(label = stringResource(R.string.ringtone_preview_playing), color = AccentBlue)
+                    AppStatusChip(label = stringResource(R.string.ringtone_preview_playing), color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -340,7 +339,7 @@ private fun StationRow(
                     )
                     isPlaying -> AppStatusChip(
                         label = stringResource(R.string.youtube_previewing),
-                        color = AccentBlue
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }

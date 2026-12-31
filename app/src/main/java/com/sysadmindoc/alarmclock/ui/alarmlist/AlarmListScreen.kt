@@ -7,7 +7,6 @@ import androidx.compose.ui.res.pluralStringResource
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -139,6 +138,7 @@ import com.sysadmindoc.alarmclock.ui.adaptive.shouldUseTwoPaneLayout
 import com.sysadmindoc.alarmclock.ui.alarmlist.components.SwipeableAlarmCard
 import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+import com.sysadmindoc.alarmclock.ui.components.AppReveal
 import com.sysadmindoc.alarmclock.ui.components.AppTextButton
 import com.sysadmindoc.alarmclock.ui.components.AlarmClockHeroHeader
 import com.sysadmindoc.alarmclock.ui.components.AppEmptyState
@@ -158,6 +158,7 @@ import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.ClockTimeSmall
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.LocalAppShapeTokens
+import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceCard
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
@@ -185,6 +186,7 @@ fun AlarmListScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val motionEnabled = LocalMotionEnabled.current
     var showTemplates by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -445,7 +447,7 @@ fun AlarmListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            AnimatedVisibility(visible = state.isSelectionMode) {
+            AppReveal(visible = state.isSelectionMode) {
                 SelectionActionBar(
                     selectedCount = state.selectedIds.size,
                     totalCount = filteredAlarms.size,
@@ -646,7 +648,7 @@ fun AlarmListScreen(
                                         scaleY = if (isDragging) 1.01f else 1f
                                     }
                                     .zIndex(if (isDragging) 1f else 0f)
-                                    .animateItem(),
+                                    .then(if (motionEnabled) Modifier.animateItem() else Modifier),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (canReorderAlarms) {

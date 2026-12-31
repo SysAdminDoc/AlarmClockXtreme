@@ -33,9 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sysadmindoc.alarmclock.data.preferences.AppSettings
-import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -49,8 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
-import com.sysadmindoc.alarmclock.ui.theme.BlueLight
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
+import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.NightClockBottom
 import com.sysadmindoc.alarmclock.ui.theme.NightClockHint
 import com.sysadmindoc.alarmclock.ui.theme.NightClockPanel
@@ -59,12 +56,10 @@ import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import javax.inject.Inject
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.alarmclock.R
 import kotlin.math.sin
@@ -74,10 +69,7 @@ import kotlin.math.sin
  * Full-screen always-on display showing time in large text.
  * Long-press to exit. Keeps screen on at minimum brightness.
  */
-@AndroidEntryPoint
 class NightClockActivity : ComponentActivity() {
-
-    @Inject lateinit var preferencesManager: PreferencesManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -87,8 +79,7 @@ class NightClockActivity : ComponentActivity() {
         window.attributes = window.attributes.also { it.screenBrightness = 0.01f }
 
         setContent {
-            val settings by preferencesManager.settings.collectAsStateWithLifecycle(AppSettings())
-            AlarmClockXtremeTheme(reduceMotionAndFlashing = settings.reduceMotionAndFlashing) {
+            AlarmClockAppTheme {
                 NightClockScreen(onExit = { finish() })
             }
         }
@@ -126,6 +117,8 @@ fun NightClockScreen(onExit: () -> Unit) {
         0.24f
     }
     val clock = AlarmTimeFormatter.split(currentTime, is24Hour)
+    // Amber until someone picks an accent: the default blue is the wrong light for a dark bedroom.
+    val glow = MaterialTheme.colorScheme.primary.takeIf { it != AccentBlue } ?: SnoozeYellow
 
     // Burn-in drift is a hardware safeguard (imperceptibly slow pixel shifting), not
     // decorative motion, so it deliberately ignores the reduce-motion gate. Only the
@@ -190,8 +183,8 @@ fun NightClockScreen(onExit: () -> Unit) {
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            SnoozeYellow.copy(alpha = glowAlpha),
-                            BlueLight.copy(alpha = 0.06f),
+                            glow.copy(alpha = glowAlpha),
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
                             Color.Transparent
                         )
                     )
@@ -208,11 +201,11 @@ fun NightClockScreen(onExit: () -> Unit) {
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = SnoozeYellow.copy(alpha = 0.09f)
+                color = glow.copy(alpha = 0.09f)
             ) {
                 Text(
                     text = stringResource(R.string.night_clock_bedside_mode),
-                    color = SnoozeYellow.copy(alpha = 0.74f),
+                    color = glow.copy(alpha = 0.74f),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 )
@@ -266,7 +259,7 @@ fun NightClockScreen(onExit: () -> Unit) {
                             Brush.horizontalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    SnoozeYellow.copy(alpha = 0.22f),
+                                    glow.copy(alpha = 0.22f),
                                     Color.Transparent
                                 )
                             )

@@ -2,10 +2,6 @@ package com.sysadmindoc.alarmclock.ui.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -440,22 +436,15 @@ private fun AppNavHost(
         }
     }
 
+    val screenMotion = screenMotion(LocalMotionEnabled.current)
     NavHost(
         navController = navController,
         startDestination = startDest,
         modifier = modifier,
-        enterTransition = {
-            slideInHorizontally(initialOffsetX = { it / 4 }) + fadeIn()
-        },
-        exitTransition = {
-            slideOutHorizontally(targetOffsetX = { -it / 6 }) + fadeOut(targetAlpha = 0.72f)
-        },
-        popEnterTransition = {
-            slideInHorizontally(initialOffsetX = { -it / 4 }) + fadeIn()
-        },
-        popExitTransition = {
-            slideOutHorizontally(targetOffsetX = { it / 4 }) + fadeOut(targetAlpha = 0.72f)
-        }
+        enterTransition = { screenMotion.enter },
+        exitTransition = { screenMotion.exit },
+        popEnterTransition = { screenMotion.popEnter },
+        popExitTransition = { screenMotion.popExit }
     ) {
         composable(Screen.Onboarding.route) {
             OnboardingScreen(

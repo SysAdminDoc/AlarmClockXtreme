@@ -69,7 +69,6 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.unlockThen
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
 import com.sysadmindoc.alarmclock.ui.permissions.openAppSettings
 import com.sysadmindoc.alarmclock.ui.permissions.permissionDialogBlocked
-import com.sysadmindoc.alarmclock.ui.theme.AccentBlue
 import com.sysadmindoc.alarmclock.ui.theme.AccentRed
 import com.sysadmindoc.alarmclock.ui.theme.DismissGreen
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
@@ -180,11 +179,11 @@ fun NfcScanChallengeView(
             )
         }
 
-        ChallengeIconPanel(accent = AccentBlue.copy(alpha = 0.12f)) {
+        ChallengeIconPanel(accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
             Icon(
                 imageVector = Icons.Default.Nfc,
                 contentDescription = stringResource(R.string.alarm_edit_challenge_nfc),
-                tint = AccentBlue.copy(alpha = pulseAlpha),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha),
                 modifier = Modifier.size(84.dp)
             )
         }
@@ -207,7 +206,7 @@ fun NfcScanChallengeView(
             )
             Button(
                 onClick = { unlockThen(activity, keyguard) { locked = false } },
-                colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -326,7 +325,7 @@ fun BarcodeScanChallengeView(
                             .fillMaxWidth(0.7f * lineProgress.coerceIn(0.18f, 1f))
                             .height(3.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(AccentBlue)
+                            .background(MaterialTheme.colorScheme.primary)
                     )
                 }
                 else -> {
@@ -345,7 +344,7 @@ fun BarcodeScanChallengeView(
                                 permissionLauncher.launch(Manifest.permission.CAMERA)
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -396,11 +395,11 @@ fun PhotoMatchChallengeView(
     ) {
         ChallengeSupportText(stringResource(R.string.challenge_take_fresh_photo_saved_location))
 
-        ChallengeIconPanel(accent = AccentBlue.copy(alpha = 0.12f)) {
+        ChallengeIconPanel(accent = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
             Icon(
                 imageVector = Icons.Default.PhotoCamera,
                 contentDescription = stringResource(R.string.challenge_take_photo),
-                tint = AccentBlue,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(72.dp)
             )
         }
@@ -426,7 +425,7 @@ fun PhotoMatchChallengeView(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AccentBlue, contentColor = accentForeground(AccentBlue)),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = accentForeground(MaterialTheme.colorScheme.primary)),
             shape = AppButtonShape
         ) {
             Icon(imageVector = Icons.Default.CameraAlt, contentDescription = stringResource(R.string.challenge_open_camera), modifier = Modifier.size(20.dp))
@@ -460,12 +459,12 @@ fun WifiChallengeView(
         ChallengeSupportText(stringResource(R.string.challenge_reconnect_planned_wi_fi_network))
 
         ChallengeIconPanel(
-            accent = if (isConnected) DismissGreen.copy(alpha = 0.12f) else AccentBlue.copy(alpha = 0.12f)
+            accent = if (isConnected) DismissGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
         ) {
             Icon(
                 imageVector = Icons.Default.Wifi,
                 contentDescription = stringResource(R.string.challenge_wi_fi),
-                tint = if (isConnected) DismissGreen else AccentBlue,
+                tint = if (isConnected) DismissGreen else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(76.dp)
             )
         }

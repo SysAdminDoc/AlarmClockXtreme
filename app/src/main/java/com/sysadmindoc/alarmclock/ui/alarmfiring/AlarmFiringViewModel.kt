@@ -358,10 +358,6 @@ class AlarmFiringViewModel @Inject constructor(
         .map { it.showMotivationalQuotes }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
-    val reduceMotionAndFlashing: StateFlow<Boolean> = preferencesManager.settings
-        .map { it.reduceMotionAndFlashing }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
     val holdToDismissMillis: StateFlow<Int> = preferencesManager.settings
         .map { it.holdToDismissMillis }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LongPressThreshold.DEFAULT_MILLIS)

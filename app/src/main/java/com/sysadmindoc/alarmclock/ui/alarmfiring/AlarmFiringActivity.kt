@@ -25,10 +25,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
@@ -45,7 +43,7 @@ import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.service.FiringScreenPresence
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.Challenge
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import com.sysadmindoc.alarmclock.util.FlipDetector
 import com.sysadmindoc.alarmclock.util.PhotoMatcher
 import com.sysadmindoc.alarmclock.util.CoveredTouchFilter
@@ -379,8 +377,7 @@ class AlarmFiringActivity : ComponentActivity() {
         }
 
         setContent {
-            val reduceMotionAndFlashing by viewModel.reduceMotionAndFlashing.collectAsStateWithLifecycle()
-            AlarmClockXtremeTheme(reduceMotionAndFlashing = reduceMotionAndFlashing) {
+            AlarmClockAppTheme {
                 AlarmFiringScreen(
                     onDismiss = { dismiss() },
                     onSnooze = { snooze() },

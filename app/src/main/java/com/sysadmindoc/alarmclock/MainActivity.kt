@@ -12,10 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringArrayResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.alarmclock.data.model.Alarm
-import com.sysadmindoc.alarmclock.data.preferences.AppSettings
-import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.share.AlarmShareCodec
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmService
@@ -24,16 +21,12 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.AlarmFiringActivity
 import com.sysadmindoc.alarmclock.ui.components.WhatsNewDialog
 import com.sysadmindoc.alarmclock.ui.navigation.AppNavigation
 import com.sysadmindoc.alarmclock.ui.navigation.DeepLinkRequests
-import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.AlarmClockAppTheme
 import com.sysadmindoc.alarmclock.util.WhatsNewTracker
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
-    @Inject
-    lateinit var preferencesManager: PreferencesManager
 
     private var lastHandledShareTokenKey: String? = null
     private var pendingSharedAlarmToken: String? = null
@@ -54,15 +47,7 @@ class MainActivity : ComponentActivity() {
         val showWhatsNew = WhatsNewTracker.shouldShow(this, BuildConfig.VERSION_CODE)
 
         setContent {
-            val settings = preferencesManager.settings.collectAsStateWithLifecycle(
-                initialValue = AppSettings()
-            )
-            AlarmClockXtremeTheme(
-                accentColorHex = settings.value.accentColor,
-                dynamicColor = settings.value.dynamicColorEnabled,
-                expressiveMode = settings.value.expressiveModeEnabled,
-                reduceMotionAndFlashing = settings.value.reduceMotionAndFlashing
-            ) {
+            AlarmClockAppTheme {
                 AppNavigation(
                     sharedAlarmDraft = pendingSharedAlarmDraft,
                     onSharedAlarmConsumed = {
