@@ -75,6 +75,14 @@ android {
             signingConfig = null
             matchingFallbacks += listOf("release")
         }
+        create("profile") {
+            // The release code with its real names, for :baselineprofile to run.
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
