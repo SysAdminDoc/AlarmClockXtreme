@@ -17,7 +17,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -154,11 +153,12 @@ fun TimerScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(SurfaceDark)) {
+    // Takes what Start leaves, so running timers never push it below the fold.
+    Box(modifier = Modifier.weight(1f, fill = false)) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(SurfaceDark)
+            .fillMaxWidth()
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
     ) {
         AlarmClockHeroHeader(
@@ -210,17 +210,15 @@ fun TimerScreen(
             viewModel = viewModel,
             modifier = Modifier.fillMaxWidth()
         )
-
-        // Breathing room above the floating bottom-nav.
-        Spacer(modifier = Modifier.height(24.dp))
     }
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
+    }
+
+        StartTimerButton(enabled = state.canStart, onStart = viewModel::start)
     }
 }
 
@@ -428,24 +426,28 @@ private fun TimerInputView(state: TimerUiState, viewModel: TimerViewModel, modif
                 onDelete = viewModel::deleteDigit
             )
         }
+    }
+}
 
-        Button(
-            onClick = viewModel::start,
-            enabled = state.canStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                disabledContentColor = TextMuted
-            )
-        ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(modifier = Modifier.size(8.dp))
-            Text(stringResource(R.string.timer_start), style = MaterialTheme.typography.labelLarge)
-        }
+@Composable
+private fun StartTimerButton(enabled: Boolean, onStart: () -> Unit) {
+    Button(
+        onClick = onStart,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp)
+            .height(56.dp),
+        shape = AppButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+            disabledContentColor = TextMuted
+        )
+    ) {
+        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(modifier = Modifier.size(8.dp))
+        Text(stringResource(R.string.timer_start), style = MaterialTheme.typography.labelLarge)
     }
 }
 

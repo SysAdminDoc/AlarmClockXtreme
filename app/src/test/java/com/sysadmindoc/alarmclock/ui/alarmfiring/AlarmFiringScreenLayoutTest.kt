@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.ui.alarmfiring
 import android.app.Application
 import android.text.format.DateFormat
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
@@ -209,6 +211,24 @@ class AlarmFiringScreenLayoutTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `every snooze button is at least 56 dp high`() {
+        showScreen(unsolvedState)
+        composeRule.onNodeWithText(context.getString(R.string.firing_choose_snooze)).performClick()
+        composeRule.waitForIdle()
+
+        listOf(
+            context.getString(R.string.firing_snooze_for_minutes, 10),
+            context.getString(R.string.firing_minutes_short, 5),
+            context.getString(R.string.firing_minutes_short, 15),
+            context.getString(R.string.firing_minutes_short, 30),
+            context.getString(R.string.firing_hours_short, 1),
+            context.getString(R.string.firing_snooze_minutes, 10),
+            context.getString(R.string.firing_choose_snooze_until)
+        ).forEach { composeRule.onNodeWithText(it).assertHeightIsAtLeast(56.dp) }
+    }
+
+    @Test
     fun `each snooze length picked in Settings snoozes with one tap`() {
         var snoozedFor: Int? = null
         showScreen(unsolvedState, choices = listOf(5, 10, 30, 120), onSnoozeCustom = { snoozedFor = it })
@@ -329,5 +349,16 @@ class AlarmFiringScreenLayoutTest {
         composeRule.onNodeWithText(snoozeLabel).performClick()
         assertTrue(dismissed)
         assertTrue(snoozed)
+        composeRule.onNodeWithText(snoozeLabel).assertHeightIsAtLeast(56.dp)
+    }
+
+    // A Razr's cover display.
+    @Test
+    @Config(qualifiers = "w402dp-h406dp")
+    fun `on a 400 dp square cover display Dismiss and Snooze need no scrolling, challenge or not`() {
+        showScreen(unsolvedState)
+
+        assertWhollyOnScreen(context.getString(R.string.firing_finish_challenge))
+        assertWhollyOnScreen(context.getString(R.string.firing_snooze_for_minutes, 10))
     }
 }

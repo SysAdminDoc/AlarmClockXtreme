@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -485,7 +486,8 @@ fun AlarmFiringScreen(
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Cover displays run from about 300 dp square to 420 by 480 dp.
             val isCoverViewport = maxHeight <= 360.dp || (maxWidth <= 480.dp && maxHeight <= 420.dp)
-            val actionButtonHeight = if (isCoverViewport) 48.dp else 56.dp
+            // Found half asleep, on the smallest screen too.
+            val actionButtonHeight = 56.dp
 
         Column(
             modifier = Modifier
@@ -875,7 +877,8 @@ fun AlarmFiringScreen(
                                 quickChoices.forEach { minutes ->
                                     QuickSnoozeButton(
                                         minutes = minutes,
-                                        onClick = { onSnoozeCustom(minutes) }
+                                        onClick = { onSnoozeCustom(minutes) },
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
@@ -942,7 +945,7 @@ fun AlarmFiringScreen(
 
                             OutlinedButton(
                                 onClick = { showSnoozeUntilPicker = true },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                                 shape = AppButtonShape,
                                 border = BorderStroke(1.2.dp, SnoozeYellow.copy(alpha = 0.74f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = SnoozeYellow)
@@ -2028,7 +2031,7 @@ private fun SnoozeMinutePicker(
                 onClick = onSnooze,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp),
+                    .height(56.dp),
                 shape = AppButtonShape,
                 border = BorderStroke(1.2.dp, SnoozeYellow.copy(alpha = 0.74f)),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -2058,7 +2061,8 @@ private fun SnoozeMinutePicker(
 @Composable
 private fun QuickSnoozeButton(
     minutes: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val hours = SnoozeLength.wholeHours(minutes)
     val spokenLabel = hours
@@ -2066,10 +2070,12 @@ private fun QuickSnoozeButton(
         ?: stringResource(R.string.firing_snooze_for_minutes, minutes)
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier
-            .height(44.dp)
+        modifier = modifier
+            .height(56.dp)
             .semantics { contentDescription = spokenLabel },
         shape = AppButtonShape,
+        // Narrow sides, so four lengths fit beside each other on a small phone.
+        contentPadding = PaddingValues(horizontal = 8.dp),
         border = BorderStroke(1.dp, SnoozeYellow.copy(alpha = 0.5f)),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = SnoozeYellow.copy(alpha = 0.08f),
