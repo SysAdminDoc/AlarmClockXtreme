@@ -104,7 +104,8 @@ data class LastAlarm(
             AlarmReason.NOTIFICATION_FAILED,
             AlarmReason.BACKUP_SOUND,
             AlarmReason.SOUND_BUSY,
-            AlarmReason.SET_TO_SILENT
+            AlarmReason.SET_TO_SILENT,
+            AlarmReason.SOUND_DELAYED
         )
     }
 }

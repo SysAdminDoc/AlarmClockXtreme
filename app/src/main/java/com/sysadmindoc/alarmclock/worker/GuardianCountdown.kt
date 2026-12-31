@@ -33,11 +33,15 @@ internal object GuardianCountdown {
 
     fun hasContact(alarm: Alarm): Boolean = alarm.guardianEnabled && alarm.guardianPhone.isNotBlank()
 
-    /** Does nothing for an alarm without a contact, or while its last wait still runs. */
-    fun start(context: Context, alarm: Alarm) {
+    /**
+     * Does nothing for an alarm without a contact, or while its last wait still
+     * runs. An alarm that holds its sound back for [soundDelayMillis] gives the
+     * person that much longer before anyone is called.
+     */
+    fun start(context: Context, alarm: Alarm, soundDelayMillis: Long = 0L) {
         if (!hasContact(alarm)) return
         val delay = alarm.guardianDelaySec.coerceAtLeast(SHORTEST_DELAY_SECONDS)
-        enqueue(context, alarm.id, alarm, TimeUnit.SECONDS.toMillis(delay.toLong()))
+        enqueue(context, alarm.id, alarm, soundDelayMillis + TimeUnit.SECONDS.toMillis(delay.toLong()))
     }
 
     fun cancel(context: Context, alarmId: Long) {

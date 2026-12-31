@@ -104,6 +104,7 @@
         <item quantity="other">残りスヌーズ回数: %1$d回</item>
     </plurals>
     <string name="firing_snoozes_none_left">スヌーズは残っていません。チャレンジを解いて停止してください。</string>
+    <string name="firing_sound_starts_in">%1$s後に音が鳴ります</string>
     <string name="firing_snooze_cutoff_note">%1$s以降はスヌーズできません。</string>
     <string name="firing_snooze_cutoff_ends">%1$s以降はスヌーズできません。スヌーズを押すとアラームが停止します。</string>
     <string name="firing_snooze_cutoff_passed">%1$s以降はスヌーズできません。チャレンジを解いて停止してください。</string>
@@ -433,6 +434,10 @@
     <string name="alarm_edit_vibration_sos">SOS (緊急パターン)</string>
     <string name="alarm_edit_ramp_strength">立ち上がりの強さ</string>
     <string name="alarm_edit_haptic_envelope_hint">Android 16では滑らかな触覚エンベロープを使用。旧端末では同様のパルスパターンを使用します。</string>
+    <string name="alarm_edit_sound_delay">音を鳴らし始めるまで</string>
+    <string name="alarm_edit_sound_delay_hint">先にバイブレーションまたはライトで知らせ、音はあとから鳴ります。スヌーズ後も同じように待ちます。</string>
+    <string name="alarm_edit_sound_delay_no_signal">バイブレーションかライトの点滅をオンにしてください。どちらもないと、音はすぐに鳴ります。</string>
+    <string name="alarm_edit_vibration_delay_unused">音を待つ間、バイブレーションはすぐに始まります。</string>
     <string name="alarm_edit_vibration_delay">開始までの時間</string>
     <string name="alarm_edit_immediately">すぐに</string>
     <string name="alarm_edit_immediately_default">すぐに (デフォルト)</string>
@@ -3178,6 +3183,7 @@
     <string name="alarm_reason_notification_failed">アラームの通知を表示できませんでした。</string>
     <string name="alarm_reason_backup_sound">選んだ音を再生できず、予備の音に切り替わりました。</string>
     <string name="alarm_reason_sound_busy">別のアプリまたは通話が端末の音声を使用していました。</string>
+    <string name="alarm_reason_sound_delayed">このアラームは、音があとから鳴る設定です。</string>
     <string name="alarm_reason_set_to_silent">このアラームには音がなく、バイブレーションまたはライトのみです。</string>
     <string name="alarm_reason_wake_check">起床確認に応答がありませんでした。</string>
     <string name="alarm_reason_gone">アラームは削除されたか、オフになっていました。</string>

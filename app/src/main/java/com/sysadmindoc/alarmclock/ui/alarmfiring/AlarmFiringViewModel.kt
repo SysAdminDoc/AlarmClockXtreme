@@ -16,6 +16,7 @@ import com.sysadmindoc.alarmclock.domain.SnoozeCutoff
 import com.sysadmindoc.alarmclock.domain.SnoozeLength
 import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.service.AlarmSoundDelay
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import com.sysadmindoc.alarmclock.ui.alarmfiring.challenges.*
 import com.sysadmindoc.alarmclock.ui.components.touchExploration
@@ -162,6 +163,8 @@ data class FiringUiState(
     val snoozeCutoffAt: Long? = null,
     /** The cutoff has come: Snooze is refused, or ends an alarm with no challenge. */
     val pastSnoozeCutoff: Boolean = false,
+    /** When the held-back sound starts, or null once it plays or if it never waited. */
+    val soundStartsAt: Long? = null,
     /** Set when a challenge was swapped out, so the screen can say why. */
     val challengeNotice: String = ""
 ) {
@@ -402,6 +405,11 @@ class AlarmFiringViewModel @Inject constructor(
 
     init {
         loadAlarm()
+        viewModelScope.launch {
+            AlarmSoundDelay.waiting.collect {
+                _uiState.value = _uiState.value.copy(soundStartsAt = AlarmSoundDelay.soundStartsAt(alarmId))
+            }
+        }
     }
 
     private fun loadAlarm() {
@@ -531,6 +539,7 @@ class AlarmFiringViewModel @Inject constructor(
             snoozeAllowed = SnoozeCapPolicy.canSnooze(alarm, snoozesUsed, pastCutoff),
             snoozeCutoffAt = cutoffAt,
             pastSnoozeCutoff = pastCutoff,
+            soundStartsAt = AlarmSoundDelay.soundStartsAt(alarmId),
             challengeNotice = firstChallengeNotice,
             challenge = firstChallenge,
             challengeSolved = adaptedChain.isEmpty(),

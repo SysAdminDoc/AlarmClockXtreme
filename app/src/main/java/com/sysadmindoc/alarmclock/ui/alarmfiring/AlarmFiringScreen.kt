@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -704,6 +705,23 @@ fun AlarmFiringScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val soundIn = remember(currentTime, state.soundStartsAt) {
+                        state.soundStartsAt?.let { (it - System.currentTimeMillis() + 999L) / 1000L }?.toInt()
+                    }
+                    if (soundIn != null && soundIn > 0) {
+                        AppStatusChip(
+                            label = stringResource(
+                                R.string.firing_sound_starts_in,
+                                if (soundIn < 60) {
+                                    stringResource(R.string.alarm_edit_seconds_short, soundIn)
+                                } else {
+                                    stringResource(R.string.alarm_edit_minutes_short, (soundIn + 59) / 60)
+                                }
+                            ),
+                            icon = Icons.Default.Vibration,
+                            color = SnoozeYellow
+                        )
+                    }
                     if (state.firedEarlyForWeather) {
                         AppStatusChip(
                             label = stringResource(

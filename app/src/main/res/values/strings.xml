@@ -136,6 +136,7 @@
     <!-- Alarm firing screen -->
     <plurals name="firing_snoozes_left"><item quantity="one">%1$d snooze left</item><item quantity="other">%1$d snoozes left</item></plurals>
     <string name="firing_snoozes_none_left">No snoozes left. Solve the challenge to stop the alarm.</string>
+    <string name="firing_sound_starts_in">Sound starts in %1$s</string>
     <string name="firing_snooze_cutoff_note">No snoozing after %1$s.</string>
     <string name="firing_snooze_cutoff_ends">No snoozing after %1$s, so Snooze stops the alarm now.</string>
     <string name="firing_snooze_cutoff_passed">No snoozing after %1$s. Solve the challenge to stop the alarm.</string>
@@ -464,6 +465,10 @@
     <string name="alarm_edit_vibration_sos">SOS (urgent pattern)</string>
     <string name="alarm_edit_ramp_strength">Ramp strength</string>
     <string name="alarm_edit_haptic_envelope_hint">Android 16 uses a smooth haptic envelope. Older devices get the same gentle-to-strong pulse pattern.</string>
+    <string name="alarm_edit_sound_delay">Start sound after</string>
+    <string name="alarm_edit_sound_delay_hint">The alarm vibrates or flashes first and plays its sound later. After a snooze it waits again.</string>
+    <string name="alarm_edit_sound_delay_no_signal">Turn on vibration or the flashlight strobe. Without one, the sound starts right away.</string>
+    <string name="alarm_edit_vibration_delay_unused">Vibration starts right away while the sound waits.</string>
     <string name="alarm_edit_vibration_delay">Start vibration after</string>
     <string name="alarm_edit_immediately">Immediately</string>
     <string name="alarm_edit_immediately_default">Immediately (default)</string>
@@ -3297,6 +3302,7 @@
     <string name="alarm_reason_notification_failed">The alarm notification couldn’t be shown.</string>
     <string name="alarm_reason_backup_sound">The chosen sound didn’t play, so a backup sound took over.</string>
     <string name="alarm_reason_sound_busy">Another app or a call was holding the phone’s sound.</string>
+    <string name="alarm_reason_sound_delayed">This alarm is set to start its sound later.</string>
     <string name="alarm_reason_set_to_silent">This alarm has no sound, only vibration or light.</string>
     <string name="alarm_reason_wake_check">Nobody answered the wake check.</string>
     <string name="alarm_reason_gone">The alarm had been deleted or turned off.</string>

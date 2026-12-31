@@ -146,6 +146,7 @@ class LastAlarmTest {
             "SPOTIFY_FALLBACK" to AlarmReason.BACKUP_SOUND,
             "AUDIO_FOCUS_DENIED_0" to AlarmReason.SOUND_BUSY,
             "SILENT_OR_HAPTIC_ONLY" to AlarmReason.SET_TO_SILENT,
+            "SOUND_DELAYED" to AlarmReason.SOUND_DELAYED,
             "FIRE_WATCHDOG_ALARM_ROW_MISSING" to AlarmReason.ALARM_GONE,
             "WAKE_CONFIRM_ALARM_DISABLED" to AlarmReason.ALARM_GONE,
             "CANCELLED" to AlarmReason.TURNED_OFF,

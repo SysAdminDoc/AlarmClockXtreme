@@ -589,6 +589,10 @@ class AlarmEditViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(gradualVolumeSeconds = seconds)
     }
 
+    fun updateSoundDelay(seconds: Int) {
+        _uiState.value = _uiState.value.copy(soundDelaySeconds = seconds.coerceIn(0, Alarm.MAX_SOUND_DELAY_SECONDS))
+    }
+
     /** v1.12.0 (roadmap N7): set per-alarm vibration start-delay (seconds). */
     fun updateVibrationDelay(seconds: Int) {
         _uiState.value = _uiState.value.copy(vibrationDelaySeconds = seconds.coerceIn(0, 600))

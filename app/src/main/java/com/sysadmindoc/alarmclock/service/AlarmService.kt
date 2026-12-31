@@ -115,6 +115,7 @@ class AlarmService : Service() {
         const val NOTIFICATION_ID = 1001
         const val MISSED_NOTIFICATION_ID = 1003
         const val DEFAULT_AUTO_SILENCE_MINUTES = 10L
+        private const val WAKE_LOCK_MILLIS = 30 * 60 * 1000L
         // Grace period for a Media3 player to actually start before we assume it
         // stalled and fall back to the default tone. The Spotify watchdog shares
         // it, and its bringFiringScreenBack launch is only allowed because it lands
@@ -342,6 +343,8 @@ class AlarmService : Service() {
     }
     private var flashlightJob: Job? = null
     private var snoozeCutoffJob: Job? = null
+    // Plays the sound once the alarm's own sound delay is over.
+    private var soundDelayJob: Job? = null
     private var currentSnoozeCount: Int = 0
     private var currentWakeConfirmRefireCount: Int = 0
     // True while the ring in progress is a "Test now" run. Set together with
@@ -425,7 +428,9 @@ class AlarmService : Service() {
                 PowerManager.PARTIAL_WAKE_LOCK,
                 "AlarmClockXtreme::AlarmWakeLock"
             )?.apply {
-                acquire(30 * 60 * 1000L) // 30 minutes — covers max auto-silence; released in onDestroy()
+                // A ring that holds its sound back takes the lock again for longer.
+                setReferenceCounted(false)
+                acquire(WAKE_LOCK_MILLIS) // covers max auto-silence; released in onDestroy()
             }
         } catch (e: Exception) {
             Log.w(TAG, "Wake lock acquisition failed", e)
@@ -856,11 +861,40 @@ class AlarmService : Service() {
         // already put this ring on record as preempted.
         if (currentFireId != fireId) return
 
-        // Remember where STREAM_ALARM sat before this ring touches it (#74).
-        streamVolume?.beginRing()
-        startAudio(alarm, fireId)
+        val flashingAllowed = com.sysadmindoc.alarmclock.util.MotionPolicy.allowsMotion(
+            this,
+            settings.reduceMotionAndFlashing
+        )
+        val strobe = AlarmFlashlightController.strobePlan(alarm, flashingAllowed)
+        // An alarm that vibrates or flashes first and plays its sound later.
+        // Both start now, whatever the vibration's own delay says: until the
+        // sound comes they are all this alarm has. With neither, it doesn't wait.
+        var soundDelayMillis = AlarmSoundDelay.millisLeft(
+            alarm = alarm,
+            ringStartedAt = AlarmRuntimeState.readActiveRing(this)
+                ?.takeIf { !testRun && it.alarmId == alarmId }
+                ?.startedAtMillis
+                ?: alarmFiredAt,
+            nowMillis = System.currentTimeMillis(),
+            wakeCheckRing = currentWakeConfirmRefireCount > 0
+        )
+        var vibratingFirst = false
+        if (soundDelayMillis > 0L) {
+            vibratingFirst = alarm.vibrationEnabled &&
+                AlarmSoundDelay.vibrationAllowed(this) &&
+                startVibration(alarm)
+            strobe?.let(::startFlashlightStrobe)
+            if (!vibratingFirst && flashlightJob == null) soundDelayMillis = 0L
+        }
+        if (soundDelayMillis > 0L) {
+            holdSound(alarm, fireId, soundDelayMillis, onlySignal = flashlightJob.takeUnless { vibratingFirst })
+        } else {
+            // Remember where STREAM_ALARM sat before this ring touches it (#74).
+            streamVolume?.beginRing()
+            startAudio(alarm, fireId)
+        }
 
-        AlarmHapticController.vibrationDelayMillis(alarm)?.let { delayMillis ->
+        AlarmHapticController.vibrationDelayMillis(alarm)?.takeUnless { vibratingFirst }?.let { delayMillis ->
             // v1.12.0 (roadmap N7): optional pre-vibration delay. Defers haptic
             // onset for `vibrationDelaySeconds` so it can pair with a long
             // gradualVolumeSeconds fade-in ("audio first, vibration when the
@@ -897,7 +931,8 @@ class AlarmService : Service() {
         val autoSilenceMinutes = settings.autoSilenceMinutes.toLong()
         if (autoSilenceMinutes > 0) {
             autoSilenceJob = serviceScope.launch {
-                kotlinx.coroutines.delay(autoSilenceMinutes * 60 * 1000L)
+                // Counted from the sound, or a long sound delay would end in silence.
+                kotlinx.coroutines.delay(soundDelayMillis + autoSilenceMinutes * 60 * 1000L)
                 if (currentFireId != fireId) return@launch
                 val missedAlarm = repository.getById(alarmId)?.sanitized()
                 val autoSnoozeEnabled = runCatching {
@@ -986,7 +1021,46 @@ class AlarmService : Service() {
 
         followSnoozeCutoff(alarm, fireId)
 
-        // v1.2.0: Backup sound escalation
+        // A delayed sound starts its backup itself, once it plays.
+        if (soundDelayMillis == 0L) startBackupSound(alarm)
+
+        // v1.2.0: Flashlight strobe
+        if (flashlightJob == null) strobe?.let(::startFlashlightStrobe)
+
+        // v1.2.0: Guardian Angel — schedule emergency contact call if not dismissed.
+        // A test never calls or texts anyone.
+        if (!testRun) GuardianCountdown.start(applicationContext, alarm, soundDelayMillis)
+    }
+
+    /**
+     * Keeps quiet for [waitMillis], then plays the alarm and counts its backup
+     * sound from there. [onlySignal] is the flash when nothing vibrates: if it
+     * stops (another app took the camera), the sound starts right away.
+     */
+    private fun holdSound(alarm: Alarm, fireId: String, waitMillis: Long, onlySignal: Job?) {
+        runCatching { wakeLock?.acquire(WAKE_LOCK_MILLIS + waitMillis) }
+        // Says why nothing was heard, for whoever reads the log.
+        recordIncidentAsync(
+            type = AlarmIncidentEvent.TYPE_AUDIO,
+            status = AlarmIncidentEvent.STATUS_REQUESTED,
+            reasonCode = AlarmSoundDelay.REASON_DELAYED,
+            source = "AlarmService"
+        )
+        updateAlarmMediaSessionState(PlaybackState.STATE_PLAYING)
+        AlarmSoundDelay.begin(alarm.id, System.currentTimeMillis() + waitMillis)
+        soundDelayJob?.cancel()
+        soundDelayJob = serviceScope.launch {
+            AlarmSoundDelay.await(waitMillis, onlySignal)
+            if (currentFireId != fireId) return@launch
+            AlarmSoundDelay.end()
+            streamVolume?.beginRing()
+            startAudio(alarm, fireId)
+            startBackupSound(alarm)
+        }
+    }
+
+    /** v1.2.0: Backup sound escalation, counted from the moment the sound started. */
+    private fun startBackupSound(alarm: Alarm) {
         if (alarm.backupSoundEnabled && !AlarmHapticController.usesMutedAlarmAudio(alarm)) {
             backupSoundJob?.cancel()
             backupSoundJob = serviceScope.launch {
@@ -1029,19 +1103,6 @@ class AlarmService : Service() {
                 streamVolume?.riseToMax(AlarmStreamVolume.ESCALATION_RISE_MILLIS)
             }
         }
-
-        // v1.2.0: Flashlight strobe
-        val flashingAllowed = com.sysadmindoc.alarmclock.util.MotionPolicy.allowsMotion(
-            this,
-            settings.reduceMotionAndFlashing
-        )
-        AlarmFlashlightController.strobePlan(alarm, flashingAllowed)?.let { plan ->
-            startFlashlightStrobe(plan)
-        }
-
-        // v1.2.0: Guardian Angel — schedule emergency contact call if not dismissed.
-        // A test never calls or texts anyone.
-        if (!testRun) GuardianCountdown.start(applicationContext, alarm)
     }
 
     /**
@@ -2301,7 +2362,8 @@ class AlarmService : Service() {
         }
     }
 
-    private fun startVibration(alarm: Alarm) {
+    /** False when this phone has no vibrator. */
+    private fun startVibration(alarm: Alarm): Boolean {
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
         } else {
@@ -2309,10 +2371,10 @@ class AlarmService : Service() {
             getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
         // Devices without a vibrator (some tablets, Wear shells, emulators) — skip silently.
-        if (vibrator == null || vibrator?.hasVibrator() != true) return
+        if (vibrator == null || vibrator?.hasVibrator() != true) return false
 
         if (Build.VERSION.SDK_INT >= 36 && startEscalatingEnvelope(alarm)) {
-            return
+            return true
         }
 
         if (
@@ -2320,7 +2382,7 @@ class AlarmService : Service() {
             AlarmHapticController.usesHapticOnlyProfile(alarm) &&
             startHapticOnlyCompositionLoop()
         ) {
-            return
+            return true
         }
 
         val waveform = AlarmHapticController.waveform(alarm)
@@ -2334,6 +2396,7 @@ class AlarmService : Service() {
         } else {
             vibrator?.vibrate(VibrationEffect.createWaveform(waveform.pattern, 0), vibrationAttributes)
         }
+        return true
     }
 
     @androidx.annotation.RequiresApi(36)
@@ -3205,6 +3268,9 @@ class AlarmService : Service() {
 
     private fun stopAlarmPlayback() {
         OnCallDndOverride.end(this)
+        soundDelayJob?.cancel()
+        soundDelayJob = null
+        AlarmSoundDelay.end()
         volumeJob?.cancel()
         volumeJob = null
         playbackWatchdogJob?.cancel()

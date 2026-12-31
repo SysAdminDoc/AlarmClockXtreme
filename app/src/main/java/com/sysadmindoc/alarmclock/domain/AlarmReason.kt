@@ -19,6 +19,7 @@ enum class AlarmReason(@StringRes val textRes: Int) {
     BACKUP_SOUND(R.string.alarm_reason_backup_sound),
     SOUND_BUSY(R.string.alarm_reason_sound_busy),
     SET_TO_SILENT(R.string.alarm_reason_set_to_silent),
+    SOUND_DELAYED(R.string.alarm_reason_sound_delayed),
     WAKE_CHECK_UNANSWERED(R.string.alarm_reason_wake_check),
     ALARM_GONE(R.string.alarm_reason_gone),
     TURNED_OFF(R.string.alarm_reason_turned_off),
@@ -58,6 +59,7 @@ enum class AlarmReason(@StringRes val textRes: Int) {
             code == "SPOTIFY_FALLBACK" || brokenSounds.any { it in code } -> BACKUP_SOUND
             code.startsWith("AUDIO_FOCUS_DENIED_") -> SOUND_BUSY
             code == "SILENT_OR_HAPTIC_ONLY" -> SET_TO_SILENT
+            code == "SOUND_DELAYED" -> SOUND_DELAYED
             code == "WAKE_CONFIRM_TIMED_OUT" -> WAKE_CHECK_UNANSWERED
             code.endsWith("ROW_MISSING") || code.endsWith("ALARM_DISABLED") -> ALARM_GONE
             code == "CANCELLED" -> TURNED_OFF

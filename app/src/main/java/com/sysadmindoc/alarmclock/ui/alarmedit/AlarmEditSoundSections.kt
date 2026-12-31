@@ -211,6 +211,52 @@ internal fun LazyListScope.alarmEditSoundSections(
             }
         }
 
+        // Vibration or flash first, sound later.
+        val soundOff = state.ringtoneUri == "silent" || (state.overrideSystemVolume && state.volume == 0)
+        if (!soundOff) {
+            var showSoundDelayMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_sound_delay)) {
+                Box {
+                    SettingsValueButton(
+                        label = when (state.soundDelaySeconds) {
+                            0 -> stringResource(R.string.alarm_edit_immediately)
+                            else -> editorDuration(state.soundDelaySeconds)
+                        },
+                        onClick = { showSoundDelayMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showSoundDelayMenu,
+                        onDismissRequest = { showSoundDelayMenu = false }
+                    ) {
+                        listOf(0, 30, 60, 120, 180, 300, 600, 900, 1_200, Alarm.MAX_SOUND_DELAY_SECONDS).forEach { secs ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        when (secs) {
+                                            0 -> stringResource(R.string.alarm_edit_immediately_default)
+                                            else -> editorDuration(secs)
+                                        },
+                                        color = if (secs == state.soundDelaySeconds) MaterialTheme.colorScheme.primary else TextPrimary
+                                    )
+                                },
+                                onClick = {
+                                    viewModel.updateSoundDelay(secs)
+                                    showSoundDelayMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.soundDelaySeconds > 0) {
+                if (state.vibrationEnabled || state.flashlightStrobe) {
+                    SettingsHint(stringResource(R.string.alarm_edit_sound_delay_hint), tone = HintTone.Neutral)
+                } else {
+                    SettingsHint(stringResource(R.string.alarm_edit_sound_delay_no_signal), tone = HintTone.Warning)
+                }
+            }
+        }
+
         // The backup escalation raises this alarm's volume, so it sits with
         // the volume and the fade it changes (#74). It used to be on the
         // Dismiss page, where nobody looking at the volume found it.
@@ -392,6 +438,9 @@ internal fun LazyListScope.alarmEditSoundSections(
                         }
                     }
                 }
+            }
+            if (state.soundDelaySeconds > 0 && state.vibrationDelaySeconds > 0) {
+                SettingsHint(stringResource(R.string.alarm_edit_vibration_delay_unused), tone = HintTone.Neutral)
             }
         }
     }
