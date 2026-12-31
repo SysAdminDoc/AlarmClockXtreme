@@ -12,7 +12,6 @@ import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import dagger.hilt.android.EntryPointAccessors
 import io.mockk.every
 import io.mockk.mockk
@@ -115,7 +114,7 @@ class WakeConfirmScreenEndsTest {
     @Test
     fun `the last check doesn't say the alarm will ring again`() {
         show(remainingRefires = 0)
-        composeRule.onNodeWithText(ringsAgain(WakeConfirmWorker.MAX_REFIRES)).assertDoesNotExist()
+        composeRule.onNodeWithText(ringsAgain(3)).assertDoesNotExist()
         composeRule.onNodeWithText(app.getString(R.string.wake_confirm_final_label)).assertExists()
     }
 

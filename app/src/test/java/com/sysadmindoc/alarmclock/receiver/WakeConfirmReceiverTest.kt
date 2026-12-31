@@ -19,6 +19,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
+import com.sysadmindoc.alarmclock.ui.alarmfiring.WakeConfirmActivity
 import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -148,7 +149,8 @@ class WakeConfirmReceiverTest {
         val scheduled = Shadows.shadowOf(alarmManager).nextScheduledAlarm
         assertNotNull(scheduled)
         assertEquals(WakeConfirmReceiver.ACTION_REFIRE, Shadows.shadowOf(scheduled!!.operation).savedIntent.action)
-        assertTrue(scheduled.triggerAtTime >= before + WakeConfirmWorker.CONFIRM_WAIT_SECONDS * 1_000L - 1_000L)
+        assertTrue(scheduled.triggerAtTime >= before + 59_000L)
+        assertTrue(scheduled.triggerAtTime <= System.currentTimeMillis() + 60_000L)
 
         coVerify {
             incidentRepo.record(
@@ -296,7 +298,7 @@ class WakeConfirmReceiverTest {
     }
 
     @Test
-    fun `handleRefire stops at MAX_REFIRES and logs cap`() = runTest {
+    fun `handleRefire stops after three rings by default and logs cap`() = runTest {
         val (entryPoint, incidentRepo, _) = mockEntryPoint()
 
         WakeConfirmReceiver().handleRefire(
@@ -305,7 +307,7 @@ class WakeConfirmReceiverTest {
             alarmId = 42L,
             fireId = "fire-42",
             scheduledAt = 1_000L,
-            refireCount = WakeConfirmWorker.MAX_REFIRES,
+            refireCount = 3,
             testRun = false
         )
 
@@ -323,6 +325,83 @@ class WakeConfirmReceiverTest {
                 algorithmVersion = any()
             )
         }
+    }
+
+    @Test
+    fun `the alarm's own answer time and rounds are used up to the last ring`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val (entryPoint, _, _) = mockEntryPoint(
+            Alarm(id = 42L, hour = 7, minute = 0, wakeConfirmAnswerSeconds = 300, wakeConfirmRounds = 5)
+        )
+        val before = System.currentTimeMillis()
+
+        WakeConfirmReceiver().handlePrompt(app, entryPoint, 42L, "fire-42", 1_000L, 4, testRun = false)
+
+        val refire = Shadows.shadowOf(alarmManager).nextScheduledAlarm!!
+        assertTrue(refire.triggerAtTime >= before + 300_000L)
+        val prompt = Shadows.shadowOf(notificationManager).getNotification(WakeConfirmWorker.notificationId(42L))
+        val screen = Shadows.shadowOf(prompt!!.fullScreenIntent).savedIntent
+        assertEquals(300, screen.getIntExtra(WakeConfirmActivity.EXTRA_COUNTDOWN_SECONDS, -1))
+        assertEquals(5, screen.getIntExtra(WakeConfirmActivity.EXTRA_ROUNDS, -1))
+
+        // The fourth ring went unanswered: one more is left, and then no more.
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 4, testRun = false)
+        val ring = Shadows.shadowOf(app).nextStartedService
+        assertEquals(5, ring.getIntExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, -1))
+
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 5, testRun = false)
+        assertNull(Shadows.shadowOf(app).nextStartedService)
+    }
+
+    @Test
+    fun `one round rings once more and then stops`() = runTest {
+        val (entryPoint, _, _) = mockEntryPoint(Alarm(id = 42L, hour = 7, minute = 0, wakeConfirmRounds = 1))
+
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 0, testRun = false)
+        assertNotNull(Shadows.shadowOf(app).nextStartedService)
+
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 1, testRun = false)
+        assertNull(Shadows.shadowOf(app).nextStartedService)
+    }
+
+    @Test
+    fun `a check that can't read the alarm still rings`() = runTest {
+        val (entryPoint, _, _) = mockEntryPoint()
+        coEvery { entryPoint.alarmRepository().getById(any()) } throws IllegalStateException("database locked")
+
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 0, testRun = false)
+
+        assertNotNull(Shadows.shadowOf(app).nextStartedService)
+    }
+
+    @Test
+    fun `a restart between rounds keeps the count and the alarm's own answer time`() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val now = System.currentTimeMillis()
+        val (entryPoint, _, _) = mockEntryPoint(
+            Alarm(id = 42L, hour = 7, minute = 0, wakeConfirmAnswerSeconds = 180, wakeConfirmRounds = 7)
+        )
+        // Restarted two minutes into the check that follows the sixth ring.
+        WakeConfirmReceiver.savePending(
+            app, 42L, WakeConfirmReceiver.STEP_REFIRE, now + 60_000L, "fire-42", 1_000L, 6
+        )
+
+        WakeConfirmReceiver.restorePending(app, nowMillis = now)
+        val prompt = Shadows.shadowOf(Shadows.shadowOf(alarmManager).nextScheduledAlarm!!.operation).savedIntent
+        val refires = prompt.getIntExtra(WakeConfirmWorker.KEY_REFIRE_COUNT, -1)
+        assertEquals(6, refires)
+        WakeConfirmReceiver().handlePrompt(app, entryPoint, 42L, "fire-42", 1_000L, refires, testRun = false)
+
+        val saved = WakeConfirmReceiver.loadPending(app, 42L)!!
+        assertEquals(WakeConfirmReceiver.STEP_REFIRE, saved.step)
+        assertEquals(6, saved.refireCount)
+        assertTrue(saved.triggerAtMillis >= now + 180_000L)
+
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 6, testRun = false)
+        val ring = Shadows.shadowOf(app).nextStartedService
+        assertEquals(7, ring.getIntExtra(AlarmService.EXTRA_WAKE_CONFIRM_REFIRE_COUNT, -1))
+        WakeConfirmReceiver().handleRefire(app, entryPoint, 42L, "fire-42", 1_000L, 7, testRun = false)
+        assertNull(Shadows.shadowOf(app).nextStartedService)
     }
 
     @Test

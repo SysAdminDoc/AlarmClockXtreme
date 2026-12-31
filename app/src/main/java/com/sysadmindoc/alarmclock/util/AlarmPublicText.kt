@@ -39,10 +39,19 @@ object AlarmPublicText {
 
     /** The wake-check notification's line: how long to confirm, and how many re-rings are left. */
     fun wakeConfirmText(context: Context, waitSeconds: Int, remainingAttempts: Int): String {
+        val inMinutes = waitSeconds > 60 && waitSeconds % 60 == 0
+        val wait = if (inMinutes) waitSeconds / 60 else waitSeconds
         return if (remainingAttempts > 0) {
-            context.getString(R.string.wake_confirm_notif_text, waitSeconds, remainingAttempts)
+            context.getString(
+                if (inMinutes) R.string.wake_confirm_notif_text_minutes else R.string.wake_confirm_notif_text,
+                wait,
+                remainingAttempts
+            )
         } else {
-            context.getString(R.string.wake_confirm_notif_final, waitSeconds)
+            context.getString(
+                if (inMinutes) R.string.wake_confirm_notif_final_minutes else R.string.wake_confirm_notif_final,
+                wait
+            )
         }
     }
 

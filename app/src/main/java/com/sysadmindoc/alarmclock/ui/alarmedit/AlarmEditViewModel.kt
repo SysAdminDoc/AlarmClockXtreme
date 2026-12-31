@@ -693,6 +693,21 @@ class AlarmEditViewModel @Inject constructor(
         )
     }
 
+    fun updateWakeConfirmAnswer(seconds: Int) {
+        _uiState.value = _uiState.value.copy(
+            wakeConfirmAnswerSeconds = seconds.coerceIn(
+                Alarm.MIN_WAKE_CONFIRM_ANSWER_SECONDS,
+                Alarm.MAX_WAKE_CONFIRM_ANSWER_SECONDS
+            )
+        )
+    }
+
+    fun updateWakeConfirmRounds(rounds: Int) {
+        _uiState.value = _uiState.value.copy(
+            wakeConfirmRounds = rounds.coerceIn(1, Alarm.MAX_WAKE_CONFIRM_ROUNDS)
+        )
+    }
+
     fun updateSmartAlarm(enabled: Boolean, windowMinutes: Int? = null) {
         _uiState.value = _uiState.value.copy(
             smartAlarmEnabled = enabled,

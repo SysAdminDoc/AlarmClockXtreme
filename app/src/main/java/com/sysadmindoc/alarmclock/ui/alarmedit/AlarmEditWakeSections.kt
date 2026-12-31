@@ -253,6 +253,60 @@ internal fun LazyListScope.alarmEditWakeSections(
                     }
                 }
             }
+            var showAnswerMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_wake_answer_time)) {
+                Box {
+                    SettingsValueButton(
+                        label = editorDuration(state.wakeConfirmAnswerSeconds),
+                        onClick = { showAnswerMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showAnswerMenu,
+                        onDismissRequest = { showAnswerMenu = false }
+                    ) {
+                        listOf(30, 60, 120, 180, 300).forEach { secs ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        editorDuration(secs),
+                                        color = if (secs == state.wakeConfirmAnswerSeconds) MaterialTheme.colorScheme.primary else TextPrimary
+                                    )
+                                },
+                                onClick = { viewModel.updateWakeConfirmAnswer(secs); showAnswerMenu = false }
+                            )
+                        }
+                    }
+                }
+            }
+            var showRoundsMenu by remember { mutableStateOf(false) }
+            SettingsRow(label = stringResource(R.string.alarm_edit_wake_rounds)) {
+                Box {
+                    SettingsValueButton(
+                        label = pluralStringResource(
+                            R.plurals.alarm_edit_challenge_repeat_times,
+                            state.wakeConfirmRounds,
+                            state.wakeConfirmRounds
+                        ),
+                        onClick = { showRoundsMenu = true }
+                    )
+                    DropdownMenu(
+                        expanded = showRoundsMenu,
+                        onDismissRequest = { showRoundsMenu = false }
+                    ) {
+                        (1..Alarm.MAX_WAKE_CONFIRM_ROUNDS).forEach { rounds ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        pluralStringResource(R.plurals.alarm_edit_challenge_repeat_times, rounds, rounds),
+                                        color = if (rounds == state.wakeConfirmRounds) MaterialTheme.colorScheme.primary else TextPrimary
+                                    )
+                                },
+                                onClick = { viewModel.updateWakeConfirmRounds(rounds); showRoundsMenu = false }
+                            )
+                        }
+                    }
+                }
+            }
             SettingsHint(
                 stringResource(R.string.alarm_edit_realarm_hint),
                 tone = HintTone.Warning

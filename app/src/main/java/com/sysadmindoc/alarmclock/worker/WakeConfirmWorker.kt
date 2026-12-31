@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
 import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.service.AlarmFullScreenFallback
@@ -35,7 +36,7 @@ import kotlinx.coroutines.delay
  *
  * Fires `wakeConfirmDelayMinutes` after alarm dismiss. Posts a high-priority
  * notification with a full-screen intent that opens [WakeConfirmActivity].
- * Waits up to [CONFIRM_WAIT_MS] for the user to confirm via the activity
+ * Waits up to `wakeConfirmAnswerSeconds` for the user to confirm via the activity
  * (which writes "confirmed_<id>=true" into SharedPreferences).
  * If still unconfirmed when the wait expires, re-fires the alarm.
  */
@@ -68,11 +69,7 @@ class WakeConfirmWorker @AssistedInject constructor(
 
         internal fun notificationId(alarmId: Long): Int =
             (NOTIF_ID_BASE + (alarmId % NOTIF_ID_RANGE)).toInt()
-        // Time the user has to tap "I'm awake" before the alarm re-fires.
-        const val CONFIRM_WAIT_SECONDS = 60
-        private const val CONFIRM_WAIT_MS = CONFIRM_WAIT_SECONDS * 1_000L
         private const val POLL_INTERVAL_MS = 1_000L
-        const val MAX_REFIRES = 3
     }
 
     // A test run's check prompts and re-rings like the real one but leaves no
@@ -92,7 +89,7 @@ class WakeConfirmWorker @AssistedInject constructor(
 
         val refireCount = inputData.getInt(KEY_REFIRE_COUNT, 0)
 
-        val alarm = alarmRepository.getById(alarmId) ?: run {
+        val alarm = alarmRepository.getById(alarmId)?.sanitized() ?: run {
             recordIncident(
                 alarmId = alarmId,
                 fireId = fireId,
@@ -135,10 +132,9 @@ class WakeConfirmWorker @AssistedInject constructor(
         // restarted whenever the activity happened to open, so a user who
         // tapped the notification 40 seconds in was told they had a full minute
         // while the alarm was 20 seconds from re-firing.
-        val deadline = System.currentTimeMillis() + CONFIRM_WAIT_MS
+        val deadline = System.currentTimeMillis() + alarm.wakeConfirmAnswerSeconds * 1_000L
         val promptPosted = postPrompt(
-            alarmId = alarmId,
-            label = alarm.label,
+            alarm = alarm,
             hideLabel = preferencesManager.getCurrentSettings().hideAlarmLabelsOnPublicSurfaces,
             fireId = fireId,
             scheduledAt = scheduledAt,
@@ -199,7 +195,7 @@ class WakeConfirmWorker @AssistedInject constructor(
             reasonCode = "WAKE_CONFIRM_TIMED_OUT"
         )
 
-        if (refireCount >= MAX_REFIRES) {
+        if (refireCount >= alarm.wakeConfirmRounds) {
             recordIncident(
                 alarmId = alarmId,
                 fireId = fireId,
@@ -282,8 +278,7 @@ class WakeConfirmWorker @AssistedInject constructor(
     }
 
     private fun postPrompt(
-        alarmId: Long,
-        label: String,
+        alarm: Alarm,
         hideLabel: Boolean,
         fireId: String,
         scheduledAt: Long,
@@ -292,12 +287,14 @@ class WakeConfirmWorker @AssistedInject constructor(
         promptId: Int
     ): Boolean {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        val alarmId = alarm.id
         val activityIntent = Intent(context, WakeConfirmActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(WakeConfirmActivity.EXTRA_ALARM_ID, alarmId)
             putExtra(WakeConfirmActivity.EXTRA_ALARM_FIRE_ID, fireId)
             putExtra(WakeConfirmActivity.EXTRA_SCHEDULED_AT, scheduledAt)
-            putExtra(WakeConfirmActivity.EXTRA_COUNTDOWN_SECONDS, CONFIRM_WAIT_SECONDS)
+            putExtra(WakeConfirmActivity.EXTRA_COUNTDOWN_SECONDS, alarm.wakeConfirmAnswerSeconds)
+            putExtra(WakeConfirmActivity.EXTRA_ROUNDS, alarm.wakeConfirmRounds)
             putExtra(WakeConfirmActivity.EXTRA_DEADLINE_MILLIS, deadlineMillis)
             putExtra(WakeConfirmActivity.EXTRA_REFIRE_COUNT, refireCount)
             if (testRun) putExtra(AlarmTestRun.EXTRA_TEST_RUN, true)
@@ -309,11 +306,11 @@ class WakeConfirmWorker @AssistedInject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = AlarmPublicText.wakeConfirmTitle(context, label, hideLabel)
+        val title = AlarmPublicText.wakeConfirmTitle(context, alarm.label, hideLabel)
         val contentText = AlarmPublicText.wakeConfirmText(
             context,
-            CONFIRM_WAIT_SECONDS,
-            MAX_REFIRES - refireCount
+            alarm.wakeConfirmAnswerSeconds,
+            alarm.wakeConfirmRounds - refireCount
         )
         val groupKey = "acx_wake_confirm_${alarmId}_${if (testRun) "test" else "real"}"
         val notification = NotificationCompat.Builder(context, CHANNEL_WAKE_CONFIRM)

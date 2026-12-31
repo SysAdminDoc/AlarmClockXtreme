@@ -674,6 +674,8 @@
     <string name="alarm_edit_speak_context_hint">Uses on-device text-to-speech to announce the time, date, and weather after dismissal.</string>
     <string name="alarm_edit_confirm_awake">Confirm you’re awake</string>
     <string name="alarm_edit_realarm_delay">Re-alarm delay if not confirmed</string>
+    <string name="alarm_edit_wake_answer_time">Time to answer</string>
+    <string name="alarm_edit_wake_rounds">Ring again up to</string>
     <string name="alarm_edit_realarm_hint">After the delay, you’ll be asked to confirm you’re up. If you don’t, the alarm rings again.</string>
     <string name="alarm_edit_light_sleep">Wake during light sleep</string>
     <string name="alarm_edit_detection_window">Detection window</string>
@@ -3193,6 +3195,9 @@
     <string name="wake_confirm_labeled_title">Awake check: %1$s</string>
     <string name="wake_confirm_notif_text">Confirm within %1$ds or the alarm rings again (%2$d left).</string>
     <string name="wake_confirm_notif_final">Final check. Confirm within %1$ds.</string>
+    <string name="wake_confirm_notif_text_minutes">Confirm within %1$d min or the alarm rings again (%2$d left).</string>
+    <string name="wake_confirm_notif_final_minutes">Final check. Confirm within %1$d min.</string>
+    <string name="wake_confirm_ui_confirm_within_minutes">Confirm within %1$d min or the alarm will ring again.</string>
     <string name="wake_confirm_ui_seconds_left">%1$ds</string>
     <string name="wake_confirm_ui_confirm_within">Confirm within %1$ds or the alarm will ring again.</string>
     <plurals name="wake_confirm_ui_confirm_within_seconds">

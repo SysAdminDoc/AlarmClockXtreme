@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.data.local.entity.AlarmIncidentEvent
+import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
@@ -77,7 +78,6 @@ import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import com.sysadmindoc.alarmclock.ui.theme.accentForeground
 import com.sysadmindoc.alarmclock.receiver.WakeConfirmReceiver
-import com.sysadmindoc.alarmclock.worker.WakeConfirmWorker
 import com.sysadmindoc.alarmclock.service.AlarmTestRun
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Job
@@ -92,6 +92,7 @@ class WakeConfirmActivity : ComponentActivity() {
         const val EXTRA_ALARM_FIRE_ID = "alarm_fire_id"
         const val EXTRA_SCHEDULED_AT = "scheduled_at"
         const val EXTRA_COUNTDOWN_SECONDS = "countdown_seconds"
+        const val EXTRA_ROUNDS = "rounds"
 
         /**
          * Wall-clock instant the worker will stop waiting. Shared so the screen
@@ -241,14 +242,15 @@ class WakeConfirmActivity : ComponentActivity() {
             ?: AlarmIncidentEvent.fireIdFor(alarmId, scheduledAt)
         val countdownSeconds = intent.getIntExtra(
             EXTRA_COUNTDOWN_SECONDS,
-            WakeConfirmWorker.CONFIRM_WAIT_SECONDS
+            Alarm.DEFAULT_WAKE_CONFIRM_ANSWER_SECONDS
         )
         val deadlineMillis = intent.getLongExtra(EXTRA_DEADLINE_MILLIS, 0L)
             .takeIf { it > 0L }
             ?: (System.currentTimeMillis() + countdownSeconds * 1_000L)
                 .also { intent.putExtra(EXTRA_DEADLINE_MILLIS, it) }
         val refireCount = intent.getIntExtra(EXTRA_REFIRE_COUNT, 0)
-        val remainingRefires = WakeConfirmWorker.MAX_REFIRES - refireCount
+        val remainingRefires =
+            intent.getIntExtra(EXTRA_ROUNDS, Alarm.DEFAULT_WAKE_CONFIRM_ROUNDS) - refireCount
         isTestRun = AlarmTestRun.isTestRun(intent)
 
         promptArgs = PromptArgs(
@@ -389,7 +391,11 @@ internal fun WakeConfirmScreen(
                                 strokeCap = StrokeCap.Round
                             )
                             Text(
-                                text = stringResource(R.string.wake_confirm_ui_seconds_left, secondsLeft),
+                                text = if (secondsLeft > 60) {
+                                    "%d:%02d".format(secondsLeft / 60, secondsLeft % 60)
+                                } else {
+                                    stringResource(R.string.wake_confirm_ui_seconds_left, secondsLeft)
+                                },
                                 color = if (secondsLeft > 10) DismissGreen else AccentRed,
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold
@@ -400,8 +406,18 @@ internal fun WakeConfirmScreen(
                             color = TextPrimary,
                             style = MaterialTheme.typography.headlineSmall
                         )
+                        // Past a minute the sentence counts whole minutes; the ring has the seconds.
+                        val minutesText = if (secondsLeft > 60) {
+                            stringResource(
+                                if (isFinalCheck) R.string.wake_confirm_notif_final_minutes
+                                else R.string.wake_confirm_ui_confirm_within_minutes,
+                                (secondsLeft + 59) / 60
+                            )
+                        } else {
+                            null
+                        }
                         val countdownDescription = if (secondsLeft > 0) {
-                            pluralStringResource(
+                            minutesText ?: pluralStringResource(
                                 if (isFinalCheck) R.plurals.wake_confirm_ui_final_within_seconds
                                 else R.plurals.wake_confirm_ui_confirm_within_seconds,
                                 secondsLeft,
@@ -412,7 +428,7 @@ internal fun WakeConfirmScreen(
                         }
                         Text(
                             text = if (secondsLeft > 0) {
-                                stringResource(
+                                minutesText ?: stringResource(
                                     if (isFinalCheck) R.string.wake_confirm_notif_final
                                     else R.string.wake_confirm_ui_confirm_within,
                                     secondsLeft

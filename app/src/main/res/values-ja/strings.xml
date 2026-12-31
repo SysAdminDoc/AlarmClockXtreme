@@ -640,6 +640,8 @@
     <string name="alarm_edit_speak_context_hint">停止後に時刻・日付・天気を読み上げます。</string>
     <string name="alarm_edit_confirm_awake">起床を確認する</string>
     <string name="alarm_edit_realarm_delay">未確認時の再アラーム遅延</string>
+    <string name="alarm_edit_wake_answer_time">確認できる時間</string>
+    <string name="alarm_edit_wake_rounds">鳴り直す最大回数</string>
     <string name="alarm_edit_realarm_hint">遅延時間が過ぎると起床確認が表示されます。確認しないとアラームが再び鳴ります。</string>
     <string name="alarm_edit_light_sleep">浅い眠りの時に起こす</string>
     <string name="alarm_edit_detection_window">検出ウィンドウ</string>
@@ -3076,6 +3078,9 @@
     <string name="wake_confirm_labeled_title">起床確認: %1$s</string>
     <string name="wake_confirm_notif_text">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります（残り %2$d 回）。</string>
     <string name="wake_confirm_notif_final">最終確認です。%1$d 秒以内に確認してください。</string>
+    <string name="wake_confirm_notif_text_minutes">%1$d 分以内に確認しないと、アラームがもう一度鳴ります（残り %2$d 回）。</string>
+    <string name="wake_confirm_notif_final_minutes">最終確認です。%1$d 分以内に確認してください。</string>
+    <string name="wake_confirm_ui_confirm_within_minutes">%1$d 分以内に確認しないと、アラームがもう一度鳴ります。</string>
     <string name="wake_confirm_ui_seconds_left">%1$d秒</string>
     <string name="wake_confirm_ui_confirm_within">%1$d 秒以内に確認しないと、アラームがもう一度鳴ります。</string>
     <plurals name="wake_confirm_ui_confirm_within_seconds">

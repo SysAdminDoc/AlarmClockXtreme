@@ -37,14 +37,14 @@ import kotlinx.coroutines.withTimeout
  * Step 1 ([ACTION_PROMPT]): Fires `wakeConfirmDelayMinutes` after dismissal
  * via `setExactAndAllowWhileIdle` (falling back to `setAndAllowWhileIdle`
  * when exact alarms are disallowed). Posts the high-priority full-screen
- * notification opening [WakeConfirmActivity] with a [WakeConfirmWorker.CONFIRM_WAIT_SECONDS]
+ * notification opening [WakeConfirmActivity] with a `wakeConfirmAnswerSeconds`
  * countdown and arms [ACTION_REFIRE] with [RingArm] for the end of that window.
  * That step is an alarm in its own right; the prompt isn't, and stays off the
  * phone's next-alarm display.
  *
  * Step 2 ([ACTION_REFIRE]): Fires when the confirmation window expires. If
  * the user has not confirmed, re-fires [AlarmService] (up to
- * [WakeConfirmWorker.MAX_REFIRES]) and falls back to [AlarmFullScreenFallback]
+ * `wakeConfirmRounds` times) and falls back to [AlarmFullScreenFallback]
  * if foreground service startup is blocked.
  */
 class WakeConfirmReceiver : BroadcastReceiver() {
@@ -164,7 +164,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
          *
          * A prompt that is still in the future keeps its time. One that came
          * due while the phone was off is shown now. A check that was inside its
-         * 60-second window lost its on-screen prompt with the restart, so it is
+         * answer window lost its on-screen prompt with the restart, so it is
          * prompted again rather than ringing with no warning; the saved re-ring
          * count is kept, so this never adds a ring. Anything overdue by more
          * than [RESTORE_MAX_OVERDUE_MS] no longer means anything and is dropped.
@@ -353,8 +353,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
 
         private fun postPrompt(
             context: Context,
-            alarmId: Long,
-            label: String,
+            alarm: Alarm,
             hideLabel: Boolean,
             fireId: String,
             scheduledAt: Long,
@@ -364,12 +363,14 @@ class WakeConfirmReceiver : BroadcastReceiver() {
             testRun: Boolean
         ): Boolean {
             val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+            val alarmId = alarm.id
             val activityIntent = Intent(context, WakeConfirmActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra(WakeConfirmActivity.EXTRA_ALARM_ID, alarmId)
                 putExtra(WakeConfirmActivity.EXTRA_ALARM_FIRE_ID, fireId)
                 putExtra(WakeConfirmActivity.EXTRA_SCHEDULED_AT, scheduledAt)
-                putExtra(WakeConfirmActivity.EXTRA_COUNTDOWN_SECONDS, WakeConfirmWorker.CONFIRM_WAIT_SECONDS)
+                putExtra(WakeConfirmActivity.EXTRA_COUNTDOWN_SECONDS, alarm.wakeConfirmAnswerSeconds)
+                putExtra(WakeConfirmActivity.EXTRA_ROUNDS, alarm.wakeConfirmRounds)
                 putExtra(WakeConfirmActivity.EXTRA_DEADLINE_MILLIS, deadlineMillis)
                 putExtra(WakeConfirmActivity.EXTRA_REFIRE_COUNT, refireCount)
                 if (testRun) putExtra(AlarmTestRun.EXTRA_TEST_RUN, true)
@@ -381,11 +382,11 @@ class WakeConfirmReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val title = AlarmPublicText.wakeConfirmTitle(context, label, hideLabel)
+            val title = AlarmPublicText.wakeConfirmTitle(context, alarm.label, hideLabel)
             val contentText = AlarmPublicText.wakeConfirmText(
                 context,
-                WakeConfirmWorker.CONFIRM_WAIT_SECONDS,
-                WakeConfirmWorker.MAX_REFIRES - refireCount
+                alarm.wakeConfirmAnswerSeconds,
+                alarm.wakeConfirmRounds - refireCount
             )
             // Android 16 groups a post with no group of its own as it goes up,
             // and a grouped post is silent and opens no screen. One in its own
@@ -494,7 +495,7 @@ class WakeConfirmReceiver : BroadcastReceiver() {
     ) {
         if (!testRun) clearPending(context, alarmId)
         val incidentRepo = entryPoint.alarmIncidentRepository()
-        val alarm = entryPoint.alarmRepository().getById(alarmId) ?: run {
+        val alarm = entryPoint.alarmRepository().getById(alarmId)?.sanitized() ?: run {
             recordIncident(
                 repo = incidentRepo,
                 testRun = testRun,
@@ -537,12 +538,11 @@ class WakeConfirmReceiver : BroadcastReceiver() {
             reasonCode = "WAKE_CONFIRM_PROMPT_REQUESTED"
         )
 
-        val deadlineMillis = System.currentTimeMillis() + WakeConfirmWorker.CONFIRM_WAIT_SECONDS * 1_000L
+        val deadlineMillis = System.currentTimeMillis() + alarm.wakeConfirmAnswerSeconds * 1_000L
         val hideLabel = entryPoint.preferencesManager().getCurrentSettings().hideAlarmLabelsOnPublicSurfaces
         val promptPosted = postPrompt(
             context = context,
-            alarmId = alarmId,
-            label = alarm.label,
+            alarm = alarm,
             hideLabel = hideLabel,
             fireId = fireId,
             scheduledAt = scheduledAt,
@@ -629,7 +629,10 @@ class WakeConfirmReceiver : BroadcastReceiver() {
             reasonCode = "WAKE_CONFIRM_TIMED_OUT"
         )
 
-        if (refireCount >= WakeConfirmWorker.MAX_REFIRES) {
+        // A read that fails here must not swallow the ring, so it falls back to
+        // the default rounds.
+        val alarm = runCatching { entryPoint.alarmRepository().getById(alarmId)?.sanitized() }.getOrNull()
+        if (refireCount >= (alarm?.wakeConfirmRounds ?: Alarm.DEFAULT_WAKE_CONFIRM_ROUNDS)) {
             recordIncident(
                 repo = incidentRepo,
                 testRun = testRun,
@@ -668,7 +671,6 @@ class WakeConfirmReceiver : BroadcastReceiver() {
             )
         } catch (_: Exception) {
             if (testRun) return
-            val alarm = entryPoint.alarmRepository().getById(alarmId)
             val fallbackPosted = alarm != null && AlarmFullScreenFallback.post(
                 context = context,
                 alarm = alarm,
