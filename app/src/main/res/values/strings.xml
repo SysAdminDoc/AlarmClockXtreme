@@ -143,6 +143,7 @@
 
     <!-- Alarm firing screen -->
     <plurals name="firing_snoozes_left"><item quantity="one">%1$d snooze left</item><item quantity="other">%1$d snoozes left</item></plurals>
+    <string name="firing_snoozes_none_left_ends">No snoozes left, so snoozing now stops the alarm.</string>
     <string name="firing_snoozes_none_left">No snoozes left. Solve the challenge to stop the alarm.</string>
     <string name="firing_sound_starts_in">Sound starts in %1$s</string>
     <string name="firing_snooze_cutoff_note">No snoozing after %1$s.</string>

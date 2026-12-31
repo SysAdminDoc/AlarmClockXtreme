@@ -251,6 +251,35 @@ class AlarmFiringScreenLayoutTest {
             .assertCountEquals(0)
     }
 
+    // On a phone, the ring after the only snooze still offered "Snooze for 1 min",
+    // and the tap ended the alarm.
+    @Test
+    fun `with the snoozes used up nothing says Snooze when it would end the alarm`() {
+        showScreen(solvedState.copy(snoozesUsed = 1, snoozesRemaining = 0))
+
+        composeRule.onNodeWithText(context.getString(R.string.dismiss_alarm)).assertExists()
+        listOf(
+            context.getString(R.string.firing_snooze_for_minutes, 10),
+            context.getString(R.string.firing_minutes_short, 30),
+            context.getString(R.string.firing_choose_snooze),
+            context.getString(R.string.firing_ready_description),
+            context.getString(R.string.firing_swipe_right_snooze),
+            context.getString(R.string.firing_swipe_hint)
+        ).forEach { composeRule.onAllNodesWithText(it).assertCountEquals(0) }
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_snoozes_none_left_ends))
+            .onFirst().assertExists()
+    }
+
+    @Test
+    fun `past the cutoff nothing says Snooze when it would end the alarm`() {
+        val cutoffAt = System.currentTimeMillis() - 60_000L
+        showScreen(solvedState.copy(snoozeCutoffAt = cutoffAt, pastSnoozeCutoff = true))
+
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_snooze_for_minutes, 10)).assertCountEquals(0)
+        composeRule.onAllNodesWithText(context.getString(R.string.firing_snooze_cutoff_ends, clock(cutoffAt)))
+            .onFirst().assertExists()
+    }
+
     // The emulator's early screen (#84) hid Snooze, yet the ready card still
     // said "Dismiss now or snooze if you need a short buffer".
     @Test

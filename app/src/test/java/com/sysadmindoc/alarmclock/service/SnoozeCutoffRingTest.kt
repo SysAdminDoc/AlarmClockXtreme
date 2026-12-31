@@ -1,6 +1,7 @@
 package com.sysadmindoc.alarmclock.service
 
 import android.app.Application
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
@@ -89,6 +90,28 @@ class SnoozeCutoffRingTest {
         assertTrue("it was snoozed anyway", snoozedTo.isEmpty())
         assertNotNull("the ring ended", AlarmService.activeAlarm.get())
         assertEquals(0, AlarmRuntimeState.snoozeCount(context, 1L))
+    }
+
+    @Test
+    fun `the ring after the last snooze has no Snooze button in its notification`() {
+        val alarm = alarmAt(now, now).copy(snoozeCutoffMinute = -1, maxSnoozeCount = 1)
+
+        ringing(alarm)
+        assertEquals(listOf("Snooze 10 min", "Dismiss"), buttons { it.size == 2 })
+        service!!.destroyAndWait()
+        AlarmService.activeAlarm.set(null)
+
+        AlarmRuntimeState.setSnoozeCount(context, 1L, 1)
+        ringing(alarm)
+        assertEquals(listOf("Dismiss"), buttons { it.size == 1 })
+    }
+
+    private fun buttons(done: (List<String>) -> Boolean): List<String> {
+        val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
+        fun now() = notifications.getNotification(AlarmService.NOTIFICATION_ID)
+            ?.actions.orEmpty().map { it.title.toString() }
+        await("the notification's buttons stayed ${now()}") { done(now()) }
+        return now()
     }
 
     @Test

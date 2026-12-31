@@ -198,6 +198,8 @@ data class FiringUiState(
     /** True while the step on screen only works in one place and typing can stand in for it. */
     val placeExitOffered: Boolean get() =
         placeExitCost > 0 && !challengeSolved && !canDismiss && PlaceChallengeExit.isPlaceBound(challenge?.type)
+    /** No snooze is left, by count or by the clock. Without a challenge, snoozing then ends the alarm. */
+    val snoozesSpent: Boolean get() = pastSnoozeCutoff || snoozesRemaining == 0
     val canDismiss: Boolean get() {
         val locationReady = !requiresLocationDismiss || locationDismissReady || challengeBypassAvailable
         return wakeChallengeReady && locationReady

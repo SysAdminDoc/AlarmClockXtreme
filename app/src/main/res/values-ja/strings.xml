@@ -108,6 +108,7 @@
     <plurals name="firing_snoozes_left">
         <item quantity="other">残りスヌーズ回数: %1$d回</item>
     </plurals>
+    <string name="firing_snoozes_none_left_ends">スヌーズは残っていません。スヌーズするとアラームが停止します。</string>
     <string name="firing_snoozes_none_left">スヌーズは残っていません。チャレンジを解いて停止してください。</string>
     <string name="firing_sound_starts_in">%1$s後に音が鳴ります</string>
     <string name="firing_snooze_cutoff_note">%1$s以降はスヌーズできません。</string>

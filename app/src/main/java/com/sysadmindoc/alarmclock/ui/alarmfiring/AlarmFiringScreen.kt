@@ -291,7 +291,10 @@ fun AlarmFiringScreen(
             cutoffAt = snoozeCutoffAt
         ) == snoozeCutoffAt
     }
-    val offersSnooze = !snoozeOff && !state.pastSnoozeCutoff
+    val offersSnooze = !snoozeOff && !state.snoozesSpent
+    // A button that says "Snooze" and ends the alarm is the last thing a
+    // half-asleep thumb needs, and Dismiss is right above it.
+    val snoozeOnlyStops = !snoozeOff && state.snoozesSpent && state.snoozeAllowed
     var customSnoozeMinutes by remember(defaultSnoozeMinutes) {
         mutableIntStateOf(defaultSnoozeMinutes.coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES))
     }
@@ -363,7 +366,9 @@ fun AlarmFiringScreen(
     val releaseDismissHint = stringResource(R.string.firing_release_dismiss)
     val releaseSnoozeHint = stringResource(R.string.firing_release_snooze)
     val noSnoozesLeftHint = when {
-        snoozeCutoffText == null || !state.pastSnoozeCutoff -> stringResource(R.string.firing_snoozes_none_left)
+        snoozeCutoffText == null || !state.pastSnoozeCutoff -> stringResource(
+            if (state.snoozeAllowed) R.string.firing_snoozes_none_left_ends else R.string.firing_snoozes_none_left
+        )
         // With no challenge to solve, Snooze ends the alarm, as it does once
         // the snoozes are used up.
         state.snoozeAllowed -> stringResource(R.string.firing_snooze_cutoff_ends, snoozeCutoffText)
@@ -855,7 +860,7 @@ fun AlarmFiringScreen(
                             }
                         }
 
-                        if (!snoozeOff) {
+                        if (!snoozeOff && !snoozeOnlyStops) {
                             LongPressSnoozeButton(
                                 minutes = defaultSnoozeMinutes,
                                 untilLabel = snoozeUntilLabel,
@@ -877,7 +882,7 @@ fun AlarmFiringScreen(
                         val quickChoices = snoozeChoices.filter {
                             it != defaultSnoozeMinutes && it <= (snoozeMinutesLeft ?: it)
                         }
-                        if (state.snoozeAllowed && quickChoices.isNotEmpty()) {
+                        if (state.snoozeAllowed && offersSnooze && quickChoices.isNotEmpty()) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -899,12 +904,8 @@ fun AlarmFiringScreen(
                         }
                         Text(
                             text = when {
-                                !state.snoozeAllowed || state.pastSnoozeCutoff -> noSnoozesLeftHint
-                                // Zero remaining on an alarm with no dismiss gate
-                                // still snoozes; it just ends the alarm. Saying
-                                // "0 snoozes left" beside a live button would read
-                                // as a contradiction, so fall through to the hint.
-                                snoozesLeft != null && snoozesLeft > 0 -> listOfNotNull(
+                                !state.snoozeAllowed || state.snoozesSpent -> noSnoozesLeftHint
+                                snoozesLeft != null -> listOfNotNull(
                                     pluralStringResource(
                                         R.plurals.firing_snoozes_left,
                                         snoozesLeft,
@@ -914,7 +915,7 @@ fun AlarmFiringScreen(
                                 ).joinToString("\n")
                                 else -> cutoffNote ?: stringResource(R.string.firing_snooze_hint)
                             },
-                            color = if (state.pastSnoozeCutoff) SnoozeYellow else TextMuted,
+                            color = if (state.pastSnoozeCutoff || snoozeOnlyStops) SnoozeYellow else TextMuted,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
@@ -922,7 +923,7 @@ fun AlarmFiringScreen(
 
                         val longestSnooze = (snoozeMinutesLeft ?: MAX_CUSTOM_SNOOZE_MINUTES)
                             .coerceAtMost(MAX_CUSTOM_SNOOZE_MINUTES)
-                        val roomToChoose = longestSnooze >= MIN_CUSTOM_SNOOZE_MINUTES
+                        val roomToChoose = longestSnooze >= MIN_CUSTOM_SNOOZE_MINUTES && !snoozeOnlyStops
                         if (roomToChoose) AppTextButton(
                             onClick = { showSnoozeOptions = !showSnoozeOptions },
                             enabled = state.snoozeAllowed,
@@ -1035,7 +1036,7 @@ fun AlarmFiringScreen(
                         )
                         if (!snoozeOff) {
                             AppStatusChip(
-                                label = if (state.snoozeAllowed && !state.pastSnoozeCutoff) {
+                                label = if (state.snoozeAllowed && offersSnooze) {
                                     stringResource(R.string.firing_swipe_right_snooze)
                                 } else {
                                     noSnoozesLeftHint
@@ -1478,7 +1479,7 @@ fun AlarmFiringScreen(
                                     earlyDismiss -> stringResource(R.string.firing_dismiss_after_challenge)
                                     else -> stringResource(R.string.firing_snooze_off_locked)
                                 }
-                            } else if (state.pastSnoozeCutoff && (state.canDismiss || !state.snoozeAllowed)) {
+                            } else if (state.snoozesSpent && (state.canDismiss || !state.snoozeAllowed)) {
                                 noSnoozesLeftHint
                             } else if (state.canDismiss) {
                                 if (holdToDismissEnabled && flipToSnoozeEnabled) {

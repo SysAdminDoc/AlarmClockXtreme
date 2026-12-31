@@ -1276,11 +1276,13 @@ class AlarmService : Service() {
             .setAutoCancel(false)
             .apply {
                 if (putBack) setPutBack()
-                // Dropped once a challenge alarm has spent its snooze cap, or
-                // when snooze is switched off for this alarm or its cutoff has
-                // come, so the notification cannot offer a way out the screen
-                // refuses.
-                if (SnoozeCapPolicy.canSnooze(alarm, currentSnoozeCount) && !SnoozeCutoff.reached(cutoffAt, now)) {
+                // Dropped once no snooze is left, by count or by the cutoff, or
+                // when snooze is switched off for this alarm: the notification
+                // must not offer what the screen refuses, nor call it Snooze
+                // when all it would do is end the alarm.
+                if (SnoozeCapPolicy.outcomeFor(alarm, currentSnoozeCount, SnoozeCutoff.reached(cutoffAt, now)) ==
+                    SnoozeCapOutcome.SNOOZE
+                ) {
                     addAction(
                         R.drawable.ic_alarm,
                         cutoffAt
