@@ -46,9 +46,9 @@ adb install AlarmClockXtreme-v1.17.0-play-release.apk
 
 Each release includes `SHA256SUMS.txt` and certificate fingerprints so you can verify the file before installing it.
 
-## Why People Choose It
+## Why people choose it
 
-### Alarms that take reliability seriously
+### Alarms that ring when they should
 
 AlarmClockXtreme uses Android's exact alarm path, restores schedules after reboot, and keeps a minimal Direct Boot fallback for the next alarm. A wake-readiness check shows which system settings could get in the way before bedtime.
 
@@ -58,13 +58,13 @@ AlarmClockXtreme uses Android's exact alarm path, restores schedules after reboo
 - Vacation mode and public-holiday skips pause the right alarms without deleting them.
 - Any repeating alarm can sit out until a date you pick, then come back on its own.
 
-### Thirty ways to prove you are awake
+### Thirty ways to prove you're awake
 
-Choose a quick math problem or build a chain of challenges. The list also includes typing, memory, walking, squats, push-ups, NFC, barcode, Wi-Fi, photo match, a maze, Wordle, and more. An accessibility bypass can unlock dismissal after a chosen delay when a physical challenge is not suitable.
+Choose a quick math problem or build a chain of challenges. The list also includes typing, memory, walking, squats, push-ups, NFC, barcode, Wi-Fi, photo match, a maze, Wordle, and more. When a physical challenge isn't an option for you, an accessibility bypass can allow dismissal after a delay you choose.
 
 ### Sound and automation that fit your routine
 
-Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm clock sounds, from a quartz clock's four quick beeps to a wind-up twin bell, and they play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
+Use a system ringtone, an HTTPS radio stream, Spotify, or a random pool of saved sounds. The app also carries its own classic alarm sounds, like a quartz clock's four quick beeps, a wind-up twin bell, a rooster and a brass band. They play with nothing to set up or download. The Play build can search YouTube or accept a link and save the audio to the phone's alarm library. Webhooks, Tasker broadcasts, and Philips Hue scenes can run when an alarm fires or is dismissed, and Hue or IKEA DIRIGERA lights can fade up like a sunrise before it rings.
 
 ### Useful after the alarm stops
 
@@ -84,7 +84,7 @@ The Today tab combines local weather with air quality and sunrise timing. You al
 
 ## Privacy
 
-The alarm engine, challenge state, schedules, statistics, and settings stay on your device. No analytics SDK or ad network is included, and the app has no account system.
+The alarm engine, challenge state, schedules, statistics, and settings stay on your device. There's no analytics SDK or ad network in it, and no account to sign up for.
 
 Network access is optional and tied to features you choose. Weather uses Open-Meteo. Public-holiday skips use Nager.Date, US alerts use the National Weather Service, and the radar card loads Windy. RSS feeds, internet radio, webhooks, Philips Hue, IKEA DIRIGERA, and the Play-only YouTube downloader contact the service or hub you configure. The update check stays off until you turn it on, and then asks GitHub once a day whether a newer release is out.
 
@@ -92,7 +92,7 @@ Sonar tracking keeps compact movement and loud-sound summaries for 30 days. It d
 
 See the full [privacy policy](PRIVACY_POLICY.html) for the exact data and network boundaries.
 
-## Build From Source
+## Build from source
 
 Requirements:
 
@@ -116,7 +116,7 @@ wear/build/outputs/apk/debug/wear-debug.apk
 
 The Play and F-Droid phone builds share the same alarm engine. The F-Droid flavor omits the YouTube downloader, Health Connect SDK path, Play Data Layer bridge, and ML Kit handwriting recognizer.
 
-## Release Signing
+## Release signing
 
 Copy `keystore.properties.template` to `keystore.properties`, point it at your release keystore, then provide the password and alias values. Release tasks fail closed when the signing material is missing.
 
@@ -216,4 +216,4 @@ Bug reports and focused pull requests are welcome. Please include the Android ve
 
 [Apache License 2.0](LICENSE)
 
-The classic alarm sounds are synthesized from scratch by [scripts/tones/make_classic_tones.py](scripts/tones/make_classic_tones.py), with nothing sampled, and ship under the same license.
+Most of the classic alarm sounds are synthesized from scratch by [scripts/tones/make_classic_tones.py](scripts/tones/make_classic_tones.py). The twin bell, rooster, car horn and brass band are recordings Slunder made for this app. All of them ship under the same license.
