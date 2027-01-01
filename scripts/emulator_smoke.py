@@ -68,8 +68,14 @@ class Device:
 
     def armed(self, action: str) -> bool:
         """Whether AlarmManager still holds an alarm of the app's with this action."""
-        pending = self.shell("dumpsys alarm")
-        return any(action in line and self.package in line for line in pending.splitlines())
+        ours = False
+        for line in self.shell("dumpsys alarm").splitlines():
+            # The package ends the alarm's first line, and the action is on the next one.
+            if "Alarm{" in line:
+                ours = line.rstrip().endswith(f" {self.package}}}")
+            elif ours and "tag=" in line and line.rstrip().endswith(f":{action}"):
+                return True
+        return False
 
     def wait(self, what, seconds: int) -> bool:
         for _ in range(seconds):
@@ -150,7 +156,7 @@ def restart(device: Device) -> str:
 
 def killed_with_a_timer(device: Device) -> str:
     device.shell(
-        "am start -W -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 45 "
+        f"am start -W -p {device.package} -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 45 "
         "--es android.intent.extra.alarm.MESSAGE Smoke --ez android.intent.extra.alarm.SKIP_UI true"
     )
     started = time.time()

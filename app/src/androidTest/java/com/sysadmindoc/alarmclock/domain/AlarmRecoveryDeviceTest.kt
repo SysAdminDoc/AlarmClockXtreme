@@ -135,6 +135,8 @@ class AlarmRecoveryDeviceTest {
     @Test
     fun leaveAnAlarmBehind() = runBlocking {
         assumeTrue(phase() == "prepare")
+        // A run that failed halfway leaves one that would be counted again.
+        leftBehind().forEach { clear(it.id) }
         saveDaily(LocalTime.now().plusHours(3).withSecond(0).withNano(0), RECOVERY_LABEL)
         Unit
     }
@@ -143,17 +145,21 @@ class AlarmRecoveryDeviceTest {
     @Test
     fun theAlarmLeftBehindIsStillArmed() = runBlocking {
         assumeTrue(phase() == "verify")
-        val left = alarms.getAll().filter { it.label == RECOVERY_LABEL }
+        val left = leftBehind()
         try {
             assertEquals("Exactly one alarm was left behind", 1, left.size)
             assertTrue(left.single().isEnabled)
             assertTrue("Not armed: ${left.single().nextTriggerTime}", left.single().nextTriggerTime > System.currentTimeMillis())
         } finally {
-            left.forEach {
-                scheduler.cancel(it.id)
-                alarms.deleteById(it.id)
-            }
+            left.forEach { clear(it.id) }
         }
+    }
+
+    private suspend fun leftBehind() = alarms.getAll().filter { it.label == RECOVERY_LABEL }
+
+    private suspend fun clear(id: Long) {
+        scheduler.cancel(id)
+        alarms.deleteById(id)
     }
 
     private suspend fun saveDaily(time: LocalTime, label: String = "Recovery check"): Long {
