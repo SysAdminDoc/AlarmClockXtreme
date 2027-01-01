@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import java.time.DayOfWeek
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,6 +43,31 @@ class SettingsRowLargeFontTest {
         composeRule.onNodeWithText(text).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return results.single()
+    }
+
+    @Test
+    fun `every day button shows its whole name on one line`() {
+        composeRule.setContent {
+            AlarmClockXtremeTheme {
+                Column(Modifier.padding(horizontal = 34.dp)) {
+                    DaySelector(selectedDays = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), onToggleDay = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        // "Mo" and "We" broke after the first letter and showed only that.
+        listOf(
+            R.string.alarm_edit_day_monday_short, R.string.alarm_edit_day_tuesday_short,
+            R.string.alarm_edit_day_wednesday_short, R.string.alarm_edit_day_thursday_short,
+            R.string.alarm_edit_day_friday_short, R.string.alarm_edit_day_saturday_short,
+            R.string.alarm_edit_day_sunday_short
+        ).map(context::getString).forEach { day ->
+            val layout = layoutOf(day)
+            assertEquals(day, 1, layout.lineCount)
+            assertEquals(day, day.length, layout.getLineEnd(0, visibleEnd = true))
+            assertFalse("$day is cut off", layout.hasVisualOverflow)
+        }
     }
 
     private fun assertReadsInFull(label: String) {
