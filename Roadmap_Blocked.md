@@ -4,7 +4,7 @@ Items moved from ROADMAP.md that require human decisions, external credentials,
 physical device/emulator verification, or are gated on another blocked item.
 Move back to ROADMAP.md when the blocker is resolved.
 
-Re-checked 2026-12-18 (issue drain): 40 entries, none unblocked by a GitHub report. Every entry now ends with a Recommendation for Matt's call. L-U2 turned out to be done already (the Material You accent), so only its L-U3 half remains. The device entries still need hardware this machine lacks (a Pixel QPR build, Matter lights, a BLE bed shaker, a recorded night of sonar audio) or a platform flag Google hasn't documented.
+Re-checked 2026-12-31: the product decisions are still Matt's, each with a recommendation. The entries waiting on a release, a key or a device were tested again that day, and each says what was tried. Hybrid signing turned out to work already and now waits only on a decision.
 
 ---
 
@@ -346,16 +346,17 @@ Re-checked 2026-12-18 (issue drain): 40 entries, none unblocked by a GitHub repo
   Recommendation: Start once 3.1.0 is stable, behind the migration tests that now cover every shipped schema version. Nothing is lost by waiting, because Room 2.8.5 is current.
   Complexity: M
 
-- [ ] P3: AGP 9.5 and KSP 2.3.14 (moved 2026-12-22)
-  Why: The repo is on AGP 9.3.3, Kotlin 2.4.21, and KSP 2.3.12. AGP 9.5.3, KSP 2.3.16, and Kotlin 2.5.0 are stable as of 2026-12-22, but Kotlin 2.5.0's official compatibility matrix only supports AGP up to 9.4.1 (not 9.5.x). The item's acceptance explicitly requires waiting until a Kotlin release lists AGP 9.5.
-  Blocked on: Upstream Kotlin release listing AGP 9.5.x support.
-  Recommendation: Hold on AGP 9.3.3 / KSP 2.3.12 until a Kotlin 2.5.x release officially lists AGP 9.5, then bump AGP, Kotlin, and KSP together and verify all three unit suites plus both R8 release builds.
+- [ ] P3: AGP 9.5 (moved 2026-12-22, narrowed 2026-12-31)
+  Why: The repo is on AGP 9.4.1, Kotlin 2.5.0 and KSP 2.3.16. AGP 9.5.3 is stable, but Kotlin 2.5.0's compatibility table stops at AGP 9.4.1.
+  Blocked on: a Kotlin release that lists AGP 9.5. On 2026-12-31 the newest was 2.5.0, with 2.5.20 in beta.
+  Recommendation: Hold until that Kotlin release is stable, then bump both together and run the three unit suites and both minified builds. Drop the `kotlin-metadata-jvm` pin in `app/build.gradle.kts` once Hilt reads the new version by itself.
   Complexity: S
 
-- [ ] P3 — Evaluate Android 17 hybrid Post-Quantum (PQC) APK signing for GitHub Releases (moved 2026-12-22)
-  Why: Android 17's APK Signature Scheme v3.2 requires dual classical + ML-DSA-65/87 keys, Java JDK 24+ (`keytool -keyalg ML-DSA`), and an implicit key rotation from the existing release keystore. Installed `build-tools/37.0.0/apksigner` exposes no stable PQC signing flags yet, AGP has no native v3.2 hybrid signing DSL, this repo pins JDK 21 for Gradle 9.9.4, and rotating the GitHub Releases signing lineage requires Matt's release keystore and approval.
-  Blocked on: Stable AGP / `apksigner` v3.2 hybrid signing support, JDK 24+ keystore tooling, and maintainer signing-key rotation decision + keystore access.
-  Recommendation: Wait until AGP adds native APK Signature Scheme v3.2 hybrid signing DSL (or `apksigner` ships documented stable v3.2 flags) and Matt approves rotating the release signing lineage with a new ML-DSA-65 + EC companion keystore; keep the current classical signing key untouched so existing sideloaded installs keep upgrading cleanly without breaking `CERTIFICATE-FINGERPRINTS.txt`.
+- [ ] P3 — Sign GitHub releases with Android 17's hybrid post-quantum signature (evaluated 2026-12-31)
+  Why: Android 17 can check a second, quantum-safe signature (APK Signature Scheme v3.2) next to today's. Older Android versions ignore it.
+  Tried 2026-12-31: `apksigner` in build-tools 37.0.0 signs and verifies it. With throwaway keys made by JDK 25, it signed the minified APK with the old RSA key for older phones plus a new EC key and an ML-DSA-65 key for Android 17 (`--hybrid-signer-role`, and a `--signer-lineage` from the old key for each half). The APK grew by 20 KB. On an Android 16 emulator that APK installed over the classic one, started, and the classic one installed back over it. Installing it on Android 17 hasn't been tried.
+  Blocked on: Matt's call and the release keystore. It means two new keys to keep for good, and phones on Android 17 take the new key as the app's identity from then on. AGP can't do it, so the release script would call `apksigner` itself.
+  Recommendation: Wait. No attack on today's signature is known, and the current key keeps working on every Android version. If you want it, keep the rollback right for the old key in the first releases, and add both new fingerprints to `CERTIFICATE-FINGERPRINTS.txt`.
   Complexity: S
 
 ## Requires Device / Emulator (Non-API-37)
@@ -371,8 +372,10 @@ Re-checked 2026-12-18 (issue drain): 40 entries, none unblocked by a GitHub repo
   Blocked on: Pixel device or emulator running the affected/current QPR build.
   Recommendation: Close it, because the code path is audited, the post-fire watchdog covers a silent delivery, and nobody has reported it against this app. Reopen if a report comes in.
   Complexity: S
-  Re-checked 2026-11-14: still no Pixel hardware here, and an emulator can't
-  reproduce an OEM delivery drop. Holds.
+  Re-checked 2026-12-31: still no Pixel here, and nobody has reported it against
+  this app. The fire checks passed on an Android 16 emulator, and an alarm rang on
+  Android 17, but an emulator can't show a drop that comes from the phone
+  maker's build.
 
 - [ ] P3 — Stacked widget (Android 16+)
   Why: Android 16's public AppWidgetProviderInfo surface exposes widget
@@ -381,8 +384,9 @@ Re-checked 2026-12-18 (issue drain): 40 entries, none unblocked by a GitHub repo
   can add code instead of unsupported metadata.
   Recommendation: Close it, because there's still no stackable flag, One UI already lets users stack any widget, and Pixel Launcher has no stacks. Revisit if Google documents a flag.
   Complexity: M
-  Re-checked 2026-11-14: Android 16's AppWidgetProviderInfo still documents no
-  stackable flag. Holds until Google documents one.
+  Re-checked 2026-12-31: `AppWidgetProviderInfo` in the Android 17.1 SDK has three
+  feature flags (reconfigurable, hidden from the picker, setup optional) and none
+  for stacking.
 
 ## Roadmap cleanup — 2026-08-10 — ROADMAP.md
 
@@ -415,9 +419,3 @@ Recommendations (2026-12-18):
   `SonarCarrier` is written, tested and measured: a Goertzel filter on bin 875 of a 2058-sample window, which rejects a loud room by a factor of roughly 40. Switching `SonarSleepService` over needs two numbers that cannot be produced on this machine. First, a carrier amplitude that clears a real room's noise floor while staying inaudible: at the 1% the emitter uses today the carrier is the same size as the room's own energy in that bin, and 5% reads through cleanly, but which of those is inaudible on real hardware is a listening test. Second, a stillness threshold calibrated for carrier magnitude rather than the broadband RMS variance constant it uses now (`DEEP_SLEEP_THRESHOLD = 0.004f`), which needs a night of recorded overnight audio with known movement.
   Unblocks when someone can record a night on a real device.
   Recommendation: record one night on your own phone with the carrier at 5%, the level that reads cleanly here, and drop to 2% if you can hear it in a quiet room, because both numbers come out of that single night. It needs your phone and your night (sound tests stay off the shared test phones). If no: leave the broadband detector in place, which works, just with more false "restless" marks.
-
-- Give the YouTube engine the phone's certificate list (2026-12-23) — blocked on a fresh working session.
-  The engine's bundled Python carries its own September 2025 root list, likely from before certifi dropped the emSign root over stolen keys (https://github.com/advisories/GHSA-6q48-6c7w-9gw2), and updating the engine doesn't replace it. The app only asks the engine for a stream address, which limits the harm. The first step is reading that bundled list, and certificate files were locked for the whole session that reached this item.
-  Touches: `app/src/play/java/com/sysadmindoc/alarmclock/service/PlayYouTubeDownloadInitializer.kt` (after each `init`, rewrite the list from Android's system store through a temporary file).
-  Acceptance: a unit test writes and parses the list. On an emulator the file has no emSign entry after start and one preview still resolves.
-  Recommendation: do it next session, because it's a medium job with nothing else in the way. Start by looking for an emSign root in the bundled list and close the item if there isn't one. The risk of waiting is small, since only a stream address passes through that connection. If you'd rather not do it, updating the library once it ships a newer Python does the same job later.
