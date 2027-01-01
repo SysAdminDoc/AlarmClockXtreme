@@ -65,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -83,6 +84,7 @@ import com.sysadmindoc.alarmclock.ui.components.AppLoadingCard
 import com.sysadmindoc.alarmclock.ui.components.AppSectionTitle
 import com.sysadmindoc.alarmclock.ui.components.AppStatusChip
 import com.sysadmindoc.alarmclock.ui.components.AppSurfaceCard
+import com.sysadmindoc.alarmclock.ui.components.shrinkToFit
 import com.sysadmindoc.alarmclock.ui.components.AppIconSize
 import com.sysadmindoc.alarmclock.ui.components.AppInputShape
 import com.sysadmindoc.alarmclock.ui.components.appOutlinedTextFieldColors
@@ -645,7 +647,13 @@ private fun StatMiniCard(
         // The label under the value names it, so the icon stays silent.
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(AppIconSize.md))
         Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1)
-        Text(label, fontSize = 12.sp, color = TextSecondary)
+        Text(
+            label,
+            color = TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(12.sp)
+        )
     }
 }
 

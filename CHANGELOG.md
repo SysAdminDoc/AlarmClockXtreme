@@ -88,6 +88,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A few lengths of time in the Japanese version were still written in English units, like "7h 30m" for last night's sleep and "30s" in Settings.
 - A light sideways flick on an alarm could delete it, and so could dragging it halfway and back. Now an alarm is only deleted when you let go while the card says "Release to delete".
 - On tablets and unfolded phones the timer's keypad was too big for the screen, and 0 and delete sat below the edge.
+- At the largest text sizes the tab names, the weather tiles and the tiles at the top of Stats were cut off or broke in the middle of a word. They shrink to fit now.
 - On a list with no alarms, the "Browse templates" button was squashed and cut off the bottom of its text.
 - An alarm you had already dismissed could ring again two minutes later. It happened after the phone's clock had been ahead and was put right, or with around fifty alarms or more, when the app lost its own note that the alarm had rung.
 - At the largest text sizes the "Mo" and "We" day buttons in the alarm editor showed only their first letter. Day names now shrink to fit.

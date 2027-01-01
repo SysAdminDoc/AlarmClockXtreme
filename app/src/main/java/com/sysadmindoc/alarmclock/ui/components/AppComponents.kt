@@ -58,7 +58,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.offset
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetState
@@ -373,6 +377,17 @@ fun AppTileGrid(
 }
 
 /**
+ * For a short label in a narrow slot: one line that shrinks to fit at large
+ * font sizes, where it would break inside a word or lose its end. It never gets
+ * smaller than [floor] on screen, about its size at the normal font size.
+ */
+@Composable
+fun shrinkToFit(maxFontSize: TextUnit, floor: Dp = 11.dp): TextAutoSize =
+    with(LocalDensity.current) {
+        TextAutoSize.StepBased(minFontSize = floor.toSp(), maxFontSize = maxFontSize, stepSize = 0.5.sp)
+    }
+
+/**
  * Compact metric tile — replaces the ad-hoc Surface treatments scattered
  * across Dashboard / Stats / Bedtime so every "small data card" looks the
  * same. Optional leading icon plus a value/label pair.
@@ -402,7 +417,10 @@ fun AppMetricTile(
             Text(
                 text = label,
                 color = TextMuted,
-                style = MaterialTheme.typography.labelSmall
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = shrinkToFit(MaterialTheme.typography.labelSmall.fontSize)
             )
         }
         Text(

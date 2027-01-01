@@ -47,6 +47,7 @@ import com.sysadmindoc.alarmclock.ui.alarmlist.AlarmListScreen
 import com.sysadmindoc.alarmclock.ui.bedtime.BedtimeScreen
 import com.sysadmindoc.alarmclock.service.AlarmHelpLink
 import com.sysadmindoc.alarmclock.ui.components.BottomNavContainer
+import com.sysadmindoc.alarmclock.ui.components.shrinkToFit
 import com.sysadmindoc.alarmclock.ui.dashboard.DashboardScreen
 import com.sysadmindoc.alarmclock.ui.help.AlarmHelpScreen
 import com.sysadmindoc.alarmclock.ui.onboarding.OnboardingScreen
@@ -328,6 +329,7 @@ fun AppNavigation(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.labelSmall,
+                                        autoSize = shrinkToFit(MaterialTheme.typography.labelSmall.fontSize)
                                     )
                                 },
                                 selected = selected,
@@ -375,7 +377,14 @@ fun AppNavigation(
                                     modifier = Modifier.size(22.dp)
                                 )
                             },
-                            label = { Text(text = label, maxLines = 1) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    autoSize = shrinkToFit(LocalTextStyle.current.fontSize)
+                                )
+                            },
                             selected = selected,
                             alwaysShowLabel = true,
                             onClick = { onTabClick(item.screen) },
