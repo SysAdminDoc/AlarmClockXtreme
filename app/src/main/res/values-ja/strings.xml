@@ -1226,9 +1226,9 @@
     <string name="health_rationale_policy">プライバシーポリシーを読む</string>
     <string name="health_rationale_close">閉じる</string>
     <string name="health_rationale_no_browser">プライバシーポリシーを開くブラウザがインストールされていません。</string>
-    <string name="settings_hours_minutes_short">%1$dh %2$dm</string>
-    <string name="settings_hours_short">%1$dh</string>
-    <string name="settings_minutes_compact">%1$dm</string>
+    <string name="settings_hours_minutes_short">%1$d時間%2$d分</string>
+    <string name="settings_hours_short">%1$d時間</string>
+    <string name="settings_minutes_compact">%1$d分</string>
     <string name="settings_connection_weather">天気</string>
     <string name="settings_connection_air_quality">空気の質</string>
     <string name="settings_connection_nws">NWS 気象警報</string>
@@ -1300,7 +1300,7 @@
     <string name="settings_challenge_bypass">チャレンジのアクセシビリティバイパス</string>
     <string name="settings_challenge_bypass_description">チャレンジを完了せずに、一定の遅延の後に停止することを許可します。物理的なチャレンジを実行できないユーザーを助けます。スクリーンリーダーの使用中は常に有効です。</string>
     <string name="settings_bypass_delay">バイパス遅延</string>
-    <string name="settings_seconds_short">%1$ds</string>
+    <string name="settings_seconds_short">%1$d秒</string>
     <string name="settings_challenge_audio_ducking">チャレンジ中の音量を下げる</string>
     <string name="settings_challenge_audio_ducking_description">停止チャレンジを解いている間、このアラームの再生音量のみを下げます。電話の通話中は8分の1の音量で鳴ります。</string>
     <string name="settings_challenge_volume">チャレンジ音量: %1$d%%</string>
@@ -2362,7 +2362,7 @@
     <string name="template_wake_gentle">ジェントルウェイク</string>
     <string name="template_wake_balanced">バランスウェイク</string>
     <string name="template_time_now_plus">現在 + %1$d 分</string>
-    <string name="alarmlist_quick_alarm_label">%1$dm クイックアラーム</string>
+    <string name="alarmlist_quick_alarm_label">%1$d分クイックアラーム</string>
     <string name="ringtone_notification_item">%1$s (通知)</string>
     <string name="stats_reason_light_motion">軽い動き</string>
     <string name="stats_reason_not_enough_data">データ不足</string>

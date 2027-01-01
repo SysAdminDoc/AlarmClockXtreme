@@ -2193,7 +2193,7 @@
     <string name="alarmlist_alarm">%1$s alarm</string>
     <string name="alarmlist_tap_to_pause_long_press_to">Tap to pause. Long-press to force-pause.</string>
     <string name="alarmlist_tap_to_enable_this_alarm">Tap to enable this alarm.</string>
-    <string name="alarmlist_paused_until">Paused until %1$s</string>
+    <string name="alarmlist_paused_until">Paused through %1$s</string>
     <string name="alarmlist_next_alarm">Next alarm · %1$s</string>
     <string name="alarmlist_all_alarms_paused">All alarms paused</string>
     <string name="alarmlist_no_alarms_scheduled">No alarms scheduled</string>
@@ -2608,7 +2608,7 @@
     <string name="youtube_updating_engine">Updating downloader engine…</string>
     <string name="settings_unusable_media_warning">These sounds and images belong to apps this phone can’t read, so they will fall back to the default:</string>
     <string name="ringtone_saved_to_alarms">Saved “%1$s” to your alarms.</string>
-    <string name="alarm_list_all_alarms_paused_until">All alarms paused until %1$s</string>
+    <string name="alarm_list_all_alarms_paused_until">All alarms paused through %1$s</string>
     <string name="alarm_list_held_by_pause">Won’t ring unless you end the pause</string>
     <string name="alarm_list_paused_until_reenabled">Paused until you re-enable this alarm</string>
     <string name="alarm_list_next_occurrence">Rings %1$s</string>
