@@ -100,7 +100,8 @@ class AlarmFireReliabilitySmokeTest {
 
     @Test
     fun deepDozeDoesNotHoldTheAlarmBack() = runBlocking {
-        scheduleSmokeAlarm("Fire smoke, deep Doze")
+        // Android won't go idle with an alarm due in the next half hour, so the
+        // phone sleeps first and the alarm is set while it does.
         screenOff()
         restoreCommands += "dumpsys battery reset"
         shell("dumpsys battery unplug")
@@ -111,6 +112,7 @@ class AlarmFireReliabilitySmokeTest {
             "IDLE",
             shellOutput("dumpsys deviceidle get deep").trim()
         )
+        scheduleSmokeAlarm("Fire smoke, deep Doze")
 
         assertRangOnScreen()
     }
@@ -122,8 +124,9 @@ class AlarmFireReliabilitySmokeTest {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
         )
         val originalMode = fullScreenIntentMode()
-        restoreCommands += "appops set ${context.packageName} USE_FULL_SCREEN_INTENT $originalMode"
-        shell("appops set ${context.packageName} USE_FULL_SCREEN_INTENT deny")
+        // Settings writes this one for the whole app ID, which outranks the package's own mode.
+        restoreCommands += "appops set --uid ${context.packageName} USE_FULL_SCREEN_INTENT $originalMode"
+        shell("appops set --uid ${context.packageName} USE_FULL_SCREEN_INTENT deny")
         assertFalse(
             "The full-screen intent permission was not revoked",
             notificationManager.canUseFullScreenIntent()

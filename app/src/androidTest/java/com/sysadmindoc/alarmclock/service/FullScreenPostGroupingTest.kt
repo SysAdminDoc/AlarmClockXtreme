@@ -84,6 +84,13 @@ class FullScreenPostGroupingTest {
     fun tearDown(): Unit = runBlocking {
         WakeConfirmReceiver.cancel(context, alarmId)
         AlarmFullScreenFallback.stopTone(context)
+        // The screen the fallback opens starts the ring it stands in for.
+        AlarmService.activeAlarm.get()?.let { ring ->
+            context.startService(
+                AlarmFireDismissContract.dismissServiceIntent(context, ring.alarmId, ring.scheduledAt, ring.fireId)
+            )
+            waitUntil { AlarmService.activeAlarm.get() == null }
+        }
         finish(WakeConfirmActivity::class.java)
         finish(AlarmFiringActivity::class.java)
         notificationManager.cancelAll()

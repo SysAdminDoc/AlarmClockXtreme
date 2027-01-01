@@ -111,7 +111,7 @@ class MainScreensDeviceTest {
     @Test
     fun theEditorPassesTheAccessibilityChecksAndSavesNothingOnBack() {
         compose.onNodeWithText(LABEL).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(text(R.string.save)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(text(R.string.alarm_edit_save_changes)).fetchSemanticsNodes().isNotEmpty() }
         compose.onRoot().tryPerformAccessibilityChecks()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
