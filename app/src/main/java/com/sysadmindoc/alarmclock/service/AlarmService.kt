@@ -1647,7 +1647,7 @@ class AlarmService : Service() {
                 // A station that hangs up, or a link to a file that ran out.
                 onEnded = { radioStopped("MEDIA3_INTERNET_RADIO_ENDED") },
                 onError = { error ->
-                    radioStopped("MEDIA3_INTERNET_RADIO_ERROR_${error.javaClass.simpleName}")
+                    radioStopped("MEDIA3_INTERNET_RADIO_ERROR_${error.reason()}")
                 }
             )
             playbackRef = playback
@@ -1764,7 +1764,7 @@ class AlarmService : Service() {
                     recordIncidentAsync(
                         type = AlarmIncidentEvent.TYPE_AUDIO,
                         status = AlarmIncidentEvent.STATUS_FAILED,
-                        reasonCode = "MEDIA3_PLAYER_FAILED_${error.javaClass.simpleName}",
+                        reasonCode = "MEDIA3_PLAYER_FAILED_${error.reason()}",
                         source = "AlarmService"
                     )
                     escalateMedia3PlaybackFailure(alarm)

@@ -3,6 +3,7 @@ package com.sysadmindoc.alarmclock.service
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import com.sysadmindoc.alarmclock.data.preferences.ChallengeAudioDuckLimits
 import java.util.concurrent.CountDownLatch
@@ -39,6 +40,9 @@ internal fun alarmPlaybackGain(
     val callGain = if (onCall) PHONE_CALL_GAIN else 1f
     return rampGain.coerceIn(0f, 1f) * duckGain * callGain
 }
+
+/** What went wrong, for the ring log: IO_FILE_NOT_FOUND. Every failure has the same class. */
+internal fun PlaybackException.reason(): String = errorCodeName.removePrefix("ERROR_CODE_")
 
 private object PlaybackMainThread {
     private val handler = Handler(Looper.getMainLooper())

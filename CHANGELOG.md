@@ -91,6 +91,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - At the largest text sizes the tab names, the weather tiles and the tiles at the top of Stats were cut off or broke in the middle of a word. They shrink to fit now.
 - Pressing Done on the keyboard finishes a text field in Settings and puts the keyboard away.
 - The keyboard no longer corrects a Wi-Fi name, barcode or NFC tag ID while you type it. One changed letter was enough to make it never match.
+- When a sound can't be played, the support report says why ("file not found") in place of an internal code.
 - Bedtime and Stats said "READ_SLEEP" where they meant access to your sleep data.
 - The sliders for the time converter and for picking snooze minutes had a stripe of tick marks running through them.
 - On a list with no alarms, the "Browse templates" button was squashed and cut off the bottom of its text.

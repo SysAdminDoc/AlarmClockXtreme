@@ -49,6 +49,10 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
+# ===== Errors =====
+# The ring log and the support report name the exception. "K82" helps nobody.
+-keepnames class * extends java.lang.Throwable
+
 # ===== Kotlin / Coroutines =====
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
