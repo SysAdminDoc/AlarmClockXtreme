@@ -117,15 +117,12 @@ class NextAlarmWidget : GlanceAppWidget() {
             val alarm = ep.alarmRepository().getNextAlarm()
 
             if (alarm != null && alarm.nextTriggerTime > System.currentTimeMillis()) {
-                val hideLabel = ep.preferencesManager()
-                    .getCurrentSettings()
-                    .hideAlarmLabelsOnPublicSurfaces
+                val settings = ep.preferencesManager().getCurrentSettings()
                 val calc = ep.nextAlarmCalculator()
                 val remaining = calc.formatRemaining(context, alarm.nextTriggerTime)
                 val triggerInstant = Instant.ofEpochMilli(alarm.nextTriggerTime)
                 val localTime = triggerInstant.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                val is24Hour = DateFormat.is24HourFormat(context)
-                val timeStr = localTime.format(AlarmTimeFormatter.formatter(is24Hour))
+                val timeStr = localTime.format(AlarmTimeFormatter.formatter(settings.is24HourFormat))
                 val dayStr = localTime.format(DateTimeFormatter.ofPattern("EEE"))
 
                 WidgetAlarmData(
@@ -134,7 +131,7 @@ class NextAlarmWidget : GlanceAppWidget() {
                     timeFormatted = timeStr,
                     dayFormatted = dayStr,
                     remaining = remaining,
-                    label = AlarmPublicText.optionalAlarmLabel(context, alarm.label, hideLabel),
+                    label = AlarmPublicText.optionalAlarmLabel(context, alarm.label, settings.hideAlarmLabelsOnPublicSurfaces),
                     fixedTimezoneId = alarm.fixedTimezoneId.takeIf { alarm.usesFixedTimezone }.orEmpty()
                 )
             } else null

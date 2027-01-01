@@ -1295,8 +1295,11 @@ class AlarmScheduler @Inject constructor(
         }
     }
 
+    /** The app's settings can't be read before the first unlock, so the time is written out now. */
+    private suspend fun is24HourClock(): Boolean = preferencesManager.getCurrentSettings().is24HourFormat
+
     private suspend fun cacheForDirectBoot(alarm: Alarm, triggerTime: Long) {
-        if (DirectBootAlarmCache.saveIfEarlier(context, alarm, triggerTime)) {
+        if (DirectBootAlarmCache.saveIfEarlier(context, alarm, triggerTime, is24Hour = is24HourClock())) {
             refillDirectBootCache(excludingId = alarm.id)
         }
     }
@@ -1312,7 +1315,7 @@ class AlarmScheduler @Inject constructor(
         repository.getEnabled()
             .filter { it.id != excludingId && it.nextTriggerTime > now }
             .minByOrNull { it.nextTriggerTime }
-            ?.let { DirectBootAlarmCache.offerIfEarlier(context, it.sanitized(), it.nextTriggerTime, now) }
+            ?.let { DirectBootAlarmCache.offerIfEarlier(context, it.sanitized(), it.nextTriggerTime, now, is24HourClock()) }
     }
 
     /**

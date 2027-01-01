@@ -27,6 +27,7 @@ import com.sysadmindoc.alarmclock.directboot.DirectBootAlarmSnapshot
 import com.sysadmindoc.alarmclock.receiver.AlarmReceiver
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
 import com.sysadmindoc.alarmclock.widget.WidgetUpdater
+import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import com.sysadmindoc.alarmclock.worker.CalendarAutoAlarmWorker
 import com.sysadmindoc.alarmclock.worker.FireWatchdogWorker
 import com.sysadmindoc.alarmclock.worker.WeatherPrefetchWorker
@@ -978,6 +979,7 @@ class AlarmSchedulerTest {
             enabledAlarm(id = 70L).copy(nextTriggerTime = nextWeek),
             enabledAlarm(id = 71L).copy(nextTriggerTime = tomorrow)
         )
+        coEvery { preferencesManager.getCurrentSettings() } returns AppSettings(is24HourFormat = true)
         every { calculator.calculate(any<Alarm>(), any()) } returns nextWeek
 
         scheduler.schedule(enabledAlarm(id = 70L), requestWidgetUpdate = false)
@@ -985,6 +987,8 @@ class AlarmSchedulerTest {
         val cached = DirectBootAlarmCache.read(context)
         assertEquals(71L, cached?.alarmId)
         assertEquals(tomorrow, cached?.triggerTime)
+        // The ring before the first unlock can't read Settings, so the time is written out in the app's format.
+        assertEquals(AlarmTimeFormatter.format(tomorrow, is24Hour = true), cached?.timeLabel)
     }
 
     @Test

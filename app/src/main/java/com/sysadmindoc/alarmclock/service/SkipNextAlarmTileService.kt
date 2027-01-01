@@ -78,10 +78,8 @@ class SkipNextAlarmTileService : TileService() {
                 AlarmClockApp.AppEntryPoint::class.java
             )
             val next = ep.alarmRepository().getNextAlarm()
-            // One read, two settings. The tile used to take the clock format
-            // from DateFormat.is24HourFormat, which is the platform setting,
-            // not the app's own toggle. Those disagree by default: the app's
-            // is24HourFormat starts false and is never seeded from the system.
+            // One read, two settings. The clock format is the app's own toggle,
+            // which only starts out on the phone's setting.
             val settings = ep.preferencesManager().getCurrentSettings()
             val hideLabel = settings.hideAlarmLabelsOnPublicSurfaces
             val label: String

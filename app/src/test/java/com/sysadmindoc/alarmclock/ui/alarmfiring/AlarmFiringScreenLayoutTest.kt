@@ -1,7 +1,6 @@
 package com.sysadmindoc.alarmclock.ui.alarmfiring
 
 import android.app.Application
-import android.text.format.DateFormat
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -178,7 +177,7 @@ class AlarmFiringScreenLayoutTest {
     }
 
     private fun clock(atMillis: Long): String =
-        AlarmTimeFormatter.format(atMillis, DateFormat.is24HourFormat(context))
+        AlarmTimeFormatter.format(atMillis, is24Hour = false)
 
     @Test
     fun `a solved alarm shows its label, Dismiss and Snooze without scrolling`() {

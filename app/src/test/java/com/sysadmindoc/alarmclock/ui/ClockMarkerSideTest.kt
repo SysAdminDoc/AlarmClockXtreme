@@ -2,6 +2,8 @@ package com.sysadmindoc.alarmclock.ui
 
 import android.app.Application
 import android.provider.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -15,6 +17,7 @@ import com.sysadmindoc.alarmclock.ui.alarmfiring.AlarmFiringViewModel
 import com.sysadmindoc.alarmclock.ui.alarmfiring.FiringUiState
 import com.sysadmindoc.alarmclock.ui.nightclock.NightClockScreen
 import com.sysadmindoc.alarmclock.ui.theme.AlarmClockXtremeTheme
+import com.sysadmindoc.alarmclock.ui.theme.LocalIs24HourClock
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +75,7 @@ class ClockMarkerSideTest {
     fun `after the night clock in American English`() {
         clock("12")
         composeRule.mainClock.autoAdvance = false
-        composeRule.setContent { AlarmClockXtremeTheme { NightClockScreen(onExit = {}) } }
+        composeRule.setContent { AlarmClockXtremeTheme { WithClock { NightClockScreen(onExit = {}) } } }
         composeRule.mainClock.advanceTimeBy(500)
         assertMarker(ENGLISH, first = false)
     }
@@ -82,7 +85,7 @@ class ClockMarkerSideTest {
     fun `before the night clock in Japanese`() {
         clock("12")
         composeRule.mainClock.autoAdvance = false
-        composeRule.setContent { AlarmClockXtremeTheme { NightClockScreen(onExit = {}) } }
+        composeRule.setContent { AlarmClockXtremeTheme { WithClock { NightClockScreen(onExit = {}) } } }
         composeRule.mainClock.advanceTimeBy(500)
         assertMarker(JAPANESE, first = true)
     }
@@ -104,10 +107,18 @@ class ClockMarkerSideTest {
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { regex.matches(it.text) }
     }
 
+    private var is24Hour = false
+
+    /** What the app is set to. The phone says the opposite, and the app's own setting wins. */
     private fun clock(hours: String) {
+        is24Hour = hours == "24"
         val app = ApplicationProvider.getApplicationContext<Application>()
-        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, hours)
+        Settings.System.putString(app.contentResolver, Settings.System.TIME_12_24, if (is24Hour) "12" else "24")
     }
+
+    @Composable
+    private fun WithClock(content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalIs24HourClock provides is24Hour, content = content)
 
     private fun ringing() {
         val viewModel = mockk<AlarmFiringViewModel>(relaxed = true) {
@@ -123,7 +134,7 @@ class ClockMarkerSideTest {
         }
         composeRule.setContent {
             AlarmClockXtremeTheme(reduceMotionAndFlashing = true) {
-                AlarmFiringScreen(onDismiss = {}, onSnooze = {}, viewModel = viewModel)
+                WithClock { AlarmFiringScreen(onDismiss = {}, onSnooze = {}, viewModel = viewModel) }
             }
         }
         composeRule.mainClock.advanceTimeBy(1_000)

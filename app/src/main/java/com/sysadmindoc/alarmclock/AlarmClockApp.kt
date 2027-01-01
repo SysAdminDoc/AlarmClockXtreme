@@ -200,7 +200,10 @@ class AlarmClockApp : Application(), Configuration.Provider {
                 .map { it.is24HourFormat }
                 .distinctUntilChanged()
                 .drop(1)
-                .collect { WidgetUpdater.requestWorldClockUpdate(this@AlarmClockApp) }
+                .collect {
+                    WidgetUpdater.requestUpdate(this@AlarmClockApp)
+                    WidgetUpdater.requestWorldClockUpdate(this@AlarmClockApp)
+                }
         }
 
         // Start persistent next-alarm notification observer

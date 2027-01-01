@@ -31,6 +31,7 @@ import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,27 +48,30 @@ class AppThemeTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `it follows the accent and Reduce motion from Settings`() {
+    fun `it follows the accent, Reduce motion and the 24-hour clock from Settings`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val preferences = EntryPointAccessors
             .fromApplication(app, AlarmClockApp.AppEntryPoint::class.java)
             .preferencesManager()
         var accent = Color.Unspecified
         var motion = true
+        var is24Hour = false
         composeRule.setContent {
             AlarmClockAppTheme {
                 accent = MaterialTheme.colorScheme.primary
                 motion = LocalMotionEnabled.current
+                is24Hour = LocalIs24HourClock.current
             }
         }
         composeRule.waitForIdle()
         assertEquals(Color(android.graphics.Color.parseColor(AppSettings().accentColor)), accent)
         assertTrue(motion)
+        assertFalse(is24Hour)
 
         runBlocking {
-            preferences.update { it.copy(accentColor = "#5BD49A", reduceMotionAndFlashing = true) }
+            preferences.update { it.copy(accentColor = "#5BD49A", reduceMotionAndFlashing = true, is24HourFormat = true) }
         }
-        composeRule.waitUntil(10_000L) { accent == Color(0xFF5BD49A) && !motion }
+        composeRule.waitUntil(10_000L) { accent == Color(0xFF5BD49A) && !motion && is24Hour }
     }
 
     @Test

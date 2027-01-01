@@ -11,7 +11,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.text.format.DateFormat
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -173,6 +172,7 @@ import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceMedium
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
+import com.sysadmindoc.alarmclock.ui.theme.LocalIs24HourClock
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
 import kotlinx.coroutines.delay
@@ -215,7 +215,7 @@ fun AlarmFiringScreen(
     val controlMode = effectiveControlMode(firingControlMode, touchExplorationOn())
     val showSwipeControls = controlMode != CONTROLS_BUTTONS
     val showButtonControls = controlMode != CONTROLS_SWIPE
-    val is24Hour = DateFormat.is24HourFormat(context)
+    val is24Hour = LocalIs24HourClock.current
     val currentTime by produceState(initialValue = LocalTime.now()) {
         while (true) {
             value = LocalTime.now()

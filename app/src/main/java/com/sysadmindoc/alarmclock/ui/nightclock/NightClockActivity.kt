@@ -2,7 +2,6 @@ package com.sysadmindoc.alarmclock.ui.nightclock
 
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import android.os.Bundle
-import android.text.format.DateFormat
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -53,6 +51,7 @@ import com.sysadmindoc.alarmclock.ui.theme.NightClockHint
 import com.sysadmindoc.alarmclock.ui.theme.NightClockPanel
 import com.sysadmindoc.alarmclock.ui.theme.NightClockTop
 import com.sysadmindoc.alarmclock.ui.theme.SnoozeYellow
+import com.sysadmindoc.alarmclock.ui.theme.LocalIs24HourClock
 import com.sysadmindoc.alarmclock.ui.theme.LocalMotionEnabled
 import com.sysadmindoc.alarmclock.ui.theme.TextMuted
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
@@ -88,8 +87,7 @@ class NightClockActivity : ComponentActivity() {
 
 @Composable
 fun NightClockScreen(onExit: () -> Unit) {
-    val context = LocalContext.current
-    val is24Hour = DateFormat.is24HourFormat(context)
+    val is24Hour = LocalIs24HourClock.current
     val currentTime by produceState(initialValue = LocalTime.now()) {
         while (true) {
             value = LocalTime.now()

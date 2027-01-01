@@ -792,7 +792,10 @@ class AlarmService : Service() {
         outcomes.publishFiring(testRun, alarm)
         if (!testRun) {
             AlarmRuntimeState.readActiveRing(this)?.takeIf { it.alarmId == alarmId }?.let {
-                DirectBootAlarmCache.saveRinging(this, alarm, it.scheduledAt, it.startedAtMillis)
+                DirectBootAlarmCache.saveRinging(
+                    this, alarm, it.scheduledAt, it.startedAtMillis,
+                    is24Hour = preferencesManager.getCachedSettings().is24HourFormat
+                )
             }
         }
         try {

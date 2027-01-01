@@ -76,11 +76,12 @@ object DirectBootAlarmCache {
         context: Context,
         alarm: Alarm,
         triggerTime: Long,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        is24Hour: Boolean = DateFormat.is24HourFormat(context)
     ): Boolean {
         if (triggerTime <= now || alarm.id <= 0L) return false
 
-        val snapshot = snapshotOf(context, alarm, triggerTime, now)
+        val snapshot = snapshotOf(alarm, triggerTime, now, is24Hour)
         val current = read(context)?.takeIf { it.isSchedulable(now) }
         if (current == null ||
             current.alarmId == snapshot.alarmId ||
@@ -102,20 +103,21 @@ object DirectBootAlarmCache {
         context: Context,
         alarm: Alarm,
         triggerTime: Long,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        is24Hour: Boolean = DateFormat.is24HourFormat(context)
     ) {
         if (triggerTime <= now || alarm.id <= 0L) return
         val current = read(context)?.takeIf { it.isSchedulable(now) }
         if (current == null || triggerTime < current.triggerTime) {
-            write(context, snapshotOf(context, alarm, triggerTime, now))
+            write(context, snapshotOf(alarm, triggerTime, now, is24Hour))
         }
     }
 
-    private fun snapshotOf(context: Context, alarm: Alarm, triggerTime: Long, now: Long) =
+    private fun snapshotOf(alarm: Alarm, triggerTime: Long, now: Long, is24Hour: Boolean) =
         DirectBootAlarmSnapshot.fromAlarm(
             alarm = alarm,
             triggerTime = triggerTime,
-            timeLabel = formatTriggerTime(context, triggerTime),
+            timeLabel = AlarmTimeFormatter.format(triggerTime, is24Hour),
             now = now
         )
 
@@ -193,10 +195,11 @@ object DirectBootAlarmCache {
         alarm: Alarm,
         scheduledAt: Long,
         startedAt: Long,
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        is24Hour: Boolean = DateFormat.is24HourFormat(context)
     ) {
         if (alarm.id <= 0L || scheduledAt <= 0L) return
-        writeRinging(context, snapshotOf(context, alarm, scheduledAt, now), startedAt)
+        writeRinging(context, snapshotOf(alarm, scheduledAt, now, is24Hour), startedAt)
     }
 
     fun clearRinging(context: Context, alarmId: Long) {
@@ -496,7 +499,4 @@ object DirectBootAlarmCache {
     private fun protectedContext(context: Context): Context {
         return context.applicationContext.createDeviceProtectedStorageContext()
     }
-
-    private fun formatTriggerTime(context: Context, triggerTime: Long): String =
-        AlarmTimeFormatter.format(triggerTime, DateFormat.is24HourFormat(context))
 }

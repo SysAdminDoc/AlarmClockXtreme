@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** The widget has no timer of its own, so the running app has to tell it about a new setting. */
+/** The widgets have no timer of their own, so the running app has to tell them about a new setting. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
 class WorldClockWidgetSettingTest {
@@ -25,10 +25,12 @@ class WorldClockWidgetSettingTest {
     fun tearDown() = unmockkObject(WidgetUpdater)
 
     @Test
-    fun `changing the 12 or 24-hour setting refreshes the world clock widget`() {
-        val refreshed = CountDownLatch(1)
+    fun `changing the 12 or 24-hour setting refreshes both widgets`() {
+        val refreshed = CountDownLatch(2)
         mockkObject(WidgetUpdater)
-        every { WidgetUpdater.requestWorldClockUpdate(any()) } answers { refreshed.countDown() }
+        // Both are asked in the same step, next alarm first.
+        every { WidgetUpdater.requestUpdate(any()) } answers { if (refreshed.count == 2L) refreshed.countDown() }
+        every { WidgetUpdater.requestWorldClockUpdate(any()) } answers { if (refreshed.count == 1L) refreshed.countDown() }
         val preferences = EntryPointAccessors.fromApplication(
             ApplicationProvider.getApplicationContext<Application>(),
             AlarmClockApp.AppEntryPoint::class.java

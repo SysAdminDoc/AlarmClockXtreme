@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.data.preferences
 
 import android.content.Context
 import android.graphics.Color
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
@@ -425,7 +426,7 @@ class PreferencesManager @Inject constructor(
     // instead of blocking DataStore. Initialised with defaults so the first
     // read before DataStore has emitted is still safe.
     @Volatile
-    private var cachedSettings: AppSettings = AppSettings()
+    private var cachedSettings: AppSettings = AppSettings(is24HourFormat = DateFormat.is24HourFormat(context))
     @Volatile
     private var hasLoadedSettings = false
 
@@ -668,7 +669,8 @@ class PreferencesManager @Inject constructor(
      *  drift from each other (a previous source of bugs where new fields would
      *  reset to default during update because only [settings] knew about them). */
     private fun Preferences.toSettings(): AppSettings = AppSettings(
-        is24HourFormat = this[Keys.IS_24_HOUR] ?: false,
+        // Nothing saved yet: the app starts out on the phone's own clock.
+        is24HourFormat = this[Keys.IS_24_HOUR] ?: DateFormat.is24HourFormat(context),
         defaultSnoozeDuration = this[Keys.DEFAULT_SNOOZE] ?: 10,
         firingSnoozeChoices = this[Keys.FIRING_SNOOZE_CHOICES]
             ?: SnoozeLength.encodeFiringChoices(SnoozeLength.DEFAULT_FIRING_CHOICES),
