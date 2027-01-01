@@ -3,8 +3,10 @@
 // build after the start-up path changes:
 //   gradlew :app:assembleFdroidProfile :baselineprofile:assembleFdroidProfile
 //   install both, then
-//   adb -s <emulator> shell am instrument -w com.sysadmindoc.alarmclock.baselineprofile/androidx.test.runner.AndroidJUnitRunner
+//   adb -s <emulator> shell am instrument -w -e class com.sysadmindoc.alarmclock.baselineprofile.RecordBaselineProfile com.sysadmindoc.alarmclock.baselineprofile/androidx.test.runner.AndroidJUnitRunner
 //   and pull the *-baseline-prof.txt it names over app/src/main/baseline-prof.txt
+// MeasureStartup compares a cold start with and without it. Build and install both
+// again first, and on an emulator add -e androidx.benchmark.suppressErrors EMULATOR.
 plugins {
     id("com.android.test")
 }

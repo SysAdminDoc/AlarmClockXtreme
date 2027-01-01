@@ -16,6 +16,10 @@ import org.junit.runner.RunWith
 
 private const val PACKAGE = "com.sysadmindoc.alarmclock"
 
+/** Libraries with a profile inside them already. The build adds those by itself. */
+private val BRING_THEIR_OWN =
+    listOf("Landroidx/compose/", "Landroidx/datastore/", "Landroidx/lifecycle/", "Landroidx/activity/")
+
 /** Opens the app, then each tab and the editor: what someone setting an alarm at night waits for. */
 @RunWith(AndroidJUnit4::class)
 class RecordBaselineProfile {
@@ -23,7 +27,11 @@ class RecordBaselineProfile {
     val profile = BaselineProfileRule()
 
     @Test
-    fun startAndLookAround() = profile.collect(packageName = PACKAGE, includeInStartupProfile = false) {
+    fun startAndLookAround() = profile.collect(
+        packageName = PACKAGE,
+        includeInStartupProfile = false,
+        filterPredicate = { rule -> BRING_THEIR_OWN.none { it in rule } }
+    ) {
         startToAlarms()
         for (tab in listOf("Timer", "Today", "Settings", "Alarms")) {
             device.findObject(By.text(tab))?.click()
