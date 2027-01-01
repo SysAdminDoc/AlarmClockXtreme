@@ -35,6 +35,9 @@ object PhotoMatcher {
     // and 1 of 153 pairs of different pictures did (two abstract wallpapers
     // with the same composition). The color-histogram score it replaced passed
     // 26 of those 153 pairs.
+    // Through the camera on an Android 16 emulator (its virtual room), the saved
+    // spot scored 0.82 to 0.83 in full, half and a third of the light and 0.70
+    // under a warm lamp. The other views of that room scored 0.48 at most.
     private const val LAYOUT_WEIGHT = 0.6f
     private const val LAYOUT_GRID = 7
     private val LAYOUT_SCALES = doubleArrayOf(0.9, 1.0)
