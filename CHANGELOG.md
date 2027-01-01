@@ -89,6 +89,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - A light sideways flick on an alarm could delete it, and so could dragging it halfway and back. Now an alarm is only deleted when you let go while the card says "Release to delete".
 - On tablets and unfolded phones the timer's keypad was too big for the screen, and 0 and delete sat below the edge.
 - At the largest text sizes the tab names, the weather tiles and the tiles at the top of Stats were cut off or broke in the middle of a word. They shrink to fit now.
+- Pressing Done on the keyboard finishes a text field in Settings and puts the keyboard away.
 - Bedtime and Stats said "READ_SLEEP" where they meant access to your sleep data.
 - The sliders for the time converter and for picking snooze minutes had a stripe of tick marks running through them.
 - On a list with no alarms, the "Browse templates" button was squashed and cut off the bottom of its text.
