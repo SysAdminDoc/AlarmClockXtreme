@@ -2123,10 +2123,10 @@
     <string name="bedtime_tag_the_signals_that_may_shape">%1$s: 明日の起床時の負担を左右する可能性のある要因にタグを付けます。</string>
     <string name="bedtime_no_sleep_data">睡眠データなし</string>
     <string name="bedtime_update_health_connect_before_recent_sleep">直近の睡眠セッションを表示するには、Health Connectを更新してください。</string>
-    <string name="bedtime_grant_read_sleep_in_settings_to">直近のセッションを就寝計画に取り入れるには、設定で READ_SLEEP を許可してください。</string>
+    <string name="bedtime_grant_read_sleep_in_settings_to">直近の睡眠を就寝計画に取り入れるには、設定で睡眠データへのアクセスを許可してください。</string>
     <string name="bedtime_recent_sessions_stay_local_and_help">直近のセッションはローカルに保存され、目標と実際の睡眠を比較するのに役立ちます。</string>
-    <string name="bedtime_read_sleep_is_granted_but_no">READ_SLEEP は許可されていますが、過去14日間に直近の睡眠セッションは見つかりませんでした。</string>
-    <string name="bedtime_read_sleep_granted">READ_SLEEP 許可済み</string>
+    <string name="bedtime_read_sleep_is_granted_but_no">睡眠データへのアクセスは許可されていますが、過去14日間の睡眠セッションはありません。</string>
+    <string name="bedtime_read_sleep_granted">睡眠データへのアクセス許可済み</string>
     <plurals name="bedtime_sessions">
         <item quantity="other">%1$d セッション</item>
     </plurals>
@@ -2336,7 +2336,7 @@
     <string name="stats_still_alive_from_yesterday_dismiss_today">昨日のストリークはまだ有効です。維持するには今日のアラームを停止してください。</string>
     <string name="stats_compares_recent_sleep_duration_with_dismiss">直近の睡眠時間と、このデバイスでの停止速度、スヌーズ回数、チャレンジの再試行回数を比較します。</string>
     <string name="stats_enable_health_connect_to_layer_sleep">Health Connectを有効にして、ローカルの起床時の挙動に睡眠時間を重ねて表示します。</string>
-    <string name="stats_grant_read_sleep_to_add_sleep">睡眠時間を追加するには READ_SLEEP を許可してください。アラームの応答、スヌーズ、再試行のトレンドはローカルに保持されます。</string>
+    <string name="stats_grant_read_sleep_to_add_sleep">睡眠時間を追加するには、設定で睡眠データへのアクセスを許可してください。アラームへの反応、スヌーズ、再試行の傾向は端末内に保存されます。</string>
     <string name="stats_sleep_sessions_are_ready_alarm_outcomes">睡眠セッションの準備ができました。アラームの結果が発生すると、起床時の挙動を示すバーが追加されます。</string>
     <string name="stats_wake_behavior_bars_are_ready_sleep">起床時の挙動を示すバーの準備ができました。Health Connectが直近のセッションを返すと、睡眠を示すバーが表示されます。</string>
     <string name="stats_recent_sleep_sessions_and_alarm_outcomes">直近の睡眠セッションとアラームの結果により、このチャートがローカルで構築されます。</string>

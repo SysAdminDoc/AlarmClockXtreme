@@ -2229,10 +2229,10 @@
     <string name="bedtime_tag_the_signals_that_may_shape">%1$s: tag the signals that may shape tomorrow’s wake-up friction.</string>
     <string name="bedtime_no_sleep_data">No sleep data</string>
     <string name="bedtime_update_health_connect_before_recent_sleep">Update Health Connect before recent sleep sessions can appear here.</string>
-    <string name="bedtime_grant_read_sleep_in_settings_to">Grant READ_SLEEP in Settings to fold recent sessions into bedtime planning.</string>
+    <string name="bedtime_grant_read_sleep_in_settings_to">Allow sleep access in Settings to use your recent sleep in bedtime planning.</string>
     <string name="bedtime_recent_sessions_stay_local_and_help">Recent sessions stay local and help compare your target with actual sleep.</string>
-    <string name="bedtime_read_sleep_is_granted_but_no">READ_SLEEP is granted, but no recent sleep sessions were found in the last 14 days.</string>
-    <string name="bedtime_read_sleep_granted">READ_SLEEP granted</string>
+    <string name="bedtime_read_sleep_is_granted_but_no">Sleep access is on, but there are no sleep sessions from the last 14 days.</string>
+    <string name="bedtime_read_sleep_granted">Sleep data access granted</string>
     <plurals name="bedtime_sessions">
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
@@ -2451,7 +2451,7 @@
     <string name="stats_still_alive_from_yesterday_dismiss_today">Still alive from yesterday. Dismiss today’s alarm to protect it.</string>
     <string name="stats_compares_recent_sleep_duration_with_dismiss">Compares recent sleep duration with dismiss speed, snoozes, and challenge retries on this device.</string>
     <string name="stats_enable_health_connect_to_layer_sleep">Enable Health Connect to layer sleep duration over local wake behavior.</string>
-    <string name="stats_grant_read_sleep_to_add_sleep">Grant READ_SLEEP to add sleep duration; alarm response, snooze, and retry trends stay local.</string>
+    <string name="stats_grant_read_sleep_to_add_sleep">Allow sleep access in Settings to add how long you slept. Alarm response, snooze and retry trends stay local.</string>
     <string name="stats_sleep_sessions_are_ready_alarm_outcomes">Sleep sessions are ready. Alarm outcomes will add wake-behavior bars once they occur.</string>
     <string name="stats_wake_behavior_bars_are_ready_sleep">Wake-behavior bars are ready. Sleep bars appear after Health Connect returns recent sessions.</string>
     <string name="stats_recent_sleep_sessions_and_alarm_outcomes">Recent sleep sessions and alarm outcomes will build this chart locally.</string>
