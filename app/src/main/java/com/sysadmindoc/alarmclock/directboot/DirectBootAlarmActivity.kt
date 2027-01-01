@@ -16,12 +16,14 @@ import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.ui.theme.SurfaceDark
 import com.sysadmindoc.alarmclock.ui.theme.TextPrimary
 import com.sysadmindoc.alarmclock.ui.theme.TextSecondary
+import java.lang.ref.WeakReference
 
 class DirectBootAlarmActivity : Activity() {
     private var alarmId: Long = -1L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        open = WeakReference(this)
         configureLockScreenWindow()
         render(intent)
     }
@@ -134,6 +136,13 @@ class DirectBootAlarmActivity : Activity() {
     }
 
     companion object {
+        private var open: WeakReference<DirectBootAlarmActivity>? = null
+
+        /** The ring for [alarmId] is over, so its Stop button and lit screen go too. */
+        fun ringEnded(alarmId: Long) {
+            open?.get()?.takeIf { it.alarmId == alarmId }?.finish()
+        }
+
         fun intent(context: android.content.Context, alarmId: Long, timeLabel: String): Intent {
             return Intent(context, DirectBootAlarmActivity::class.java).apply {
                 putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, alarmId)

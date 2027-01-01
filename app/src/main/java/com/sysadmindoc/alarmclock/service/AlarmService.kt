@@ -1172,6 +1172,7 @@ class AlarmService : Service() {
         // earlier run of this service or by the fallback screen.
         unprotectedAlarm.set(null)
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        FiringScreenPresence.ringEnded(currentFireId)
     }
 
     /**

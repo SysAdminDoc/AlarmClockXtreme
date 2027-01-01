@@ -18,11 +18,14 @@ import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.domain.NextRingChange
 import com.sysadmindoc.alarmclock.domain.OneOffRing
 import com.sysadmindoc.alarmclock.domain.SkippedOccurrences
+import com.sysadmindoc.alarmclock.domain.SnoozeCapPolicy
 import com.sysadmindoc.alarmclock.domain.SnoozedAlarmLock
 import com.sysadmindoc.alarmclock.domain.SnoozedEarlyDismiss
 import com.sysadmindoc.alarmclock.domain.VacationAlarmPolicy
 import com.sysadmindoc.alarmclock.receiver.SnoozeCountdownReceiver
+import com.sysadmindoc.alarmclock.service.AlarmFireDismissContract
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.service.AlarmService
 import com.sysadmindoc.alarmclock.ui.templates.AlarmTemplate
 import com.sysadmindoc.alarmclock.util.AlarmTimeFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -381,19 +384,22 @@ class AlarmListViewModel @Inject constructor(
         if (ids.isEmpty()) return
         clearSelection()
         viewModelScope.launch {
-            var refused = false
+            var refusal: Int? = null
             val deleted = ids.mapNotNull { id ->
                 val alarm = repository.getById(id)
-                if (alarm != null && SnoozedAlarmLock.isLocked(context, alarm)) {
-                    refused = true
+                alarm?.let(::deleteRefusal)?.let {
+                    refusal = it
                     return@mapNotNull null
                 }
                 rememberSkipOrigin(id)
                 scheduler.cancel(id)
-                alarm?.also { repository.delete(it) }
+                alarm?.also {
+                    repository.delete(it)
+                    endRing(it.id)
+                }
             }
             scheduler.syncBedtimeDndRule()
-            if (refused) refuseSnoozedChallenge()
+            refusal?.let { emitFeedback(context.getString(it)) }
             if (deleted.isNotEmpty()) {
                 _undoAlarms.update { pending -> pending + deleted.filter { a -> pending.none { it.id == a.id } } }
             }
@@ -581,14 +587,15 @@ class AlarmListViewModel @Inject constructor(
 
     /** False when the delete was refused, so a swiped card can settle back. */
     fun deleteAlarm(alarm: Alarm): Boolean {
-        if (SnoozedAlarmLock.isLocked(context, alarm)) {
-            refuseSnoozedChallenge()
+        deleteRefusal(alarm)?.let {
+            emitFeedback(context.getString(it))
             return false
         }
         viewModelScope.launch {
             rememberSkipOrigin(alarm.id)
             scheduler.cancel(alarm.id)
             repository.delete(alarm)
+            endRing(alarm.id)
             scheduler.syncBedtimeDndRule()
             // Added to a still-pending undo rather than replacing it, so an
             // earlier delete whose snackbar was cut short stays restorable. A
@@ -596,6 +603,27 @@ class AlarmListViewModel @Inject constructor(
             _undoAlarms.update { pending -> if (pending.any { it.id == alarm.id }) pending else pending + alarm }
         }
         return true
+    }
+
+    /** Why [alarm] can't be deleted now, or null. Deleting would end a snoozed or ringing one without its challenge. */
+    private fun deleteRefusal(alarm: Alarm): Int? = when {
+        SnoozedAlarmLock.isLocked(context, alarm) -> R.string.snoozed_challenge_refused
+        ringOf(alarm.id) != null && SnoozeCapPolicy.hasDismissGate(alarm) -> R.string.ringing_challenge_refused
+        else -> null
+    }
+
+    private fun ringOf(alarmId: Long) =
+        AlarmService.activeAlarm.get()?.takeIf { it.alarmId == alarmId && !it.isTestRun }
+
+    /** Split screen can show the list beside the ring. The ringing screen has nothing to show once its alarm is gone. */
+    private fun endRing(alarmId: Long) {
+        val ring = ringOf(alarmId) ?: return
+        runCatching {
+            AlarmFireDismissContract.deliver(
+                context,
+                AlarmFireDismissContract.dismissServiceIntent(context, ring.alarmId, ring.scheduledAt, ring.fireId)
+            )
+        }.onFailure { android.util.Log.w("AlarmListViewModel", "Couldn't end the ring of deleted alarm $alarmId", it) }
     }
 
     /** A second delete of the same alarm finds the mark gone and keeps the first one's. */

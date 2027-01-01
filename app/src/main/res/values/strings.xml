@@ -3021,6 +3021,7 @@
         <item>An alarm can repeat every month, with a notice a few days ahead.</item>
         <item>A snoozed alarm that needs a challenge can’t be skipped, switched off or paused until you solve it.</item>
         <item>NFC challenges can use up to ten tags in order, and Settings keeps your saved tags, codes and photos for any alarm.</item>
+    <string name="ringing_challenge_refused">It’s ringing and needs its challenge to stop. Solve that first, then delete it.</string>
     </string-array>
     <string name="snoozed_challenge_refused">It’s snoozed and needs its challenge to stop. Solve it when it rings.</string>
     <string name="backup_restore_snoozed_challenge">An alarm is snoozed and needs its challenge to stop. Solve it, then replace your alarms. Adding them works now.</string>

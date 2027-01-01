@@ -46,6 +46,7 @@ class DirectBootAlarmService : Service() {
     private val autoStop = Runnable {
         recordRingEnded(autoStopped = true)
         stopAlarm()
+        DirectBootAlarmActivity.ringEnded(currentAlarmId)
         stopSelf()
     }
 
@@ -67,6 +68,7 @@ class DirectBootAlarmService : Service() {
                 }
                 recordRingEnded(autoStopped = false)
                 stopAlarm()
+                DirectBootAlarmActivity.ringEnded(currentAlarmId)
                 stopSelf()
                 return START_NOT_STICKY
             }

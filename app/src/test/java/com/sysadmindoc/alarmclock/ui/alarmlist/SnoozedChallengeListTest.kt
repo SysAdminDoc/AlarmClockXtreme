@@ -11,6 +11,7 @@ import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.domain.NextAlarmCalculator
 import com.sysadmindoc.alarmclock.service.AlarmRuntimeState
+import com.sysadmindoc.alarmclock.service.AlarmService
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -23,10 +24,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -74,6 +80,7 @@ class SnoozedChallengeListTest {
     fun tearDown() {
         Dispatchers.resetMain()
         runtimeState().edit().clear().commit()
+        AlarmService.activeAlarm.set(null)
     }
 
     private fun runtimeState() =
@@ -122,6 +129,38 @@ class SnoozedChallengeListTest {
         coVerify(exactly = 0) { scheduler.cancel(CHALLENGE_ID, any()) }
         coVerify(exactly = 0) { repository.setEnabled(CHALLENGE_ID, false, any()) }
         coVerify(exactly = 0) { repository.delete(any()) }
+    }
+
+    /** Split screen shows the list beside the ringing screen. */
+    private fun ring(id: Long) =
+        AlarmService.activeAlarm.set(AlarmService.Companion.ActiveAlarmSnapshot(id, 1_000L, "fire-$id", false))
+
+    @Test
+    fun `a ringing challenge alarm can't be deleted before its challenge is solved`() = runTest(dispatcher) {
+        ring(CHALLENGE_ID)
+        val vm = viewModel()
+
+        assertFalse(vm.deleteAlarm(gated))
+        vm.selectMany(setOf(CHALLENGE_ID))
+        vm.deleteSelected()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { repository.delete(any()) }
+        assertNull(shadowOf(context as Application).nextStartedService)
+    }
+
+    @Test
+    fun `deleting a ringing alarm without a challenge ends the ring`() = runTest(dispatcher) {
+        ring(PLAIN_ID)
+
+        assertTrue(viewModel().deleteAlarm(plain))
+        advanceUntilIdle()
+
+        coVerify { repository.delete(plain) }
+        val sent = shadowOf(context as Application).nextStartedService
+        assertEquals(AlarmService.ACTION_DISMISS, sent.action)
+        assertEquals(PLAIN_ID, sent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L))
+        assertEquals("fire-$PLAIN_ID", sent.getStringExtra(AlarmScheduler.EXTRA_ALARM_FIRE_ID))
     }
 
     @Test

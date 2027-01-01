@@ -44,6 +44,25 @@ class DirectBootAlarmActivityTest {
         assertTrue(text.toString(), context.getString(R.string.direct_boot_alarm_message) in text)
     }
 
+    /** It stayed lit with a Stop button that did nothing, until the phone ran flat or was unlocked. */
+    @Test
+    fun `stopped from the notification, its own screen closes and another's stays`() {
+        val activity = Robolectric.buildActivity(
+            DirectBootAlarmActivity::class.java,
+            DirectBootAlarmActivity.intent(context, 5L, "7:00 AM")
+        ).setup()
+        val service = Robolectric.buildService(DirectBootAlarmService::class.java).create()
+        fun stop(id: Long) = Intent(context, DirectBootAlarmService::class.java)
+            .setAction(DirectBootAlarmService.ACTION_STOP)
+            .putExtra(DirectBootAlarmReceiver.EXTRA_ALARM_ID, id)
+
+        Robolectric.buildService(DirectBootAlarmService::class.java).create().get().onStartCommand(stop(6L), 0, 1)
+        assertFalse(activity.get().isFinishing)
+
+        service.get().onStartCommand(stop(5L), 0, 1)
+        assertTrue(activity.get().isFinishing)
+    }
+
     @Test
     fun `after the unlock it no longer says the phone is locked`() {
         val text = shownText(unlocked = true)

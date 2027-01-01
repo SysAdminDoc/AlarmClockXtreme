@@ -2895,6 +2895,7 @@
         <item>毎月くり返すアラームを設定でき、数日前にお知らせできます。</item>
         <item>チャレンジが必要なアラームはスヌーズ中、チャレンジを解くまでスキップ、オフ、一時停止ができません。</item>
         <item>NFCチャレンジで最大10個のタグを順番に使えます。タグやコード、写真は設定の「保存したタグとコード」に保存して、どのアラームでも使えます。</item>
+    <string name="ringing_challenge_refused">鳴っているため、止めるにはチャレンジが必要です。解いてから削除してください。</string>
     </string-array>
     <string name="snoozed_challenge_refused">スヌーズ中のため、止めるにはチャレンジが必要です。鳴ったときに解いてください。</string>
     <string name="backup_restore_snoozed_challenge">チャレンジが必要なアラームがスヌーズ中です。解いてからアラームを置き換えてください。追加はいますぐできます。</string>

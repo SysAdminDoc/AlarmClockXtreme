@@ -82,6 +82,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 ### Fixed
 
+- Snoozing or dismissing an alarm from its notification, a watch or another app now closes the alarm's screen too, and so does an alarm nobody answered. The screen stayed open with the display on and its buttons still there. The backup alarm that rings before the first unlock did the same.
 - Snoozing an alarm with sunrise lights dropped the lamps back to 1% and faded them up all over again. They stay as they are now, and a snooze long enough for a whole sunrise still gets its own (#63).
 - A smart alarm could end a snooze early when it noticed movement. A snoozed alarm rings when it said it would.
 - A one-time alarm ended early, by a smart wake or from its snooze, left its sunrise running. The lights stop with the alarm now, like they do for a repeating one.

@@ -21,6 +21,11 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -104,6 +109,31 @@ class SnoozeCutoffRingTest {
         AlarmRuntimeState.setSnoozeCount(context, 1L, 1)
         ringing(alarm)
         assertEquals(listOf("Dismiss"), buttons { it.size == 1 })
+    }
+
+    /** From the notification, a watch or another app, the ringing screen has to hear it too. */
+    @Test
+    fun `a snooze and a dismiss say the ring ended, a refusal doesn't`() {
+        val ended = CopyOnWriteArrayList<String>()
+        val listening = CoroutineScope(Dispatchers.Unconfined)
+        listening.launch(start = CoroutineStart.UNDISPATCHED) { FiringScreenPresence.ringsEnded.collect { ended += it } }
+        try {
+            val locked = alarmAt(now.minusMinutes(40), now.minusMinutes(10)).copy(challengeType = "MATH_EASY")
+            ringing(locked).onStartCommand(command(AlarmService.ACTION_SNOOZE), 0, 2)
+            await("the refusal was never logged") { reasons.contains("SNOOZE_CUTOFF_REACHED") }
+            assertEquals(emptyList<String>(), ended)
+            service!!.destroyAndWait()
+
+            for (action in listOf(AlarmService.ACTION_SNOOZE, AlarmService.ACTION_DISMISS)) {
+                ended.clear()
+                ringing(alarmAt(now, now).copy(snoozeCutoffMinute = -1)).onStartCommand(command(action), 0, 2)
+                await("$action left the screen waiting") { ended.contains("fire-1") }
+                service!!.destroyAndWait()
+                AlarmService.activeAlarm.set(null)
+            }
+        } finally {
+            listening.cancel()
+        }
     }
 
     private fun buttons(done: (List<String>) -> Boolean): List<String> {

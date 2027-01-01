@@ -6,11 +6,17 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioAttributes
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.alarmclock.AlarmClockApp
 import com.sysadmindoc.alarmclock.R
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.ui.alarmfiring.AlarmFiringActivity
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,6 +117,52 @@ class LastResortRingTest {
     }
 
     private val alarm = Alarm(id = 77L, hour = 6, minute = 30, label = "Train")
+
+    /** Left ringing, MainActivity opened the screen again each time it closed, about five times a second. */
+    @Test
+    fun `the ring of a deleted alarm ends when its screen opens`() {
+        AlarmService.activeAlarm.set(AlarmService.Companion.ActiveAlarmSnapshot(990_077L, 1_000L, "fire-gone"))
+        val screen = AlarmFireDismissContract.firingActivityIntent(app, 990_077L, 1_000L, "fire-gone")
+
+        val activity = Robolectric.buildActivity(AlarmFiringActivity::class.java, screen).create()
+        idleUntil { activity.get().isFinishing }
+
+        assertTrue("the screen stayed open", activity.get().isFinishing)
+        val sent = generateSequence { shadowOf(app).nextStartedService }.first { it.action == AlarmService.ACTION_DISMISS }
+        assertEquals(990_077L, sent.getLongExtra(AlarmScheduler.EXTRA_ALARM_ID, -1L))
+        assertNull(AlarmService.activeAlarm.get())
+        activity.destroy()
+    }
+
+    /** Snoozed from its notification, the alarm left its screen open and lit, Snooze button and all. */
+    @Test
+    fun `the screen closes with its own ring, not with another's`() {
+        val repository = EntryPointAccessors.fromApplication(app, AlarmClockApp.AppEntryPoint::class.java).alarmRepository()
+        val saved = CoroutineScope(Dispatchers.IO).launch { repository.save(Alarm(id = 990_078L, hour = 6, minute = 30)) }
+        idleUntil { saved.isCompleted }
+        AlarmService.activeAlarm.set(AlarmService.Companion.ActiveAlarmSnapshot(990_078L, 1_000L, "fire-mine"))
+        val activity = Robolectric.buildActivity(
+            AlarmFiringActivity::class.java,
+            AlarmFireDismissContract.firingActivityIntent(app, 990_078L, 1_000L, "fire-mine")
+        ).create()
+
+        FiringScreenPresence.ringEnded("fire-other")
+        idleUntil(1_500) { activity.get().isFinishing }
+        assertFalse("another alarm's end closed it", activity.get().isFinishing)
+
+        FiringScreenPresence.ringEnded("fire-mine")
+        idleUntil { activity.get().isFinishing }
+        assertTrue("the screen stayed open", activity.get().isFinishing)
+        activity.destroy()
+    }
+
+    private fun idleUntil(millis: Long = 10_000, done: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + millis
+        while (!done() && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+    }
 
     private fun postAndOpen(which: Alarm = alarm, refires: Int = 0): Intent {
         assertTrue(

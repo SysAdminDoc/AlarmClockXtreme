@@ -1,6 +1,9 @@
 package com.sysadmindoc.alarmclock.service
 
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * Which alarm's ringing screen is in the foreground. The ringing screen reports
@@ -12,6 +15,18 @@ import java.util.concurrent.atomic.AtomicReference
 internal object FiringScreenPresence {
     private val shownFireId = AtomicReference<String?>(null)
     private val seenFireId = AtomicReference<String?>(null)
+    private val _ringsEnded = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    /**
+     * The fire id of each ring the service ended, however it was asked to. The
+     * ringing screen closes on its own, or it stayed open and lit over an alarm
+     * snoozed from the notification, a watch or another app.
+     */
+    val ringsEnded: SharedFlow<String> = _ringsEnded.asSharedFlow()
+
+    fun ringEnded(fireId: String) {
+        if (fireId.isNotBlank()) _ringsEnded.tryEmit(fireId)
+    }
 
     fun shown(fireId: String) {
         if (fireId.isNotBlank()) {

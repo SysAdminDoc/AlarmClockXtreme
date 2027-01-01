@@ -363,7 +363,9 @@ class AlarmFiringActivity : ComponentActivity() {
                     status = AlarmIncidentEvent.STATUS_SKIPPED,
                     reasonCode = "FIRING_ACTIVITY_FINISHED_BY_VIEWMODEL"
                 )
-                finish()
+                // The ring ends with its deleted alarm. Left ringing, the main
+                // screen would open this one again as fast as it closed.
+                if (earlyDismiss) finish() else dismiss()
             }
         }
 
@@ -373,6 +375,14 @@ class AlarmFiringActivity : ComponentActivity() {
                 // Not while a dismiss waits on the PIN to open its link: the
                 // test ends with that dismiss, and closing here would cancel it.
                 AlarmTestRun.ended.collect { if (!awaitingLinkUnlock) finish() }
+            }
+        }
+
+        // Snoozed or dismissed from the notification, a watch or another app,
+        // or never answered. Not while a dismiss waits on the PIN, as above.
+        lifecycleScope.launch {
+            FiringScreenPresence.ringsEnded.collect { ended ->
+                if (ended == fireId && !awaitingLinkUnlock) finish()
             }
         }
 
