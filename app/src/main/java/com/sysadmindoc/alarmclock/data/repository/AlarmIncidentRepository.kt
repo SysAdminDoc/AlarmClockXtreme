@@ -32,11 +32,11 @@ class AlarmIncidentRepository @Inject constructor(
     // events — the same bug class WebhookService.fireAsync() exists to fix.
     private val recordScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     fun observeRecent(limit: Int = DEFAULT_EXPORT_LIMIT): Flow<List<AlarmIncidentEvent>> {
-        return dao.observeRecent(limit.coerceIn(1, MAX_ROWS))
+        return dao.observeRecent(limit.coerceIn(1, MAX_TOTAL_ROWS))
     }
 
     suspend fun getRecent(limit: Int = DEFAULT_EXPORT_LIMIT): List<AlarmIncidentEvent> {
-        return dao.getRecent(limit.coerceIn(1, MAX_ROWS))
+        return dao.getRecent(limit.coerceIn(1, MAX_TOTAL_ROWS))
     }
 
     /** Clears the log and returns the rows it held, for [restoreHistory]. */
@@ -236,9 +236,11 @@ class AlarmIncidentRepository @Inject constructor(
         return "${label}_${bucket}"
     }
 
-    private companion object {
-        const val DEFAULT_EXPORT_LIMIT = 25
-        const val MAX_ROWS = 100
-        const val RETENTION_MS = 30L * 24L * 60L * 60L * 1000L
+    internal companion object {
+        private const val DEFAULT_EXPORT_LIMIT = 25
+        /** Scheduling rows kept, and the same number of all others. */
+        private const val MAX_ROWS = 100
+        const val MAX_TOTAL_ROWS = 2 * MAX_ROWS
+        private const val RETENTION_MS = 30L * 24L * 60L * 60L * 1000L
     }
 }

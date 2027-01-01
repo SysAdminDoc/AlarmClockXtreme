@@ -995,7 +995,7 @@
     <string name="settings_diagnostics_description">直近の匿名化された不具合コードにより、ラベル、URL、連絡先、場所を保存せずにアラームの配信状況を説明します。</string>
     <string name="settings_incident_history">不具合履歴</string>
     <string name="settings_incident_empty">不具合イベントはまだありません。新しいアラームが作動すると、コンパクトなローカル診断コードがここに追加されます。</string>
-    <string name="settings_incident_retention">この履歴は「統計」とは別のもので、最新の100行または30日間に制限されています。</string>
+    <string name="settings_incident_retention">この履歴は「統計」とは別のもので、保存されるのは最新の200件まで、30日以内のものだけです。</string>
     <string name="settings_process_exits">アプリの終了履歴</string>
     <string name="settings_process_exits_description">Android がアプリを終了した日時と理由 (Android 自身の記録) と、次のアラームが鳴ったかどうかを表示します。</string>
     <string name="settings_process_exits_empty">終了の記録はまだありません。</string>

@@ -55,13 +55,22 @@ interface AlarmIncidentEventDao {
     @Query("DELETE FROM alarm_incident_events WHERE eventAt < :beforeMs")
     suspend fun deleteOlderThan(beforeMs: Long)
 
+    /**
+     * Keeps the last [maxRows] scheduling rows and the last [maxRows] others,
+     * in the order they were written. By `eventAt`, a clock that had been ahead
+     * left rows nothing could push out, and each new row was deleted as soon as
+     * it was written. Counted together, setting fifty alarms again pushed out
+     * the rows that say one had just rung, and the fire watchdog rang it twice.
+     */
     @Query(
         """
         DELETE FROM alarm_incident_events
         WHERE id NOT IN (
-            SELECT id FROM alarm_incident_events
-            ORDER BY eventAt DESC, id DESC
-            LIMIT :maxRows
+            SELECT id FROM alarm_incident_events WHERE type = 'SCHEDULE'
+            ORDER BY id DESC LIMIT :maxRows
+        ) AND id NOT IN (
+            SELECT id FROM alarm_incident_events WHERE type != 'SCHEDULE'
+            ORDER BY id DESC LIMIT :maxRows
         )
         """
     )

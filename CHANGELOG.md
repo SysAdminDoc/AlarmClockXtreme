@@ -84,6 +84,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 
 - Snoozing or dismissing an alarm from its notification, a watch or another app now closes the alarm's screen too, and so does an alarm nobody answered. The screen stayed open with the display on and its buttons still there. The backup alarm that rings before the first unlock did the same.
 - The ringing screen, the night clock, the home screen widget and the alarm that rings before the first unlock follow the 24-hour switch in Settings like the rest of the app. They went by the phone's own setting, so one alarm could read 20:12 while it rang and 8:12 PM in the list. A new install starts out on whatever the phone uses.
+- An alarm you had already dismissed could ring again two minutes later. It happened after the phone's clock had been ahead and was put right, or with around fifty alarms or more, when the app lost its own note that the alarm had rung.
 - At the largest text sizes the "Mo" and "We" day buttons in the alarm editor showed only their first letter. Day names now shrink to fit.
 - Snoozing an alarm with sunrise lights dropped the lamps back to 1% and faded them up all over again. They stay as they are now, and a snooze long enough for a whole sunrise still gets its own (#63).
 - A smart alarm could end a snooze early when it noticed movement. A snoozed alarm rings when it said it would.

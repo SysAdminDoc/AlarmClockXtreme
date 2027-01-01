@@ -95,7 +95,7 @@ class ProcessExitRepository @Inject constructor(
     private companion object {
         const val DEFAULT_LIMIT = 10
         /** The incident table's own cap, so every kept row can be matched. */
-        const val INCIDENT_WINDOW = 100
+        const val INCIDENT_WINDOW = AlarmIncidentRepository.MAX_TOTAL_ROWS
     }
 }
 
@@ -187,7 +187,7 @@ internal object ProcessExitReports {
      * is on now ([enabledAlarms], id to creation time), it rang, or a state
      * row logged after the exit shows it was still there.
      *
-     * The incident table keeps 100 rows, so an alarm armed long ago can have
+     * The incident table keeps 100 scheduling rows, so an alarm armed long ago can have
      * lost its arm row. "No alarm was set" needs every alarm that is on now,
      * and existed at the exit, to have its state at the exit on record.
      */

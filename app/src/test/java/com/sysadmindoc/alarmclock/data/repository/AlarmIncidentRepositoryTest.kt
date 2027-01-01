@@ -267,7 +267,9 @@ class AlarmIncidentRepositoryTest {
 
         override suspend fun trimToLatest(maxRows: Int) {
             trimmedToMaxRows = maxRows
-            val keepIds = recent(maxRows).map { it.id }.toSet()
+            val keepIds = inserted.groupBy { it.type == AlarmIncidentEvent.TYPE_SCHEDULE }.values
+                .flatMap { rows -> rows.map { it.id }.sortedDescending().take(maxRows) }
+                .toSet()
             inserted.removeAll { it.id !in keepIds }
         }
 
