@@ -36,6 +36,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -577,6 +579,11 @@ internal fun TimeZoneConverterBar(
                 valueRange = -WorldClockViewModel.CONVERTER_MAX_OFFSET_MINUTES.toFloat()..
                     WorldClockViewModel.CONVERTER_MAX_OFFSET_MINUTES.toFloat(),
                 steps = WorldClockViewModel.CONVERTER_SLIDER_STEPS,
+                // This many tick marks run together into a stripe.
+                colors = SliderDefaults.colors(
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentDescription = sliderDesc }

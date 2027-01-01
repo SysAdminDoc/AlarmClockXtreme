@@ -90,6 +90,7 @@ All notable changes to AlarmClockXtreme will be documented in this file.
 - On tablets and unfolded phones the timer's keypad was too big for the screen, and 0 and delete sat below the edge.
 - At the largest text sizes the tab names, the weather tiles and the tiles at the top of Stats were cut off or broke in the middle of a word. They shrink to fit now.
 - Bedtime and Stats said "READ_SLEEP" where they meant access to your sleep data.
+- The sliders for the time converter and for picking snooze minutes had a stripe of tick marks running through them.
 - On a list with no alarms, the "Browse templates" button was squashed and cut off the bottom of its text.
 - An alarm you had already dismissed could ring again two minutes later. It happened after the phone's clock had been ahead and was put right, or with around fifty alarms or more, when the app lost its own note that the alarm had rung.
 - At the largest text sizes the "Mo" and "We" day buttons in the alarm editor showed only their first letter. Day names now shrink to fit.

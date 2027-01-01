@@ -94,6 +94,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -2016,7 +2017,10 @@ private fun SnoozeMinutePicker(
             colors = SliderDefaults.colors(
                 thumbColor = SnoozeYellow,
                 activeTrackColor = SnoozeYellow,
-                inactiveTrackColor = TextMuted.copy(alpha = 0.30f)
+                inactiveTrackColor = TextMuted.copy(alpha = 0.30f),
+                // One mark a minute runs together into a stripe.
+                activeTickColor = Color.Transparent,
+                inactiveTickColor = Color.Transparent
             )
         )
 
