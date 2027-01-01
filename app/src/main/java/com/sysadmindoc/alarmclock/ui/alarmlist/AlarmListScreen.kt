@@ -548,7 +548,7 @@ fun AlarmListScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(320.dp)
+                                    .heightIn(min = 320.dp)
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -574,7 +574,7 @@ fun AlarmListScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(320.dp)
+                                    .heightIn(min = 320.dp)
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
