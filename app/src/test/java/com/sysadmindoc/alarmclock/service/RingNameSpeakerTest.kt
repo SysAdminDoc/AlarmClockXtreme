@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.data.model.Alarm
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
 import com.sysadmindoc.alarmclock.data.preferences.PreferencesManager
+import com.sysadmindoc.alarmclock.data.repository.AlarmIncidentRepository
 import com.sysadmindoc.alarmclock.data.repository.AlarmRepository
 import com.sysadmindoc.alarmclock.domain.AlarmScheduler
 import com.sysadmindoc.alarmclock.ui.timer.TimerAlarmService
@@ -24,11 +25,11 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import java.time.Duration
+import java.util.Collections
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -236,13 +237,18 @@ class RingNameSpeakerTest {
         every { preferences.shouldHideLabelsOnPublicSurfaces() } returns hidden
         val alarms = mockk<AlarmRepository>(relaxed = true)
         coEvery { alarms.getById(9L) } returns alarm
+        val reasons = Collections.synchronizedList(mutableListOf<String>())
+        val incidents = mockk<AlarmIncidentRepository>(relaxed = true)
+        every { incidents.recordAsync(any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            reasons += arg<String>(6)
+        }
         AlarmService.createNotificationChannels(context)
         // Not created: onCreate asks Hilt for what is handed over here.
         val service = Robolectric.buildService(AlarmService::class.java).get().also {
             it.repository = alarms
             it.alarmScheduler = mockk(relaxed = true)
             it.eventRepository = mockk(relaxed = true)
-            it.alarmIncidentRepository = mockk(relaxed = true)
+            it.alarmIncidentRepository = incidents
             it.preferencesManager = preferences
             it.webhookService = mockk(relaxed = true)
             it.homeAssistantClient = mockk(relaxed = true)
@@ -259,14 +265,15 @@ class RingNameSpeakerTest {
             0,
             1
         )
-        // The alarm loads and starts its sound on real threads.
-        fun sound(): Any? = ReflectionHelpers.getField(service, "alarmPlayback")
+        // The alarm loads and starts its sound on real threads. The player itself
+        // can be gone again before anyone looks: nothing here can decode a tone.
+        fun soundStarted() = "MEDIA3_PLAYER_PREPARING" in reasons
         val deadline = System.nanoTime() + 20_000_000_000L
-        while (sound() == null && System.nanoTime() < deadline) {
+        while (!soundStarted() && System.nanoTime() < deadline) {
             main.idle()
             Thread.sleep(10)
         }
-        assertNotNull("the alarm never made a sound", sound())
+        assertTrue("the alarm never started its sound: $reasons", soundStarted())
         seconds(6)
         engine()?.let { voiceIsReady() }
         main.idle()

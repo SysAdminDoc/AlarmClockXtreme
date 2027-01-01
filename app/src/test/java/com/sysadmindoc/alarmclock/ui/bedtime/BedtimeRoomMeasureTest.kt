@@ -2,6 +2,7 @@ package com.sysadmindoc.alarmclock.ui.bedtime
 
 import android.app.Application
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.alarmclock.data.health.HealthConnectSleepRepository
 import com.sysadmindoc.alarmclock.data.preferences.AppSettings
@@ -21,10 +22,14 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,6 +52,7 @@ class BedtimeRoomMeasureTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val reads = AtomicInteger()
+    private val opened = mutableListOf<BedtimeViewModel>()
 
     @Before
     fun setUp() {
@@ -61,6 +67,11 @@ class BedtimeRoomMeasureTest {
 
     @After
     fun tearDown() {
+        // A read still on its way finds the fake gone, and the next test that
+        // uses runTest is the one that fails.
+        runBlocking {
+            withTimeout(20_000) { opened.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
+        }
         unmockkObject(BedtimeNoiseBaselineSampler)
         Dispatchers.resetMain()
     }
@@ -82,7 +93,7 @@ class BedtimeRoomMeasureTest {
         }
         return BedtimeViewModel(
             context, alarms, preferences, mockk<HealthConnectSleepRepository>(relaxed = true), tags, snores
-        )
+        ).also { opened += it }
     }
 
     /** The IO work finishes off the main thread; wait for it with a deadline. */
