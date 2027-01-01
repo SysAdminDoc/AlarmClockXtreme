@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -252,10 +255,11 @@ class AlarmFiringScreenLayoutTest {
     }
 
     // On a phone, the ring after the only snooze still offered "Snooze for 1 min",
-    // and the tap ended the alarm.
+    // and the tap ended the alarm. So did a swipe to the right.
     @Test
-    fun `with the snoozes used up nothing says Snooze when it would end the alarm`() {
-        showScreen(solvedState.copy(snoozesUsed = 1, snoozesRemaining = 0))
+    fun `with the snoozes used up only Dismiss ends the alarm`() {
+        var snoozed = false
+        showScreen(solvedState.copy(snoozesUsed = 1, snoozesRemaining = 0), onSnooze = { snoozed = true })
 
         composeRule.onNodeWithText(context.getString(R.string.dismiss_alarm)).assertExists()
         listOf(
@@ -266,8 +270,20 @@ class AlarmFiringScreenLayoutTest {
             context.getString(R.string.firing_swipe_right_snooze),
             context.getString(R.string.firing_swipe_hint)
         ).forEach { composeRule.onAllNodesWithText(it).assertCountEquals(0) }
-        composeRule.onAllNodesWithText(context.getString(R.string.firing_snoozes_none_left_ends))
-            .onFirst().assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.firing_snoozes_used_up)).assertExists()
+
+        composeRule.onRoot().performTouchInput { swipeRight() }
+        assertFalse(snoozed)
+    }
+
+    @Test
+    fun `a swipe to the right snoozes while a snooze is left`() {
+        var snoozed = false
+        showScreen(solvedState.copy(snoozesRemaining = 1), onSnooze = { snoozed = true })
+
+        composeRule.onRoot().performTouchInput { swipeRight() }
+
+        assertTrue(snoozed)
     }
 
     @Test
@@ -276,8 +292,7 @@ class AlarmFiringScreenLayoutTest {
         showScreen(solvedState.copy(snoozeCutoffAt = cutoffAt, pastSnoozeCutoff = true))
 
         composeRule.onAllNodesWithText(context.getString(R.string.firing_snooze_for_minutes, 10)).assertCountEquals(0)
-        composeRule.onAllNodesWithText(context.getString(R.string.firing_snooze_cutoff_ends, clock(cutoffAt)))
-            .onFirst().assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.firing_snooze_cutoff_note, clock(cutoffAt))).assertExists()
     }
 
     // The emulator's early screen (#84) hid Snooze, yet the ready card still

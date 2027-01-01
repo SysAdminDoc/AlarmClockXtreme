@@ -916,9 +916,10 @@ class AlarmFiringActivity : ComponentActivity() {
         // The service refuses a snooze once a challenge alarm has spent its cap.
         // Closing the screen anyway would leave the alarm ringing with no
         // challenge on display and no way back to it.
-        // An alarm with snooze switched off is refused the same way.
+        // An alarm with snooze switched off is refused the same way, and with
+        // none left a flip or a covered sensor mustn't end the alarm.
         val state = viewModel.uiState.value
-        if (!state.snoozeAllowed) {
+        if (!state.snoozeAllowed || state.snoozesSpent) {
             recordIncidentAsync(
                 type = AlarmIncidentEvent.TYPE_USER_ACTION,
                 status = AlarmIncidentEvent.STATUS_SKIPPED,

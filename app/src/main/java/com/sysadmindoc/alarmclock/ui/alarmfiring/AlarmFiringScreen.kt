@@ -292,9 +292,9 @@ fun AlarmFiringScreen(
         ) == snoozeCutoffAt
     }
     val offersSnooze = !snoozeOff && !state.snoozesSpent
-    // A button that says "Snooze" and ends the alarm is the last thing a
-    // half-asleep thumb needs, and Dismiss is right above it.
-    val snoozeOnlyStops = !snoozeOff && state.snoozesSpent && state.snoozeAllowed
+    // Snooze used to end an alarm that had none left and no challenge, which is
+    // the last thing a half-asleep thumb needs. Only Dismiss ends it now.
+    val snoozeGone = snoozeOff || (state.snoozesSpent && state.snoozeAllowed)
     var customSnoozeMinutes by remember(defaultSnoozeMinutes) {
         mutableIntStateOf(defaultSnoozeMinutes.coerceIn(MIN_CUSTOM_SNOOZE_MINUTES, MAX_CUSTOM_SNOOZE_MINUTES))
     }
@@ -367,11 +367,9 @@ fun AlarmFiringScreen(
     val releaseSnoozeHint = stringResource(R.string.firing_release_snooze)
     val noSnoozesLeftHint = when {
         snoozeCutoffText == null || !state.pastSnoozeCutoff -> stringResource(
-            if (state.snoozeAllowed) R.string.firing_snoozes_none_left_ends else R.string.firing_snoozes_none_left
+            if (state.snoozeAllowed) R.string.firing_snoozes_used_up else R.string.firing_snoozes_none_left
         )
-        // With no challenge to solve, Snooze ends the alarm, as it does once
-        // the snoozes are used up.
-        state.snoozeAllowed -> stringResource(R.string.firing_snooze_cutoff_ends, snoozeCutoffText)
+        state.snoozeAllowed -> stringResource(R.string.firing_snooze_cutoff_note, snoozeCutoffText)
         else -> stringResource(R.string.firing_snooze_cutoff_passed, snoozeCutoffText)
     }
     val swipeProtectedHint = stringResource(R.string.firing_swipe_protected)
@@ -397,7 +395,7 @@ fun AlarmFiringScreen(
             )
             .let { mod ->
                 if (!showSwipeControls) return@let mod
-                mod.pointerInput(state.canDismiss, holdToDismissEnabled, state.snoozeAllowed, snoozeOff, offersSnooze) {
+                mod.pointerInput(state.canDismiss, holdToDismissEnabled, state.snoozeAllowed, snoozeGone, offersSnooze) {
                 detectHorizontalDragGestures(
                     onDragStart = { swipeCumulativeDrag = 0f },
                     onDragEnd = {
@@ -408,7 +406,7 @@ fun AlarmFiringScreen(
                                 onDismiss()
                                 swipeHint = ""
                             }
-                        } else if (swipeCumulativeDrag > swipeThreshold && !snoozeOff) {
+                        } else if (swipeCumulativeDrag > swipeThreshold && !snoozeGone) {
                             if (state.snoozeAllowed) {
                                 onSnooze()
                                 swipeHint = ""
@@ -431,14 +429,14 @@ fun AlarmFiringScreen(
                                 holdDismissHint
                             swipeCumulativeDrag < -swipeThreshold / 2 && state.canDismiss ->
                                 releaseDismissHint
-                            swipeCumulativeDrag > swipeThreshold / 2 && !snoozeOff ->
+                            swipeCumulativeDrag > swipeThreshold / 2 && !snoozeGone ->
                                 if (offersSnooze) releaseSnoozeHint else noSnoozesLeftHint
                             swipeCumulativeDrag < -50 && state.canDismiss && holdToDismissEnabled ->
                                 swipeProtectedHint
                             swipeCumulativeDrag < -50 && state.canDismiss ->
                                 swipeLeftHint
                             swipeCumulativeDrag < -50 -> finishStepHint
-                            swipeCumulativeDrag > 50 && !snoozeOff -> swipeRightHint
+                            swipeCumulativeDrag > 50 && !snoozeGone -> swipeRightHint
                             else -> ""
                         }
                     }
@@ -860,7 +858,7 @@ fun AlarmFiringScreen(
                             }
                         }
 
-                        if (!snoozeOff && !snoozeOnlyStops) {
+                        if (!snoozeGone) {
                             LongPressSnoozeButton(
                                 minutes = defaultSnoozeMinutes,
                                 untilLabel = snoozeUntilLabel,
@@ -915,7 +913,7 @@ fun AlarmFiringScreen(
                                 ).joinToString("\n")
                                 else -> cutoffNote ?: stringResource(R.string.firing_snooze_hint)
                             },
-                            color = if (state.pastSnoozeCutoff || snoozeOnlyStops) SnoozeYellow else TextMuted,
+                            color = if (state.pastSnoozeCutoff || (state.snoozesSpent && state.snoozeAllowed)) SnoozeYellow else TextMuted,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
@@ -923,7 +921,7 @@ fun AlarmFiringScreen(
 
                         val longestSnooze = (snoozeMinutesLeft ?: MAX_CUSTOM_SNOOZE_MINUTES)
                             .coerceAtMost(MAX_CUSTOM_SNOOZE_MINUTES)
-                        val roomToChoose = longestSnooze >= MIN_CUSTOM_SNOOZE_MINUTES && !snoozeOnlyStops
+                        val roomToChoose = longestSnooze >= MIN_CUSTOM_SNOOZE_MINUTES && !snoozeGone
                         if (roomToChoose) AppTextButton(
                             onClick = { showSnoozeOptions = !showSnoozeOptions },
                             enabled = state.snoozeAllowed,
@@ -1034,9 +1032,9 @@ fun AlarmFiringScreen(
                             icon = if (state.canDismiss) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
                             color = if (state.canDismiss) DismissGreen else TextMuted
                         )
-                        if (!snoozeOff) {
+                        if (!snoozeGone) {
                             AppStatusChip(
-                                label = if (state.snoozeAllowed && offersSnooze) {
+                                label = if (state.snoozeAllowed) {
                                     stringResource(R.string.firing_swipe_right_snooze)
                                 } else {
                                     noSnoozesLeftHint
@@ -1466,7 +1464,7 @@ fun AlarmFiringScreen(
                 if (showSwipeControls) {
                     Text(
                         text = if (swipeHint.isBlank()) {
-                            if (snoozeOff) {
+                            if (snoozeGone) {
                                 when {
                                     state.canDismiss && holdToDismissEnabled ->
                                         stringResource(R.string.firing_status_hold_to_stop, holdDurationSeconds)
@@ -1479,7 +1477,7 @@ fun AlarmFiringScreen(
                                     earlyDismiss -> stringResource(R.string.firing_dismiss_after_challenge)
                                     else -> stringResource(R.string.firing_snooze_off_locked)
                                 }
-                            } else if (state.snoozesSpent && (state.canDismiss || !state.snoozeAllowed)) {
+                            } else if (state.snoozesSpent) {
                                 noSnoozesLeftHint
                             } else if (state.canDismiss) {
                                 if (holdToDismissEnabled && flipToSnoozeEnabled) {

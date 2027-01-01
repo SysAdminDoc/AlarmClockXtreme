@@ -143,11 +143,10 @@
 
     <!-- Alarm firing screen -->
     <plurals name="firing_snoozes_left"><item quantity="one">%1$d snooze left</item><item quantity="other">%1$d snoozes left</item></plurals>
-    <string name="firing_snoozes_none_left_ends">No snoozes left, so snoozing now stops the alarm.</string>
+    <string name="firing_snoozes_used_up">No snoozes left.</string>
     <string name="firing_snoozes_none_left">No snoozes left. Solve the challenge to stop the alarm.</string>
     <string name="firing_sound_starts_in">Sound starts in %1$s</string>
     <string name="firing_snooze_cutoff_note">No snoozing after %1$s.</string>
-    <string name="firing_snooze_cutoff_ends">No snoozing after %1$s, so Snooze stops the alarm now.</string>
     <string name="firing_snooze_cutoff_passed">No snoozing after %1$s. Solve the challenge to stop the alarm.</string>
     <string name="firing_snooze_until_time">Snooze until %1$s</string>
     <string name="firing_snooze_hint">Long-press Snooze for exact minutes, or choose a clock time. Your saved default stays unchanged.</string>
@@ -737,10 +736,10 @@
     <string name="alarm_edit_sunrise_hubs">Uses %1$s.</string>
     <string name="alarm_edit_snooze_limit">Snooze limit</string>
     <string name="alarm_edit_snooze_limit_unlimited">Unlimited</string>
-    <string name="alarm_edit_snooze_limit_hint">After the last snooze the alarm stops. On an alarm with a dismiss challenge it keeps ringing until you solve the challenge.</string>
+    <string name="alarm_edit_snooze_limit_hint">After the last snooze the alarm rings until you dismiss it. One with a dismiss challenge rings until you solve that.</string>
     <string name="alarm_edit_snooze_cutoff">Stop snoozing at a set time</string>
     <string name="alarm_edit_snooze_cutoff_time">No snoozing after</string>
-    <string name="alarm_edit_snooze_cutoff_hint">A snooze that would run past this time ends at it. After that, Snooze stops the alarm, and an alarm with a dismiss challenge rings until you solve it.</string>
+    <string name="alarm_edit_snooze_cutoff_hint">A snooze that would run past this time ends at it. After that the alarm rings until you dismiss it, and one with a dismiss challenge rings until you solve that.</string>
     <string name="alarm_edit_snooze_cutoff_next_day">%1$s is earlier than this alarm, so it means %1$s the next day.</string>
     <string name="alarm_edit_snooze_enabled">Allow snooze</string>
     <string name="alarm_edit_snooze_off_hint">With snooze off, the button, swipes, flips, covering the phone, volume keys and the notification all leave this alarm ringing until you dismiss it.</string>
@@ -3021,8 +3020,8 @@
         <item>An alarm can repeat every month, with a notice a few days ahead.</item>
         <item>A snoozed alarm that needs a challenge can’t be skipped, switched off or paused until you solve it.</item>
         <item>NFC challenges can use up to ten tags in order, and Settings keeps your saved tags, codes and photos for any alarm.</item>
-    <string name="ringing_challenge_refused">It’s ringing and needs its challenge to stop. Solve that first, then delete it.</string>
     </string-array>
+    <string name="ringing_challenge_refused">It’s ringing and needs its challenge to stop. Solve that first, then delete it.</string>
     <string name="snoozed_challenge_refused">It’s snoozed and needs its challenge to stop. Solve it when it rings.</string>
     <string name="backup_restore_snoozed_challenge">An alarm is snoozed and needs its challenge to stop. Solve it, then replace your alarms. Adding them works now.</string>
     <string name="bedtime_reminder_blocked_exact">Exact alarms are off, so the bedtime reminder may come late.</string>

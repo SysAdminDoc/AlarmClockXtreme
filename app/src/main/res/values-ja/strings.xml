@@ -108,11 +108,10 @@
     <plurals name="firing_snoozes_left">
         <item quantity="other">残りスヌーズ回数: %1$d回</item>
     </plurals>
-    <string name="firing_snoozes_none_left_ends">スヌーズは残っていません。スヌーズするとアラームが停止します。</string>
+    <string name="firing_snoozes_used_up">スヌーズは残っていません。</string>
     <string name="firing_snoozes_none_left">スヌーズは残っていません。チャレンジを解いて停止してください。</string>
     <string name="firing_sound_starts_in">%1$s後に音が鳴ります</string>
     <string name="firing_snooze_cutoff_note">%1$s以降はスヌーズできません。</string>
-    <string name="firing_snooze_cutoff_ends">%1$s以降はスヌーズできません。スヌーズを押すとアラームが停止します。</string>
     <string name="firing_snooze_cutoff_passed">%1$s以降はスヌーズできません。チャレンジを解いて停止してください。</string>
     <string name="firing_snooze_until_time">%1$sまでスヌーズ</string>
     <string name="firing_snooze_hint">長押しで分数を指定するか、時刻を選択。デフォルト設定は変わりません。</string>
@@ -698,10 +697,10 @@
     <string name="alarm_edit_sunrise_hubs">%1$s を使用します。</string>
     <string name="alarm_edit_snooze_limit">スヌーズ制限</string>
     <string name="alarm_edit_snooze_limit_unlimited">無制限</string>
-    <string name="alarm_edit_snooze_limit_hint">最後のスヌーズ後に停止。チャレンジ付きなら解くまで鳴り続けます。</string>
+    <string name="alarm_edit_snooze_limit_hint">最後のスヌーズ後は、解除するまで鳴り続けます。チャレンジ付きなら解くまで鳴り続けます。</string>
     <string name="alarm_edit_snooze_cutoff">決めた時刻でスヌーズを終える</string>
     <string name="alarm_edit_snooze_cutoff_time">スヌーズできる最終時刻</string>
-    <string name="alarm_edit_snooze_cutoff_hint">この時刻を過ぎるスヌーズは、この時刻で終わります。それ以降はスヌーズを押すとアラームが停止します。停止チャレンジがあるアラームは、解くまで鳴り続けます。</string>
+    <string name="alarm_edit_snooze_cutoff_hint">この時刻を過ぎるスヌーズは、この時刻で終わります。それ以降は、解除するまで鳴り続けます。停止チャレンジがあるアラームは、解くまで鳴り続けます。</string>
     <string name="alarm_edit_snooze_cutoff_next_day">%1$sはこのアラームより前の時刻なので、翌日の%1$sになります。</string>
     <string name="alarm_edit_snooze_enabled">スヌーズを許可</string>
     <string name="alarm_edit_snooze_off_hint">スヌーズをオフにすると、ボタン、スワイプ、裏返し、覆う操作、音量キー、通知のどれでもスヌーズできず、停止するまで鳴り続けます。</string>
@@ -2895,8 +2894,8 @@
         <item>毎月くり返すアラームを設定でき、数日前にお知らせできます。</item>
         <item>チャレンジが必要なアラームはスヌーズ中、チャレンジを解くまでスキップ、オフ、一時停止ができません。</item>
         <item>NFCチャレンジで最大10個のタグを順番に使えます。タグやコード、写真は設定の「保存したタグとコード」に保存して、どのアラームでも使えます。</item>
-    <string name="ringing_challenge_refused">鳴っているため、止めるにはチャレンジが必要です。解いてから削除してください。</string>
     </string-array>
+    <string name="ringing_challenge_refused">鳴っているため、止めるにはチャレンジが必要です。解いてから削除してください。</string>
     <string name="snoozed_challenge_refused">スヌーズ中のため、止めるにはチャレンジが必要です。鳴ったときに解いてください。</string>
     <string name="backup_restore_snoozed_challenge">チャレンジが必要なアラームがスヌーズ中です。解いてからアラームを置き換えてください。追加はいますぐできます。</string>
     <string name="bedtime_reminder_blocked_exact">正確なアラームがオフのため、就寝リマインダーが遅れることがあります。</string>
