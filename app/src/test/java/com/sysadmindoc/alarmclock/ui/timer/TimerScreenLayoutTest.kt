@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -74,6 +75,25 @@ class TimerScreenLayoutTest {
 
         assertStartIsWhollyOnScreen()
         composeRule.onNodeWithText(start).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land")
+    fun `on a wide tablet the last row of keys is on screen`() = assertWholePadShows()
+
+    @Test
+    @Config(qualifiers = "w838dp-h945dp")
+    fun `on an unfolded phone it is too`() = assertWholePadShows()
+
+    private fun assertWholePadShows() {
+        show(running = 0)
+
+        val delete = composeRule.onNodeWithContentDescription(
+            ApplicationProvider.getApplicationContext<Application>().getString(R.string.alarm_edit_delete_digit)
+        ).fetchSemanticsNode()
+        val startTop = composeRule.onNodeWithText(start).fetchSemanticsNode().positionInRoot.y
+        val deleteBottom = delete.positionInRoot.y + delete.size.height
+        assertTrue("the delete key ends at $deleteBottom, Start begins at $startTop", deleteBottom <= startTop)
     }
 
     private companion object {

@@ -17,13 +17,14 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,6 +76,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -452,6 +455,11 @@ private fun StartTimerButton(enabled: Boolean, onStart: () -> Unit) {
     }
 }
 
+private val PAD_MAX_WIDTH = 420.dp
+
+/** The header, time, presets, Start button and bars that share the screen with the keys. */
+private val AROUND_PAD = 490.dp
+
 @Composable
 private fun NumPad(
     onDigit: (Int) -> Unit,
@@ -460,66 +468,73 @@ private fun NumPad(
 ) {
     val keys = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, -2, 0, -1)
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        keys.chunked(3).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                row.forEach { key ->
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val pressed by interactionSource.collectIsPressedAsState()
-                    val keyLabel = when (key) {
-                        -1 -> stringResource(R.string.alarm_edit_delete_digit)
-                        -2 -> stringResource(R.string.timer_add_double_zero)
-                        else -> stringResource(R.string.timer_enter, key)
-                    }
-                    val pressScale by animateFloatAsState(
-                        targetValue = if (pressed) 0.97f else 1f,
-                        animationSpec = motionSpec(tween(durationMillis = 90, easing = FastOutSlowInEasing)),
-                        label = "key-press-scale"
-                    )
-                    val accent = when (key) {
-                        -1 -> AccentRed
-                        -2 -> MaterialTheme.colorScheme.primary
-                        else -> TextPrimary
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1.55f)
-                            .semantics { contentDescription = keyLabel }
-                            .graphicsLayer {
-                                scaleX = pressScale
-                                scaleY = pressScale
-                            }
-                            .clickable(
-                                role = Role.Button,
-                                interactionSource = interactionSource,
-                                indication = null
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        // Keys as wide as a tablet were so tall that the last two rows, with 0
+        // and delete, sat below the fold.
+        val padWidth = minOf(maxWidth, PAD_MAX_WIDTH)
+        val keyHeight = minOf((padWidth - 24.dp) / 3 / 1.55f, (windowHeight - AROUND_PAD) / 4).coerceAtLeast(48.dp)
+        Column(modifier = Modifier.width(padWidth), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            keys.chunked(3).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    row.forEach { key ->
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val keyLabel = when (key) {
+                            -1 -> stringResource(R.string.alarm_edit_delete_digit)
+                            -2 -> stringResource(R.string.timer_add_double_zero)
+                            else -> stringResource(R.string.timer_enter, key)
+                        }
+                        val pressScale by animateFloatAsState(
+                            targetValue = if (pressed) 0.97f else 1f,
+                            animationSpec = motionSpec(tween(durationMillis = 90, easing = FastOutSlowInEasing)),
+                            label = "key-press-scale"
+                        )
+                        val accent = when (key) {
+                            -1 -> AccentRed
+                            -2 -> MaterialTheme.colorScheme.primary
+                            else -> TextPrimary
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(keyHeight)
+                                .semantics { contentDescription = keyLabel }
+                                .graphicsLayer {
+                                    scaleX = pressScale
+                                    scaleY = pressScale
+                                }
+                                .clickable(
+                                    role = Role.Button,
+                                    interactionSource = interactionSource,
+                                    indication = null
+                                ) {
+                                    when (key) {
+                                        -1 -> onDelete()
+                                        -2 -> onDoubleZero()
+                                        else -> onDigit(key)
+                                    }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (key < 0) SurfaceCard else SurfaceMedium
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        color = if (key < 0) accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
                                 when (key) {
-                                    -1 -> onDelete()
-                                    -2 -> onDoubleZero()
-                                    else -> onDigit(key)
+                                    -1 -> Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null, tint = accent)
+                                    -2 -> Text("00", color = accent, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                                    else -> Text(key.toString(), color = TextPrimary, fontSize = 24.sp, textAlign = TextAlign.Center)
                                 }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (key < 0) SurfaceCard else SurfaceMedium
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    color = if (key < 0) accent.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent,
-                                    shape = RoundedCornerShape(12.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            when (key) {
-                                -1 -> Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null, tint = accent)
-                                -2 -> Text("00", color = accent, fontSize = 22.sp, fontWeight = FontWeight.Medium)
-                                else -> Text(key.toString(), color = TextPrimary, fontSize = 24.sp, textAlign = TextAlign.Center)
                             }
                         }
                     }
