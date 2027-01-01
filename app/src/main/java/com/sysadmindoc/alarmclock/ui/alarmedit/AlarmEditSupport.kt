@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -87,6 +88,9 @@ import com.sysadmindoc.alarmclock.worker.GuardianSmsPath
 import java.time.DayOfWeek
 import java.util.Locale
 import com.sysadmindoc.alarmclock.ui.components.AppButtonShape
+
+/** For Wi-Fi names, codes and tag ids: one corrected letter and the alarm can't be dismissed with them. */
+internal val ExactTextKeyboard = KeyboardOptions(autoCorrectEnabled = false)
 
 @Composable
 internal fun AlarmTimeNumpad(

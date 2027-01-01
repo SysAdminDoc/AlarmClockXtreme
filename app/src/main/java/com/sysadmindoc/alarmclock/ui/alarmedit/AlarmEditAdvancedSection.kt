@@ -295,7 +295,8 @@ internal fun LazyListScope.alarmEditAdvancedSection(
             colors = appOutlinedTextFieldColors(),
             shape = AppInputShape,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = ExactTextKeyboard
         )
 
         // v1.4.0: Hardware-button action (Volume/Camera/Headset-hook keys

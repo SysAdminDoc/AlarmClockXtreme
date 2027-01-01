@@ -448,7 +448,8 @@ internal fun LazyListScope.alarmEditDismissSections(
                 colors = appOutlinedTextFieldColors(),
                 shape = AppInputShape,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = ExactTextKeyboard
             )
             BarcodeRegisterButton(onCodeRead = viewModel::updateBarcodeValue)
             SavedReferenceControls(SavedReferenceType.BARCODE, listOf(state.barcodeValue to ""), viewModel)
@@ -485,7 +486,8 @@ internal fun LazyListScope.alarmEditDismissSections(
                 colors = appOutlinedTextFieldColors(),
                 shape = AppInputShape,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = ExactTextKeyboard
             )
             SavedReferenceControls(SavedReferenceType.WIFI, listOf(state.wifiDismissSsid to ""), viewModel)
             if (state.wifiDismissSsid.isBlank()) {
@@ -612,7 +614,8 @@ internal fun LazyListScope.alarmEditDismissSections(
             colors = appOutlinedTextFieldColors(),
             shape = AppInputShape,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = ExactTextKeyboard
         )
         SettingsHint(
             stringResource(R.string.alarm_edit_chain_hint),
@@ -982,7 +985,8 @@ private fun NfcTagListEditor(
             colors = appOutlinedTextFieldColors(),
             shape = AppInputShape,
             modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = ExactTextKeyboard
         )
         Spacer(Modifier.width(8.dp))
         AppTextButton(
